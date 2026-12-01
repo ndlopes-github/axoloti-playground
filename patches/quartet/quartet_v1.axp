@@ -10,6 +10,10 @@
       <params/>
       <attribs/>
    </obj>
+   <obj type="audio/in stereo" name="adc" x="14" y="126">
+      <params/>
+      <attribs/>
+   </obj>
    <obj type="quartet_voices" name="voices" x="14" y="196">
       <params/>
       <attribs/>
@@ -19,6 +23,14 @@
       <attribs/>
    </obj>
    <nets>
+      <net>
+         <source obj="adc" outlet="left"/>
+         <dest obj="voices" inlet="inl"/>
+      </net>
+      <net>
+         <source obj="adc" outlet="right"/>
+         <dest obj="voices" inlet="inr"/>
+      </net>
       <net>
          <source obj="voices" outlet="l"/>
          <dest obj="dac" inlet="left"/>
@@ -32,5 +44,5 @@
       <subpatchmode>no</subpatchmode>
       <MidiChannel>1</MidiChannel>
    </settings>
-   <notes><![CDATA[quartet v1: four voices after the Roland Jupiter-4 (VCO + sub + noise, HPF, 4-pole LPF with diode-limited resonance, ADSR or gate, LFO, S&H, Ensemble), stereo. quartet_ctl (lib/quartet_ctl.h) maps the Launchkey 49 MK3; quartet_voices (lib/quartet_voice.h) are the voices; docs/quartet_cheatsheet.pdf documents it.]]></notes>
+   <notes><![CDATA[quartet v1: four voices after the Roland Jupiter-4 (VCO + sub + noise, HPF, 4-pole LPF with diode-limited resonance, ADSR or gate, LFO, S&H, Ensemble), stereo. quartet_ctl (lib/quartet_ctl.h) maps the Launchkey 49 MK3; quartet_voices (lib/quartet_voice.h) are the voices; docs/cheatsheets.pdf (the quartet pages) documents it.]]></notes>
 </patch-1.0>

@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="aeolian_ctl" uuid="3ee1028d-66d7-409b-81b3-5a652da3b404">
-      <sDescription>Launchkey 49 MK3 control hub for the aeolian wind harp: keys tune the eight strings, faders set their diameters, knobs set the wind, its gusts, the coupling and the strings' ring (SOUND page) and delay and reverb (FX page); pads are presets and wind gestures; transport picks the weather. It publishes the settings on the buses that aeolian_harp, fx_delay_st and fx_reverb read. The mapping lives in lib/aeolian_ctl.h; docs/aeolian_cheatsheet.pdf documents it. Use one per patch.</sDescription>
+      <sDescription>Launchkey 49 MK3 control hub for the aeolian wind harp: keys tune the eight strings, faders set their diameters, knobs set the wind, its gusts, the coupling and the strings' ring (SOUND page, pot mode 1) and delay and reverb (FX page, pot modes 2-3); pads are presets and wind gestures; transport picks the weather. It publishes the settings on the buses that aeolian_harp, fx_delay_st and fx_reverb read. The mapping lives in lib/aeolian_ctl.h; docs/cheatsheets.pdf (the aeolian pages) documents it. Use one per patch.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>

@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstdio>
 #include <vector>
+#include <initializer_list>
 
 #include "../lib/raw_ctl.h"
 
@@ -427,6 +428,45 @@ static void test_voice_bounds() {
     CHECK(peak < 4.0, "output peak %.3f", peak);
 }
 
+// The external input: a 440 Hz sine at 0.1 through the voice, oscillators
+// and noise off, filters open (HPF 20 Hz, LPF 20 kHz, no peak), drive 0.5,
+// EG2 at full sustain. While the key is held the output is the input times
+// INPUT times the drive stage's small-signal gain d / f(d) (f the cubic
+// clip) times the level; the 2x linear interpolator takes cos^2(pi 440 /
+// 96000), 0.9998, and the open filters < 1 % at 440 Hz. After the release
+// has run out the VCA is closed and the output is 0; INPUT 0 passes nothing.
+static void test_raw_input() {
+    for (float lin : {1.0f, 0.25f, 0.0f}) {
+        static RawVoice v;
+        v.init();
+        RawBus b = RawBus();
+        b.note = 57; b.gate = true; b.trig = 1; b.vel = 1;
+        b.wave1 = W1_SAW; b.wave2 = W2_SAW; b.lvl1 = b.lvl2 = b.noise = 0;
+        b.drive = 0.5f;
+        b.hp_oct = 0; b.lp_oct = 10; b.hp_k = b.lp_k = 0;
+        b.mg_hz = 1;
+        b.e1_a = 0.01f; b.e1_r = 0.01f;
+        b.e2_a = 0.001f; b.e2_d = 0.1f; b.e2_s = 1; b.e2_r = 0.01f;
+        b.level = 0.5f;
+        b.input = lin;
+        const int n = 48000;
+        std::vector<float> in(n), y(n, 0.0f);
+        for (int i = 0; i < n; i++) in[i] = 0.1f * (float)std::sin(2 * kPiD * 440.0 * i / 48000.0);
+        for (int k = 0; k + kBlock <= n; k += kBlock) {
+            if (k >= n / 2) b.gate = false;
+            v.render(b, &in[k], &y[k]);
+        }
+        const double d = 0.5, want = lin * d / (d - d * d * d / 3) * b.level;
+        const double g = rms(y, 4800, n / 2) / rms(in, 4800, n / 2);
+        double tail = 0;
+        for (int i = n / 2 + 9600; i < n; i++) tail = std::max(tail, (double)std::fabs(y[i]));
+        std::printf("raw input %.2f: gain %.4f (want %.4f), after release peak %.1e\n", lin, g, want, tail);
+        if (lin > 0) CHECK(std::fabs(g / want - 1) < 0.02, "raw input %.2f: gain %.4f, want %.4f", lin, g, want);
+        else CHECK(g == 0.0, "raw input 0 passes the input: gain %.2e", g);
+        CHECK(tail < 1e-6, "raw input %.2f: sound after the release (%.1e)", lin, tail);
+    }
+}
+
 // The controller: mono keys, legato, hold, pages, presets, dice.
 static RawCtl c;
 static void key(uint8_t n, uint8_t v = 100) { c.midi(0x90, n, v); }
@@ -485,23 +525,45 @@ static void test_keys() {
 
 static void test_mapping() {
     c.init();
-    // pages: Device Select / 106 SOUND, 104 MOD, Device Lock / 107 FX
-    cc16(104);
-    CHECK(c.page == RPAGE_MOD, "104 -> MOD");
-    cc16(107);
-    CHECK(c.page == RPAGE_FX, "107 -> FX");
-    cc16(51);
-    CHECK(c.page == RPAGE_SOUND, "51 -> SOUND");
+    // pages: the pot modes, 1 SOUND (CC 21-28), 2 MOD (41-48), 3 FX (51-58)
+    c.midi(0xB0, 41, 64);
+    CHECK(c.page == RPAGE_MOD, "pot mode 2 -> MOD");
+    c.midi(0xB0, 51, 64);
+    CHECK(c.page == RPAGE_FX, "pot mode 3 -> FX");
+    cc16(104); cc16(107); cc16(51);
+    CHECK(c.page == RPAGE_FX, "the old page buttons do nothing");
+    c.midi(0xB0, 21, 64);
+    CHECK(c.page == RPAGE_SOUND, "pot mode 1 -> SOUND");
+    // the common ground: knob 1 MG rate, 2 LPF<MG, 7-8 LPF cutoff and peak
+    for (int n : {21, 22, 27, 28}) { c.midi(0xB0, (uint8_t)n, 127); c.midi(0xB0, (uint8_t)n, 0); c.midi(0xB0, (uint8_t)n, 127); }  // catch up
+    c.midi(0xB0, 27, 0);
+    c.publish();
+    CHECK(std::fabs(rawbus().mg_hz - raw_mg_hz(127)) < 1e-4f && rawbus().lp_mg == raw_fmg(127) && rawbus().lp_oct == 0.0f && rawbus().lp_k == kPeakMax,
+          "SOUND knobs 1, 2, 7, 8");
+    // faders 1-4: EG2 attack, decay, sustain, release (the VCA's envelope)
+    c.midi(0xB0, 73, 127); c.midi(0xB0, 73, 0); c.midi(0xB0, 73, 127);
+    c.publish();
+    CHECK(rawbus().e2_s == 1.0f, "fader 3 = EG2 sustain");
+    c.midi(0x9D, 3, 100);
+    CHECK(c.preset == 3, "PATCH pad mode bottom pad 4 = preset 3");
+    // fader 6 = INPUT (as in quartet): not part of a preset; EG1 delay stays 0
+    for (int v : {0, 127, 90}) c.midi(0xB0, 76, (uint8_t)v);
+    c.publish();
+    CHECK(rawbus().input == raw_input(90) && rawbus().input > 0, "fader 6 is not INPUT: %g", rawbus().input);
+    c.apply_preset(5);
+    c.publish();
+    CHECK(c.fader[RF_INPUT] == 90 && rawbus().input == raw_input(90) && rawbus().e1_d == 0.0f, "a preset moved INPUT, or EG1 delay is not 0");
+    c.apply_preset(0);
     // waves and scales cycle through every value
     for (int i = 0; i < NUM_W1; i++) cc16(103);
     CHECK(c.wave1 == kRawPresets[0].wave1, "track > cycles VCO1's waves");
     cc16(102);
     CHECK(c.wave1 == (kRawPresets[0].wave1 + NUM_W1 - 1) % NUM_W1, "track < steps back");
     int seen = 0;
-    for (int i = 0; i < 4; i++) { c.midi(0xB0, 11, 127); seen |= 1 << (c.oct1 + 2); }
+    for (int i = 0; i < 4; i++) { c.midi(0xB0, 11, (uint8_t)(i % 2 ? 0 : 127)); seen |= 1 << (c.oct1 + 2); }  // each press acts, 127 or 0
     CHECK(seen == 15, "VCO1 scale takes 32' 16' 8' 4'");
     seen = 0;
-    for (int i = 0; i < 4; i++) { c.midi(0xB0, 13, 127); seen |= 1 << (c.oct2 + 1); }
+    for (int i = 0; i < 4; i++) { c.midi(0xB0, 14, (uint8_t)(i % 2 ? 0 : 127)); seen |= 1 << (c.oct2 + 1); }  // button 4
     CHECK(seen == 15, "VCO2 scale takes 16' 8' 4' 2'");
     // value maps at the ends of travel
     CHECK(std::fabs(raw_pitch2(64)) < 1e-6f && std::fabs(raw_pitch2(127) - 12) < 1e-4f && std::fabs(raw_pitch2(1) + 12) < 1e-4f,
@@ -522,7 +584,7 @@ static void test_mapping() {
     for (int i = 0; i < 50; i++) {
         c.ticks += 977;
         cc16(74);
-        CHECK(c.wave1 != W1_NOISE && c.knob[RPAGE_SOUND][RK_LVL1] >= 60, "dice keeps a pitched VCO1");
+        CHECK(c.wave1 != W1_NOISE && c.knob[RPAGE_MOD][RM_LVL1] >= 60, "dice keeps a pitched VCO1");
     }
     cc16(77);
     CHECK(c.preset == 0 && c.knob[RPAGE_SOUND][RK_LPCUT] == kRawPresets[0].knob[RPAGE_SOUND][RK_LPCUT], "Undo resets");
@@ -547,6 +609,7 @@ int main() {
     test_envelopes();
     test_pitch_eg1();
     test_voice_bounds();
+    test_raw_input();
     if (failures) {
         std::printf("%d failure(s)\n", failures);
         return 1;

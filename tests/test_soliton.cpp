@@ -343,13 +343,12 @@ static void test_ctl() {
     cc16(c, 102); c.tick();
     CHECK(sbus().engine == ENG_ROGUE, "track < wraps: %d", sbus().engine);
 
-    // FIELD page (round button 104), knob 1 = RATE
+    // FIELD page (pot mode 2, CC 41-48), knob 1 = RATE
     c.reset_sound();
-    cc16(c, 104);
+    c.midi(0xB0, 41, 127);  // first position seen: scaled pickup from there
     CHECK(c.page == SPAGE_FIELD, "page %d", c.page);
-    c.midi(0xB0, 21, 127);  // first position seen: scaled pickup from there
-    c.midi(0xB0, 21, 0);
-    c.midi(0xB0, 21, 127);
+    c.midi(0xB0, 41, 0);
+    c.midi(0xB0, 41, 127);
     c.tick();
     CHECK(std::fabs(sbus().rate - 20.0f) < 0.02f, "RATE at 127: %g", sbus().rate);
     const float r = sbus().rate;

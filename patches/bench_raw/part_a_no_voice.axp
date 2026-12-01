@@ -67,5 +67,5 @@
    </settings>
    <notes><![CDATA[raw v1: a monosynth after the Korg MS-20. raw_voice (lib/raw_voice.h): VCO1 + VCO2 + noise -> drive ->
 Korg-35-style HPF -> LPF -> VCA at 96 kHz, decimated -> stereo delay -> Elements reverb -> master.
-All control from the Launchkey 49 MK3 via raw_ctl (lib/raw_ctl.h); docs/raw_cheatsheet.pdf documents it.]]></notes>
+All control from the Launchkey 49 MK3 via raw_ctl (lib/raw_ctl.h); docs/cheatsheets.pdf (the raw pages) documents it.]]></notes>
 </patch-1.0>

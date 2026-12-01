@@ -3,25 +3,29 @@
 // docs/raw_cheatsheet.tex.
 //
 // Keys: mono, last-note priority; a key released returns to the one still
-// held before it (without a retrigger). LEGATO (fader button 6): keys
+// held before it (without a retrigger). LEGATO (fader button 5): keys
 // played over a held key do not retrigger the envelopes either. HOLD (Play)
 // keeps the last note sounding after the keys are up.
-// Knobs, three pages:
-//   SOUND (Device Select, or the upper button left of the pads):
-//     VCO2 PITCH, PW, VCO1 LEVEL, VCO2 LEVEL, HPF CUTOFF, HPF PEAK, LPF CUTOFF, LPF PEAK
-//   MOD (upper round button right of the pads):
-//     MG RATE, MG SHAPE, PITCH<MG, PITCH<EG1, HPF<MG, HPF<EG2, LPF<MG, LPF<EG2
-//   FX (Device Lock, or the lower button left of the pads):
-//     GLIDE, DRIVE, NOISE, DELAY TIME, DELAY FB, DELAY MIX, REVERB, REVERB TIME
-// Faders 1-8: EG1 DELAY, ATTACK, RELEASE; EG2 HOLD, ATTACK, DECAY, SUSTAIN,
-// RELEASE; fader 9: volume.
-// Fader buttons: 1 VCO1 scale, 2 VCO2 wave, 3 VCO2 scale, 4 MG S&H,
-// 5 KEY TRACK, 6 LEGATO, 7 VELOCITY, 8 DELAY, 9 next preset.
+// Knobs, three pages, the pot modes (as in every patch):
+//   SOUND (pot mode 1):
+//     MG RATE, LPF<MG, VCO2 PITCH, VCO2 LEVEL, HPF CUTOFF, HPF PEAK, LPF CUTOFF, LPF PEAK
+//   MOD (pot mode 2):
+//     MG SHAPE, PITCH<MG, VCO1 LEVEL, PW, HPF<MG, HPF<EG2, PITCH<EG1, LPF<EG2
+//   FX (pot mode 3):
+//     GLIDE, DELAY TIME, DELAY FB, DELAY MIX, REVERB, REVERB TIME, DRIVE, NOISE
+// Faders 1-8: EG2 ATTACK, DECAY, SUSTAIN, RELEASE, HOLD; INPUT (the audio
+// input into the mixer, so through the drive, both filters and the VCA:
+// the keys gate it, as the MS-20's external signal processor feeds its
+// filters; not part of a preset); EG1 ATTACK, RELEASE; fader 9: volume.
+// (EG1 has no delay control since INPUT took its fader: it stays at 0.)
+// Fader buttons (each press acts): 1 VCO1 scale, 2 VCO2 wave, 3 MG S&H,
+// 4 VCO2 scale, 5 LEGATO, 6 KEY TRACK, 7 VELOCITY, 8 DELAY, 9 next preset.
 // Track < >: VCO1 wave. Capture MIDI: dice; Click: tap tempo (MG); Undo:
 // reset; Play: HOLD. Mod wheel: vibrato (MG on pitch, up to 1 semitone);
 // pitch bend +-2 semitones.
 // Pads: top = presets 0-7; bottom = SCREAM, OPEN, DIVE, VIBRATO, OCTAVE,
-// S&H, THROW, DRIVE (while held, by pressure).
+// S&H, THROW, DRIVE (while held, by pressure); PATCH pad mode bottom row =
+// presets.
 //
 // Results go on two buses: the RawBus (the voice) and freak's Bus (delay,
 // reverb, volume: fx_delay_st and fx_reverb work unchanged).
@@ -37,11 +41,18 @@
 namespace freak {
 
 enum { RPAGE_SOUND, RPAGE_MOD, RPAGE_FX, NUM_RPAGES };
-enum { RK_PITCH2, RK_PW, RK_LVL1, RK_LVL2, RK_HPCUT, RK_HPPEAK, RK_LPCUT, RK_LPPEAK };
-enum { RM_MGRATE, RM_MGSHAPE, RM_PMG, RM_PEG1, RM_HPMG, RM_HPEG, RM_LPMG, RM_LPEG };
-enum { RX_GLIDE, RX_DRIVE, RX_NOISE, RX_DTIME, RX_DFB, RX_DMIX, RX_RAMOUNT, RX_RTIME };
-enum { RF_E1D, RF_E1A, RF_E1R, RF_E2H, RF_E2A, RF_E2D, RF_E2S, RF_E2R };  // fader 9: F_MASTER
-enum { RB_SCALE1, RB_WAVE2, RB_SCALE2, RB_SH, RB_KEYTRK, RB_LEGATO, RB_VELO, RB_DELAY, RB_PRESET };
+// The common ground (lib/launchkey_ctl.h): SOUND knobs 1-2 the MG (LFO)
+// rate and its depth on the low-pass, 7-8 the low-pass cutoff and peak; FX
+// knobs 1-6 glide, delay, reverb as in freak; faders 1-4 the ADSR that
+// drives the VCA (EG2); buttons 3 LFO (MG S&H), 5 legato, 6 key track,
+// 7 velocity, 8 delay, 9 next preset.
+enum { RK_MGRATE, RK_LPMG, RK_PITCH2, RK_LVL2, RK_HPCUT, RK_HPPEAK, RK_LPCUT, RK_LPPEAK };
+enum { RM_MGSHAPE, RM_PMG, RM_LVL1, RM_PW, RM_HPMG, RM_HPEG, RM_PEG1, RM_LPEG };
+enum { RX_GLIDE, RX_DTIME, RX_DFB, RX_DMIX, RX_RAMOUNT, RX_RTIME, RX_DRIVE, RX_NOISE };
+// Fader 6 is INPUT, as in quartet (Nuno chose it, 2026-12-01): EG1's delay
+// gave its fader up and stays at 0, where every preset had it.
+enum { RF_E2A, RF_E2D, RF_E2S, RF_E2R, RF_E2H, RF_INPUT, RF_E1A, RF_E1R };  // fader 9: F_MASTER
+enum { RB_SCALE1, RB_WAVE2, RB_SH, RB_SCALE2, RB_LEGATO, RB_KEYTRK, RB_VELO, RB_DELAY, RB_PRESET };
 enum { RPERF_SCREAM, RPERF_OPEN, RPERF_DIVE, RPERF_VIBRATO, RPERF_OCTAVE, RPERF_SH, RPERF_THROW, RPERF_DRIVE, NUM_RPERF };
 // Log events beyond freak's EV_*
 enum { EV_WAVE1 = 30, EV_WAVE2, EV_SCALE1, EV_SCALE2, EV_RTOGGLE, EV_HOLD };
@@ -64,35 +75,36 @@ struct RawPreset {
     uint8_t knob[NUM_RPAGES][8];
     uint8_t fader[8];
 };
-// knob[SOUND]: vco2 pitch, pw, vco1 level, vco2 level, hpf cut, hpf peak, lpf cut, lpf peak
-// knob[MOD]:   mg rate, mg shape, pitch<mg, pitch<eg1, hpf<mg, hpf<eg2, lpf<mg, lpf<eg2
-// knob[FX]:    glide, drive, noise, delay time, fb, mix, reverb, reverb time
-// fader:       eg1 delay, attack, release; eg2 hold, attack, decay, sustain, release
+// knob[SOUND]: mg rate, lpf<mg, vco2 pitch, vco2 level, hpf cut, hpf peak, lpf cut, lpf peak
+// knob[MOD]:   mg shape, pitch<mg, vco1 level, pw, hpf<mg, hpf<eg2, pitch<eg1, lpf<eg2
+// knob[FX]:    glide, delay time, fb, mix, reverb, reverb time, drive, noise
+// fader:       eg2 attack, decay, sustain, release, hold; (input: not part of a preset; was eg1
+//              delay, 0 in every preset), eg1 attack, release
 static const RawPreset kRawPresets[] = {
     {"init", W1_SAW, W2_SAW, 0, 0, 0,
-     {{64, 0, 110, 0, 0, 0, 70, 70}, {64, 64, 0, 64, 0, 0, 0, 60}, {0, 20, 0, 70, 40, 0, 30, 64}},
-     {0, 30, 50, 0, 5, 70, 60, 60}},
+     {{64, 0, 64, 0, 0, 0, 70, 70}, {64, 0, 110, 0, 0, 0, 64, 60}, {0, 70, 40, 0, 30, 64, 20, 0}},
+     {5, 70, 60, 60, 0, 0, 30, 50}},
     {"scream lead", W1_PULSE, W2_SAW, 0, 0, RP_LEGATO | RP_DELAY,
-     {{68, 40, 100, 80, 40, 90, 62, 112}, {70, 64, 0, 64, 0, 0, 0, 55}, {40, 80, 0, 75, 50, 35, 40, 70}},
-     {0, 30, 50, 0, 20, 80, 80, 70}},
+     {{70, 0, 68, 80, 40, 90, 62, 112}, {64, 0, 100, 40, 0, 0, 64, 55}, {40, 75, 50, 35, 40, 70, 80, 0}},
+     {20, 80, 80, 70, 0, 0, 30, 50}},
     {"filter sine", W1_TRI, W2_SAW, 0, 0, RP_KEYTRK | RP_LEGATO,
-     {{64, 0, 12, 0, 0, 0, 47, 120}, {75, 64, 0, 64, 0, 0, 0, 0}, {30, 10, 10, 70, 45, 30, 50, 80}},
-     {0, 30, 50, 0, 40, 70, 110, 80}},
+     {{75, 0, 64, 0, 0, 0, 47, 120}, {64, 0, 12, 0, 0, 0, 64, 0}, {30, 70, 45, 30, 50, 80, 10, 10}},
+     {40, 70, 110, 80, 0, 0, 30, 50}},
     {"zap bass", W1_SAW, W2_SQUARE, -1, -1, RP_VELO,
-     {{64, 0, 110, 90, 10, 0, 45, 85}, {64, 64, 0, 110, 0, 0, 0, 90}, {0, 60, 0, 70, 30, 0, 15, 50}},
-     {0, 50, 45, 0, 0, 50, 20, 40}},
+     {{64, 0, 64, 90, 10, 0, 45, 85}, {64, 0, 110, 0, 0, 0, 110, 90}, {0, 70, 30, 0, 15, 50, 60, 0}},
+     {0, 50, 20, 40, 0, 0, 50, 45}},
     {"ring bells", W1_TRI, W2_RING, 0, 0, RP_VELO | RP_DELAY,
-     {{112, 0, 20, 110, 30, 30, 100, 40}, {64, 64, 0, 64, 0, 0, 0, 30}, {0, 15, 0, 80, 50, 35, 70, 90}},
-     {0, 0, 60, 0, 0, 90, 0, 90}},
+     {{64, 0, 112, 110, 30, 30, 100, 40}, {64, 0, 20, 0, 0, 0, 64, 30}, {0, 80, 50, 35, 70, 90, 15, 0}},
+     {0, 90, 0, 90, 0, 0, 0, 60}},
     {"s&h robot", W1_PULSE, W2_SAW, 0, 0, RP_SH,
-     {{64, 30, 110, 60, 20, 40, 60, 105}, {85, 64, 0, 64, 0, 0, 90, 20}, {0, 50, 0, 70, 40, 0, 30, 60}},
-     {0, 0, 50, 0, 5, 70, 110, 50}},
+     {{85, 90, 64, 60, 20, 40, 60, 105}, {64, 0, 110, 30, 0, 0, 64, 20}, {0, 70, 40, 0, 30, 60, 50, 0}},
+     {5, 70, 110, 50, 0, 0, 0, 50}},
     {"wind noise", W1_NOISE, W2_SAW, 0, 0, RP_DELAY,
-     {{64, 0, 0, 0, 50, 100, 80, 100}, {30, 64, 0, 64, 60, 0, 70, 0}, {0, 20, 120, 90, 60, 40, 80, 100}},
-     {0, 0, 80, 0, 90, 90, 127, 100}},
+     {{30, 70, 64, 0, 50, 100, 80, 100}, {64, 0, 0, 0, 60, 0, 64, 0}, {0, 90, 60, 40, 80, 100, 20, 120}},
+     {90, 90, 127, 100, 0, 0, 0, 80}},
     {"detuned pair", W1_PULSE, W2_SAW, 0, 1, 0,
-     {{70, 20, 100, 100, 30, 60, 75, 95}, {64, 64, 0, 64, 0, 0, 0, 70}, {20, 40, 0, 70, 40, 0, 35, 64}},
-     {0, 30, 50, 0, 10, 75, 70, 65}},
+     {{64, 0, 70, 100, 30, 60, 75, 95}, {64, 0, 100, 20, 0, 0, 64, 70}, {20, 70, 40, 0, 35, 64, 40, 0}},
+     {10, 75, 70, 65, 0, 0, 30, 50}},
 };
 const int kNumRawPresets = sizeof(kRawPresets) / sizeof(kRawPresets[0]);
 
@@ -108,6 +120,7 @@ inline float raw_peg1(uint8_t v) { const float u = raw_bipolar(v); return 24.0f 
 inline float raw_fmg(uint8_t v) { return 5.0f * unit(v) * unit(v); }                                     // 0 .. 5 octaves
 inline float raw_glide(uint8_t v) { return 2.0f * unit(v) * unit(v); }                                   // 0 .. 2 s
 inline float raw_drive(uint8_t v) { return 0.5f * fast_exp2(4.0f * unit(v)); }                           // 0.5 .. 8
+inline float raw_input(uint8_t v) { return kRawLvlInputMax * unit(v) * unit(v); }                // external input level
 inline float raw_dh(uint8_t v) { return 2.0f * unit(v) * unit(v); }                                      // EG1 delay, EG2 hold: 0 .. 2 s
 
 const int kKeyStack = 16;
@@ -168,11 +181,12 @@ struct RawCtl {
     void load(const RawPreset &p) {
         for (int g = 0; g < NUM_RPAGES; g++)
             for (int k = 0; k < 8; k++) knob[g][k] = p.knob[g][k];
-        for (int f = 0; f < 8; f++) fader[f] = p.fader[f];
+        for (int f = 0; f < 8; f++)
+            if (f != RF_INPUT) fader[f] = p.fader[f];  // INPUT, like the volume, is not part of a preset
         wave1 = p.wave1; wave2 = p.wave2; oct1 = p.oct1; oct2 = p.oct2;
         sh = p.flags & RP_SH; keytrk = p.flags & RP_KEYTRK; legato = p.flags & RP_LEGATO;
         velo = p.flags & RP_VELO; delay_on = p.flags & RP_DELAY;
-        mg_hz = raw_mg_hz(knob[RPAGE_MOD][RM_MGRATE]);
+        mg_hz = raw_mg_hz(knob[RPAGE_SOUND][RK_MGRATE]);
     }
 
     void init() {
@@ -189,6 +203,7 @@ struct RawCtl {
             fphys_known[f] = false;
         }
         fader[F_MASTER] = kFaderInit[F_MASTER];
+        fader[RF_INPUT] = 0;  // the external input starts closed
         preset = 0;
         load(kRawPresets[0]);
         for (int g = 0; g < NUM_RPAGES; g++)
@@ -222,6 +237,7 @@ struct RawCtl {
     }
     void reanchor_faders() {
         for (int f = 0; f < 8; f++) {
+            if (f == RF_INPUT) continue;
             const int d = (int)fphys[f] - (int)fader[f];
             fpicked[f] = fphys_known[f] && d >= -2 && d <= 2;
             fanchor_phys[f] = fphys_known[f] ? fphys[f] : -1;
@@ -261,23 +277,23 @@ struct RawCtl {
         oct2 = rnd_in(-1, 1);
         uint8_t *s = knob[RPAGE_SOUND], *m = knob[RPAGE_MOD];
         s[RK_PITCH2] = (uint8_t)rnd_in(40, 90);
-        s[RK_PW] = (uint8_t)rnd_in(0, 100);
-        s[RK_LVL1] = (uint8_t)rnd_in(60, 127);
+        m[RM_PW] = (uint8_t)rnd_in(0, 100);
+        m[RM_LVL1] = (uint8_t)rnd_in(60, 127);
         s[RK_LVL2] = (uint8_t)rnd_in(0, 127);
         s[RK_HPCUT] = (uint8_t)rnd_in(0, 60);
         s[RK_HPPEAK] = (uint8_t)rnd_in(0, 110);
         s[RK_LPCUT] = (uint8_t)rnd_in(35, 100);
         s[RK_LPPEAK] = (uint8_t)rnd_in(20, 115);
-        m[RM_MGRATE] = (uint8_t)rnd_in(20, 100);
+        s[RK_MGRATE] = (uint8_t)rnd_in(20, 100);
         m[RM_MGSHAPE] = (uint8_t)rnd_in(0, 127);
         m[RM_PMG] = (uint8_t)(rnd_in(0, 3) == 0 ? rnd_in(0, 60) : 0);
         m[RM_PEG1] = (uint8_t)(rnd_in(0, 2) == 0 ? rnd_in(20, 108) : 64);
         m[RM_HPMG] = (uint8_t)rnd_in(0, 60);
         m[RM_HPEG] = (uint8_t)rnd_in(0, 60);
-        m[RM_LPMG] = (uint8_t)rnd_in(0, 80);
+        s[RK_LPMG] = (uint8_t)rnd_in(0, 80);
         m[RM_LPEG] = (uint8_t)rnd_in(20, 100);
         sh = rnd_in(0, 4) == 0;
-        mg_hz = raw_mg_hz(m[RM_MGRATE]);
+        mg_hz = raw_mg_hz(s[RK_MGRATE]);
         if (page != RPAGE_FX) reanchor_knobs(page);
         push_event(EV_DICE, (uint8_t)wave1, (uint8_t)wave2, 0);
     }
@@ -294,7 +310,14 @@ struct RawCtl {
             push_event(EV_PICKED, (uint8_t)p, (uint8_t)k, knob[p][k]);
         phys[k] = v;
         phys_known[k] = true;
-        if (p == RPAGE_MOD && k == RM_MGRATE) mg_hz = raw_mg_hz(knob[p][k]);
+        if (p == RPAGE_SOUND && k == RK_MGRATE) mg_hz = raw_mg_hz(knob[p][k]);
+    }
+
+    // Knob CC from pot mode p = pc >> 3 (pot_cc): the page is p.
+    void on_pot(int pc, uint8_t v, uint8_t cc) {
+        const int p = pc >> 3, pg = p;
+        if (pg != page) set_page(pg, cc);
+        on_knob(pc & 7, v);
     }
 
     void on_fader(int f, uint8_t v) {
@@ -317,7 +340,7 @@ struct RawCtl {
         push_event(EV_RTOGGLE, (uint8_t)which, b, 0);
     }
 
-    void on_button(int b) {  // fader buttons, on press
+    void on_button(int b) {  // fader buttons, on every message (each press)
         switch (b) {
         case RB_SCALE1: oct1 = oct1 >= 1 ? -2 : oct1 + 1; push_event(EV_SCALE1, (uint8_t)(oct1 + 2), 0, 0); break;
         case RB_WAVE2: wave2 = (wave2 + 1) % NUM_W2; push_event(EV_WAVE2, (uint8_t)wave2, 0, 0); break;
@@ -386,15 +409,19 @@ struct RawCtl {
 
     void midi(uint8_t status, uint8_t d1, uint8_t d2) {
         const uint8_t type = status & 0xF0, ch = status & 0x0F;
-        if (type == 0x90 && ch == 0) {
+        const int pn = preset_note(status, d1, d2);
+        if (pn >= 0) {
+            apply_preset(pn);  // PATCH pad mode, bottom row
+        } else if (type == 0x90 && ch == 0) {
             if (d2 > 0) key_on(d1, d2);
             else key_off(d1);
         } else if (type == 0x80 && ch == 0) {
             key_off(d1);
         } else if (type == 0xB0 && ch == 0) {
-            if (d1 >= 21 && d1 <= 28) on_knob(d1 - 21, d2);
+            const int pc = pot_cc(d1);
+            if (pc >= 0) on_pot(pc, d2, d1);                     // pot mode = page
             else if (d1 >= 71 && d1 <= 79) on_fader(d1 - 71, d2);
-            else if (d1 >= 11 && d1 <= 19) { if (d2 > 0) on_button(d1 - 11); }
+            else if (d1 >= 11 && d1 <= 19) on_button(d1 - 11);  // each press acts
             else if (d1 == 1) modwheel = unit(d2);
             else if (d1 == 123 || d1 == 120) { nkeys = 0; if (!hold) gate = false; }  // all notes / sound off
             else unmapped(ch, d1, d2);
@@ -410,16 +437,14 @@ struct RawCtl {
             on_pad(d1, d2, true);
         } else if (type == 0xB0 && ch == 15 && d2 > 0) {
             switch (d1) {
-            case 51: case 106: set_page(RPAGE_SOUND, d1); break;  // Device Select
-            case 104: set_page(RPAGE_MOD, d1); break;             // round button, upper
-            case 52: case 107: set_page(RPAGE_FX, d1); break;     // Device Lock
             case 102: step_wave1(-1); break;                      // track <
             case 103: step_wave1(+1); break;                      // track >
             case 74: dice(); break;                               // Capture MIDI
             case 76: on_tap(); break;                             // Click
             case 77: reset_sound(); break;                        // Undo
             case 115: set_hold(!hold); break;                     // Play
-            case 75: case 105: case 116: case 117: case 118: break;  // free
+            case 51: case 52: case 104: case 105: case 106: case 107:  // free (106 + 107: the patch switch)
+            case 75: case 116: case 117: case 118: break;
             default: unmapped(ch, d1, d2);
             }
         }
@@ -447,9 +472,9 @@ struct RawCtl {
         const float vib = 0.7f * pf[RPERF_VIBRATO] * fast_sin(2.0f * kPi * vib_phase);
         r.bend = 2.0f * bend - 12.0f * pf[RPERF_DIVE] + (pf[RPERF_OCTAVE] > 0.0f ? 12.0f : 0.0f) + vib;
         r.wave1 = wave1; r.wave2 = wave2; r.oct1 = oct1; r.oct2 = oct2;
-        r.pw = raw_pw(s[RK_PW]);
+        r.pw = raw_pw(m[RM_PW]);
         r.pitch2 = raw_pitch2(s[RK_PITCH2]);
-        r.lvl1 = unit(s[RK_LVL1]);
+        r.lvl1 = unit(m[RM_LVL1]);
         r.lvl2 = unit(s[RK_LVL2]);
         r.noise = unit(x[RX_NOISE]);
         r.drive = raw_drive(x[RX_DRIVE]) * (1.0f + 3.0f * pf[RPERF_DRIVE]);
@@ -460,7 +485,7 @@ struct RawCtl {
         r.hp_oct = raw_cut(s[RK_HPCUT]);
         r.lp_oct = raw_cut(s[RK_LPCUT]) + 4.0f * pf[RPERF_OPEN];
         r.hp_mg = raw_fmg(m[RM_HPMG]);
-        r.lp_mg = raw_fmg(m[RM_LPMG]);
+        r.lp_mg = raw_fmg(s[RK_LPMG]);
         r.hp_eg = 6.0f * unit(m[RM_HPEG]);
         r.lp_eg = 8.0f * unit(m[RM_LPEG]);
         r.keytrack = keytrk ? 1.0f : 0.0f;
@@ -470,7 +495,7 @@ struct RawCtl {
         r.mg_shape = raw_bipolar(m[RM_MGSHAPE]);
         r.mg_sh = sh;
         r.sh_lp = 3.0f * pf[RPERF_SH];
-        r.e1_d = raw_dh(fader[RF_E1D]);
+        r.e1_d = 0.0f;  // EG1 delay: no control (fader 6 is INPUT)
         r.e1_a = env_time(fader[RF_E1A]);
         r.e1_r = env_time(fader[RF_E1R]);
         r.e2_h = raw_dh(fader[RF_E2H]);
@@ -480,6 +505,7 @@ struct RawCtl {
         r.e2_r = env_time(fader[RF_E2R]);
         r.velamp = velo ? 0.8f : 0.0f;
         r.level = 0.5f;
+        r.input = raw_input(fader[RF_INPUT]);
         // freak's Bus: delay, reverb, volume (fx_delay_st, fx_reverb)
         const float th = pf[RPERF_THROW];
         b.delay_on = delay_on || th > 0.0f;

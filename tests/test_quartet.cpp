@@ -549,6 +549,42 @@ static void test_oscillators() {
         CHECK(a < (f0 < 500 ? -55 : -46), "saw at %.0f Hz aliases at %.1f dB", f0, a);
     }
     std::printf("\n");
+
+    // the BLAMP residual: Q' = q_blep4 (central differences off the
+    // corner), Q(0) = 7/30, continuous at |t| = 1, 0 from |t| = 2, even
+    double dworst = 0;
+    for (float t = -1.95f; t < 1.95f; t += 0.01f) {
+        if (std::fabs(t) < 0.02f) continue;
+        const float h = 1e-3f;
+        const double d = (q_blamp4(t + h) - q_blamp4(t - h)) / (2 * h);
+        dworst = std::max(dworst, std::fabs(d - q_blep4(t)));
+    }
+    CHECK(dworst < 2e-3, "blamp4' differs from blep4 by %.2e", dworst);
+    CHECK(std::fabs(q_blamp4(0) - 7.0f / 30) < 1e-7 && std::fabs(q_blamp4(0.5f) - q_blamp4(-0.5f)) < 1e-7, "blamp4 at 0 / not even");
+    CHECK(std::fabs(q_blamp4(0.99999f) - q_blamp4(1.00001f)) < 1e-6 && std::fabs(q_blamp4(1.99999f)) < 1e-9, "blamp4 continuity");
+    // triangle: zero mean, within +-1 (the corners are rounded inwards),
+    // and it aliases less than the naive one
+    std::printf("triangle aliasing (48 kHz, to 20 kHz), band-limited vs naive:");
+    for (double f0 : {261.63, 1046.5, 2093.0, 2793.83}) {
+        const float dt = (float)(f0 / kFs), idt = 1 / dt;
+        std::vector<float> tri(20000), naive(20000);
+        float p = 0;
+        double s = 0, pk = 0;
+        for (int i = 0; i < 20000; i++) {
+            tri[i] = q_tri(p, dt, idt);
+            naive[i] = 1 - 4 * std::fabs(p - 0.5f);
+            s += tri[i];
+            pk = std::max(pk, (double)std::fabs(tri[i]));
+            p += dt;
+            if (p >= 1) p -= 1;
+        }
+        const double a = alias_db(tri, f0), an = alias_db(naive, f0);
+        std::printf(" %.0f Hz %.1f dB (naive %.1f);", f0, a, an);
+        CHECK(std::fabs(s / 20000) < 2e-3, "triangle at %.0f Hz mean %.2e", f0, s / 20000);
+        CHECK(pk <= 1.0 + 1e-4, "triangle at %.0f Hz peaks at %.4f", f0, pk);
+        CHECK(a < an - 10, "triangle at %.0f Hz: %.1f dB, naive %.1f dB", f0, a, an);
+    }
+    std::printf("\n");
 }
 
 static QuartetParams base_params() {
@@ -850,30 +886,36 @@ static void cc1(int n, int v) { qc.midi(0xB0, (uint8_t)n, (uint8_t)v); qc.tick()
 static void test_controls() {
     qc.init();
     const QuartetParams &P = qbus().P;
-    CHECK(P.wave == QW_SAW && P.sub == 0 && std::fabs(P.res - 30 / 127.0f) < 1e-6, "power-on is not preset 1");
+    CHECK(P.wave == QW_TRI && P.sub == 0 && std::fabs(P.res - 30 / 127.0f) < 1e-6, "power-on is not preset 1 (a triangle)");
+    CHECK(P.input == 0 && qc.fader[QF_INPUT] == 0, "the input is open at power-on");
     CHECK(P.sh_vcf == 0, "S&H on at power-on");
     // top pad 2 (note 41): sweep pad
     pad(41);
     CHECK(P.sub == kQLvlSub && !P.noise && P.wave == QW_SAW && std::fabs(P.res - 75 / 127.0f) < 1e-6 && P.a > 1.0f && qbus().ensemble, "preset 2 not loaded");
-    // pickup: the LPF fader stored at 46, physically at 20: no jump
-    cc1(76, 20);
-    CHECK(qc.fader[QF_LPF] == 46, "LPF jumped to %d on the first move", qc.fader[QF_LPF]);
-    cc1(76, 19);
-    CHECK(qc.fader[QF_LPF] < 46 && qc.fader[QF_LPF] > 30, "LPF did not move smoothly down: %d", qc.fader[QF_LPF]);
-    cc1(76, 0);
-    CHECK(qc.fader[QF_LPF] == 0 && qc.fpicked[QF_LPF], "LPF did not catch up at the end of travel");
-    cc1(76, 33);
-    CHECK(qc.fader[QF_LPF] == 33, "LPF does not follow after catching up");
-    // pages: MOD knob 2 (S&H depth) leaves SOUND knob 2 (DETUNE) alone
-    cc16(104);
-    CHECK(qc.page == QPAGE_MOD, "upper round button is not the MOD page");
-    cc16(107);
-    CHECK(qc.page == QPAGE_MOD, "lower left button is not the MOD page");
-    const uint8_t det = qc.knob[QPAGE_SOUND][QK_DETUNE];
-    cc1(22, 64);  // knob 2 on MOD: first move anchors (not picked: no jump)
-    cc1(22, 127);
-    CHECK(qc.knob[QPAGE_SOUND][QK_DETUNE] == det, "a MOD knob moved a SOUND value");
+    // pickup: the LPF knob (7) stored at 46, physically at 20: no jump
+    cc1(27, 20);
+    CHECK(qc.knob[QPAGE_SOUND][QK_LPF] == 46, "LPF jumped to %d on the first move", qc.knob[QPAGE_SOUND][QK_LPF]);
+    cc1(27, 19);
+    CHECK(qc.knob[QPAGE_SOUND][QK_LPF] < 46 && qc.knob[QPAGE_SOUND][QK_LPF] > 30, "LPF did not move smoothly down: %d", qc.knob[QPAGE_SOUND][QK_LPF]);
+    cc1(27, 0);
+    CHECK(qc.knob[QPAGE_SOUND][QK_LPF] == 0 && qc.picked[QPAGE_SOUND][QK_LPF], "LPF did not catch up at the end of travel");
+    cc1(27, 33);
+    CHECK(qc.knob[QPAGE_SOUND][QK_LPF] == 33 && std::fabs(P.lp_oct - q_lpf(33)) < 1e-6, "LPF does not follow after catching up");
+    // the common ground: knob 1 LFO rate, 2 its depth on the cutoff, 8 resonance
+    for (int v : {0, 127}) { cc1(21, v); cc1(22, v); cc1(28, v); }
+    CHECK(std::fabs(P.lfo_hz - q_lfohz(127)) < 1e-4f && std::fabs(P.vcf_lfo - 4.0f) < 1e-5f && P.res == 1.0f, "SOUND knobs 1, 2, 8");
+    // pages are the pot modes: MOD knob 2 (S&H depth, CC 42) leaves SOUND
+    // knob 2 alone; the old page buttons do nothing
+    cc16(104); cc16(107); cc16(51);
+    CHECK(qc.page == QPAGE_SOUND, "an old page button changed the page");
+    const uint8_t k2 = qc.knob[QPAGE_SOUND][QK_VCFLFO];
+    cc1(42, 64);  // knob 2 in pot mode 2: the MOD page; first move anchors (not picked: no jump)
+    CHECK(qc.page == QPAGE_MOD, "pot mode 2 is not the MOD page");
+    cc1(42, 0); cc1(42, 127);  // the knob was last at 127 (anchor): down to 0 catches up
+    CHECK(qc.knob[QPAGE_SOUND][QK_VCFLFO] == k2, "a MOD knob moved a SOUND value");
     CHECK(qc.knob[QPAGE_MOD][QM_SH] > 64, "MOD knob 2 did not move the S&H depth");
+    cc1(52, 127);
+    CHECK(qc.page == QPAGE_MOD, "pot mode 3 is not the MOD page too");
     // the S&H switch (bottom pad 8): on at the knob's depth, off again
     pad(47);
     CHECK(std::fabs(P.sh_vcf - q_shdepth(qc.knob[QPAGE_MOD][QM_SH])) < 1e-6 && P.sh_vcf > 0, "S&H pad did not switch on");
@@ -888,28 +930,81 @@ static void test_controls() {
     CHECK(qc.preset == 1, "fader button 9 did not step to preset 2");
     pad(48);  // top pad 5: s&h burble, with the S&H on
     CHECK(P.sh_vcf > 0, "s&h burble without S&H");
-    // fader button 2: the sub cycles OFF, LOW, MID, HIGH, OFF (preset 5 has it at MID)
+    // fader button 2: the sub cycles OFF, LOW, MID, HIGH, OFF (preset 5 has
+    // it at MID); each press acts, whether it sends 127 or 0
     for (int i = 0; i < 4; i++) {
-        qc.midi(0xB0, 12, 127); qc.midi(0xB0, 12, 0); qc.tick();
+        qc.midi(0xB0, 12, (uint8_t)(i % 2 ? 0 : 127)); qc.tick();
         CHECK(P.sub == kQSubLevels[(3 + i) % 4], "sub press %d: level %.2f", i + 1, P.sub);
     }
-    // knob 1 (PW): nothing on SAW (as the Jupiter-4's slider); four widths
-    // on PULSE; the modulation depth on PWM
+    // fader button 1 (WAVE): triangle, square, pulse 40 30 20 10 %, PWM,
+    // saw, off, triangle (Nuno, 2026-12-01: the PW knob is gone)
     qc.apply_preset(0);
-    cc16(106);
-    for (int v : {0, 40, 70, 110}) cc1(21, v);  // first move anchors (pickup), then follows
-    CHECK(P.wave == QW_SAW, "preset 1 is not a saw");
-    qc.midi(0xB0, 11, 127); qc.tick(); qc.midi(0xB0, 11, 127); qc.tick();  // WAVE: square, pulse
-    CHECK(P.wave == QW_PULSE, "two WAVE presses: %d", P.wave);
-    const float w1 = P.pw;
-    cc1(21, 10);
-    CHECK(P.pw != w1 || qc.knob[QPAGE_SOUND][QK_PW] == 0, "knob 1 did not change the pulse width (%.2f, knob %d)", P.pw, qc.knob[QPAGE_SOUND][QK_PW]);
+    qc.publish();
+    CHECK(P.wave == QW_TRI, "preset 1 is not a triangle");
+    static const int want_w[NUM_QWS] = {QW_SQUARE, QW_PULSE, QW_PULSE, QW_PULSE, QW_PULSE, QW_PWM, QW_SAW, QW_OFF, QW_TRI};
+    static const float want_pw[NUM_QWS] = {0.5f, 0.4f, 0.3f, 0.2f, 0.1f, 0.5f, 0.5f, 0.5f, 0.5f};
+    for (int i = 0; i < NUM_QWS; i++) {
+        qc.midi(0xB0, 11, (uint8_t)(i % 2 ? 0 : 127)); qc.tick();
+        CHECK(P.wave == want_w[i] && P.pw == want_pw[i], "WAVE press %d: wave %d width %.2f", i + 1, P.wave, P.pw);
+    }
+    CHECK(P.pwm == kQPwmDepth, "PWM depth");
+    // faders 6-8: INPUT (not part of a preset), DETUNE, PORTAMENTO time
+    for (int v : {0, 127, 100}) cc1(76, v);
+    CHECK(P.input == q_input(100) && P.input > 0, "fader 6 is not INPUT: %g", P.input);
+    pad(43);  // unison lead
+    CHECK(qc.fader[QF_INPUT] == 100 && P.input == q_input(100), "a preset moved the INPUT");
+    for (int v : {0, 127}) { cc1(77, v); cc1(78, v); }
+    CHECK(std::fabs(qbus().detune[3] - 0.2f) < 1e-6f && P.glide == 2.0f, "faders 7-8: detune %g, glide %g", qbus().detune[3], P.glide);
+    // buttons 5 PORTAMENTO, 7 ENV POLARITY; Stop = VCA GATE
+    const bool porta0 = qc.porta, inv0 = P.env_inv, gate0 = P.vca_gate;
+    cc1(15, 127); cc1(17, 127); cc16(116);
+    CHECK(qc.porta != porta0 && P.env_inv != inv0 && P.vca_gate != gate0, "button 5, button 7, Stop");
+    // PATCH pad mode, bottom row: ch 14 notes 0-7 = presets 1-8
+    qc.midi(0x9D, 6, 100); qc.tick();
+    CHECK(qc.preset == 6 && qc.fader[QF_INPUT] == 100, "ch 14 note 6 is not preset 7");
     // every preset publishes finite, in-range values
     for (int i = 0; i < kNumQPresets; i++) {
         qc.apply_preset(i);
         qc.publish();
         CHECK(P.a > 0 && P.d > 0 && P.r > 0 && P.s >= 0 && P.s <= 1 && P.lp_oct >= 0 && P.res >= 0 && P.res <= 1,
               "preset %d out of range", i + 1);
+    }
+}
+
+// The external input: a 440 Hz sine at 0.5 through one voice, oscillator
+// off, filters open (HPF 10 Hz, LPF 20 kHz), ADSR at full sustain. While
+// the key is held the output is the input times INPUT times the level (the
+// open 4-pole low-pass at 20 kHz takes < 0.1 dB at 440 Hz); after the
+// release has run out the voice is idle and silent; INPUT 0 leaves only the
+// -80 dB circuit floor.
+static void test_input() {
+    QuartetParams P = base_params();
+    P.wave = QW_OFF;
+    P.a = 0.001f; P.s = 1; P.r = 0.01f;
+    P.level = 0.35f;
+    for (float lin : {1.0f, 0.25f, 0.0f}) {
+        P.input = lin;
+        QuartetMod m;
+        m.init();
+        QuartetVoice v;
+        v.init(1);
+        v.note = 60; v.gate = true; v.trig++;
+        const int n = 48000;
+        std::vector<float> in(n), y(n, 0.0f);
+        for (int i = 0; i < n; i++) in[i] = 0.5f * (float)std::sin(2 * kPiD * 440.0 * i / kFs);
+        for (int b = 0; b + kBlock <= n; b += kBlock) {
+            if (b >= n / 2) v.gate = false;
+            m.block(P);
+            v.render(P, m, &in[b], &y[b]);
+        }
+        double si = 0, so = 0, tail = 0;
+        for (int i = 4800; i < n / 2; i++) { si += in[i] * in[i]; so += y[i] * y[i]; }
+        for (int i = n / 2 + 4800; i < n; i++) tail = std::max(tail, (double)std::fabs(y[i]));
+        const double g = std::sqrt(so / si);
+        std::printf("input %.2f: gain %.4f (want %.4f), after release peak %.1e\n", lin, g, lin * P.level, tail);
+        if (lin > 0) CHECK(std::fabs(g / (lin * P.level) - 1) < 0.01, "input %.2f: gain %.4f, want %.4f", lin, g, lin * P.level);
+        else CHECK(g < 1e-3, "input 0 still passes the input: gain %.2e", g);
+        CHECK(tail == 0.0, "input %.2f: the idle voice still sounds (%.1e)", lin, tail);
     }
 }
 
@@ -929,6 +1024,7 @@ int main() {
     test_mod();
     test_bounds();
     test_ensemble();
+    test_input();
     test_keys();
     test_controls();
     if (failures) {

@@ -79,5 +79,5 @@
    <notes><![CDATA[aeolian v1: a wind harp. 8 waveguide strings, each driven by a van der Pol wake oscillator at its
 Strouhal frequency (lib/aeolian_harp.h) -> stereo delay -> Elements reverb -> master. Keys tune the strings,
 the wind plays them. All control from the Launchkey 49 MK3 via aeolian_ctl (lib/aeolian_ctl.h);
-docs/aeolian_cheatsheet.pdf documents it.]]></notes>
+docs/cheatsheets.pdf (the aeolian pages) documents it.]]></notes>
 </patch-1.0>

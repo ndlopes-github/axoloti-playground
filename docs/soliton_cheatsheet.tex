@@ -69,7 +69,7 @@
 {\fontsize{16}{18}\selectfont\bfseries soliton}\hspace{3mm}%
 {\fontsize{9.5}{11}\selectfont Axoloti Core + Launchkey 49 MK3 (standalone mode) \textperiodcentered{}
 3 voices, each a field under a nonlinear PDE \textperiodcentered{} \texttt{patches/soliton/soliton\_v1.axp}}\hfill
-{\fontsize{7}{8}\selectfont\color{black!55} v1.0 \textperiodcentered{} 2026-11-12 \textperiodcentered{} page 1 of 2 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}
+{\fontsize{7}{8}\selectfont\color{black!55} v1.1 \textperiodcentered{} 2026-12-01 \textperiodcentered{} page 1 of 2 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}
 
 \vspace{1.5mm}
 \begin{tikzpicture}[x=1mm,y=1mm]
@@ -88,27 +88,29 @@
 
   % ---- knobs: SOUND (black, top) / FIELD (green) / FX (blue)
   \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,75) {KNOBS \quad
-     \textbf{\textcolor{snd}{SOUND}} above \quad \textbf{\FD{FIELD}} \quad \FX{FX} below};
-  \knob{42}{SPICE}{\FD{RATE}}{\FX{GLIDE}}
-  \knob{55.2}{\EN{TIMBRE}}{\FD{AMOUNT}}{\FX{DLY TIME}}
-  \knob{68.4}{\EN{COLOR}}{\FD{VEL\(\to\)AMT}}{\FX{DLY FDBK}}
-  \knob{81.6}{\textcolor{fltc}{CUTOFF}}{\FD{SEED}}{\FX{DLY MIX}}
-  \knob{94.8}{\textcolor{fltc}{RESO}}{\FD{MOD\(\to\)RATE}}{\FX{REV AMT}}
+     \textbf{\textcolor{snd}{SOUND}} above \quad \textbf{\FD{FIELD}} \quad \FX{FX} below \quad
+     page = pot mode: Shift + top pad \textbf{5} = SOUND, \textbf{6} = \FD{FIELD}, \textbf{7} = \FX{FX}};
+  \knob{42}{\textcolor{lfoc}{LFO RATE}}{\FD{RATE}}{\FX{GLIDE}}
+  \knob{55.2}{\textcolor{lfoc}{LFO AMT}}{\FD{AMOUNT}}{\FX{DLY TIME}}
+  \knob{68.4}{\EN{TIMBRE}}{\FD{VEL\(\to\)AMT}}{\FX{DLY FDBK}}
+  \knob{81.6}{\EN{COLOR}}{\FD{SEED}}{\FX{DLY MIX}}
+  \knob{94.8}{SPICE}{\FD{MOD\(\to\)RATE}}{\FX{REV AMT}}
   \knob{108}{\textcolor{modc}{ENV AMT}}{\FD{DAMP}}{\FX{REV TIME}}
-  \knob{121.2}{\textcolor{lfoc}{LFO RATE}}{\FR{--}}{\FX{REV DIFF}}
-  \knob{134.4}{\textcolor{lfoc}{LFO AMT}}{\FR{--}}{\FX{REV LP}}
-  \btn{148}{65.5}{\textbf{SOUND} page\\[-0.4mm]\cc{Device Select}}{black}{12}
-  \btn{148}{58.5}{\textbf{\FX{FX}} page\\[-0.4mm]\cc{Device Lock}}{fxc}{12}
+  \knob{121.2}{\textcolor{fltc}{CUTOFF}}{\FR{--}}{\FX{REV DIFF}}
+  \knob{134.4}{\textcolor{fltc}{RESO}}{\FR{--}}{\FX{REV LP}}
+  \btn{148}{65.5}{\FR{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
+  \btn{148}{58.5}{\FR{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
 
   % ---- pads + round buttons
   \pad{0}{1}{0 init} \pad{1}{1}{1 shock\\pluck} \pad{2}{1}{2 driven\\saw} \pad{3}{1}{3 soliton\\train}
   \pad{4}{1}{4 bump\\fission} \pad{5}{1}{5 turbu-\\lence} \pad{6}{1}{6 cells} \pad{7}{1}{7 rogue\\breather}
   \pad{0}{0}{\FD{FREEZE}\\time\\stops} \pad{1}{0}{\FD{REWIND}\\time\\backwards} \pad{2}{0}{\FD{FAST}\\time\\\(\times\)8} \pad{3}{0}{\FD{KICK}\\a bump\\in the field}
   \pad{4}{0}{\textcolor{fltc}{SWEEP}\\+4 oct} \pad{5}{0}{VIBRATO} \pad{6}{0}{\FX{THROW}\\delay} \pad{7}{0}{\FX{SWELL}\\reverb}
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,18) {PADS: top = PRESETS 0--7 \quad bottom = PERFORMANCE, only while held, harder = more};
-  \draw[fill=fdc!25!white, draw=fdc!80!black] (147,39.2) circle (3.3);
+  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,18) {PADS (Drum mode): top = PRESETS 0--7 \quad bottom = PERFORMANCE, only while held, harder = more};
+  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,14) {\textbf{PATCH} mode (Shift + bottom pad 5): top = load patch 1--8 \quad bottom = presets 0--7 \quad back: Shift + Drum};
+  \draw[fill=black!5, draw=black!40] (147,39.2) circle (3.3);
   \draw[fill=black!5, draw=black!40] (147,26.8) circle (3.3);
-  \node[font=\fontsize{4.6}{5}\selectfont\bfseries, align=center, text=fdc!80!black] at (147,39.2) {FIELD\\[-0.8mm]page};
+  \node[font=\fontsize{4.6}{5}\selectfont, align=center, text=freec] at (147,39.2) {--};
   \node[font=\fontsize{4.6}{5}\selectfont, align=center, text=freec] at (147,26.8) {--};
   \node[font=\fontsize{4.2}{5}\selectfont, text=black!45] at (147,33) {104 / 105};
 
@@ -127,7 +129,7 @@
   \btn{214}{17}{\textcolor{fltc}{VELO}\\\(\to\)CUT}{fltc}{7.4}
   \btn{222}{17}{\FX{DELAY}\\on/off}{fxc}{7.4}
   \btn{233}{17}{\textbf{NEXT}\\PRESET}{black}{7.4}
-  \node[font=\fontsize{4.6}{5}\selectfont, text=black!50, anchor=west] at (160,10.5) {buttons under the faders: each press toggles or steps to the next option};
+  \node[font=\fontsize{4.6}{5}\selectfont, text=black!50, anchor=west] at (160,10.5) {buttons under the faders: each press acts (toggles or steps to the next option); the light only alternates};
 
   % ---- transport (ch 16)
   \node[font=\fontsize{5}{6}\selectfont, text=black!55] at (263,60) {transport};
@@ -161,7 +163,7 @@ sidebands. \EN{COLOR}: the carrier harmonic, 1--5. \\
 Changing engine while a note sounds: SHOCK, SOLITON and CHAOS take over the field as it is (one equation's state
 goes on under another); to or from ROGUE the note starts again.
 \end{card}
-\begin{card}{FIELD page (round button, upper)}
+\begin{card}{FIELD page (pot mode 2: Shift + top pad 6)}
 \fontsize{6.8}{8.1}\selectfont
 \begin{tabularx}{\linewidth}{@{}l L@{}}
 \FD{\textbf{RATE}} & how fast the field's time runs, 0.05 -- 20 units/s (exponential). Above the engine's speed limit (page 2)
@@ -207,7 +209,10 @@ pressure, sets the amount:
 SWEEP & cutoff +4 oct \\
 VIBRATO & 6 Hz, \(\pm\)0.7 st \\
 \FX{THROW / SWELL} & delay throw / reverb swell \\
-\end{tabularx}
+\end{tabularx}\\[0.3mm]
+\fontsize{7.1}{8.5}\selectfont
+\textbf{PATCH} pad mode (Shift + bottom pad 5): top row loads patch 1--8, bottom row = presets 0--7;
+Shift + Drum returns.
 \end{card}
 \begin{card}{SPICE}
 Per note: the seed's phases, pitch (\(\pm\)0.5 st), TIMBRE (\(\pm\)0.2), time rate (\(\pm\)40\,\%) and cutoff
@@ -236,7 +241,7 @@ Each field takes 125 steps/s. DSP 38\,\% idle, 61.5--68.5\,\% with 3 notes (\tex
 \newpage
 {\fontsize{16}{18}\selectfont\bfseries soliton}\hspace{3mm}%
 {\fontsize{9.5}{11}\selectfont presets, dial values, speed limits, troubleshooting}\hfill
-{\fontsize{7}{8}\selectfont\color{black!55} v1.0 \textperiodcentered{} page 2 of 2}
+{\fontsize{7}{8}\selectfont\color{black!55} v1.1 \textperiodcentered{} page 2 of 2}
 
 \vspace{1.5mm}
 \begin{minipage}[t]{150mm}\vspace{0pt}
@@ -255,7 +260,7 @@ LFO on the rate (sample \& hold); delay on. \\
 7 rogue breather & ROGUE, 1 unstable sideband on carrier 1: the tone swells into a peaked, brighter
 wave and back, again and again. \\
 \end{tabularx}\\[0.3mm]
-A preset sets the engine, all three knob pages, faders 1--8 and the toggles; the volume stays.
+In PATCH pad mode the bottom row recalls them too. A preset sets the engine, all three knob pages, faders 1--8 and the toggles; the volume stays.
 \textbf{DICE} (Capture MIDI) rolls the engine and the SOUND and FIELD pages instead; envelopes, FX and volume stay.
 \end{card}
 
@@ -304,19 +309,20 @@ Envelopes, CUTOFF, RESO, ENV AMT, LFO, GLIDE, delay and VOL fall as on the freak
 SHOCK has decayed (raise DRIVE).\\[0.4mm]
 \textbf{Moves too slowly}: a loud SOLITON note is at its speed limit: lower AMOUNT or VEL\(\to\)AMT.\\[0.4mm]
 \textbf{Dull low notes}: a field has 42 harmonics, so C2 reaches 2.7 kHz at most: open the filter, or play higher.\\[0.4mm]
+\textbf{Knobs do something else}: check the pot mode (Shift + top pad 5 = SOUND, 6 = FIELD, 7 = FX).\\[0.4mm]
 \textbf{Lost}: RESET (Undo).\\[0.4mm]
-\textbf{Another patch} (on the SD card): hold both buttons left of the pads and tap a top pad: 1 freak, 2 grains, 3 groove, 4 soliton, 5 aeolian, 6 raw, 7 quartet, 8 westcoast.
+\textbf{Another patch} (on the SD card): PATCH pad mode (Shift + bottom pad 5) and a top pad, or hold both buttons left of the pads and tap a top pad: 1 freak, 2 grains, 3 groove, 4 soliton, 5 aeolian, 6 raw, 7 quartet, 8 westcoast.
 \end{card}
 
 \begin{card}{MIDI reference (beyond the freak card)}
 \fontsize{7.4}{9.0}\selectfont
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}l l@{}}
-FIELD page (round button, upper) & ch 16 CC 104 \\
+FIELD page (knobs, pot mode 2) & ch 1 CC 41--48 \\
 ENGINE \(-\) / + (track \(\blacktriangleleft\)/\(\blacktriangleright\)) & ch 16 CC 102 / 103 \\
 FREEZE latch (Quantise) & ch 16 CC 75 \\
 FREEZE, REWIND, FAST, KICK (pads) & ch 10 notes 36--39 \\
-free: round button lower, Play, Stop, Record & ch 16 CC 105, 115--117 \\
+free: round buttons, Play, Stop, Record & ch 16 CC 104 / 105, 115--117 \\
 \end{tabular}
 \end{card}
 \end{minipage}

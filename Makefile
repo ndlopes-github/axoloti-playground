@@ -46,7 +46,14 @@ tests/run_switch: tests/test_switch.cpp lib/patch_switch.h
 tools/axo_dfu: tools/axo_dfu.c
 	$(CC) -O2 -Wall -o $@ $< -l:libusb-1.0.so.0
 
-cheatsheet: docs/cheatsheet.pdf docs/grains_cheatsheet.pdf docs/groove_cheatsheet.pdf docs/soliton_cheatsheet.pdf docs/aeolian_cheatsheet.pdf docs/raw_cheatsheet.pdf docs/quartet_cheatsheet.pdf docs/westcoast_cheatsheet.pdf
+SHEETS = docs/cheatsheet.pdf docs/grains_cheatsheet.pdf docs/groove_cheatsheet.pdf docs/soliton_cheatsheet.pdf docs/aeolian_cheatsheet.pdf docs/raw_cheatsheet.pdf docs/quartet_cheatsheet.pdf docs/westcoast_cheatsheet.pdf
+
+# All the cheat sheets in one document (a cover page, then the eight
+# sheets); the per-patch PDFs are its build steps.
+cheatsheet: docs/cheatsheets.pdf
+
+docs/cheatsheets.pdf: docs/cheatsheets.tex $(SHEETS)
+	cd docs && latexmk -pdf -interaction=nonstopmode -halt-on-error cheatsheets.tex >/dev/null && latexmk -c cheatsheets.tex >/dev/null
 
 # Panel overlays for the Launchkey (print at actual size, cut out)
 overlays: docs/overlays.pdf

@@ -9,25 +9,27 @@
 // retriggers, releasing it glides back to the next lowest without one.
 // HOLD (Play) keeps the keys played while it is on. No arpeggiator (Nuno:
 // the Launchkey has its own) and no delay or reverb (an external pedal).
-// Faders 1-8: ATTACK, DECAY, SUSTAIN, RELEASE, HPF, LPF CUTOFF, RESONANCE,
-// ENV->VCF; fader 9: volume.
-// Knobs, SOUND page (Device Select, or the upper button left of the pads):
-//   PW (pulse width, or the PWM depth), DETUNE, VCO<LFO, VCF<LFO, VCA<LFO,
-//   LFO RATE, LFO DELAY, PORTAMENTO time
-// Knobs, MOD page (Device Lock, the lower button left of the pads, or the
-//   upper round button right of the pads):
-//   TRIG RATE, S&H DEPTH, -, -, BEND->VCO, BEND->VCF, BEND->VCA, VIBRATO
-//   (the mod wheel's depth)
+// The layout follows the common ground of every patch (lib/launchkey_ctl.h;
+// Nuno, 2026-12-01):
+// Knobs, SOUND page (pot mode 1): LFO RATE, VCF<LFO (the LFO's depth on
+//   the cutoff), VCO<LFO, VCA<LFO, LFO DELAY, ENV->VCF, LPF CUTOFF,
+//   RESONANCE.
+// Knobs, MOD page (pot modes 2 and 3): TRIG RATE, S&H DEPTH, -, -,
+//   BEND->VCO, BEND->VCF, BEND->VCA, VIBRATO (the mod wheel's depth).
+// Faders 1-8: ATTACK, DECAY, SUSTAIN, RELEASE, HPF, INPUT (the audio input
+// through every sounding voice's filters; not part of a preset), DETUNE
+// (UNISON), PORTAMENTO time; fader 9: volume.
 // Knobs and faders pick up (Launchkey::follow): after a preset or a page
 // change, a control moves its value from where it is, without a jump.
-// Fader buttons: 1 WAVE (saw, square, pulse, PWM, off), 2 SUB, 3 NOISE,
-// (2 SUB cycles OFF, LOW, MID, HIGH: Nuno asked for four levels)
-// 4 KYBD FOLLOW (10, 40, 70, 100 %), 5 ENV POLARITY, 6 VCA GATE, 7 LFO WAVE
-// (sine, square, saw, inverted saw), 8 ENSEMBLE, 9 next preset.
-// Track < >: VCO range 32', 16', 8', 4'. Play: HOLD. Stop: PORTAMENTO on/off.
+// Fader buttons (each press acts): 1 WAVE (triangle, square, pulse 1-4,
+// PWM, saw, off: kQWaveNames), 2 SUB (OFF, LOW, MID, HIGH: Nuno asked for
+// four levels), 3 LFO WAVE (sine, square, saw, inverted saw), 4 NOISE,
+// 5 PORTAMENTO on/off, 6 KYBD FOLLOW (10, 40, 70, 100 %), 7 ENV POLARITY,
+// 8 ENSEMBLE, 9 next preset.
+// Track < >: VCO range 32', 16', 8', 4'. Play: HOLD. Stop: VCA GATE.
 // Click: tap the trigger rate. Undo: back to the power-on sound (preset 1).
-// Top pads: presets 1-8. Bottom pads: 6 POLY, 7 UNISON, 8 S&H on/off (Nuno:
-// a switch); 1-5 free.
+// Top pads: presets 1-8 (or the PATCH pad mode's bottom row). Bottom pads:
+// 6 POLY, 7 UNISON, 8 S&H on/off (Nuno: a switch); 1-5 free.
 //
 // MIDI arrives in another thread: midi() only queues it (one producer),
 // tick() handles it in the DSP thread (one consumer), as groove_ctl.h.
@@ -67,23 +69,35 @@ inline float q_hpf(uint8_t v) { return v == 0 ? 10.0f : 40.0f * fast_exp2(6.9657
 inline float q_lpf(uint8_t v) { return 9.9657843f * q_unit(v); }      // lp_oct: 20 Hz .. 20 kHz at C4
 inline float q_env(uint8_t v) { return 7.0f * q_unit(v); }            // octaves
 inline float q_level(uint8_t v) { return 0.35f * q_sq(v); }           // four voices sum to about 1
-inline float q_pw(uint8_t v) { static const float w[4] = {0.5f, 0.4f, 0.2f, 0.1f}; return w[(v * 4) >> 7]; }
 inline float q_detune(uint8_t v) { return 0.2f * q_unit(v); }         // outer voices +-20 cents
 inline float q_lfohz(uint8_t v) { return 0.1f * fast_exp2(9.6438562f * q_unit(v)); }  // 0.1 .. 80 Hz
 inline float q_trighz(uint8_t v) { return fast_exp2(4.6438562f * q_unit(v)); }        // 1 .. 25 Hz
 inline float q_shdepth(uint8_t v) { return 3.0f * q_unit(v); }        // octaves at S&H +-1
+inline float q_input(uint8_t v) { return kQLvlInputMax * q_sq(v); }   // external input level
 
 enum { QPAGE_SOUND, QPAGE_MOD, NUM_QPAGES };
-enum { QK_PW, QK_DETUNE, QK_VCOLFO, QK_VCFLFO, QK_VCALFO, QK_LFORATE, QK_LFODELAY, QK_GLIDE };
+// The common ground (lib/launchkey_ctl.h): SOUND knobs 1-2 the LFO's rate
+// and its depth on the low-pass, 7-8 the low-pass cutoff and resonance;
+// faders 1-4 the ADSR; buttons 3 LFO WAVE, 5 PORTAMENTO, 6 KYBD FOLLOW,
+// 8 the effect (ENSEMBLE), 9 next preset.
+enum { QK_LFORATE, QK_VCFLFO, QK_VCOLFO, QK_VCALFO, QK_LFODELAY, QK_ENV, QK_LPF, QK_RES };
 enum { QM_TRIG, QM_SH, QM_FREE3, QM_FREE4, QM_BENDVCO, QM_BENDVCF, QM_BENDVCA, QM_VIB };
-enum { QF_A, QF_D, QF_S, QF_R, QF_HPF, QF_LPF, QF_RES, QF_ENV, QF_VOL, NUM_QF };
+enum { QF_A, QF_D, QF_S, QF_R, QF_HPF, QF_INPUT, QF_DETUNE, QF_GLIDE, QF_VOL, NUM_QF };
 enum { QMODE_POLY, QMODE_UNISON };
 enum { QEV_PAGE, QEV_WAVE, QEV_SUB, QEV_NOISE, QEV_KYBD, QEV_ENVPOL, QEV_VCAGATE, QEV_LFOWAVE,
        QEV_RANGE, QEV_MODE, QEV_HOLD, QEV_PORTA, QEV_TAP, QEV_RESET, QEV_UNMAPPED, QEV_SH,
        QEV_ENSEMBLE, QEV_PRESET, QEV_PICKED };
 const uint8_t kQPickedFader = 2;  // QEV_PICKED a: page 0/1 for knobs, 2 for faders
 
-static const char *const kQWaveNames[NUM_QW] = {"SAW", "SQUARE", "PULSE", "PWM", "OFF"};
+// WAVE (fader button 1) steps through TRIANGLE (the power-on wave: Nuno
+// asked, 2026-12-01), SQUARE, PULSE 1-4 (widths 40, 30, 20, 10 %: the PW
+// knob is gone, Nuno chose these steps), PWM (the LFO moves the width, at
+// the depth of the old preset 3: kQPwmDepth), SAW, OFF, and round again.
+enum { QWS_TRI, QWS_SQUARE, QWS_P1, QWS_P2, QWS_P3, QWS_P4, QWS_PWM, QWS_SAW, QWS_OFF, NUM_QWS };
+static const uint8_t kQWsWave[NUM_QWS] = {QW_TRI, QW_SQUARE, QW_PULSE, QW_PULSE, QW_PULSE, QW_PULSE, QW_PWM, QW_SAW, QW_OFF};
+static const float kQWsWidth[NUM_QWS] = {0.5f, 0.5f, 0.4f, 0.3f, 0.2f, 0.1f, 0.5f, 0.5f, 0.5f};
+const float kQPwmDepth = 0.7f;  // PWM: width 0.5 - 0.225 depth (1 + lfo), so 0.5 .. 0.185
+static const char *const kQWaveNames[NUM_QWS] = {"TRIANGLE", "SQUARE", "PULSE 1 (40 %)", "PULSE 2 (30 %)", "PULSE 3 (20 %)", "PULSE 4 (10 %)", "PWM", "SAW", "OFF"};
 static const char *const kQLfoNames[NUM_QL] = {"SINE", "SQUARE", "SAW", "INVERTED SAW"};
 static const char *const kQRangeNames[4] = {"32'", "16'", "8'", "4'"};
 static const char *const kQKybdNames[4] = {"10%", "40%", "70%", "100%"};
@@ -93,7 +107,7 @@ static const float kQKybd[4] = {0.1f, 0.4f, 0.7f, 1.0f};
 // Presets: switches, the two knob pages, faders 1-8 (not the volume).
 // 1 is the test sound Nuno liked (2026-11-13); 2-8 are set from the
 // parameter meanings, not tuned by ear. 2, sweep pad: a 1.5 s attack opens
-// the cutoff 4 octaves from 250 Hz at RESONANCE 0.6, a 0.3 Hz LFO moves it
+// the cutoff 4 octaves from 244 Hz at RESONANCE 0.6, a 0.3 Hz LFO moves it
 // half an octave.
 enum { QP_SUB = 1 /* sub at MID */, QP_NOISE = 2, QP_ENVINV = 4, QP_VCAGATE = 8, QP_PORTA = 16, QP_ENSEMBLE = 32, QP_SH = 64 };
 struct QuartetPreset {
@@ -102,34 +116,35 @@ struct QuartetPreset {
     uint8_t knob[NUM_QPAGES][8];
     uint8_t fader[8];
 };
-// knob[SOUND]: pw, detune, vco<lfo, vcf<lfo, vca<lfo, lfo rate, lfo delay, portamento
+// wave: a wave step (QWS_*)
+// knob[SOUND]: lfo rate, vcf<lfo, vco<lfo, vca<lfo, lfo delay, env->vcf, lpf cutoff, resonance
 // knob[MOD]:   trig rate, s&h depth, -, -, bend->vco, bend->vcf, bend->vca, vibrato
-// fader:       attack, decay, sustain, release, hpf, lpf, resonance, env->vcf
+// fader:       attack, decay, sustain, release, hpf, (input: not part of a preset), detune, portamento time
 static const QuartetPreset kQPresets[] = {
-    {"power-on chord", QW_SAW, 1, QL_SINE, 2, QMODE_POLY, QP_PORTA,
-     {{0, 40, 0, 0, 0, 70, 0, 30}, {60, 64, 0, 0, 21, 0, 0, 60}},
-     {10, 70, 90, 60, 0, 80, 30, 50}},
-    {"sweep pad", QW_SAW, 1, QL_SINE, 2, QMODE_POLY, QP_PORTA | QP_SUB | QP_ENSEMBLE,
-     {{0, 40, 0, 45, 0, 21, 0, 30}, {60, 64, 0, 0, 21, 0, 0, 60}},
-     {117, 96, 76, 90, 0, 46, 75, 73}},
-    {"pwm strings", QW_PWM, 1, QL_SINE, 2, QMODE_POLY, QP_PORTA | QP_ENSEMBLE,
-     {{90, 40, 0, 0, 0, 37, 0, 20}, {60, 64, 0, 0, 21, 0, 0, 60}},
-     {103, 83, 114, 86, 20, 95, 15, 20}},
-    {"unison lead", QW_SAW, 2, QL_SINE, 2, QMODE_UNISON, QP_PORTA,
-     {{0, 60, 18, 0, 0, 76, 31, 40}, {60, 64, 0, 0, 21, 0, 0, 60}},
-     {10, 75, 75, 60, 0, 70, 57, 45}},
-    {"s&h burble", QW_SAW, 1, QL_SINE, 2, QMODE_POLY, QP_PORTA | QP_SUB | QP_SH,
-     {{0, 40, 0, 0, 0, 70, 0, 30}, {82, 80, 0, 0, 21, 0, 0, 60}},
-     {10, 70, 110, 50, 0, 70, 100, 30}},
-    {"pluck bass", QW_SAW, 1, QL_SINE, 1, QMODE_POLY, QP_SUB,
-     {{0, 40, 0, 0, 0, 70, 0, 30}, {60, 64, 0, 0, 21, 0, 0, 60}},
-     {0, 56, 0, 51, 0, 45, 76, 90}},
-    {"resonance keys", QW_OFF, 3, QL_SINE, 2, QMODE_POLY, QP_PORTA,
-     {{0, 40, 0, 0, 0, 70, 0, 30}, {60, 64, 0, 0, 21, 0, 0, 60}},
-     {5, 70, 127, 60, 0, 47, 127, 0}},
-    {"gate stabs", QW_SAW, 1, QL_SINE, 2, QMODE_POLY, QP_VCAGATE | QP_ENVINV,
-     {{0, 40, 0, 0, 0, 70, 0, 30}, {60, 64, 0, 0, 21, 0, 0, 60}},
-     {18, 62, 0, 38, 0, 85, 64, 54}},
+    {"power-on chord", QWS_TRI, 1, QL_SINE, 2, QMODE_POLY, QP_PORTA,
+     {{70, 0, 0, 0, 0, 50, 80, 30}, {60, 64, 0, 0, 21, 0, 0, 60}},
+     {10, 70, 90, 60, 0, 0, 40, 30}},
+    {"sweep pad", QWS_SAW, 1, QL_SINE, 2, QMODE_POLY, QP_PORTA | QP_SUB | QP_ENSEMBLE,
+     {{21, 45, 0, 0, 0, 73, 46, 75}, {60, 64, 0, 0, 21, 0, 0, 60}},
+     {117, 96, 76, 90, 0, 0, 40, 30}},
+    {"pwm strings", QWS_PWM, 1, QL_SINE, 2, QMODE_POLY, QP_PORTA | QP_ENSEMBLE,
+     {{37, 0, 0, 0, 0, 20, 95, 15}, {60, 64, 0, 0, 21, 0, 0, 60}},
+     {103, 83, 114, 86, 20, 0, 40, 20}},
+    {"unison lead", QWS_SAW, 2, QL_SINE, 2, QMODE_UNISON, QP_PORTA,
+     {{76, 0, 18, 0, 31, 45, 70, 57}, {60, 64, 0, 0, 21, 0, 0, 60}},
+     {10, 75, 75, 60, 0, 0, 60, 40}},
+    {"s&h burble", QWS_SAW, 1, QL_SINE, 2, QMODE_POLY, QP_PORTA | QP_SUB | QP_SH,
+     {{70, 0, 0, 0, 0, 30, 70, 100}, {82, 80, 0, 0, 21, 0, 0, 60}},
+     {10, 70, 110, 50, 0, 0, 40, 30}},
+    {"pluck bass", QWS_SAW, 1, QL_SINE, 1, QMODE_POLY, QP_SUB,
+     {{70, 0, 0, 0, 0, 90, 45, 76}, {60, 64, 0, 0, 21, 0, 0, 60}},
+     {0, 56, 0, 51, 0, 0, 40, 30}},
+    {"resonance keys", QWS_OFF, 3, QL_SINE, 2, QMODE_POLY, QP_PORTA,
+     {{70, 0, 0, 0, 0, 0, 47, 127}, {60, 64, 0, 0, 21, 0, 0, 60}},
+     {5, 70, 127, 60, 0, 0, 40, 30}},
+    {"gate stabs", QWS_SAW, 1, QL_SINE, 2, QMODE_POLY, QP_VCAGATE | QP_ENVINV,
+     {{70, 0, 0, 0, 0, 54, 85, 64}, {60, 64, 0, 0, 21, 0, 0, 60}},
+     {18, 62, 0, 38, 0, 0, 40, 30}},
 };
 const int kNumQPresets = sizeof(kQPresets) / sizeof(kQPresets[0]);
 const uint8_t kQVolumeInit = 100;
@@ -189,7 +204,8 @@ struct QuartetCtl {
     void load(const QuartetPreset &p) {
         for (int g = 0; g < NUM_QPAGES; g++)
             for (int k = 0; k < 8; k++) knob[g][k] = p.knob[g][k];
-        for (int f = 0; f < 8; f++) fader[f] = p.fader[f];
+        for (int f = 0; f < 8; f++)
+            if (f != QF_INPUT) fader[f] = p.fader[f];  // INPUT, like the volume, is not part of a preset
         wave = p.wave; kybd = p.kybd; lfo_wave = p.lfo_wave; range = p.range;
         sub = (p.flags & QP_SUB) ? 2 : 0; noise = p.flags & QP_NOISE; env_inv = p.flags & QP_ENVINV;
         vca_gate = p.flags & QP_VCAGATE; porta = p.flags & QP_PORTA;
@@ -207,6 +223,7 @@ struct QuartetCtl {
     }
     void reanchor_faders() {
         for (int f = 0; f < 8; f++) {
+            if (f == QF_INPUT) continue;
             const int d = (int)fphys[f] - (int)fader[f];
             fpicked[f] = fphys_known[f] && d >= -2 && d <= 2;
             fanchor_phys[f] = fphys_known[f] ? fphys[f] : -1;
@@ -247,6 +264,7 @@ struct QuartetCtl {
         preset = 0;
         load(kQPresets[0]);
         fader[QF_VOL] = kQVolumeInit;
+        fader[QF_INPUT] = 0;  // the external input starts closed
         for (int g = 0; g < NUM_QPAGES; g++)
             for (int k = 0; k < 8; k++) {
                 picked[g][k] = (g == QPAGE_SOUND);  // power-on page: knobs jump
@@ -367,21 +385,27 @@ struct QuartetCtl {
         phys_known[k] = true;
         if (p == QPAGE_MOD && k == QM_TRIG) tap_hz = 0.0f;
     }
+    // Knob CC from pot mode p (pot_cc): 1 = SOUND, 2 and 3 = MOD.
+    void on_pot(int pc, uint8_t v, uint8_t cc) {
+        const int pg = (pc >> 3) == POT_SOUND ? QPAGE_SOUND : QPAGE_MOD;
+        if (pg != page) set_page(pg, cc);
+        on_knob(pc & 7, v);
+    }
     void on_fader(int f, uint8_t v) {
         if (Launchkey::follow(fader[f], fpicked[f], fanchor_phys[f], fanchor_val[f], v))
             push_event(QEV_PICKED, kQPickedFader, (uint8_t)f, fader[f]);
         fphys[f] = v;
         fphys_known[f] = true;
     }
-    void on_button(int b) {
+    void on_button(int b) {  // fader buttons, on every message (each press)
         switch (b) {
-        case 0: wave = (wave + 1) % NUM_QW; push_event(QEV_WAVE, (uint8_t)wave); break;
+        case 0: wave = (wave + 1) % NUM_QWS; push_event(QEV_WAVE, (uint8_t)wave); break;
         case 1: sub = (sub + 1) % 4; push_event(QEV_SUB, (uint8_t)sub); break;
-        case 2: noise = !noise; push_event(QEV_NOISE, noise); break;
-        case 3: kybd = (kybd + 1) % 4; push_event(QEV_KYBD, (uint8_t)kybd); break;
-        case 4: env_inv = !env_inv; push_event(QEV_ENVPOL, env_inv); break;
-        case 5: vca_gate = !vca_gate; push_event(QEV_VCAGATE, vca_gate); break;
-        case 6: lfo_wave = (lfo_wave + 1) % NUM_QL; push_event(QEV_LFOWAVE, (uint8_t)lfo_wave); break;
+        case 2: lfo_wave = (lfo_wave + 1) % NUM_QL; push_event(QEV_LFOWAVE, (uint8_t)lfo_wave); break;
+        case 3: noise = !noise; push_event(QEV_NOISE, noise); break;
+        case 4: porta = !porta; push_event(QEV_PORTA, porta); break;
+        case 5: kybd = (kybd + 1) % 4; push_event(QEV_KYBD, (uint8_t)kybd); break;
+        case 6: env_inv = !env_inv; push_event(QEV_ENVPOL, env_inv); break;
         case 7: ensemble = !ensemble; push_event(QEV_ENSEMBLE, ensemble); break;
         default: apply_preset((preset + 1) % kNumQPresets); break;  // 9: next preset
         }
@@ -411,14 +435,18 @@ struct QuartetCtl {
 
     void handle(uint8_t status, uint8_t d1, uint8_t d2) {
         const uint8_t type = status & 0xF0, ch = status & 0x0F;
-        if (type == 0x90 && ch == 0) {
+        const int pn = preset_note(status, d1, d2);
+        if (pn >= 0) {
+            apply_preset(pn);  // PATCH pad mode, bottom row
+        } else if (type == 0x90 && ch == 0) {
             if (d2 > 0) key_on(d1 & 127); else key_off(d1 & 127);
         } else if (type == 0x80 && ch == 0) {
             key_off(d1 & 127);
         } else if (type == 0xB0 && ch == 0) {
-            if (d1 >= 21 && d1 <= 28) on_knob(d1 - 21, d2);
+            const int pc = pot_cc(d1);
+            if (pc >= 0) on_pot(pc, d2, d1);                     // pot mode = page
             else if (d1 >= 71 && d1 <= 79) on_fader(d1 - 71, d2);
-            else if (d1 >= 11 && d1 <= 19) { if (d2 > 0) on_button(d1 - 11); }
+            else if (d1 >= 11 && d1 <= 19) on_button(d1 - 11);  // each press acts
             else if (d1 == 1) modwheel = q_unit(d2);
             else if (d1 == 123 || d1 == 120) all_off();
             else unmapped(ch, d1, d2);
@@ -432,15 +460,14 @@ struct QuartetCtl {
             else if (d1 == 47) { sh_on = !sh_on; push_event(QEV_SH, sh_on); }  // bottom pad 8
         } else if (type == 0xB0 && ch == 15 && d2 > 0) {
             switch (d1) {
-            case 51: case 106: set_page(QPAGE_SOUND, d1); break;
-            case 52: case 107: case 104: set_page(QPAGE_MOD, d1); break;
             case 102: step_range(-1); break;   // track <
             case 103: step_range(+1); break;   // track >
             case 115: set_hold(!hold); break;  // Play
-            case 116: porta = !porta; push_event(QEV_PORTA, porta); break;  // Stop
+            case 116: vca_gate = !vca_gate; push_event(QEV_VCAGATE, vca_gate); break;  // Stop
             case 76: on_tap(); break;          // Click
             case 77: apply_preset(0); push_event(QEV_RESET, 0); break;  // Undo
-            case 105: case 74: case 75: case 117: case 118: break;  // free
+            case 51: case 52: case 104: case 105: case 106: case 107:  // free (106 + 107: the patch switch)
+            case 74: case 75: case 117: case 118: break;
             default: unmapped(ch, d1, d2);
             }
         }
@@ -462,16 +489,16 @@ struct QuartetCtl {
         QuartetBus &b = qbus();
         QuartetParams &P = b.P;
         const uint8_t *s = knob[QPAGE_SOUND], *m = knob[QPAGE_MOD];
-        P.wave = wave;
-        P.pw = q_pw(s[QK_PW]);
-        P.pwm = q_unit(s[QK_PW]);
+        P.wave = kQWsWave[wave];
+        P.pw = kQWsWidth[wave];
+        P.pwm = kQPwmDepth;
         P.sub = kQSubLevels[sub & 3];
         P.noise = noise;
         P.range = range - 2;
         P.hp_hz = q_hpf(fader[QF_HPF]);
-        P.lp_oct = q_lpf(fader[QF_LPF]);
-        P.res = q_unit(fader[QF_RES]);
-        P.env_vcf = q_env(fader[QF_ENV]);
+        P.lp_oct = q_lpf(s[QK_LPF]);
+        P.res = q_unit(s[QK_RES]);
+        P.env_vcf = q_env(s[QK_ENV]);
         P.env_inv = env_inv;
         P.kybd = kQKybd[kybd];
         P.vco_lfo = 12.0f * q_sq(s[QK_VCOLFO]);
@@ -483,7 +510,7 @@ struct QuartetCtl {
         P.s = q_unit(fader[QF_S]);
         P.r = q_decay(fader[QF_R]);
         P.vca_gate = vca_gate;
-        P.glide = porta ? 2.0f * q_sq(s[QK_GLIDE]) : 0.0f;
+        P.glide = porta ? 2.0f * q_sq(fader[QF_GLIDE]) : 0.0f;
         P.bend_st = bend * 12.0f * q_unit(m[QM_BENDVCO]);
         P.bend_oct = bend * 2.0f * q_unit(m[QM_BENDVCF]);
         P.bend_db = bend * 12.0f * q_unit(m[QM_BENDVCA]);
@@ -493,8 +520,9 @@ struct QuartetCtl {
         P.lfo_delay = 10.0f * q_sq(s[QK_LFODELAY]);
         P.trig_hz = tap_hz > 0.0f ? tap_hz : q_trighz(m[QM_TRIG]);
         P.level = q_level(fader[QF_VOL]);
+        P.input = q_input(fader[QF_INPUT]);
         b.ensemble = ensemble;
-        const float d = mode == QMODE_UNISON ? q_detune(s[QK_DETUNE]) : 0.0f;
+        const float d = mode == QMODE_UNISON ? q_detune(fader[QF_DETUNE]) : 0.0f;
         static const float spread[kQVoices] = {-1.0f, -1.0f / 3.0f, 1.0f / 3.0f, 1.0f};
         for (int i = 0; i < kQVoices; i++) {
             b.note[i] = vnote[i];

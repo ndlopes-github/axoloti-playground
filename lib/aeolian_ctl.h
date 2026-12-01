@@ -8,14 +8,18 @@
 // series 1..8), FIFTHS (stacked fifths and octaves), CHORD (the last eight
 // keys, latched). A key also plucks the strings it retunes, by velocity.
 // Faders 1-8 are the eight string diameters (thinner = higher shedding
-// frequency = higher harmonics), their buttons switch strings on and off.
-// Knobs: SOUND page (WIND, GUSTS, GUST TIME, COUPLING, RING, BRIGHT, AIR,
-// BODY) and FX page (GLIDE, delay, reverb, as freak). Play / Stop / Record
+// frequency = higher harmonics), their buttons switch strings on and off
+// (each press acts).
+// Knobs (the pot modes, as in every patch): SOUND (pot mode 1: GUST RATE,
+// GUSTS, WIND, COUPLING, AIR, BODY, BRIGHT, RING: the gusts are this
+// patch's LFO, brightness and ring its cutoff and resonance) and FX (pot
+// modes 2 and 3: GLIDE, delay, reverb, as freak). Play / Stop / Record
 // pick the weather: steady, gusty, Lorenz. Quantise holds the wind, Click
 // plucks every string, Capture MIDI = dice, Undo = reset. Mod wheel: more
 // wind (up to x2); pitch bend: string tension, +-2 semitones.
 // Pads: top = presets 0-7, bottom = GUST, CALM, STORM, PLUCK, MUTE, SLACK,
-// THROW, SWELL (while held, by pressure).
+// THROW, SWELL (while held, by pressure); PATCH pad mode bottom row =
+// presets.
 //
 // Results go on two buses: the AeoBus (the harp) and freak's Bus (delay,
 // reverb, volume: fx_delay_st and fx_reverb work unchanged).
@@ -32,7 +36,9 @@ namespace freak {
 
 enum { APAGE_SOUND, APAGE_FX, NUM_APAGES };
 // SOUND page knobs
-enum { AK_WIND, AK_GUSTS, AK_GUSTTIME, AK_COUPLING, AK_RING, AK_BRIGHT, AK_AIR, AK_BODY };
+// (the common ground: knobs 1-2 the modulation's rate and depth, here the
+// gusts'; 7-8 the brightness and the ring, as a cutoff and a resonance)
+enum { AK_GUSTRATE, AK_GUSTS, AK_WIND, AK_COUPLING, AK_AIR, AK_BODY, AK_BRIGHT, AK_RING };
 // FX page: freak's K_GLIDE .. K_RLP
 enum { TUNE_UNISON, TUNE_HARMONIC, TUNE_FIFTHS, TUNE_CHORD, NUM_TUNINGS };
 // Performance pads, bottom row left to right
@@ -61,32 +67,32 @@ struct AeoPreset {
     uint8_t knob[NUM_APAGES][8];
     uint8_t fader[kHarpStrings];
 };
-// knob[SOUND]: wind, gusts, gust time, coupling, ring, bright, air, body
+// knob[SOUND]: gust rate, gusts, wind, coupling, air, body, bright, ring
 // knob[FX]:    glide, delay time, fb, mix, reverb amount, time, diffusion, lowpass
 static const AeoPreset kAeoPresets[] = {
     {"breeze", TUNE_UNISON, WX_GUSTY, 45, 0xFF,
-     {{60, 40, 70, 70, 95, 70, 20, 60}, {60, 80, 60, 30, 70, 100, 90, 80}},
+     {{57, 40, 60, 70, 20, 60, 70, 95}, {60, 80, 60, 30, 70, 100, 90, 80}},
      {20, 35, 50, 60, 75, 85, 95, 110}},
     {"still air", TUNE_HARMONIC, WX_STEADY, 38, 0xFF,
-     {{38, 10, 90, 85, 115, 60, 10, 70}, {90, 90, 70, 35, 90, 120, 100, 70}},
+     {{37, 10, 38, 85, 10, 70, 60, 115}, {90, 90, 70, 35, 90, 120, 100, 70}},
      {60, 64, 68, 72, 76, 80, 84, 88}},
     {"gale", TUNE_UNISON, WX_GUSTY, 40, 0xFF,
-     {{100, 70, 35, 60, 80, 90, 50, 40}, {30, 60, 50, 25, 60, 90, 80, 90}},
+     {{92, 70, 100, 60, 50, 40, 90, 80}, {30, 60, 50, 25, 60, 90, 80, 90}},
      {10, 25, 40, 55, 70, 85, 100, 115}},
     {"weather", TUNE_FIFTHS, WX_LORENZ, 43, 0xFF,
-     {{70, 60, 60, 75, 100, 70, 25, 60}, {80, 100, 70, 35, 80, 110, 100, 80}},
+     {{67, 60, 70, 75, 25, 60, 70, 100}, {80, 100, 70, 35, 80, 110, 100, 80}},
      {30, 40, 50, 60, 70, 80, 90, 100}},
     {"fifths tower", TUNE_FIFTHS, WX_GUSTY, 36, 0xFF,
-     {{64, 35, 90, 90, 110, 60, 15, 80}, {100, 70, 55, 30, 80, 115, 100, 70}},
+     {{37, 35, 64, 90, 15, 80, 60, 110}, {100, 70, 55, 30, 80, 115, 100, 70}},
      {70, 66, 62, 58, 54, 50, 90, 86}},
     {"glass strings", TUNE_UNISON, WX_GUSTY, 57, 0xFF,
-     {{75, 45, 50, 80, 100, 110, 5, 30}, {50, 90, 70, 40, 85, 110, 110, 110}},
+     {{77, 45, 75, 80, 5, 30, 110, 100}, {50, 90, 70, 40, 85, 110, 110, 110}},
      {0, 6, 12, 18, 24, 30, 36, 42}},
     {"low cables", TUNE_HARMONIC, WX_GUSTY, 33, 0xFF,
-     {{95, 40, 100, 90, 120, 40, 30, 90}, {110, 60, 50, 20, 70, 110, 90, 50}},
+     {{27, 40, 95, 90, 30, 90, 40, 120}, {110, 60, 50, 20, 70, 110, 90, 50}},
      {90, 95, 100, 105, 110, 115, 120, 127}},
     {"chord field", TUNE_CHORD, WX_LORENZ, 48, 0xFF,
-     {{64, 50, 80, 75, 105, 75, 20, 60}, {70, 85, 65, 35, 85, 115, 100, 80}},
+     {{47, 50, 64, 75, 20, 60, 75, 105}, {70, 85, 65, 35, 85, 115, 100, 80}},
      {25, 40, 55, 70, 25, 40, 55, 70}},
 };
 const int kNumAeoPresets = sizeof(kAeoPresets) / sizeof(kAeoPresets[0]);
@@ -95,6 +101,8 @@ const int kNumAeoPresets = sizeof(kAeoPresets) / sizeof(kAeoPresets[0]);
 inline float aeo_wind(uint8_t v) { return 0.5f * fast_exp2(4.90689060f * unit(v)); }       // 0.5 .. 15 m/s (log2 30)
 inline float aeo_sigma(uint8_t v) { return 0.6f * unit(v); }                               // 0 .. 0.6
 inline float aeo_tau(uint8_t v) { return 0.2f * fast_exp2(5.64385619f * unit(v)); }        // 0.2 .. 10 s (log2 50)
+// GUST RATE (knob 1) turns the gust time the other way: right = faster.
+inline float aeo_gust_tau(uint8_t v) { return aeo_tau((uint8_t)(127 - v)); }               // 10 .. 0.2 s
 inline float aeo_coupling(uint8_t v) { return 0.001f * fast_exp2(4.90689060f * unit(v)); } // 0.001 .. 0.03
 inline float aeo_ring(uint8_t v) { return 0.3f * fast_exp2(5.90689060f * unit(v)); }       // 0.3 .. 18 s (log2 60)
 inline float aeo_bright(uint8_t v) { return 0.02f * fast_exp2(5.64385619f * unit(v)); }    // kappa: 0.02 dark .. 1 flat (log2 50)
@@ -266,7 +274,7 @@ struct AeolianCtl {
         uint8_t *s = knob[APAGE_SOUND];
         s[AK_WIND] = (uint8_t)rnd_in(40, 110);
         s[AK_GUSTS] = (uint8_t)rnd_in(10, 90);
-        s[AK_GUSTTIME] = (uint8_t)rnd_in(20, 110);
+        s[AK_GUSTRATE] = (uint8_t)(127 - rnd_in(20, 110));  // gust time 20..110
         s[AK_COUPLING] = (uint8_t)rnd_in(40, 110);
         s[AK_RING] = (uint8_t)rnd_in(60, 127);
         s[AK_BRIGHT] = (uint8_t)rnd_in(30, 120);
@@ -291,6 +299,13 @@ struct AeolianCtl {
             push_event(EV_PICKED, (uint8_t)p, (uint8_t)k, knob[p][k]);
         phys[k] = v;
         phys_known[k] = true;
+    }
+
+    // Knob CC from pot mode p = pc >> 3 (pot_cc): the page is p == POT_SOUND ? APAGE_SOUND : APAGE_FX.
+    void on_pot(int pc, uint8_t v, uint8_t cc) {
+        const int p = pc >> 3, pg = p == POT_SOUND ? APAGE_SOUND : APAGE_FX;
+        if (pg != page) set_page(pg, cc);
+        on_knob(pc & 7, v);
     }
 
     void on_fader(int f, uint8_t v) {
@@ -348,12 +363,16 @@ struct AeolianCtl {
 
     void midi(uint8_t status, uint8_t d1, uint8_t d2) {
         const uint8_t type = status & 0xF0, ch = status & 0x0F;
-        if (type == 0x90 && ch == 0) {
+        const int pn = preset_note(status, d1, d2);
+        if (pn >= 0) {
+            apply_preset(pn);  // PATCH pad mode, bottom row
+        } else if (type == 0x90 && ch == 0) {
             if (d2 > 0) key_on(d1, d2);  // releases do nothing: the harp keeps its tuning
         } else if (type == 0xB0 && ch == 0) {
-            if (d1 >= 21 && d1 <= 28) on_knob(d1 - 21, d2);
+            const int pc = pot_cc(d1);
+            if (pc >= 0) on_pot(pc, d2, d1);                     // pot mode = page
             else if (d1 >= 71 && d1 <= 79) on_fader(d1 - 71, d2);
-            else if (d1 >= 11 && d1 <= 19) { if (d2 > 0) on_button(d1 - 11); }
+            else if (d1 >= 11 && d1 <= 19) on_button(d1 - 11);  // each press acts
             else if (d1 == 1) modwheel = unit(d2);
             else unmapped(ch, d1, d2);
         } else if (type == 0xB0 && ch != 15) {
@@ -368,8 +387,6 @@ struct AeolianCtl {
             on_pad(d1, d2, true);
         } else if (type == 0xB0 && ch == 15 && d2 > 0) {
             switch (d1) {
-            case 51: case 106: set_page(APAGE_SOUND, d1); break;  // Device Select
-            case 52: case 107: set_page(APAGE_FX, d1); break;     // Device Lock
             case 102: set_tuning(tuning - 1); break;              // track <
             case 103: set_tuning(tuning + 1); break;              // track >
             case 115: case 116: case 117:                          // Play, Stop, Record
@@ -383,7 +400,8 @@ struct AeolianCtl {
             case 76: pluck_all(0.8f); break;   // Click
             case 74: dice(); break;            // Capture MIDI
             case 77: reset_sound(); break;     // Undo
-            case 104: case 105: case 118: break;  // free
+            case 51: case 52: case 104: case 105: case 106: case 107:  // free (106 + 107: the patch switch)
+            case 118: break;
             default: unmapped(ch, d1, d2);
             }
         }
@@ -412,7 +430,7 @@ struct AeolianCtl {
         a.wind = aeo_wind(s[AK_WIND]) * fast_exp2(modwheel) * (1.0f + 1.5f * pf[APERF_GUST]) *
                  (1.0f + 0.6f * pf[APERF_STORM]) * (1.0f - pf[APERF_CALM]);
         a.sigma = aeo_sigma(s[AK_GUSTS]) + 0.5f * pf[APERF_STORM];
-        a.tau = aeo_tau(s[AK_GUSTTIME]);
+        a.tau = aeo_gust_tau(s[AK_GUSTRATE]);
         a.weather = weather;
         a.freeze = freeze;
         a.coupling = aeo_coupling(s[AK_COUPLING]);

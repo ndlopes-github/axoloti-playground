@@ -11,7 +11,7 @@ with an amp envelope, a mod envelope and glide. One LFO is shared by the
 voices, followed by a delay and the Elements reverb. Every control of the
 Launchkey is mapped: two knob pages, faders, fader buttons, pads as shape
 banks, and transport buttons. See the cheat sheet,
-[`docs/cheatsheet.pdf`](docs/cheatsheet.pdf). `freak_v0.axp` is the first,
+the freak pages (2-3) of [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf). `freak_v0.axp` is the first,
 simpler version.
 
 **`patches/grains/grains_v1.axp`** is the second patch, meant for the SD card:
@@ -22,7 +22,7 @@ and amp with the same envelopes, LFO and effects as freak. It keeps freak's
 control layout and adds a GRAIN knob page. Sources are a built-in one plus
 the WAV files in `/grains` on the card. A starter bank of 8, rendered with
 freak's own oscillators, is in `objects/grains_wav/` and is copied to the card
-with the patch. See [`docs/grains_cheatsheet.pdf`](docs/grains_cheatsheet.pdf).
+with the patch. See the grains pages (4-5) of [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf).
 
 **`patches/groove/groove_v1.axp`** is the third patch, on a card of its own:
 a real-time looper for drums and chords. The pads play a sampled kit of 16
@@ -32,7 +32,7 @@ played. The transport buttons run the looper: record, overdub, capture,
 undo, quantise and click, over a loop of 4 bars. Drums can also be written
 in 16 styles with variations (four each of funk, neo-soul, boom-bap and
 broken beat, in apc-chord's notation); a style sets the tempo, swing and
-drunk too. See [`docs/groove_cheatsheet.pdf`](docs/groove_cheatsheet.pdf).
+drunk too. See the groove pages (6-7) of [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf).
 
 **`patches/soliton/soliton_v1.axp`** is the fourth patch: 3 voices whose
 oscillator is a wave field on a ring that evolves under a nonlinear PDE.
@@ -45,7 +45,7 @@ grow, focus and recur). Velocity sets the field's size, so it changes the
 evolution. Pads freeze, rewind (KdV and NLS only), speed up or kick the
 field. Filter, envelopes, LFO and effects are as in freak, with freak's
 layout plus a FIELD knob page. See
-[`docs/soliton_cheatsheet.pdf`](docs/soliton_cheatsheet.pdf) and the
+the soliton pages (8-9) of [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf) and the
 numerics in `lib/soliton_field.h`. On the SD card with the others.
 
 **`patches/aeolian/aeolian_v1.axp`** is the fifth patch: a wind harp. Eight
@@ -56,7 +56,7 @@ of the string's harmonics the wake locks in and that harmonic sings. The wind
 is steady, gusty (Ornstein–Uhlenbeck) or chaotic (Lorenz-63). The keys tune
 the harp (unison, harmonic series, fifths, chord), the faders set the eight
 string diameters, the pads are gusts, calm, storm, pluck and mute. See
-[`docs/aeolian_cheatsheet.pdf`](docs/aeolian_cheatsheet.pdf) and the model in
+the aeolian pages (10-11) of [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf) and the model in
 `lib/aeolian_harp.h`. On the SD card with the others.
 
 **`patches/raw/raw_v1.axp`** is the sixth patch: a monosynth after the Korg
@@ -67,16 +67,20 @@ after the Korg-35, with clipping in the feedback loop, solved without a unit
 delay; they self-oscillate from 91 % of PEAK. The voice runs at 96 kHz and
 is decimated to 48 kHz. An MG (ramp, triangle or sample and hold), EG1
 (delay, attack, release) and EG2 (hold, ADSR) modulate pitch and both cutoffs.
+The board's audio input joins the mixer (the INPUT fader), so it goes through
+the drive, both filters and the VCA, as the MS-20's external signal processor
+feeds its filters.
 Mono keys with last-note priority, legato and hold. Three knob pages (SOUND,
-MOD, FX), the faders are the two envelopes, the pads are presets and
+MOD, FX), the faders are the two envelopes and INPUT, the pads are presets and
 gestures (scream, open, dive, S&H). See
-[`docs/raw_cheatsheet.pdf`](docs/raw_cheatsheet.pdf) and the filter
+the raw pages (12-13) of [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf) and the filter
 derivation in `lib/raw_voice.h`. On the SD card with the others.
 
 **`patches/quartet/quartet_v1.axp`** is the seventh patch, and the startup
 patch on the card: four voices after the Roland Jupiter-4. Each voice is a VCO
-(saw, square, pulse in four widths, PWM) with a sub-oscillator (four levels)
-and noise, a 1-pole high-pass and a 4-pole low-pass whose resonance is limited
+(triangle, the power-on wave, square, pulse in four widths, PWM, saw) with a
+sub-oscillator (four levels), noise and the board's audio input (the INPUT
+fader: each held key filters the input through its voice), a 1-pole high-pass and a 4-pole low-pass whose resonance is limited
 as the Jupiter-4's diodes do: it self-oscillates at the cutoff, in tune with
 the keys. One ADSR per voice drives the cutoff (either polarity) and the VCA,
 or the VCA follows the gate. One LFO (sine, square, saw, inverted saw, with a
@@ -84,7 +88,7 @@ delay), a sample-and-hold of noise on the cutoff, and the Ensemble (a stereo
 chorus). POLY or UNISON (four voices on the lowest key, detuned), hold,
 portamento, eight presets on the top pads. No arpeggiator (the Launchkey has
 one) and no delay or reverb (an external pedal). See
-[`docs/quartet_cheatsheet.pdf`](docs/quartet_cheatsheet.pdf) and the filter
+the quartet pages (14-15) of [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf) and the filter
 analysis in `lib/quartet_voice.h`.
 
 **`patches/westcoast/westcoast_v1.axp`** is the eighth patch: four voices
@@ -95,16 +99,17 @@ a function generator (rise, fall; transient, sustain or cycle), with stored
 random values per note and a slow random drift. The voices run at 96 kHz and
 share one decimator. The faders play the timbre (ratio, FM, shape, fold,
 symmetry, rise, fall, gate decay). See
-[`docs/westcoast_cheatsheet.pdf`](docs/westcoast_cheatsheet.pdf) and the model
+the westcoast pages (16-17) of [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf) and the model
 in `lib/west_voice.h`.
 
 ## Switching patches (one SD card)
 
-Every patch carries `objects/patch_switch.axo`. To change patch, **hold both
-buttons left of the pads and tap a top pad**: pad 1 freak, 2 grains,
-3 groove, 4 soliton, 5 aeolian, 6 raw, 7 quartet, 8 westcoast. On their own those buttons only switch
-the knob page, and the switch is armed only while they are held, so a page
-change followed by a preset never loads a patch. (Shift + a key was tried
+Every patch carries `objects/patch_switch.axo`. To change patch, put the pads
+in the **PATCH** custom mode (Shift + bottom pad 5) and tap a top pad, or
+**hold both buttons left of the pads and tap a top pad**: pad 1 freak,
+2 grains, 3 groove, 4 soliton, 5 aeolian, 6 raw, 7 quartet, 8 westcoast. The
+two buttons do nothing else, and the switch is armed only while they are
+held. (Shift + a key was tried
 first: in standalone mode Shift sends no MIDI, and while it is held the keys
 send nothing.) The switcher loads
 `/<name>_v1/patch.bin` from the card with the firmware's `LoadPatch` (no
@@ -115,6 +120,15 @@ SD Card*. That writes `/<name>_v1/patch.bin` and the samples the patch needs
 (`/grains`, `/kit`) and touches nothing else. Then use *Upload to SD Card as
 Startup* on the one that should start when the card is in (`/start.bin`).
 Without a card, the board starts freak from flash, as before.
+
+## One Launchkey set-up for every patch
+
+Since 2026-12-01 all eight patches share one Launchkey layout and one set of
+Novation Components custom modes ([`docs/launchkey_custom_modes.md`](docs/launchkey_custom_modes.md)):
+the knob pages are the pot custom modes (Shift + top pad 5, 6, 7 = SOUND,
+MOD, FX), the PATCH pad mode picks patches and presets, knobs 1-2 are the
+LFO's rate and depth and knobs 7-8 the cutoff and resonance, faders 1-4 the
+envelope, fader 9 the volume, and every fader button acts on each press.
 
 ## Hardware and software
 
@@ -148,7 +162,7 @@ Without a card, the board starts freak from flash, as before.
 
 | Path | What |
 |---|---|
-| `lib/launchkey_ctl.h` | The whole Launchkey mapping: pages, soft takeover, toggles, pads, tap tempo, LFO. It publishes everything on a control bus. Single source of truth for the cheat sheet. |
+| `lib/launchkey_ctl.h` | The whole Launchkey mapping and the common ground every patch shares (pot modes as pages, PATCH pads): pages, soft takeover, toggles, pads, tap tempo, LFO. It publishes everything on a control bus. Single source of truth for the cheat sheet. |
 | `lib/freak_dsp.h` | Envelopes, TPT state-variable filter, LFO, glide, delay, and fast exp2/sin/tan (no libm). Error bounds are in the comments and checked by the tests. |
 | `lib/grains.h` | The granular engine: a fixed grain pool, 32.32 fixed-point positions, the window, and the fast and careful read loops. Correctness arguments are in the comments. |
 | `lib/grains_ctl.h`, `lib/grains_voice.h` | The grains mapping (mono keys, three knob pages, pads, modes, presets) and its voice. The mapping is the single source of truth for the grains cheat sheet. |
@@ -171,14 +185,16 @@ Without a card, the board starts freak from flash, as before.
 | `tests/test_raw.cpp`, `tests/render_raw.cpp`, `objects/dev/raw_cycles.axo`, `patches/bench_raw/` | Tests against exact results (the filters against the bilinear transform, the self-oscillation threshold and amplitude, the solve, the decimator's bands, aliasing, envelope timing, the mono key logic, the mapping), a preset renderer (`make render_raw`, with a `probe` mode), cycle counts on the board and the DSP-load benchmarks. |
 | `lib/quartet_voice.h`, `lib/quartet_ctl.h`, `objects/quartet_*.axo` | The quartet voices: 4-point BLEP oscillators and the flip-flop sub, the 4-pole low-pass (linear zero-delay stages, the diode-like limiter solved per sample with exactly one root, its stability argument; and the full OTA model with saturating stages kept as a host reference), ADSR and gate, LFO, S&H, the Ensemble; its Launchkey mapping (the single source of truth for the quartet cheat sheet), voice assignment, presets and objects. |
 | `tests/test_quartet.cpp`, `tests/render_quartet.cpp`, `objects/dev/quartet_cycles.axo`, `patches/bench_quartet/` | Tests against exact results (the low-pass against the bilinear ladder, the threshold k = 4, self-oscillation at the cutoff, the solve, the full model against a double-precision implicit solve, aliasing, envelope timing, the Ensemble, key assignment, presets, pickup), a scene renderer (`make render_quartet`), cycle counts on the board and the DSP-load benchmarks. |
-| `lib/patch_switch.h`, `objects/patch_switch.axo`, `tests/test_switch.cpp` | The patch switcher (in every patch): hold both buttons left of the pads + a top pad, tested on the host; the object checks the card and calls the firmware's `LoadPatch` from k-rate code. |
+| `lib/patch_switch.h`, `objects/patch_switch.axo`, `tests/test_switch.cpp` | The patch switcher (in every patch): a top pad in the PATCH pad mode, or hold both buttons left of the pads + a top pad, tested on the host; the object checks the card and calls the firmware's `LoadPatch` from k-rate code. |
 | `objects/dev/sd_list.axo`, `load_test.axo`, `patches/dev/switch_test.axp` | Read-only card listing, a load-by-file-name test, and the switcher alone (send it the gesture over USB MIDI with `amidi` during `-runTest`). |
 | `tests/test_freak.cpp` | Host unit tests (`make test`, with ASan/UBSan). |
 | `objects/launchkey_ctl.axo`, `freak_voice.axo`, `fx_delay.axo` | The synth's objects: control hub, one voice, delay. They talk through the control bus, not through wires. |
 | `objects/braids_osc.axo` | Stand-alone Braids digital macro-oscillator, with inlets: pitch, trig (strike), timbre, colour, shape and `shapecv`. |
 | `third_party/braids/` | Upstream Braids `digital_oscillator.cc` (MIT), adapted to Ksoloti's firmware headers. The changes are listed in its README. |
 | `patches/freak/freak_v1.axp` | The synth. `freak_v0.axp` is the first version (knob/fader map in its notes). |
-| `docs/cheatsheet.tex`, `.pdf` | One-page A4 card for playing freak v1 (`make cheatsheet`). |
+| `docs/launchkey_custom_modes.md` | The Launchkey set-up all patches share: what to write in Novation Components, the gestures, and each patch on the common ground. |
+| `docs/cheatsheets.tex`, `.pdf` | All the cheat sheets in one document (`make cheatsheet`): a cover page (contents, the Launchkey set-up, the common ground, each patch on it), then two pages per patch in the switcher's order. The per-patch sources are `docs/*cheatsheet.tex`; their PDFs are build steps, not tracked. |
+| `docs/cheatsheet.tex` | The freak sheet (two landscape A4 pages). |
 | `patches/bench_*` | Silent DSP-load benchmarks. |
 | `patches/dev/midi_monitor.axp`, `objects/dev/` | Forwards the USB-host controller's MIDI to the laptop, for mapping controllers. |
 | `tools/axo_dfu.c` | Puts the board into Rescue Mode (DFU) over USB, without pressing S1. |
@@ -205,8 +221,8 @@ runs for 1 s and logs the DSP load. The GUI patcher must be closed.
 | soliton field, one work item (cycles, worst of ~1300, interrupts included) | 4,600–12,900 cycles | |
 | 128-point real FFT / complex FFT (CMSIS radix 8, firmware bit reversal) | 5,700 / 9,300 cycles (radix 2 before: 14,000 / 22,000) | |
 | `aeolian_v1` (8 strings, stereo delay, reverb), constant | 75.5 % (104.5 % before the string loop was rewritten) | 20.8 KB |
-| `raw_v1` (mono voice at 96 kHz, mono delay, reverb), constant | 70.5–79.5 % (by oscillator wave; most with VCO2 on ring) | 22 KB |
-| `quartet_v1`, idle / four voices / every source, full resonance, Ensemble | 8.5 % / 64.5 % / 72 % | 18.7 KB |
+| `raw_v1` (mono voice at 96 kHz, mono delay, reverb), constant | 70.5–79.5 % (by oscillator wave; most with VCO2 on ring; before the input, not re-measured) | 22 KB (23.2 KB with the input, 2026-12-01) |
+| `quartet_v1`, idle / four voices / every source, full resonance, Ensemble | 8.5 % / 64.5 % / 72 % (before the triangle and the input; not re-measured) | 18.7 KB (20.0 KB with them, 2026-12-01) |
 | `westcoast_v1`, idle / four voices held (gate open) | 13 % / 74.5 % | 15.3 KB |
 | quartet low-pass, per sample (board) | 178 cycles (the full OTA model with saturating stages: 641; a voice 449 cycles) | |
 | aeolian string, per sample (board) | ~150 cycles (265 at first: a division, int/float conversions and member reloads per sample) | |

@@ -87,5 +87,5 @@
    <notes><![CDATA[Board check for grains v1 (-runTest): autoplay holds C4; probes 1-4 = voice L, voice R, delay L, output L.
 grains v1: mono granular voice (SCAN / CLOUD / HIT, 20 grains) -> stereo filter -> stereo delay -> Elements reverb -> master.
 Sources: built-in + /grains/*.wav on the SD card (grains_bank). All control from the Launchkey 49 MK3 via grains_ctl
-(lib/grains_ctl.h); docs/grains_cheatsheet.pdf documents it.]]></notes>
+(lib/grains_ctl.h); docs/cheatsheets.pdf (the grains pages) documents it.]]></notes>
 </patch-1.0>

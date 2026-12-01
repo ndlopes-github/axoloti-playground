@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="launchkey_ctl" uuid="203ca70d-d6dd-45ef-a8d4-dd2e080b0d66">
-      <sDescription>Launchkey 49 MK3 control hub for the freak synth. It reads every knob, fader, button, pad and wheel (standalone mode) and publishes the sound settings on a control bus that freak_voice and fx_delay read. The mapping lives in lib/launchkey_ctl.h; docs/cheatsheet.pdf documents it. Use one per patch.</sDescription>
+      <sDescription>Launchkey 49 MK3 control hub for the freak synth. It reads every knob (pot mode 1 SOUND, 2-3 FX), fader, button, pad and wheel (standalone mode) and publishes the sound settings on a control bus that freak_voice and fx_delay read. The mapping lives in lib/launchkey_ctl.h; docs/cheatsheets.pdf (the freak pages) documents it. Use one per patch.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>

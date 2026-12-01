@@ -62,7 +62,7 @@
 {\fontsize{16}{18}\selectfont\bfseries groove}\hspace{3mm}%
 {\fontsize{9.5}{11}\selectfont Axoloti Core + Launchkey 49 MK3 (standalone mode) \textperiodcentered{}
 real-time looper: sampled drums + 4-voice chords \textperiodcentered{} \texttt{patches/groove/groove\_v1.axp}}\hfill
-{\fontsize{7}{8}\selectfont\color{black!55} v1.0 \textperiodcentered{} 2026-11-11 \textperiodcentered{} page 1 of 2}
+{\fontsize{7}{8}\selectfont\color{black!55} v1.1 \textperiodcentered{} 2026-12-01 \textperiodcentered{} page 1 of 2}
 
 \vspace{1.5mm}
 \begin{tikzpicture}[x=1mm,y=1mm]
@@ -78,18 +78,19 @@ real-time looper: sampled drums + 4-voice chords \textperiodcentered{} \texttt{p
   \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center] at (9.5,4.2) {BEND\\[-0.6mm]\(\pm\)2 st};
   \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center, text=chc] at (23.5,4.2) {MOD\\[-0.6mm]vibrato};
 
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,75) {KNOBS \quad
-     \textbf{\textcolor{snd}{SYNTH page}} above \quad \GV{GROOVE page} below};
+  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,75) {KNOBS = pot modes (Shift + top pad 5 / 6 / 7) \quad
+     \textbf{\textcolor{snd}{1 SYNTH page}} above \quad \GV{2 and 3 GROOVE page} below};
   \knob{42}{\CH{WAVE}}{\GV{TEMPO}}
-  \knob{55.2}{\CH{PWM}}{\GV{SWING}}
-  \knob{68.4}{\CH{DETUNE}}{\GV{DRUNK}}
-  \knob{81.6}{\textcolor{fltc}{CUTOFF}}{\GV{DLY TIME}}
-  \knob{94.8}{\textcolor{fltc}{RESO}}{\GV{DLY FDBK}}
-  \knob{108}{\textcolor{fltc}{ENV AMT}}{\GV{DLY LEVEL}}
-  \knob{121.2}{\CH{ATTACK}}{\GV{REV LEVEL}}
-  \knob{134.4}{\CH{RELEASE}}{\GV{REV TIME}}
-  \btn{148}{65.5}{\textbf{SYNTH} page\\[-0.4mm]\cc{Device Select}}{black}{12}
-  \btn{148}{58.5}{\textbf{\GV{GROOVE}} page\\[-0.4mm]\cc{Device Lock}}{gvc}{12}
+  \knob{55.2}{\CH{PWM}}{\GV{DLY TIME}}
+  \knob{68.4}{\CH{DETUNE}}{\GV{DLY FDBK}}
+  \knob{81.6}{\textcolor{fltc}{ENV AMT}}{\GV{DLY LEVEL}}
+  \knob{94.8}{\CH{ATTACK}}{\GV{REV LEVEL}}
+  \knob{108}{\CH{RELEASE}}{\GV{REV TIME}}
+  \knob{121.2}{\textcolor{fltc}{CUTOFF}}{\GV{SWING}}
+  \knob{134.4}{\textcolor{fltc}{RESO}}{\GV{DRUNK}}
+  \btn{148}{65.5}{\textcolor{freec}{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
+  \btn{148}{58.5}{\textcolor{freec}{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
+  \node[font=\fontsize{4.4}{5}\selectfont, text=black!50, align=center] at (148,52.5) {pages: Shift +\\top pad 5 / 6 / 7};
 
   % pads: kit pad (style while the upper round button is held)
   \pad{0}{1}{\DR{808 KICK}\st{boom bap}}  \pad{1}{1}{\DR{707 SNARE}\st{boom bap dusty}}  \pad{2}{1}{\DR{SNAP}\st{boom bap shuffle}}
@@ -98,7 +99,8 @@ real-time looper: sampled drums + 4-voice chords \textperiodcentered{} \texttt{p
   \pad{0}{0}{\DR{KICK}\st{funk}} \pad{1}{0}{\DR{SNARE}\st{funk break}} \pad{2}{0}{\DR{GHOST}\st{electro funk}}
   \pad{3}{0}{\DR{CLAP}\st{funk shuffle}} \pad{4}{0}{\DR{HAT}\st{neo soul}} \pad{5}{0}{\DR{OPEN HAT}\st{neo soul slow}}
   \pad{6}{0}{\DR{RIM}\st{neo soul drag}} \pad{7}{0}{\DR{SHAKER}\st{neo soul triplet}}
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,18) {PADS: the 16 drums (harder = louder; press hard to roll 16ths) \quad grey: the style, with STYLE held};
+  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,18) {PADS (Drum mode): the 16 drums (harder = louder; press hard to roll 16ths) \quad grey: the style, with STYLE held};
+  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,14) {PATCH pad mode (Shift + bottom pad 5): top = load patch 1--8 \quad bottom = synth presets 0--7};
   \draw[fill=trc!25!white, draw=trc!80!black] (147,39.2) circle (3.3);
   \draw[fill=drc!20!white, draw=drc!80!black] (147,26.8) circle (3.3);
   \node[font=\fontsize{4.6}{5}\selectfont\bfseries, align=center, text=trc!80!black] at (147,39.2) {STYLE\\[-0.8mm]hold};
@@ -118,7 +120,7 @@ real-time looper: sampled drums + 4-voice chords \textperiodcentered{} \texttt{p
   \btn{214}{17}{\textcolor{fltc}{VELO}\\\(\to\)CUT}{fltc}{7.4}
   \btn{222}{17}{\CH{CHORUS}\\0/I/II/I+II}{chc}{7.4}
   \btn{233}{17}{\textbf{NEXT}\\PRESET}{black}{7.4}
-  \node[font=\fontsize{4.6}{5}\selectfont, text=black!50, anchor=west] at (160,10.5) {buttons under the faders: each press toggles or steps};
+  \node[font=\fontsize{4.6}{5}\selectfont, text=black!50, anchor=west] at (160,10.5) {buttons under the faders, each press acts: it toggles or steps};
 
   \node[font=\fontsize{5}{6}\selectfont, text=black!55] at (263,60) {transport: the looper};
   \btn{249}{52}{\TR{CAPTURE}\\\cc{74 Capture}}{trc}{8.5}
@@ -192,7 +194,7 @@ pads, loop \(\to\) 16 drum voices; keys, loop \(\to\) 4 synth voices \(\to\) cho
 \newpage
 {\fontsize{16}{18}\selectfont\bfseries groove}\hspace{3mm}%
 {\fontsize{9.5}{11}\selectfont styles, kit, presets, dial values, troubleshooting}\hfill
-{\fontsize{7}{8}\selectfont\color{black!55} v1.0 \textperiodcentered{} page 2 of 2}
+{\fontsize{7}{8}\selectfont\color{black!55} v1.1 \textperiodcentered{} page 2 of 2}
 
 \vspace{1.5mm}
 \begin{minipage}[t]{150mm}\vspace{0pt}
@@ -245,7 +247,7 @@ Bottom row: \DR{KICK}, \DR{SNARE}, \DR{GHOST} (a softer 909 snare), \DR{RIM} (90
 \textbf{4 pwm strings} pulse, PWM, sub \textperiodcentered{}
 \textbf{5 dark keys} plucky, low cutoff \textperiodcentered{}
 \textbf{6 bright brass} more detune, open \textperiodcentered{}
-\textbf{7 reso sweep} slow resonant swell.
+\textbf{7 reso sweep} slow resonant swell. PATCH pad mode: the bottom row recalls them too.
 \end{card}
 \end{minipage}\hfill
 \begin{minipage}[t]{128mm}\vspace{0pt}
@@ -273,7 +275,8 @@ Bottom row: \DR{KICK}, \DR{SNARE}, \DR{GHOST} (a softer 909 snare), \DR{RIM} (90
 \textbf{Recorded hits off the grid}: QUANTISE was off (it applies to drums only).\\[0.3mm]
 \textbf{Capture did nothing}: it needs the loop running and something played since the last capture.\\[0.3mm]
 \textbf{Lost}: UNDO; or hold ERASE and press RECORD to clear the loop (undoable too).\\[0.3mm]
-\textbf{Another patch} (on the SD card): hold both buttons left of the pads and tap a top pad: 1 freak, 2 grains, 3 groove, 4 soliton, 5 aeolian, 6 raw, 7 quartet, 8 westcoast.
+\textbf{Knobs on the wrong page}: the page is the pot mode, Shift + top pad 5 SYNTH, 6 or 7 GROOVE (modes 2, 3 and the PATCH pads need the set-up in \texttt{docs/launchkey\_custom\_modes.md}).\\[0.3mm]
+\textbf{Another patch} (on the SD card): PATCH pad mode (Shift + bottom pad 5) and a top pad, or hold both buttons left of the pads and tap a top pad: 1 freak, 2 grains, 3 groove, 4 soliton, 5 aeolian, 6 raw, 7 quartet, 8 westcoast.
 \end{card}
 
 \begin{card}{MIDI reference (Launchkey 49 MK3, standalone)}
@@ -281,10 +284,12 @@ Bottom row: \DR{KICK}, \DR{SNARE}, \DR{GHOST} (a softer 909 snare), \DR{RIM} (90
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}l l@{}}
 keys, bend, mod, pedal & ch 1: notes, pitch bend, CC 1, CC 64 \\
-knobs / faders / fader buttons & ch 1 CC 21--28 / 71--79 / 11--19 \\
-pads & ch 10 notes 36--51, velocity, poly pressure \\
-pages (Device Select / Lock) & ch 16 CC 51 / 52 (also 106 / 107) \\
+knobs: SYNTH (pot mode 1) / GROOVE (2, 3) & ch 1 CC 21--28 / 41--48, 51--58 \\
+faders / fader buttons & ch 1 CC 71--79 / 11--19 \\
+pads (Drum mode) & ch 10 notes 36--51, velocity, poly pressure \\
+PATCH pads: top (patch) / bottom (preset) & ch 15 / ch 14 notes 0--7 \\
 STYLE / ERASE (round buttons, held) & ch 16 CC 104 / 105 \\
+patch switch (both buttons left of the pads) & ch 16 CC 106 / 107 (107 held arms it) \\
 transport & ch 16 CC 74--77, 115--118 \\
 synth preset (track \(\blacktriangleleft\) \(\blacktriangleright\)) & ch 16 CC 102 / 103 \\
 \end{tabular}

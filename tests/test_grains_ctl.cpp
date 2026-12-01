@@ -185,7 +185,7 @@ static void test_keys() {
     CHECK(c.strikes == 2, "new phrase");
     c.midi(0x80, 62, 0, 1);
 
-    cc16(c, 105);  // HOLD on
+    cc16(c, 115);  // Play: HOLD on
     CHECK(c.hold, "hold on");
     c.midi(0x90, 67, 100, 1);
     c.midi(0x80, 67, 0, 1);
@@ -193,7 +193,7 @@ static void test_keys() {
     c.midi(0x90, 69, 100, 1);
     CHECK(c.strikes == 4 && c.sounding == 69, "a key after release under hold starts a phrase");
     c.midi(0x80, 69, 0, 1);
-    cc16(c, 105);  // HOLD off
+    cc16(c, 115);  // Play: HOLD off
     CHECK(!c.hold && !c.gate, "hold off ends the note");
 
     c.midi(0xB0, 64, 127, 1);  // pedal down
@@ -212,22 +212,29 @@ static void test_keys() {
 static void test_controls() {
     GrainsCtl c;
     c.init();
-    cc16(c, 104);
-    CHECK(c.page == GPAGE_GRAIN, "CC 104 = GRAIN page");
-    c.midi(0xB0, 21, 30, 9);  // knob 1 on GRAIN, not yet caught up: scaled pickup
-    c.midi(0xB0, 21, 0, 9);
+    c.midi(0xB0, 41, 30, 9);  // knob 1 in pot mode 2 = GRAIN page, not yet caught up: scaled pickup
+    CHECK(c.page == GPAGE_GRAIN, "pot mode 2 = GRAIN page");
+    c.midi(0xB0, 41, 0, 9);
     CHECK(c.knob[GPAGE_GRAIN][GK_DENSITY] == 0, "density follows to 0: %d", c.knob[GPAGE_GRAIN][GK_DENSITY]);
-    CHECK(c.knob[GPAGE_SOUND][GK_SPICE] == kGrainPresets[0].knob[GPAGE_SOUND][GK_SPICE], "SOUND knob 1 untouched");
-    cc16(c, 51);
-    CHECK(c.page == GPAGE_SOUND, "CC 51 = SOUND page");
-    cc16(c, 52);
-    CHECK(c.page == GPAGE_FX, "CC 52 = FX page");
-    cc16(c, 117);
-    CHECK(c.mode == GM_HIT, "Record = HIT");
-    cc16(c, 115);
-    CHECK(c.mode == GM_SCAN, "Play = SCAN");
+    CHECK(c.knob[GPAGE_SOUND][K_LFORATE] == kGrainPresets[0].knob[GPAGE_SOUND][K_LFORATE], "SOUND knob 1 untouched");
+    c.midi(0xB0, 23, 64, 9);
+    CHECK(c.page == GPAGE_SOUND && GK_POSITION == 2 && GK_SIZE == 3 && GK_SPICE == 4, "pot mode 1 = SOUND page; knob 3 POSITION, 4 SIZE, 5 SPICE");
+    c.midi(0xB0, 58, 64, 9);
+    CHECK(c.page == GPAGE_FX, "pot mode 3 = FX page");
+    cc16(c, 51); cc16(c, 104); cc16(c, 106);
+    CHECK(c.page == GPAGE_FX, "the old page buttons do nothing");
+    const int m0 = c.mode;
     cc16(c, 116);
-    CHECK(c.mode == GM_CLOUD, "Stop = CLOUD");
+    CHECK(c.mode == (m0 + 1) % NUM_GMODES, "Stop = next grain mode");
+    cc16(c, 116); cc16(c, 116);
+    CHECK(c.mode == m0, "three modes, then round");
+    c.midi(0x9D, 6, 100, 9);
+    CHECK(c.preset == 6, "PATCH pad mode bottom pad 7 (ch 14 note 6) = preset 6");
+    const bool mp0 = c.modpos;
+    c.midi(0xB0, 14, 127, 9);
+    CHECK(c.modpos != mp0, "fader button 4: the press that sends 127 acts");
+    c.midi(0xB0, 14, 0, 9);
+    CHECK(c.modpos == mp0, "fader button 4: the next press (0) acts too");
     cc16(c, 75);
     c.tick();
     CHECK(c.freeze_latch && gbus().freeze, "Quantise = freeze latch");

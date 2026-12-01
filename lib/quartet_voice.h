@@ -2,7 +2,10 @@
 //
 // Signal path (the Jupiter-4 owner's manual; Nuno's unit where the manual's
 // scan is unclear): VCO (saw, square, pulse in four widths, pulse with PWM
-// from the LFO, or off) + a square sub-oscillator an octave down + noise ->
+// from the LFO, or off; and a triangle, which the Jupiter-4 lacks: Nuno
+// asked for it as the power-on wave) + a square sub-oscillator an octave
+// down + noise + the external audio input (INPUT; each sounding voice
+// filters its own copy, so the keys gate it and set its cutoff) ->
 // high-pass (1-pole, no resonance) -> low-pass (4-pole OTA cascade,
 // resonance up to self-oscillation) -> VCA. One ADSR per voice, with
 // settings shared by all voices, drives the low-pass (either polarity) and
@@ -86,7 +89,10 @@
 //
 // Oscillators, at 48 kHz without oversampling (4 voices; raw's 2x would not
 // fit): the saw 2p - 1, the pulse saw(p) - saw(p - w) (zero mean for every
-// width w), the square as the pulse at w = 1/2, and the sub as a flip-flop
+// width w), the square as the pulse at w = 1/2, the triangle 1 - 4 |p - 1/2|
+// with a 4-point BLAMP (the integral of the BLEP below) at its two corners
+// (measured alias-to-signal ratio to 20 kHz: -89 dB at C4, -78 at C6, -76
+// at C7; a naive triangle: -69, -50, -42), and the sub as a flip-flop
 // that toggles at each saw reset, so it is phase-locked an octave down as
 // on the Jupiter-4. Every edge gets a 4-point BLEP residual (integrated
 // cubic B-spline, two samples each side); the sub's edges fall where the
@@ -137,12 +143,16 @@ const float kQMinAttack = 0.0006f;       // the Jupiter-4's shortest attack
 // Jupiter-4; the sub has four levels (Nuno asked), kQLvlSub is the third
 const float kQLvlWave = 0.5f, kQLvlSub = 0.4f, kQLvlNoise = 0.35f;
 static const float kQSubLevels[4] = {0.0f, 0.2f, kQLvlSub, 0.6f};  // OFF, LOW, MID, HIGH
+// External input (line level, +-1 at the codec's full scale) at INPUT 1:
+// twice the oscillator's level, so a quiet source can still drive the
+// filter; each voice filters its own copy, so four held keys sum four.
+const float kQLvlInputMax = 1.0f;
 // A noise floor at -80 dB re 1 at the filter input, always on: as circuit
 // noise does, it lets the low-pass start self-oscillating with every
 // source switched off.
 const float kQFloor = 1e-4f;
 
-enum { QW_SAW, QW_SQUARE, QW_PULSE, QW_PWM, QW_OFF, NUM_QW };
+enum { QW_SAW, QW_SQUARE, QW_PULSE, QW_PWM, QW_OFF, QW_TRI, NUM_QW };
 enum { QL_SINE, QL_SQUARE, QL_SAW, QL_INVSAW, NUM_QL };
 
 // What the voices read, set by the controller once per block.
@@ -175,7 +185,11 @@ struct QuartetParams {
     float lfo_delay;     // s: the LFO fades in over this time after a fresh key
     float trig_hz;       // trigger generator (S&H; the arpeggiator)
     float level;         // output gain
+    float input;         // external audio input into each voice's high-pass, 0 = off
 };
+
+// A silent block, for voices rendered without the external input.
+static const float kQSilence[kBlock] = {0.0f};
 
 struct QRng {
     uint32_t s;
@@ -416,6 +430,37 @@ inline float q_pulse(float p, float w, float idt) {
     return q_saw(p, idt) - q_saw(q, idt);
 }
 
+// 4-point BLAMP: the residual of a unit slope change (a ramp max(t, 0)),
+// Q(t) = integral of q_blep4 from -inf to t. q_blep4 is odd with support
+// (-2, 2), so Q is even with the same support: for a = |t|,
+// Q = integral from a to 2 of tail, i.e. 7/30 - a/2 + a^2/3 - a^4/12 + a^5/40
+// on [0, 1) and (2 - a)^5/120 on [1, 2) (both 1/120 at a = 1, Q(2) = 0).
+inline float q_blamp4(float t) {
+    const float a = t < 0.0f ? -t : t;
+    if (a < 1.0f) return 7.0f / 30.0f + a * (-0.5f + a * (1.0f / 3.0f + a * a * (-1.0f / 12.0f + a * (1.0f / 40.0f))));
+    const float u = 2.0f - a, u2 = u * u;
+    return u2 * u2 * u * (1.0f / 120.0f);
+}
+// The residuals of the corners at phase 0 within two samples (as q_edge).
+inline float q_corner(float p, float idt) {
+    const float ta = p * idt, tb = (p - 1.0f) * idt;
+    float r = 0.0f;
+    if (ta < 2.0f) r += q_blamp4(ta);
+    if (tb > -2.0f) r += q_blamp4(tb);
+    return r;
+}
+// Band-limited triangle 1 - 4 |p - 1/2|: -1 at p = 0, +1 at p = 1/2, slope
+// +-4 per cycle, i.e. +-4 dt per sample. Its slope jumps by +8 dt at p = 0
+// and by -8 dt at p = 1/2, and each corner gets 8 dt times its BLAMP
+// residual. The corners are half a period apart, more than 2 samples
+// (dt <= kQMaxDt), so the two q_corner calls see distinct corners.
+inline float q_tri(float p, float dt, float idt) {
+    float q = p - 0.5f;
+    if (q < 0.0f) q += 1.0f;
+    const float d = p - 0.5f;
+    return 1.0f - 4.0f * (d < 0.0f ? -d : d) + 8.0f * dt * (q_corner(p, idt) - q_corner(q, idt));
+}
+
 // The shared modulators and the per-block values every voice reads.
 struct QuartetMod {
     float lfo_phase, trig_phase, sh_val, fade_t;
@@ -644,10 +689,12 @@ struct QuartetVoice {
         return env;
     }
 
-    // Add one block (kBlock samples) of this voice to out. The state the
-    // sample loop touches is copied to locals and back: stores to out[]
-    // would otherwise force the compiler to reload every member.
-    void render(const QuartetParams &P, const QuartetMod &m, float *out) {
+    // Add one block (kBlock samples) of this voice to out; in: the external
+    // input's block (mixed in at P.input). The state the sample loop
+    // touches is copied to locals and back: stores to out[] would otherwise
+    // force the compiler to reload every member.
+    void render(const QuartetParams &P, const QuartetMod &m, float *out) { render(P, m, kQSilence, out); }
+    void render(const QuartetParams &P, const QuartetMod &m, const float *in, float *out) {
         // a new note: attack from the current level (no click). A key that
         // went up within the same block still gets its attack, then release.
         if (trig != trig_seen) {
@@ -675,6 +722,7 @@ struct QuartetVoice {
         const int wave = P.wave;
         const float lw = wave == QW_OFF ? 0.0f : kQLvlWave;
         const float ls = clampf(P.sub, 0.0f, 1.0f), ln = (P.noise ? kQLvlNoise : 0.0f) + kQFloor;
+        const float lin = clampf(P.input, 0.0f, kQLvlInputMax);
         lpf.set_k(kQResMax * clampf(P.res, 0.0f, 1.0f));
         const float poff = 12.0f * (float)P.range + P.bend_st + drift + detune;
         const float coff = P.lp_oct + P.bend_oct;
@@ -721,9 +769,10 @@ struct QuartetVoice {
                 case QW_SQUARE: v = q_pulse(ph, 0.5f, cidt); break;
                 case QW_PULSE:
                 case QW_PWM: v = q_pulse(ph, w, cidt); break;
+                case QW_TRI: v = q_tri(ph, cdt, cidt); break;
                 default: break;
                 }
-                float x = lw * v;
+                float x = lw * v + lin * in[i];
                 if (ls > 0.0f) {
                     // the flip-flop stepped by 2 sgn at the last reset and
                     // steps by -2 sgn at the next one

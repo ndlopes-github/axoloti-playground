@@ -2,13 +2,27 @@
 // controls of the "freak" synth. This file is the single source of truth for
 // docs/cheatsheet.tex.
 //
-// MIDI in (recorded from the unit, docs/launchkey49mk3_map.md):
-//   ch 1  CC 21-28 knobs      CC 71-79 faders     CC 11-19 fader buttons
+// MIDI in (recorded from the unit, docs/launchkey49mk3_map.md; the custom
+// modes below, docs/launchkey_custom_modes.md):
+//   ch 1  CC 21-28 / 41-48 / 51-58 knobs (pot modes 1 / 2 / 3)
+//         CC 71-79 faders     CC 11-19 fader buttons
 //         CC 1 mod wheel      pitch bend          notes = keys (played by the voices)
-//   ch 10 notes 36-51 pads (top row 40-43 48-51, bottom row 36-39 44-47)
+//   ch 10 notes 36-51 pads, Drum mode (top row 40-43 48-51, bottom row 36-39 44-47)
+//   ch 14 notes 0-7 pads, PATCH mode bottom row: presets 1-8
+//   ch 15 notes 0-7 pads, PATCH mode top row: patches 1-8 (patch_switch.h)
 //   ch 16 CC 51/52 Device Select / Device Lock (right of the knobs; observed),
 //         102/103 track < >, 104/105 round buttons right of the pads, 106/107 left of the pads,
 //         74-77 and 115-118 the two transport rows
+//
+// freak's layout, the common ground of every patch:
+//   SOUND (pot mode 1): LFO RATE, LFO AMOUNT, TIMBRE, COLOR, SPICE, ENV AMT,
+//     CUTOFF, RESONANCE. FX (pot modes 2 and 3): GLIDE, DELAY TIME, DELAY
+//     FB, DELAY MIX, REVERB, REVERB TIME, DIFFUSION, LOWPASS.
+//   Faders: amp A D S R, mod A D S R, volume.
+//   Fader buttons: 1 FILTER MODE, 2 LFO TARGET, 3 LFO WAVE, 4 MOD > TIMBRE,
+//     5 GLIDE, 6 KEY TRACK, 7 VELOCITY > CUTOFF, 8 DELAY, 9 next preset.
+//   Track < >: shape. Capture MIDI: dice. Click: tap tempo. Undo: preset 1.
+//   Loop: cycling mod envelope. Pads: top presets, bottom performance.
 //
 // The result goes on a control bus (freak::bus()) read by the voices and the
 // effects. Header-only, C++11, no allocation; every type is a POD.
@@ -50,10 +64,40 @@ struct Bus {
 static Bus g_bus;
 inline Bus &bus() { return g_bus; }
 
+// The Launchkey set-up every patch shares (docs/launchkey_custom_modes.md;
+// Novation Components writes it to the keyboard).
+// Pot Custom Modes (Shift + top pad 5, 6, 7) are the knob pages, the same
+// in every patch: mode 1 SOUND sends CC 21-28 (the factory mode), mode 2
+// MOD sends CC 41-48, mode 3 FX sends CC 51-58, all on ch 1. A patch with
+// no MOD page puts its FX page on mode 2 as well. So no button selects a
+// page, and the page is never in doubt: it is the pot mode the Launchkey
+// shows. pot_cc: the CC -> mode * 8 + knob (mode 0..2, knob 0..7), or -1.
+enum { POT_SOUND, POT_MOD, POT_FX, NUM_POT_MODES };
+inline int pot_cc(uint8_t cc) {
+    if (cc >= 21 && cc <= 28) return cc - 21;
+    if (cc >= 41 && cc <= 48) return 8 + cc - 41;
+    if (cc >= 51 && cc <= 58) return 16 + cc - 51;
+    return -1;
+}
+// Pad Custom Mode 1, PATCH (Shift + bottom pad 5): the top row loads
+// patches 1-8 (notes 0-7 on ch 15, lib/patch_switch.h), the bottom row
+// recalls presets 1-8 of the running patch (notes 0-7 on ch 14). The Drum
+// pad mode (Shift + the pad marked Drum) is the playing layer: top row
+// presets, bottom row the performance pads. preset_note: the preset a message asks
+// for, or -1.
+const uint8_t kPresetChannel = 13;  // ch 14, 0-based
+inline int preset_note(uint8_t status, uint8_t d1, uint8_t d2) {
+    return status == (0x90 | kPresetChannel) && d2 > 0 && d1 < 8 ? (int)d1 : -1;
+}
+// Fader buttons (CC 11-19): the factory Faders mode makes them toggles, one
+// press sends 127, the next 0. Every patch acts on every message, so each
+// press acts (Nuno asked, 2026-12-01); the button's light only alternates.
+
 // Knob pages
 enum { PAGE_SOUND, PAGE_FX, NUM_PAGES };
-// PAGE_SOUND knobs
-enum { K_SPICE, K_TIMBRE, K_COLOR, K_CUTOFF, K_RESO, K_ENVAMT, K_LFORATE, K_LFOAMT };
+// PAGE_SOUND knobs. In every patch knobs 1-2 are the LFO's rate and depth
+// and knobs 7-8 the filter's cutoff and resonance, where the patch has them.
+enum { K_LFORATE, K_LFOAMT, K_TIMBRE, K_COLOR, K_SPICE, K_ENVAMT, K_CUTOFF, K_RESO };
 // PAGE_FX knobs
 enum { K_GLIDE, K_DTIME, K_DFB, K_DMIX, K_RAMOUNT, K_RTIME, K_RDIFF, K_RLP };
 // Faders 1..9
@@ -66,7 +110,7 @@ const int kNumLfoWaves = 5;  // sine, triangle, saw, square, sample & hold
 
 // Power-on values (0..127, as a knob or fader would send) = preset 0.
 static const uint8_t kKnobInit[NUM_PAGES][8] = {
-    {0, 64, 64, 100, 20, 80, 40, 0},  // shape, timbre, color, cutoff, reso, env amt, lfo rate, lfo amt
+    {40, 0, 64, 64, 0, 80, 100, 20},  // lfo rate, lfo amt, timbre, color, spice, env amt, cutoff, reso
     {24, 70, 50, 40, 40, 64, 64, 80}, // glide, delay time, fb, mix, reverb amount, time, diffusion, lowpass
 };
 static const uint8_t kFaderInit[NUM_FADERS] = {10, 70, 90, 70, 0, 70, 0, 70, 100};
@@ -74,9 +118,8 @@ const int kInitShape = 1;  // saw swarm
 
 // Presets (fader button 9 steps through them, Undo returns to 0). A preset
 // sets both knob pages, the 8 envelope faders, the shape and the toggles; the
-// volume fader is not part of a preset. The SOUND knob 1 value is derived
-// from the shape. These are the cheat sheet's starting points: chosen from
-// the parameter meanings, not yet tuned by ear.
+// volume fader is not part of a preset. These are the cheat sheet's
+// starting points: chosen from the parameter meanings, not yet tuned by ear.
 enum { P_MODTIMBRE = 1, P_GLIDE = 2, P_KEYTRACK = 4, P_VELCUT = 8, P_DELAY = 16, P_CYCLE = 32 };
 struct Preset {
     const char *name;
@@ -86,21 +129,21 @@ struct Preset {
     uint8_t fmode, lfo_target, lfo_wave, flags;
 };
 static const Preset kPresets[] = {
-    {"init", 1, {{0, 64, 64, 100, 20, 80, 40, 0}, {24, 70, 50, 40, 40, 64, 64, 80}},
+    {"init", 1, {{40, 0, 64, 64, 0, 80, 100, 20}, {24, 70, 50, 40, 40, 64, 64, 80}},
      {10, 70, 90, 70, 0, 70, 0, 70}, 0, LFO_TIMBRE, 0, P_KEYTRACK},
-    {"vowel pad", 10, {{0, 64, 64, 95, 20, 70, 32, 42}, {0, 64, 42, 32, 64, 80, 80, 80}},
+    {"vowel pad", 10, {{32, 42, 64, 64, 0, 70, 95, 20}, {0, 64, 42, 32, 64, 80, 80, 80}},
      {85, 70, 95, 95, 0, 70, 0, 70}, 0, LFO_TIMBRE, 0, P_KEYTRACK | P_DELAY},
-    {"FM bass", 12, {{0, 32, 64, 42, 32, 95, 40, 0}, {32, 64, 20, 0, 20, 40, 40, 64}},
+    {"FM bass", 12, {{40, 0, 32, 64, 0, 95, 42, 32}, {32, 64, 20, 0, 20, 40, 40, 64}},
      {0, 64, 0, 32, 0, 64, 0, 32}, 0, LFO_TIMBRE, 0, P_KEYTRACK | P_VELCUT | P_GLIDE},
-    {"glass mallets", 19, {{20, 42, 32, 32, 20, 64, 40, 0}, {0, 64, 40, 20, 95, 95, 80, 80}},
+    {"glass mallets", 19, {{40, 0, 42, 32, 20, 64, 32, 20}, {0, 64, 40, 20, 95, 95, 80, 80}},
      {5, 90, 127, 95, 0, 70, 0, 70}, 2, LFO_TIMBRE, 0, P_KEYTRACK},
-    {"chord stabs", 27, {{0, 64, 64, 100, 20, 64, 40, 0}, {0, 95, 64, 40, 40, 64, 64, 80}},
+    {"chord stabs", 27, {{40, 0, 64, 64, 0, 64, 100, 20}, {0, 95, 64, 40, 40, 64, 64, 80}},
      {0, 64, 0, 50, 0, 70, 0, 70}, 0, LFO_TIMBRE, 0, P_KEYTRACK | P_DELAY},
-    {"granular weather", 31, {{40, 64, 95, 90, 30, 95, 40, 60}, {0, 70, 50, 30, 80, 90, 80, 70}},
+    {"granular weather", 31, {{40, 60, 64, 95, 40, 95, 90, 30}, {0, 70, 50, 30, 80, 90, 80, 70}},
      {40, 70, 100, 90, 10, 64, 0, 64}, 1, LFO_COLOR, 4, P_KEYTRACK | P_CYCLE},
-    {"pitched rain", 32, {{30, 32, 127, 100, 20, 64, 40, 0}, {0, 80, 95, 50, 95, 90, 90, 90}},
+    {"pitched rain", 32, {{40, 0, 32, 127, 30, 64, 100, 20}, {0, 80, 95, 50, 95, 90, 90, 90}},
      {0, 70, 100, 80, 0, 70, 0, 70}, 0, LFO_TIMBRE, 0, P_KEYTRACK | P_DELAY},
-    {"chaotic drone", 14, {{25, 50, 70, 80, 60, 80, 20, 40}, {0, 100, 80, 40, 90, 110, 100, 60}},
+    {"chaotic drone", 14, {{20, 40, 50, 70, 25, 80, 80, 60}, {0, 100, 80, 40, 90, 110, 100, 60}},
      {90, 90, 110, 100, 60, 80, 50, 90}, 1, LFO_CUTOFF, 1, P_KEYTRACK | P_DELAY | P_CYCLE},
 };
 const int kNumPresets = sizeof(kPresets) / sizeof(kPresets[0]);
@@ -295,8 +338,9 @@ struct Launchkey {
     // LFO rate: 0.05 Hz * 400^(v/127), so 0.05 .. 20 Hz.
     static float lfo_rate(uint8_t v) { return 0.05f * fast_exp2(8.64385619f * unit(v)); }  // log2(400)
 
-    // Page select: Device Select (CC 106) or arrow up (51) = SOUND, Device
-    // Lock (107) or arrow down (52) = FX. src: the CC, for the log.
+    // The page follows the pot mode the knob CC comes from (pot_cc): mode 1
+    // = SOUND, modes 2 and 3 = FX (freak has no MOD page). src: the CC, for
+    // the log.
     void set_page(int p, uint8_t src) {
         if (p != page) push_event(EV_PAGE, (uint8_t)p, src, 0);
         page = p;
@@ -340,6 +384,12 @@ struct Launchkey {
         if (p == PAGE_SOUND && k == K_LFORATE) lfo_hz = lfo_rate(knob[p][k]);
     }
 
+    void on_pot(int mode, int k, uint8_t v, uint8_t cc) {
+        const int p = mode == POT_SOUND ? PAGE_SOUND : PAGE_FX;
+        if (p != page) set_page(p, cc);
+        on_knob(k, v);
+    }
+
     void on_fader(int f, uint8_t v) {
         if (follow(fader[f], fpicked[f], fanchor_phys[f], fanchor_val[f], v))
             push_event(EV_PICKED, kPickedFader, (uint8_t)f, fader[f]);
@@ -355,7 +405,7 @@ struct Launchkey {
         last_tap = ticks == 0 ? 1 : ticks;
     }
 
-    void on_button(int b) {  // fader buttons, on press
+    void on_button(int b) {  // fader buttons, on every message (each press)
         switch (b) {
         case B_FMODE: fmode = (fmode + 1) % 3; break;
         case B_LFOTGT: lfo_target = (lfo_target + 1) % NUM_LFO_TARGETS; break;
@@ -394,10 +444,16 @@ struct Launchkey {
     // Raw MIDI from the Launchkey's MIDI port.
     void midi(uint8_t status, uint8_t d1, uint8_t d2) {
         const uint8_t type = status & 0xF0, ch = status & 0x0F;
-        if (type == 0xB0 && ch == 0) {
-            if (d1 >= 21 && d1 <= 28) on_knob(d1 - 21, d2);
-            else if (d1 >= 71 && d1 <= 79) on_fader(d1 - 71, d2);
-            else if (d1 >= 11 && d1 <= 19) { if (d2 > 0) on_button(d1 - 11); }
+        const int pc = type == 0xB0 && ch == 0 ? pot_cc(d1) : -1;
+        const int pn = preset_note(status, d1, d2);
+        if (pc >= 0) {
+            on_pot(pc >> 3, pc & 7, d2, d1);
+        } else if (pn >= 0) {
+            apply_preset(pn);
+            push_event(EV_PRESET, (uint8_t)pn, 0, 0);
+        } else if (type == 0xB0 && ch == 0) {
+            if (d1 >= 71 && d1 <= 79) on_fader(d1 - 71, d2);
+            else if (d1 >= 11 && d1 <= 19) on_button(d1 - 11);
             else if (d1 == 1) modwheel = unit(d2);
             else unmapped(ch, d1, d2);
         } else if (type == 0xB0 && ch != 15) {
@@ -412,15 +468,14 @@ struct Launchkey {
             on_pad(d1, d2, true);    // pad pressure
         } else if (type == 0xB0 && ch == 15 && d2 > 0) {
             switch (d1) {
-            case 51: case 106: set_page(PAGE_SOUND, d1); break;  // Device Select (51); 106 too
-            case 52: case 107: set_page(PAGE_FX, d1); break;     // Device Lock (52); 107 too
             case 102: shape = shape > 0 ? shape - 1 : kNumShapes - 1; break;  // track <
             case 103: shape = shape < kNumShapes - 1 ? shape + 1 : 0; break;  // track >
             case 74: dice(); break;                 // Capture MIDI: dice
             case 76: on_tap(); break;               // Click: tap tempo
             case 77: reset_sound(); break;          // Undo: back to the power-on sound
             case 118: cycle = !cycle; break;        // Loop: cycling mod envelope
-            case 75: case 104: case 105: case 115: case 116: case 117: break;  // free
+            case 51: case 52: case 104: case 105: case 106: case 107:  // free (106 + 107: the patch switch)
+            case 75: case 115: case 116: case 117: break;
             default: unmapped(ch, d1, d2);
             }
         }

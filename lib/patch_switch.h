@@ -8,14 +8,21 @@
 // on CC 107 held; holding both buttons makes sure it is. Holding one of
 // them alone did not switch for Nuno, so the button that sends 107 may be
 // the upper one, not the lower one as docs/launchkey49mk3_map.md has it
-// (conjecture, not logged). In every patch those buttons only switch the
-// knob page, so the gesture changes no sound. The switch is armed only
-// while CC 107 is held: from its press (value > 0) to its release (value
-// 0), and at most kHoldMax after the press. So a page change followed by a
-// preset pad never loads a patch, if the button sends its release (assumed,
-// not logged; the cap bounds the armed time either way). (The earlier
+// (conjecture, not logged; the Programmer's Reference figure also puts 107
+// on the lower one). Since 2026-12-01 those buttons do nothing else in any
+// patch (the knob pages are the pot modes), so the gesture changes no
+// sound. The switch is armed only while CC 107 is held: from its press
+// (value > 0) to its release (value 0), and at most kHoldMax after the
+// press. So a press of the button alone followed later by a preset pad
+// never loads a patch, if the button sends its release (assumed, not
+// logged; the cap bounds the armed time either way). (The earlier
 // gesture, Device Select + Device Lock, then a pad, is gone: Nuno asked for
 // another.)
+// Or, in one tap: Pad Custom Mode 1, PATCH (Shift + bottom pad 5; see
+// lib/launchkey_ctl.h and docs/launchkey_custom_modes.md): its top row
+// sends notes 0-7 on ch 15, and note n loads slot n + 1 at once (Nuno's
+// design, 2026-11-25; built 2026-12-01). Only a note on with velocity > 0
+// loads, so the pad's release does nothing.
 // Shift + a key was the first idea, but Shift sends no MIDI in standalone
 // mode, and while it is held the keys send nothing either (observed
 // 2026-11-13).
@@ -51,6 +58,7 @@ static const char *const kSwitchSlots[] = {
 };
 const int kNumSwitchSlots = sizeof(kSwitchSlots) / sizeof(kSwitchSlots[0]);
 const uint8_t kSwitchButton = 107;  // a button left of the pads (ch 16); see above
+const uint8_t kSwitchChannel = 14;  // PATCH pad mode: notes 0-7 on ch 15 (0-based 14)
 
 struct PatchSwitch {
     static const uint32_t kHoldMax = 9000;  // 3 s of control ticks (3 kHz)
@@ -63,6 +71,10 @@ struct PatchSwitch {
     // Raw MIDI. Returns the slot to load, or -1.
     int midi(uint8_t status, uint8_t d1, uint8_t d2) {
         const uint8_t type = status & 0xF0, ch = status & 0x0F;
+        if (type == 0x90 && ch == kSwitchChannel && d2 > 0 && d1 < kNumSwitchSlots) {
+            held_since = 0;
+            return d1;  // PATCH pad mode, top row
+        }
         if (type == 0xB0 && ch == 15 && d1 == kSwitchButton) {
             held_since = d2 > 0 ? t : 0;
             return -1;

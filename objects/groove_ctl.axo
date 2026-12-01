@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="groove_ctl" uuid="fdc114e9-16c7-4954-a25d-c1d69ff65f2d">
-      <sDescription>Launchkey 49 MK3 hub of the groove patch: a real-time looper of drums (pads) and chords (keys), with drums generated in 16 styles (after apc-chord), transport, knob pages, faders and buttons. It publishes each block's drum hits, notes and settings on the groove bus that groove_drums, groove_synth and groove_mix read. The mapping lives in lib/groove_ctl.h; docs/groove_cheatsheet.pdf documents it. Use one per patch, above the other groove objects.</sDescription>
+      <sDescription>Launchkey 49 MK3 hub of the groove patch: a real-time looper of drums (pads) and chords (keys), with drums generated in 16 styles (after apc-chord), transport, knob pages (pot mode 1 SYNTH, 2-3 GROOVE), faders and buttons. It publishes each block's drum hits, notes and settings on the groove bus that groove_drums, groove_synth and groove_mix read. The mapping lives in lib/groove_ctl.h; docs/cheatsheets.pdf (the groove pages) documents it. Use one per patch, above the other groove objects.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>

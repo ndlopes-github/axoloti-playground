@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="soliton_ctl" uuid="f2083721-ae16-40ea-bee3-ca5e599293e1">
-      <sDescription>Launchkey 49 MK3 control hub for the soliton synth: knobs on three pages (SOUND, FIELD, FX), faders, buttons, pads and wheels (standalone mode). It publishes the settings on the control buses that soliton_voice, fx_delay and fx_reverb read. The keys go to the voices (midi/in/keyb in a polyphonic subpatch). The mapping lives in lib/soliton_ctl.h; docs/soliton_cheatsheet.pdf documents it. Use one per patch.</sDescription>
+      <sDescription>Launchkey 49 MK3 control hub for the soliton synth: knobs on three pages (the Launchkey pot modes 1-3: SOUND, FIELD, FX), faders, buttons, pads and wheels (standalone mode). It publishes the settings on the control buses that soliton_voice, fx_delay and fx_reverb read. The keys go to the voices (midi/in/keyb in a polyphonic subpatch). The mapping lives in lib/soliton_ctl.h; docs/cheatsheets.pdf (the soliton pages) documents it. Use one per patch.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>

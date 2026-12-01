@@ -115,5 +115,5 @@
    </settings>
    <notes><![CDATA[freak v1: 3 x (Braids -> SVF -> amp) -> delay -> Elements reverb -> master.
 All control comes from the Launchkey 49 MK3 via launchkey_ctl (lib/launchkey_ctl.h);
-docs/cheatsheet.pdf documents it.]]></notes>
+docs/cheatsheets.pdf (the freak pages) documents it.]]></notes>
 </patch-1.0>

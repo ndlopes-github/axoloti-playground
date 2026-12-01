@@ -12,19 +12,21 @@ Channels are 1-based.
 | Control | Message | Notes |
 |---|---|---|
 | Keys (49) | ch 1 note on/off 36–84, velocity | at the default octave |
-| Knobs 1–8 | ch 1 CC 21–28 | observed in order |
+| Knobs 1–8 | ch 1 CC 21–28 | observed in order (pot Custom Mode 1, the factory one) |
+| Knobs 1–8, pot Custom Modes 2 and 3 | ch 1 CC 41–48, 51–58 | our set-up (docs/launchkey_custom_modes.md), not yet logged |
 | Faders 1–9 | ch 1 CC 71–79 | nine consecutive CCs; fader *i* = CC 70+*i* and master = CC 79 is inferred, not checked one by one |
-| Fader buttons 1–9 | ch 1 CC 11–19 | numbers observed in order. They **toggle** in standalone mode (Nuno, 2026-11-13): one press lights the button green and acts, the next turns the light off and does nothing, so the values are presumably 127 then 0 (not logged). The patches act on values > 0 only, so a button acts on every second press. |
+| Fader buttons 1–9 | ch 1 CC 11–19 | numbers observed in order. They **toggle** in standalone mode (Nuno, 2026-11-13): one press lights the button green and acts, the next turns the light off and does nothing, so the values are presumably 127 then 0 (not logged). Since 2026-12-01 every patch acts on every message (Nuno asked), so each press acts. |
 | Pads, top row L→R | ch 10 notes 40 41 42 43 48 49 50 51 | velocity + polyphonic aftertouch |
 | Pads, bottom row L→R | ch 10 notes 36 37 38 39 44 45 46 47 | velocity + polyphonic aftertouch |
+| Pads, pad Custom Mode 1 (PATCH) | top row ch 15 notes 0–7, bottom row ch 14 notes 0–7 | our set-up: patch 1–8 and preset 1–8; not yet logged |
 | Pitch wheel | ch 1 pitch bend −8192..8191 | |
 | Mod wheel | ch 1 CC 1 | |
 | Transport, top row | ch 16 CC 74 75 76 77 (127/0) | names (Capture MIDI, Quantise, Click, Undo) are from memory of the panel |
 | Transport, bottom row | ch 16 CC 115 116 117 118 (127/0) | likely Play, Stop, Record, Loop (from memory) |
 | Track ◄ ► | ch 16 CC 102 / 103 | |
-| Buttons left of the pads (upper, lower) | ch 16 CC 106 / 107 | 107 observed; freak maps them to the pages too |
+| Buttons left of the pads (upper ▲, lower ▼) | ch 16 CC 106 / 107 | 107 observed. The Programmer's Reference figure (p. 5) puts 107 on the lower ▼ button, against the conjecture in CLAUDE.md that it is the upper one (not settled by a log). Since 2026-12-01 they only switch patches (hold both + top pad). |
 | Round buttons right of pads (upper, lower) | ch 16 CC 104 / 105 | not observed |
-| Device Select / Device Lock (right of the knobs) | ch 16 CC 51 / 52 | observed 2026-11-04 as the page buttons (freak log: "knob page ... (CC 51/52)"); the MK3 reference image shows 51/52 right of the pots |
+| Device Select / Device Lock (right of the knobs) | ch 16 CC 51 / 52 | observed 2026-11-04 as the page buttons (freak log: "knob page ... (CC 51/52)"); the MK3 reference image shows 51/52 right of the pots. Free since 2026-12-01: the pot modes are the pages. |
 | ? | ch 1 program change, incrementing 1 → 66 | some button, not yet identified |
 
 Button numbers come from Novation's *Launchkey [MK3] Programmer's Reference Guide* v1,

@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="grains_ctl" uuid="8c15f4b7-356b-479a-a6ce-b162be3d5d42">
-      <sDescription>Launchkey 49 MK3 control hub for the grains synth: keys (mono, legato, hold), knobs on three pages, faders, buttons, pads and wheels. It publishes the settings on the control buses that grains_voice, fx_delay_st and fx_reverb read. The mapping lives in lib/grains_ctl.h; docs/grains_cheatsheet.pdf documents it. Use one per patch, next to one grains_bank.</sDescription>
+      <sDescription>Launchkey 49 MK3 control hub for the grains synth: keys (mono, legato, hold), knobs on three pages (the Launchkey pot modes 1-3: SOUND, GRAIN, FX), faders, buttons, pads and wheels. It publishes the settings on the control buses that grains_voice, fx_delay_st and fx_reverb read. The mapping lives in lib/grains_ctl.h; docs/cheatsheets.pdf (the grains pages) documents it. Use one per patch, next to one grains_bank.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>

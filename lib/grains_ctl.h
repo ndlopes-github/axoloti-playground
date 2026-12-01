@@ -3,15 +3,18 @@
 // carries over. This file is the single source of truth for
 // docs/grains_cheatsheet.tex.
 //
-// As in freak: faders (amp ADSR, mod ADSR, volume), fader buttons (except 4:
-// MOD -> POSITION instead of timbre), the FX knob page, Device Select / Lock
-// = SOUND / FX page, Capture MIDI = dice, Click = tap tempo, Undo = reset,
-// Loop = cycling mod envelope, top pads = presets, bottom pads = pressure
-// performance pads, mod wheel = more LFO, pitch bend +-2 semitones.
-// New here: a GRAIN knob page (round button 104), HOLD (round button 105,
-// or the sustain pedal), the grain modes on Play / Stop / Record, a freeze
-// latch on Quantise, the source on track < >. The voice is mono: the keys
-// are handled here, last-note priority, legato.
+// As in freak (the common ground, lib/launchkey_ctl.h): faders (amp ADSR,
+// mod ADSR, volume), fader buttons (except 4: MOD -> POSITION instead of
+// timbre; each press acts), the SOUND knobs (LFO RATE, LFO AMOUNT,
+// POSITION, SIZE, SPICE, ENV AMT, CUTOFF, RESONANCE), the FX knob page,
+// Capture MIDI = dice, Click = tap tempo, Undo = reset, Loop = cycling mod
+// envelope, Quantise = freeze latch, top pads = presets, bottom pads =
+// pressure performance pads, PATCH pad mode bottom row = presets, mod wheel
+// = more LFO, pitch bend +-2 semitones.
+// Knob pages are the pot modes: 1 SOUND, 2 GRAIN, 3 FX.
+// Play = HOLD (or the sustain pedal), Stop = the next grain mode (SCAN,
+// CLOUD, HIT), track < > = the source. The voice is mono: the keys are
+// handled here, last-note priority, legato.
 //
 // Results go on two buses: freak's Bus (filter, envelopes, glide, pitch, FX,
 // volume: so fx_reverb and the delays work unchanged) and the GrainBus.
@@ -52,8 +55,9 @@ inline GrainBus &gbus() { return g_gbus; }
 
 // Knob pages
 enum { GPAGE_SOUND, GPAGE_GRAIN, GPAGE_FX, NUM_GPAGES };
-// SOUND: knobs 4..8 as in freak (K_CUTOFF .. K_LFOAMT)
-enum { GK_SPICE, GK_POSITION, GK_SIZE };
+// SOUND: freak's layout (LFO rate, amount, ..., spice, env amt, cutoff,
+// resonance) with POSITION and SIZE in TIMBRE's and COLOR's places
+enum { GK_POSITION = K_TIMBRE, GK_SIZE = K_COLOR, GK_SPICE = K_SPICE };
 // GRAIN
 enum { GK_DENSITY, GK_SCAN, GK_SPRAY, GK_SCATTER, GK_STEREO, GK_SHAPE, GK_REVERSE, GK_OCTAVE };
 // FX: freak's K_GLIDE .. K_RLP. Faders: freak's F_*. Fader buttons: freak's
@@ -77,28 +81,28 @@ struct GrainPreset {
 };
 static const GrainPreset kGrainPresets[] = {
     {"init cloud", GM_CLOUD, 1,
-     {{0, 64, 80, 100, 20, 64, 40, 0}, {80, 64, 30, 0, 64, 0, 0, 0}, {24, 70, 50, 40, 50, 64, 64, 80}},
+     {{40, 0, 64, 80, 0, 64, 100, 20}, {80, 64, 30, 0, 64, 0, 0, 0}, {24, 70, 50, 40, 50, 64, 64, 80}},
      {40, 70, 100, 80, 0, 70, 0, 70}, 0, GLFO_POSITION, 0, GP_KEYTRACK},
     {"time stretch", GM_SCAN, 2,
-     {{0, 0, 85, 110, 10, 64, 30, 0}, {85, 97, 10, 0, 40, 0, 0, 0}, {0, 64, 40, 30, 60, 80, 80, 80}},
+     {{30, 0, 0, 85, 0, 64, 110, 10}, {85, 97, 10, 0, 40, 0, 0, 0}, {0, 64, 40, 30, 60, 80, 80, 80}},
      {30, 70, 110, 90, 0, 70, 0, 70}, 0, GLFO_POSITION, 0, GP_KEYTRACK | GP_DELAY},
     {"frozen choir", GM_SCAN, 1,
-     {{20, 40, 100, 95, 20, 64, 20, 30}, {95, 64, 60, 20, 100, 0, 0, 30}, {0, 80, 60, 40, 90, 100, 100, 70}},
+     {{20, 30, 40, 100, 20, 64, 95, 20}, {95, 64, 60, 20, 100, 0, 0, 30}, {0, 80, 60, 40, 90, 100, 100, 70}},
      {80, 70, 120, 110, 0, 70, 0, 70}, 0, GLFO_POSITION, 1, GP_KEYTRACK | GP_DELAY},
     {"glass hits", GM_HIT, 4,
-     {{30, 33, 64, 110, 20, 80, 40, 0}, {70, 64, 20, 30, 80, 100, 0, 40}, {0, 70, 60, 50, 60, 70, 70, 80}},
+     {{40, 0, 33, 64, 30, 80, 110, 20}, {70, 64, 20, 30, 80, 100, 0, 40}, {0, 70, 60, 50, 60, 70, 70, 80}},
      {0, 90, 0, 80, 0, 50, 0, 50}, 0, GLFO_PITCH, 0, GP_KEYTRACK | GP_DELAY},
     {"reverse swarm", GM_CLOUD, 8,
-     {{20, 70, 90, 90, 30, 64, 40, 20}, {90, 64, 50, 10, 110, 30, 110, 0}, {20, 80, 60, 40, 70, 90, 80, 70}},
+     {{40, 20, 70, 90, 20, 64, 90, 30}, {90, 64, 50, 10, 110, 30, 110, 0}, {20, 80, 60, 40, 70, 90, 80, 70}},
      {60, 70, 110, 100, 0, 70, 0, 70}, 0, GLFO_SIZE, 4, GP_KEYTRACK},
     {"particle rain", GM_CLOUD, 5,
-     {{40, 64, 50, 100, 40, 90, 60, 40}, {110, 64, 90, 60, 127, 90, 20, 60}, {0, 75, 70, 50, 80, 90, 90, 90}},
+     {{60, 40, 64, 50, 40, 90, 100, 40}, {110, 64, 90, 60, 127, 90, 20, 60}, {0, 75, 70, 50, 80, 90, 90, 90}},
      {10, 70, 100, 90, 0, 60, 0, 60}, 0, GLFO_CUTOFF, 4, GP_KEYTRACK | GP_DELAY},
     {"octave shimmer", GM_CLOUD, 3,
-     {{10, 80, 95, 100, 20, 64, 25, 25}, {100, 64, 40, 10, 100, 0, 0, 100}, {0, 90, 70, 40, 100, 110, 100, 80}},
+     {{25, 25, 80, 95, 10, 64, 100, 20}, {100, 64, 40, 10, 100, 0, 0, 100}, {0, 90, 70, 40, 100, 110, 100, 80}},
      {90, 70, 120, 110, 0, 70, 0, 70}, 0, GLFO_POSITION, 0, GP_KEYTRACK | GP_DELAY},
     {"scrub drone", GM_SCAN, 7,
-     {{30, 50, 70, 90, 50, 80, 15, 50}, {90, 70, 20, 5, 60, 20, 30, 10}, {40, 100, 80, 50, 80, 100, 90, 60}},
+     {{15, 50, 50, 70, 30, 80, 90, 50}, {90, 70, 20, 5, 60, 20, 30, 10}, {40, 100, 80, 50, 80, 100, 90, 60}},
      {70, 90, 110, 110, 60, 90, 60, 90}, 0, GLFO_POSITION, 1, GP_KEYTRACK | GP_CYCLE | GP_GLIDE},
 };
 const int kNumGrainPresets = sizeof(kGrainPresets) / sizeof(kGrainPresets[0]);
@@ -316,6 +320,13 @@ struct GrainsCtl {
         if (p == GPAGE_SOUND && k == K_LFORATE) lfo_hz = Launchkey::lfo_rate(knob[p][k]);
     }
 
+    // Knob CC from pot mode m (pot_cc): the page is the mode (SOUND, GRAIN, FX).
+    void on_pot(int pc, uint8_t v, uint8_t cc) {
+        const int p = pc >> 3;
+        if (p != page) set_page(p, cc);
+        on_knob(pc & 7, v);
+    }
+
     void on_fader(int f, uint8_t v) {
         if (Launchkey::follow(fader[f], fpicked[f], fanchor_phys[f], fanchor_val[f], v))
             push_event(EV_PICKED, kPickedFader, (uint8_t)f, fader[f]);
@@ -404,15 +415,19 @@ struct GrainsCtl {
     // Raw MIDI from the Launchkey's MIDI port. count: sources in the bank.
     void midi(uint8_t status, uint8_t d1, uint8_t d2, int count) {
         const uint8_t type = status & 0xF0, ch = status & 0x0F;
-        if (type == 0x90 && ch == 0) {
+        const int pn = preset_note(status, d1, d2);
+        if (pn >= 0) {
+            apply_preset(pn);  // PATCH pad mode, bottom row
+        } else if (type == 0x90 && ch == 0) {
             if (d2 > 0) key_on(d1, d2);
             else key_off(d1);
         } else if (type == 0x80 && ch == 0) {
             key_off(d1);
         } else if (type == 0xB0 && ch == 0) {
-            if (d1 >= 21 && d1 <= 28) on_knob(d1 - 21, d2);
+            const int pc = pot_cc(d1);
+            if (pc >= 0) on_pot(pc, d2, d1);                     // pot mode = page
             else if (d1 >= 71 && d1 <= 79) on_fader(d1 - 71, d2);
-            else if (d1 >= 11 && d1 <= 19) { if (d2 > 0) on_button(d1 - 11); }
+            else if (d1 >= 11 && d1 <= 19) on_button(d1 - 11);  // each press acts
             else if (d1 == 1) modwheel = unit(d2);
             else if (d1 == 64) { sustain = d2 >= 64; release_hold(); }
             else unmapped(ch, d1, d2);
@@ -428,19 +443,14 @@ struct GrainsCtl {
             on_pad(d1, d2, true);
         } else if (type == 0xB0 && ch == 15 && d2 > 0) {
             switch (d1) {
-            case 51: case 106: set_page(GPAGE_SOUND, d1); break;  // Device Select
-            case 52: case 107: set_page(GPAGE_FX, d1); break;     // Device Lock
-            case 104: set_page(GPAGE_GRAIN, d1); break;           // round button, upper
-            case 105:                                              // round button, lower
+            case 115:                                              // Play: HOLD
                 hold = !hold;
                 release_hold();
                 push_event(EV_HOLD, hold, 0, 0);
                 break;
             case 102: step_source(-1, count); break;  // track <
             case 103: step_source(+1, count); break;  // track >
-            case 115: mode = GM_SCAN; push_event(EV_MODE, (uint8_t)mode, 0, 0); break;   // Play
-            case 116: mode = GM_CLOUD; push_event(EV_MODE, (uint8_t)mode, 0, 0); break;  // Stop
-            case 117: mode = GM_HIT; push_event(EV_MODE, (uint8_t)mode, 0, 0); break;    // Record
+            case 116: mode = (mode + 1) % NUM_GMODES; push_event(EV_MODE, (uint8_t)mode, 0, 0); break;  // Stop
             case 75:                                                                       // Quantise
                 freeze_latch = !freeze_latch;
                 push_event(EV_FREEZE, freeze_latch, 0, 0);
@@ -449,6 +459,8 @@ struct GrainsCtl {
             case 76: on_tap(); break;          // Click
             case 77: reset_sound(); break;     // Undo
             case 118: cycle = !cycle; break;   // Loop
+            case 51: case 52: case 104: case 105: case 106: case 107:  // free (106 + 107: the patch switch)
+            case 117: break;
             default: unmapped(ch, d1, d2);
             }
         }

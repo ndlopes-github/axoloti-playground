@@ -3,17 +3,20 @@
 // carries over. This file is the single source of truth for
 // docs/soliton_cheatsheet.tex.
 //
-// As in freak: the SOUND knob page (SPICE, TIMBRE, COLOR, filter, LFO; here
-// TIMBRE and COLOR are the engine's two parameters), the FX page, the faders
-// (amp ADSR, mod ADSR, volume), the fader buttons (4 = MOD -> TIMBRE),
-// Device Select / Lock = SOUND / FX page, Track < > = engine, Capture MIDI =
-// dice, Click = tap tempo, Undo = reset, Loop = cycling mod envelope, top
-// pads = presets, bottom pads = pressure performance pads, mod wheel = more
-// LFO, pitch bend +-2 semitones. The keys go to the 3 voices of the
-// polyphonic subpatch (midi/in/keyb), not through here.
-// New: a FIELD knob page (round button 104): RATE, AMOUNT, VEL > AMOUNT,
-// SEED, MOD > RATE, DAMP; a freeze latch on Quantise; the performance pads
-// FREEZE, REWIND, FAST and KICK act on the field's time.
+// As in freak (the common ground, lib/launchkey_ctl.h): the SOUND knob page
+// (LFO RATE, LFO AMOUNT, TIMBRE, COLOR, SPICE, ENV AMT, CUTOFF, RESONANCE;
+// here TIMBRE and COLOR are the engine's two parameters), the FX page, the
+// faders (amp ADSR, mod ADSR, volume), the fader buttons (4 = MOD ->
+// TIMBRE; each press acts), Track < > = engine, Capture MIDI = dice, Click
+// = tap tempo, Undo = reset, Loop = cycling mod envelope, Quantise =
+// freeze latch, top pads = presets, bottom pads = pressure performance
+// pads, PATCH pad mode bottom row = presets, mod wheel = more LFO, pitch
+// bend +-2 semitones. Knob pages are the pot modes: 1 SOUND, 2 FIELD, 3
+// FX. The keys go to the 3 voices of the polyphonic subpatch
+// (midi/in/keyb), not through here.
+// New: the FIELD knob page: RATE, AMOUNT, VEL > AMOUNT, SEED, MOD > RATE,
+// DAMP; the performance pads FREEZE, REWIND, FAST and KICK act on the
+// field's time.
 //
 // Results go on two buses: freak's Bus (filter, envelopes, glide, pitch, FX,
 // volume: so fx_delay and fx_reverb work unchanged) and the SolBus.
@@ -70,33 +73,33 @@ struct SolPreset {
     uint8_t fader[8];  // amp A D S R, mod A D S R
     uint8_t fmode, lfo_target, lfo_wave, flags;
 };
-// knob[SOUND]: spice, timbre, color, cutoff, reso, env amt, lfo rate, lfo amt
+// knob[SOUND]: lfo rate, lfo amt, timbre, color, spice, env amt, cutoff, reso
 // knob[FIELD]: rate, amount, vel>amount, seed, mod>rate, damp, -, -
 // knob[FX]:    glide, delay time, fb, mix, reverb amount, time, diffusion, lowpass
 static const SolPreset kSolPresets[] = {
     {"init", ENG_SOLITON,
-     {{0, 80, 0, 110, 10, 64, 40, 0}, {80, 80, 64, 20, 64, 0, 0, 0}, {24, 70, 50, 40, 40, 64, 64, 80}},
+     {{40, 0, 80, 0, 0, 64, 110, 10}, {80, 80, 64, 20, 64, 0, 0, 0}, {24, 70, 50, 40, 40, 64, 64, 80}},
      {10, 70, 90, 70, 0, 70, 0, 70}, 0, SLFO_TIMBRE, 0, SP_KEYTRACK},
     {"shock pluck", ENG_SHOCK,
-     {{10, 115, 0, 120, 10, 64, 40, 0}, {100, 110, 100, 10, 64, 0, 0, 0}, {0, 70, 40, 30, 40, 64, 64, 80}},
+     {{40, 0, 115, 0, 10, 64, 120, 10}, {100, 110, 100, 10, 64, 0, 0, 0}, {0, 70, 40, 30, 40, 64, 64, 80}},
      {0, 90, 0, 70, 0, 80, 0, 60}, 0, SLFO_TIMBRE, 0, SP_KEYTRACK | SP_DELAY},
     {"driven saw", ENG_SHOCK,
-     {{0, 95, 75, 95, 30, 80, 30, 20}, {80, 64, 40, 20, 64, 0, 0, 0}, {20, 64, 40, 30, 64, 80, 80, 80}},
+     {{30, 20, 95, 75, 0, 80, 95, 30}, {80, 64, 40, 20, 64, 0, 0, 0}, {20, 64, 40, 30, 64, 80, 80, 80}},
      {30, 70, 110, 80, 40, 90, 60, 80}, 0, SLFO_TIMBRE, 1, SP_KEYTRACK},
     {"soliton train", ENG_SOLITON,
-     {{0, 127, 0, 115, 10, 64, 40, 0}, {100, 100, 64, 20, 64, 0, 0, 0}, {0, 80, 60, 40, 64, 90, 80, 80}},
+     {{40, 0, 127, 0, 0, 64, 115, 10}, {100, 100, 64, 20, 64, 0, 0, 0}, {0, 80, 60, 40, 64, 90, 80, 80}},
      {20, 70, 100, 80, 0, 70, 0, 70}, 0, SLFO_TIMBRE, 0, SP_KEYTRACK | SP_DELAY},
     {"bump fission", ENG_SOLITON,
-     {{20, 100, 127, 110, 20, 64, 40, 0}, {80, 90, 80, 10, 100, 0, 0, 0}, {0, 70, 50, 30, 50, 70, 70, 80}},
+     {{40, 0, 100, 127, 20, 64, 110, 20}, {80, 90, 80, 10, 100, 0, 0, 0}, {0, 70, 50, 30, 50, 70, 70, 80}},
      {0, 80, 100, 70, 0, 100, 0, 70}, 0, SLFO_TIMBRE, 0, SP_KEYTRACK},
     {"turbulence", ENG_CHAOS,
-     {{20, 110, 0, 100, 30, 70, 20, 30}, {100, 90, 40, 80, 64, 0, 0, 0}, {0, 90, 70, 40, 80, 100, 90, 70}},
+     {{20, 30, 110, 0, 20, 70, 100, 30}, {100, 90, 40, 80, 64, 0, 0, 0}, {0, 90, 70, 40, 80, 100, 90, 70}},
      {60, 70, 110, 100, 30, 80, 60, 80}, 0, SLFO_RATE, 4, SP_KEYTRACK | SP_DELAY},
     {"cells", ENG_CHAOS,
-     {{0, 30, 90, 110, 20, 64, 40, 0}, {90, 64, 40, 20, 64, 0, 0, 0}, {0, 64, 40, 30, 50, 70, 70, 80}},
+     {{40, 0, 30, 90, 0, 64, 110, 20}, {90, 64, 40, 20, 64, 0, 0, 0}, {0, 64, 40, 30, 50, 70, 70, 80}},
      {10, 70, 100, 70, 0, 70, 0, 70}, 0, SLFO_TIMBRE, 0, SP_KEYTRACK},
     {"rogue breather", ENG_ROGUE,
-     {{10, 20, 0, 110, 20, 64, 30, 0}, {90, 115, 80, 70, 64, 0, 0, 0}, {10, 80, 60, 40, 70, 90, 80, 80}},
+     {{30, 0, 20, 0, 10, 64, 110, 20}, {90, 115, 80, 70, 64, 0, 0, 0}, {10, 80, 60, 40, 70, 90, 80, 80}},
      {30, 70, 110, 90, 0, 70, 0, 70}, 0, SLFO_TIMBRE, 0, SP_KEYTRACK | SP_DELAY},
 };
 const int kNumSolPresets = sizeof(kSolPresets) / sizeof(kSolPresets[0]);
@@ -293,6 +296,13 @@ struct SolitonCtl {
         if (p == SPAGE_SOUND && k == K_LFORATE) lfo_hz = Launchkey::lfo_rate(knob[p][k]);
     }
 
+    // Knob CC from pot mode p = pc >> 3 (pot_cc): the page is p.
+    void on_pot(int pc, uint8_t v, uint8_t cc) {
+        const int p = pc >> 3, pg = p;
+        if (pg != page) set_page(pg, cc);
+        on_knob(pc & 7, v);
+    }
+
     void on_fader(int f, uint8_t v) {
         if (Launchkey::follow(fader[f], fpicked[f], fanchor_phys[f], fanchor_val[f], v))
             push_event(EV_PICKED, kPickedFader, (uint8_t)f, fader[f]);
@@ -346,10 +356,14 @@ struct SolitonCtl {
     // voices' (midi/in/keyb in the polyphonic subpatch).
     void midi(uint8_t status, uint8_t d1, uint8_t d2) {
         const uint8_t type = status & 0xF0, ch = status & 0x0F;
-        if (type == 0xB0 && ch == 0) {
-            if (d1 >= 21 && d1 <= 28) on_knob(d1 - 21, d2);
+        const int pn = preset_note(status, d1, d2);
+        if (pn >= 0) {
+            apply_preset(pn);  // PATCH pad mode, bottom row
+        } else if (type == 0xB0 && ch == 0) {
+            const int pc = pot_cc(d1);
+            if (pc >= 0) on_pot(pc, d2, d1);                     // pot mode = page
             else if (d1 >= 71 && d1 <= 79) on_fader(d1 - 71, d2);
-            else if (d1 >= 11 && d1 <= 19) { if (d2 > 0) on_button(d1 - 11); }
+            else if (d1 >= 11 && d1 <= 19) on_button(d1 - 11);  // each press acts
             else if (d1 == 1) modwheel = unit(d2);
             else unmapped(ch, d1, d2);
         } else if (type == 0xB0 && ch != 15) {
@@ -364,9 +378,6 @@ struct SolitonCtl {
             on_pad(d1, d2, true);
         } else if (type == 0xB0 && ch == 15 && d2 > 0) {
             switch (d1) {
-            case 51: case 106: set_page(SPAGE_SOUND, d1); break;  // Device Select
-            case 52: case 107: set_page(SPAGE_FX, d1); break;     // Device Lock
-            case 104: set_page(SPAGE_FIELD, d1); break;           // round button, upper
             case 102: step_engine(-1); break;                     // track <
             case 103: step_engine(+1); break;                     // track >
             case 75:                                              // Quantise
@@ -377,7 +388,8 @@ struct SolitonCtl {
             case 76: on_tap(); break;          // Click
             case 77: reset_sound(); break;     // Undo
             case 118: cycle = !cycle; break;   // Loop
-            case 105: case 115: case 116: case 117: break;  // free
+            case 51: case 52: case 104: case 105: case 106: case 107:  // free (106 + 107: the patch switch)
+            case 115: case 116: case 117: break;
             default: unmapped(ch, d1, d2);
             }
         }

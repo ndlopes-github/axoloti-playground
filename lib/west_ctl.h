@@ -8,21 +8,23 @@
 // Faders 1-8 (the timbre is played on the faders, as on a west-coast panel):
 //   MOD RATIO, FM INDEX, MOD SHAPE, TIMBRE, SYMMETRY, RISE, FALL, LPG DECAY;
 //   fader 9: volume.
-// Knobs (one page): FUNC>TIMBRE, FUNC>FM, UNCERTAINTY, LPG BIAS, DRIFT RATE,
-//   DRIFT>TIMBRE, GLIDE, BEND RANGE.
+// Knobs (one page, on every pot mode): DRIFT RATE, DRIFT>TIMBRE (the
+//   drift is this patch's LFO: the common ground puts the LFO on knobs
+//   1-2), FUNC>TIMBRE, FUNC>FM, UNCERTAINTY, GLIDE, LPG BIAS (where the
+//   others have their cutoff), BEND RANGE.
 // Faders and knobs pick up (Launchkey::follow) after a preset.
-// Fader buttons (they toggle on the Launchkey: a button acts on the press
-// that lights it): 1 MO TRACK (follows the keys / free: the RATIO fader is
-// then a rate), 2 RATIO SNAP (to simple ratios), 3 FUNC MODE (transient,
-// sustain, cycle), 4 FUNC RESPONSE (log, lin, exp), 5 LPG MODE (LP, COMBO,
-// VCA), 6 PING (the gate strikes on each key / follows the function),
-// 7-8 free, 9 next preset.
+// Fader buttons (each press acts): 1 LPG MODE (LP, COMBO, VCA), 2 RATIO
+// SNAP (to simple ratios), 3 FUNC MODE (transient, sustain, cycle), 4 FUNC
+// RESPONSE (log, lin, exp), 6 MO TRACK (follows the keys / free: the RATIO
+// fader is then a rate; the common ground's key track), 7 PING (the gate
+// strikes on each key by velocity / follows the function; the common
+// ground's velocity), 5 and 8 free, 9 next preset.
 // Track < >: range 32' .. 4'. Capture MIDI: DICE (the oscillator and the
 // folder at random, within playable ranges). Play: HOLD. Undo: preset 1.
-// Top pads: presets 1-8. Bottom pads (while held): 1 FOLD (pressure adds
-// timbre), 2 FM (pressure adds index), 3 STRIKE (pings the sounding voices
-// again, at the pad's velocity), 4 RANDOM (new stored random values for the
-// sounding voices); 5-8 free.
+// Top pads (or the PATCH pad mode's bottom row): presets 1-8. Bottom pads
+// (while held): 1 FOLD (pressure adds timbre), 2 FM (pressure adds index),
+// 3 STRIKE (pings the sounding voices again, at the pad's velocity),
+// 4 RANDOM (new stored random values for the sounding voices); 5-8 free.
 //
 // MIDI arrives in another thread: midi() only queues it (one producer),
 // tick() handles it in the DSP thread (one consumer), as quartet_ctl.h.
@@ -76,7 +78,10 @@ inline float w_snap(float r) {
 }
 
 enum { WFD_RATIO, WFD_FM, WFD_SHAPE, WFD_TIMBRE, WFD_SYM, WFD_RISE, WFD_FALL, WFD_DECAY, WFD_VOL, NUM_WFD };
-enum { WK_FTIMBRE, WK_FFM, WK_RND, WK_BIAS, WK_DRIFTHZ, WK_DRIFT, WK_GLIDE, WK_BEND };
+// Knobs on the common ground (lib/launchkey_ctl.h): 1-2 the drift (this
+// patch's LFO: a random walk) rate and depth, 7 the LPG bias (an offset on
+// the gate's opening, its cutoff); one page, on every pot mode.
+enum { WK_DRIFTHZ, WK_DRIFT, WK_FTIMBRE, WK_FFM, WK_RND, WK_GLIDE, WK_BIAS, WK_BEND };
 enum { WEV_TRACK, WEV_SNAP, WEV_FMODE, WEV_FRESP, WEV_LPG, WEV_PING, WEV_RANGE, WEV_HOLD, WEV_DICE,
        WEV_RESET, WEV_PRESET, WEV_PICKED, WEV_UNMAPPED };
 const uint8_t kWPickedFader = 2;
@@ -93,25 +98,25 @@ struct WestPreset {
     const char *name;
     uint8_t flags, fmode, fresp, lpg, range;
     uint8_t fader[8];  // ratio, fm, shape, timbre, sym, rise, fall, decay
-    uint8_t knob[8];   // f>timbre, f>fm, uncertainty, bias, drift hz, drift, glide, bend
+    uint8_t knob[8];   // drift hz, drift, f>timbre, f>fm, uncertainty, glide, bias, bend
 };
 static const WestPreset kWPresets[] = {
     {"bongo", WP_TRACK | WP_SNAP | WP_PING, WF_TRANSIENT, WR_EXP, WL_COMBO, 2,
-     {51, 25, 0, 20, 64, 20, 75, 60}, {0, 0, 20, 0, 50, 0, 0, 21}},
+     {51, 25, 0, 20, 64, 20, 75, 60}, {50, 0, 0, 0, 20, 0, 0, 21}},
     {"marimba", WP_TRACK | WP_SNAP | WP_PING, WF_TRANSIENT, WR_EXP, WL_COMBO, 2,
-     {102, 45, 0, 10, 64, 20, 70, 72}, {0, 40, 15, 0, 50, 0, 0, 21}},
+     {102, 45, 0, 10, 64, 20, 70, 72}, {50, 0, 0, 40, 15, 0, 0, 21}},
     {"bell", WP_TRACK | WP_PING, WF_TRANSIENT, WR_EXP, WL_VCA, 3,
-     {98, 70, 0, 0, 64, 20, 95, 105}, {0, 30, 10, 0, 50, 0, 0, 21}},
+     {98, 70, 0, 0, 64, 20, 95, 105}, {50, 0, 0, 30, 10, 0, 0, 21}},
     {"folded lead", WP_TRACK | WP_SNAP, WF_SUSTAIN, WR_LOG, WL_COMBO, 2,
-     {51, 0, 30, 60, 75, 45, 85, 70}, {40, 0, 10, 0, 60, 30, 35, 21}},
+     {51, 0, 30, 60, 75, 45, 85, 70}, {60, 30, 40, 0, 10, 35, 0, 21}},
     {"bouncing cycle", WP_TRACK | WP_SNAP, WF_CYCLE, WR_EXP, WL_COMBO, 2,
-     {76, 45, 50, 30, 64, 25, 60, 40}, {50, 30, 20, 0, 50, 0, 0, 21}},
+     {76, 45, 50, 30, 64, 25, 60, 40}, {50, 0, 50, 30, 20, 0, 0, 21}},
     {"metal drone", WP_SNAP, WF_SUSTAIN, WR_LIN, WL_LP, 1,
-     {60, 90, 60, 75, 90, 80, 100, 90}, {20, 40, 0, 30, 30, 60, 0, 21}},
+     {60, 90, 60, 75, 90, 80, 100, 90}, {30, 60, 20, 40, 0, 0, 30, 21}},
     {"uncertain plonk", WP_TRACK | WP_PING, WF_TRANSIENT, WR_EXP, WL_COMBO, 2,
-     {64, 40, 20, 30, 64, 20, 70, 65}, {30, 30, 110, 0, 80, 70, 0, 21}},
+     {64, 40, 20, 30, 64, 20, 70, 65}, {80, 70, 30, 30, 110, 0, 0, 21}},
     {"low thump", WP_TRACK | WP_SNAP | WP_PING, WF_TRANSIENT, WR_EXP, WL_COMBO, 1,
-     {26, 55, 0, 35, 70, 20, 60, 80}, {20, 20, 20, 0, 50, 0, 0, 21}},
+     {26, 55, 0, 35, 70, 20, 60, 80}, {50, 0, 20, 20, 20, 0, 0, 21}},
 };
 const int kNumWPresets = sizeof(kWPresets) / sizeof(kWPresets[0]);
 const uint8_t kWVolumeInit = 100;
@@ -306,14 +311,15 @@ struct WestCtl {
     }
     void on_button(int b) {
         switch (b) {
-        case 0: track = !track; push_event(WEV_TRACK, track); break;
+        // the common ground: 6 key track (MO TRACK), 7 velocity (PING)
+        case 0: lpg = (lpg + 1) % NUM_WL; push_event(WEV_LPG, (uint8_t)lpg); break;
         case 1: snap = !snap; push_event(WEV_SNAP, snap); break;
         case 2: fmode = (fmode + 1) % NUM_WF; push_event(WEV_FMODE, (uint8_t)fmode); break;
         case 3: fresp = (fresp + 1) % NUM_WR; push_event(WEV_FRESP, (uint8_t)fresp); break;
-        case 4: lpg = (lpg + 1) % NUM_WL; push_event(WEV_LPG, (uint8_t)lpg); break;
-        case 5: ping = !ping; push_event(WEV_PING, ping); break;
+        case 5: track = !track; push_event(WEV_TRACK, track); break;
+        case 6: ping = !ping; push_event(WEV_PING, ping); break;
         case 8: apply_preset((preset + 1) % kNumWPresets); break;
-        default: break;  // 7, 8 free
+        default: break;  // buttons 5 and 8 free
         }
     }
     void step_range(int d) {
@@ -332,14 +338,18 @@ struct WestCtl {
 
     void handle(uint8_t status, uint8_t d1, uint8_t d2) {
         const uint8_t type = status & 0xF0, ch = status & 0x0F;
-        if (type == 0x90 && ch == 0) {
+        const int pn = preset_note(status, d1, d2);
+        if (pn >= 0) {
+            apply_preset(pn);  // PATCH pad mode, bottom row
+        } else if (type == 0x90 && ch == 0) {
             if (d2 > 0) key_on(d1 & 127, w_unit(d2)); else key_off(d1 & 127);
         } else if (type == 0x80 && ch == 0) {
             key_off(d1 & 127);
         } else if (type == 0xB0 && ch == 0) {
-            if (d1 >= 21 && d1 <= 28) on_knob(d1 - 21, d2);
+            const int pc = pot_cc(d1);
+            if (pc >= 0) on_knob(pc & 7, d2);                   // one page: every pot mode
             else if (d1 >= 71 && d1 <= 79) on_fader(d1 - 71, d2);
-            else if (d1 >= 11 && d1 <= 19) { if (d2 > 0) on_button(d1 - 11); }
+            else if (d1 >= 11 && d1 <= 19) on_button(d1 - 11);  // each press acts
             else if (d1 == 1) modwheel = w_unit(d2);
             else if (d1 == 123 || d1 == 120) all_off();
             else unmapped(ch, d1, d2);

@@ -365,6 +365,19 @@ static void test_ctl() {
     CHECK(P.timbre > t0, "FOLD pad did nothing");
     ev(0x89, 36, 0);
     CHECK(std::fabs(P.timbre - t0) < 1e-6, "FOLD pad stuck");
+    // the common ground: knobs 1-2 drift rate and depth (any pot mode: one
+    // page), 7 LPG bias; buttons 1 LPG MODE, 6 MO TRACK, 7 PING, each press
+    for (int v : {0, 127}) { ev(0xB0, 21, (uint8_t)v); ev(0xB0, 42, (uint8_t)v); ev(0xB0, 57, (uint8_t)v); }
+    CHECK(std::fabs(wbus().drift_hz - w_drifthz(127)) < 1e-4f && P.drift == 1.0f && P.lpg_bias == 1.0f,
+          "knobs 1, 2 (pot mode 2), 7 (pot mode 3): drift %g Hz, drift %g, bias %g", wbus().drift_hz, P.drift, P.lpg_bias);
+    const int lpg0 = P.lpg_mode;
+    const bool tr0 = P.mo_track, ping0 = P.ping;
+    ev(0xB0, 11, 127); ev(0xB0, 16, 127); ev(0xB0, 17, 127);
+    CHECK(P.lpg_mode == (lpg0 + 1) % NUM_WL && P.mo_track != tr0 && P.ping != ping0, "buttons 1, 6, 7");
+    ev(0xB0, 11, 0);
+    CHECK(P.lpg_mode == (lpg0 + 2) % NUM_WL, "the next press of button 1 (value 0) acts too");
+    ev(0x9D, 2, 90);
+    CHECK(wc.preset == 2, "PATCH pad mode bottom pad 3 = preset 3");
     // every preset publishes in-range values
     for (int i = 0; i < kNumWPresets; i++) {
         wc.apply_preset(i);

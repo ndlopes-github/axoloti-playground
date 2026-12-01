@@ -71,6 +71,13 @@ int main() {
     // the button on another channel does not arm
     ps.midi(0xB0, 107, 127);
     CHECK(pad(40) == -1, "CC 107 on channel 1 armed");
+    ps.midi(0xB0, 107, 0);
+
+    // PATCH pad mode: notes 0-7 on ch 15 load at once, no button held
+    for (int n = 0; n < 8; n++) CHECK(ps.midi(0x9E, (uint8_t)n, 90) == n, "PATCH pad %d", n + 1);
+    CHECK(ps.midi(0x9E, 3, 0) == -1 && ps.midi(0x8E, 3, 0) == -1, "a PATCH pad release loaded a patch");
+    CHECK(ps.midi(0x9E, 8, 90) == -1 && ps.midi(0x9E, 40, 90) == -1, "ch 15 note beyond the slots loaded");
+    CHECK(ps.midi(0x9D, 2, 90) == -1 && ps.midi(0x99, 2, 90) == -1, "ch 14 (presets) or ch 10 note 2 loaded a patch");
 
     if (failures) {
         printf("%d failure(s)\n", failures);

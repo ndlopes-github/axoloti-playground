@@ -71,7 +71,19 @@
   \node[anchor=north east, inner sep=0pt, font=\fontsize{6.5}{8}\selectfont, text=black!55] at (289, 203)
     {cut along the solid lines \textperiodcentered{} dashed lines: cut apart if the spacing does not match};}
 
-% Placement notes, the same for both patches.
+% The two buttons left of the pads: only the patch switch, in every patch.
+\newcommand{\patchtags}{%
+  \tag{103}{50}{PATCH (hold)\\\sm{left of pads, upper}}
+  \tag{103}{40}{PATCH (hold)\\\sm{left of pads, lower}}}
+% One line under the bottom pad strip: the PATCH pad mode and the switch
+% gesture. #1: what the PATCH mode's bottom row recalls.
+\newcommand{\patchline}[1]{%
+  \node[note] at (8, 122.8) {\textbf{PATCH pad mode} (Shift + bottom pad 5): top row = patches 1--8, bottom row = #1
+    \quad also: hold both buttons left of the pads + top pad \(n\) = patch \(n\)};}
+% Knob captions start with this: the pages are the Launchkey's pot modes.
+\newcommand{\potmodes}{KNOBS, by pot mode (Shift + top pad 5, 6, 7)}
+
+% Placement notes, the same on every page.
 \newcommand{\placement}[2]{%
   \node[note, text width=78mm] at (#1, #2) {%
     \textbf{Where each piece goes}\\[0.6mm]
@@ -92,10 +104,10 @@
   \header{freak}{no SD card: the flash patch \textperiodcentered{} 3 voices, Braids}
 
   \strip{8}{168}{8}{\kp}{12}{%
-    {SPICE\\\FX{GLIDE}}, {TIMBRE\\\FX{DLY TIME}}, {COLOR\\\FX{DLY FDBK}}, {\textcolor{fltc}{CUTOFF}\\\FX{DLY MIX}},
-    {\textcolor{fltc}{RESO}\\\FX{REV AMT}}, {\textcolor{modc}{ENV AMT}\\\FX{REV TIME}},
-    {\textcolor{lfoc}{LFO RATE}\\\FX{REV DIFF}}, {\textcolor{lfoc}{LFO AMT}\\\FX{REV LP}}}%
-    {KNOBS \quad black = SOUND page (Device Select) \quad \FX{blue = FX page (Device Lock)}}
+    {\textcolor{lfoc}{LFO RATE}\\\FX{GLIDE}}, {\textcolor{lfoc}{LFO AMT}\\\FX{DLY TIME}}, {TIMBRE\\\FX{DLY FDBK}}, {COLOR\\\FX{DLY MIX}},
+    {SPICE\\\FX{REV AMT}}, {\textcolor{modc}{ENV AMT}\\\FX{REV TIME}},
+    {\textcolor{fltc}{CUTOFF}\\\FX{REV DIFF}}, {\textcolor{fltc}{RESO}\\\FX{REV LP}}}%
+    {\potmodes \quad black = SOUND (POT 1) \quad \FX{blue = FX (POT 2, 3)}}
 
   \strip{8}{145}{8}{\pp}{10}{%
     {\sm{0}\\init}, {\sm{1}\\vowel pad}, {\sm{2}\\FM bass}, {\sm{3}\\glass mallets}, {\sm{4}\\chord stabs}, {\sm{5}\\granular weather}, {\sm{6}\\pitched rain}, {\sm{7}\\chaotic drone}}%
@@ -104,6 +116,7 @@
     {\textcolor{fltc}{SWEEP}\\\sm{cutoff +}}, {DIVE\\\sm{pitch \(-\)}}, {VIBRATO}, {OCTAVE\\\sm{up}},
     {\FX{THROW}\\\sm{delay}}, {\FX{SWELL}\\\sm{reverb}}, {TIMBRE\\\sm{push}}, {COLOR\\\sm{push}}}%
     {PADS, BOTTOM ROW: performance, while held (pressure = amount)}
+  \patchline{the presets of the top row}
 
   \strip{8}{103}{9}{\fp}{7}{%
     \textcolor{ampc}{A}, \textcolor{ampc}{D}, \textcolor{ampc}{S}, \textcolor{ampc}{R},
@@ -113,13 +126,13 @@
     {\textcolor{fltc}{FILTER}\\\sm{LP/BP/HP}}, {\textcolor{lfoc}{LFO}\\\sm{target}}, {\textcolor{lfoc}{LFO}\\\sm{wave}},
     {\textcolor{modc}{MOD}\\\sm{\(\to\)timbre}}, {GLIDE}, {\textcolor{fltc}{KEY}\\\sm{track}}, {\textcolor{fltc}{VELO}\\\sm{\(\to\)cutoff}},
     {\FX{DELAY}}, {NEXT\\\sm{preset}}}%
-    {FADER BUTTONS (press: toggle or next)}
+    {FADER BUTTONS (each press: step, toggle or next)}
 
   \node[note, anchor=south west] at (8, 70) {TAGS, one per button};
   \tag{8}{60}{\(\blacktriangleleft\) SHAPE\\\sm{track \(\blacktriangleleft\)}}
   \tag{27}{60}{SHAPE \(\blacktriangleright\)\\\sm{track \(\blacktriangleright\)}}
-  \tag{46}{60}{SOUND\\\sm{Device Select}}
-  \tag{65}{60}{\FX{FX}\\\sm{Device Lock}}
+  \tag{46}{60}{\textcolor{freec}{free}\\\sm{Device Select}}
+  \tag{65}{60}{\textcolor{freec}{free}\\\sm{Device Lock}}
   \tag{84}{60}{BEND \(\pm\)2 st\\\sm{pitch wheel}}
   \tag{103}{60}{+LFO\\\sm{mod wheel}}
   \tag{8}{50}{\textcolor{lfoc}{DICE}\\\sm{Capture MIDI}}
@@ -130,8 +143,7 @@
   \tag{27}{40}{\textcolor{freec}{free}\\\sm{Stop}}
   \tag{46}{40}{\textcolor{freec}{free}\\\sm{Record}}
   \tag{65}{40}{\textcolor{modc}{CYCLE}\\\sm{Loop}}
-  \tag{103}{50}{SOUND\\\sm{left of pads, upper}}
-  \tag{103}{40}{\FX{FX}\\\sm{left of pads, lower}}
+  \patchtags
   \tag{122}{50}{\textcolor{freec}{free}\\\sm{round, upper}}
   \tag{122}{40}{\textcolor{freec}{free}\\\sm{round, lower}}
 
@@ -146,11 +158,11 @@
   \header{grains}{SD card in: the card patch \textperiodcentered{} mono granular}
 
   \strip{8}{165}{8}{\kp}{15}{%
-    {SPICE\\\GR{DENSITY}\\\FX{GLIDE}}, {POSITION\\\GR{SCAN}\\\FX{DLY TIME}}, {SIZE\\\GR{SPRAY}\\\FX{DLY FDBK}},
-    {\textcolor{fltc}{CUTOFF}\\\GR{SCATTER}\\\FX{DLY MIX}}, {\textcolor{fltc}{RESO}\\\GR{STEREO}\\\FX{REV AMT}},
-    {\textcolor{modc}{ENV AMT}\\\GR{SHAPE}\\\FX{REV TIME}}, {\textcolor{lfoc}{LFO RATE}\\\GR{REVERSE}\\\FX{REV DIFF}},
-    {\textcolor{lfoc}{LFO AMT}\\\GR{OCTAVE}\\\FX{REV LP}}}%
-    {KNOBS \quad black = SOUND (Device Select) \quad \GR{green = GRAIN (round button, upper)} \quad \FX{blue = FX (Device Lock)}}
+    {\textcolor{lfoc}{LFO RATE}\\\GR{DENSITY}\\\FX{GLIDE}}, {\textcolor{lfoc}{LFO AMT}\\\GR{SCAN}\\\FX{DLY TIME}}, {POSITION\\\GR{SPRAY}\\\FX{DLY FDBK}},
+    {SIZE\\\GR{SCATTER}\\\FX{DLY MIX}}, {SPICE\\\GR{STEREO}\\\FX{REV AMT}},
+    {\textcolor{modc}{ENV AMT}\\\GR{SHAPE}\\\FX{REV TIME}}, {\textcolor{fltc}{CUTOFF}\\\GR{REVERSE}\\\FX{REV DIFF}},
+    {\textcolor{fltc}{RESO}\\\GR{OCTAVE}\\\FX{REV LP}}}%
+    {\potmodes \quad black = SOUND (POT 1) \quad \GR{green = GRAIN (POT 2)} \quad \FX{blue = FX (POT 3)}}
 
   \strip{8}{145}{8}{\pp}{10}{%
     {\sm{0}\\init cloud}, {\sm{1}\\time stretch}, {\sm{2}\\frozen choir}, {\sm{3}\\glass hits}, {\sm{4}\\reverse swarm}, {\sm{5}\\particle rain},
@@ -160,6 +172,7 @@
     {\GR{FREEZE}}, {\GR{REVERSE}}, {\GR{SCRUB}\\\sm{pressure = pos.}}, {\GR{DENSITY}\\\sm{\(\times\)4}},
     {\GR{SPRAY}\\\sm{+0.3 s}}, {OCTAVE\\\sm{up}}, {\FX{THROW}\\\sm{delay}}, {\FX{SWELL}\\\sm{reverb}}}%
     {PADS, BOTTOM ROW: performance, while held (pressure = amount)}
+  \patchline{the presets of the top row}
 
   \strip{8}{103}{9}{\fp}{7}{%
     \textcolor{ampc}{A}, \textcolor{ampc}{D}, \textcolor{ampc}{S}, \textcolor{ampc}{R},
@@ -169,27 +182,26 @@
     {\textcolor{fltc}{FILTER}\\\sm{LP/BP/HP}}, {\textcolor{lfoc}{LFO}\\\sm{target}}, {\textcolor{lfoc}{LFO}\\\sm{wave}},
     {\textcolor{modc}{MOD}\\\sm{\(\to\)position}}, {GLIDE}, {\textcolor{fltc}{KEY}\\\sm{track}}, {\textcolor{fltc}{VELO}\\\sm{\(\to\)cutoff}},
     {\FX{DELAY}}, {NEXT\\\sm{preset}}}%
-    {FADER BUTTONS (press: toggle or next)}
+    {FADER BUTTONS (each press: step, toggle or next)}
 
   \node[note, anchor=south west] at (8, 70) {TAGS, one per button};
   \tag{8}{60}{\(\blacktriangleleft\) \GR{SOURCE}\\\sm{track \(\blacktriangleleft\)}}
   \tag{27}{60}{\GR{SOURCE} \(\blacktriangleright\)\\\sm{track \(\blacktriangleright\)}}
-  \tag{46}{60}{SOUND\\\sm{Device Select}}
-  \tag{65}{60}{\FX{FX}\\\sm{Device Lock}}
+  \tag{46}{60}{\textcolor{freec}{free}\\\sm{Device Select}}
+  \tag{65}{60}{\textcolor{freec}{free}\\\sm{Device Lock}}
   \tag{84}{60}{BEND \(\pm\)2 st\\\sm{pitch wheel}}
   \tag{103}{60}{+LFO\\\sm{mod wheel}}
   \tag{8}{50}{\textcolor{lfoc}{DICE}\\\sm{Capture MIDI}}
   \tag{27}{50}{\GR{FREEZE}\\\sm{Quantise}}
   \tag{46}{50}{\textcolor{lfoc}{TAP LFO}\\\sm{Click}}
   \tag{65}{50}{RESET\\\sm{Undo}}
-  \tag{8}{40}{\GR{SCAN}\\\sm{Play}}
-  \tag{27}{40}{\GR{CLOUD}\\\sm{Stop}}
-  \tag{46}{40}{\GR{HIT}\\\sm{Record}}
+  \tag{8}{40}{HOLD\\\sm{Play}}
+  \tag{27}{40}{\GR{GRAIN MODE}\\\sm{Stop}}
+  \tag{46}{40}{\textcolor{freec}{free}\\\sm{Record}}
   \tag{65}{40}{\textcolor{modc}{CYCLE}\\\sm{Loop}}
-  \tag{103}{50}{SOUND\\\sm{left of pads, upper}}
-  \tag{103}{40}{\FX{FX}\\\sm{left of pads, lower}}
-  \tag{122}{50}{\GR{GRAIN} page\\\sm{round, upper}}
-  \tag{122}{40}{HOLD\\\sm{round, lower}}
+  \patchtags
+  \tag{122}{50}{\textcolor{freec}{free}\\\sm{round, upper}}
+  \tag{122}{40}{\textcolor{freec}{free}\\\sm{round, lower}}
 
   \placement{208}{165}
   \ruler{8}{16}
@@ -202,10 +214,10 @@
   \header{groove}{its own SD card \textperiodcentered{} looper: sampled drums + 4-voice chords}
 
   \strip{8}{168}{8}{\kp}{12}{%
-    {WAVE\\\FX{TEMPO}}, {PWM\\\FX{SWING}}, {DETUNE\\\FX{DRUNK}}, {\textcolor{fltc}{CUTOFF}\\\FX{DLY TIME}},
-    {\textcolor{fltc}{RESO}\\\FX{DLY FDBK}}, {\textcolor{fltc}{ENV AMT}\\\FX{DLY LEVEL}},
-    {ATTACK\\\FX{REV LEVEL}}, {RELEASE\\\FX{REV TIME}}}%
-    {KNOBS \quad black = SYNTH page (Device Select) \quad \FX{blue = GROOVE page (Device Lock)}}
+    {WAVE\\\FX{TEMPO}}, {PWM\\\FX{DLY TIME}}, {DETUNE\\\FX{DLY FDBK}}, {\textcolor{fltc}{ENV AMT}\\\FX{DLY LEVEL}},
+    {ATTACK\\\FX{REV LEVEL}}, {RELEASE\\\FX{REV TIME}},
+    {\textcolor{fltc}{CUTOFF}\\\FX{SWING}}, {\textcolor{fltc}{RESO}\\\FX{DRUNK}}}%
+    {\potmodes \quad black = SYNTH (POT 1) \quad \FX{blue = GROOVE (POT 2, 3)}}
 
   \strip{8}{145}{8}{\pp}{10}{%
     {808 KICK\\\sm{boom bap}}, {707 SNARE\\\sm{boom bap dusty}}, {SNAP\\\sm{boom bap shuffle}}, {808 RIM\\\sm{boom bap jazzy}},
@@ -215,6 +227,7 @@
     {KICK\\\sm{funk}}, {SNARE\\\sm{funk break}}, {GHOST\\\sm{electro funk}}, {CLAP\\\sm{funk shuffle}},
     {HAT\\\sm{neo soul}}, {OPEN HAT\\\sm{neo soul slow}}, {RIM\\\sm{neo soul drag}}, {SHAKER\\\sm{neo soul triplet}}}%
     {PADS, BOTTOM ROW: drums 1--8 \quad (press hard: 16th rolls)}
+  \patchline{synth presets 1--8}
 
   \strip{8}{103}{9}{\fp}{7}{%
     \textcolor{modc}{KICK}, \textcolor{modc}{SNARE}, \textcolor{modc}{HATS}, \textcolor{modc}{PERC},
@@ -223,13 +236,13 @@
   \strip{8}{83}{9}{\fp}{10}{%
     {mute\\\sm{kick}}, {mute\\\sm{snare}}, {mute\\\sm{hats}}, {mute\\\sm{perc}}, {mute\\\sm{chords}},
     {SUB}, {\textcolor{fltc}{VELO}\\\sm{\(\to\)cutoff}}, {CHORUS\\\sm{0/I/II/I+II}}, {NEXT\\\sm{preset}}}%
-    {FADER BUTTONS (press: toggle or next)}
+    {FADER BUTTONS (each press: step, toggle or next)}
 
   \node[note, anchor=south west] at (8, 70) {TAGS, one per button};
   \tag{8}{60}{\(\blacktriangleleft\) PRESET\\\sm{track \(\blacktriangleleft\)}}
   \tag{27}{60}{PRESET \(\blacktriangleright\)\\\sm{track \(\blacktriangleright\)}}
-  \tag{46}{60}{SYNTH\\\sm{Device Select}}
-  \tag{65}{60}{\FX{GROOVE}\\\sm{Device Lock}}
+  \tag{46}{60}{\textcolor{freec}{free}\\\sm{Device Select}}
+  \tag{65}{60}{\textcolor{freec}{free}\\\sm{Device Lock}}
   \tag{84}{60}{BEND \(\pm\)2 st\\\sm{pitch wheel}}
   \tag{103}{60}{VIBRATO\\\sm{mod wheel}}
   \tag{8}{50}{\GR{CAPTURE}\\\sm{Capture MIDI}}
@@ -239,8 +252,7 @@
   \tag{8}{40}{\GR{PLAY}\\\sm{Play}}
   \tag{27}{40}{\GR{STOP}\\\sm{Stop}}
   \tag{46}{40}{\GR{RECORD}\\\sm{Record}}
-  \tag{103}{50}{SYNTH\\\sm{left of pads, upper}}
-  \tag{103}{40}{\FX{GROOVE}\\\sm{left of pads, lower}}
+  \patchtags
   \tag{122}{50}{\GR{STYLE} (hold)\\\sm{round, upper}}
   \tag{122}{40}{\textcolor{modc}{ERASE} (hold)\\\sm{round, lower}}
 
@@ -255,11 +267,11 @@
   \header{soliton}{3 voices, each a field under a nonlinear PDE}
 
   \strip{8}{165}{8}{\kp}{15}{%
-    {SPICE\\\GR{RATE}\\\FX{GLIDE}}, {\textcolor{engc}{TIMBRE}\\\GR{AMOUNT}\\\FX{DLY TIME}}, {\textcolor{engc}{COLOR}\\\GR{VEL\(\to\)AMT}\\\FX{DLY FDBK}},
-    {\textcolor{fltc}{CUTOFF}\\\GR{SEED}\\\FX{DLY MIX}}, {\textcolor{fltc}{RESO}\\\GR{MOD\(\to\)RATE}\\\FX{REV AMT}},
-    {\textcolor{modc}{ENV AMT}\\\GR{DAMP}\\\FX{REV TIME}}, {\textcolor{lfoc}{LFO RATE}\\\textcolor{freec}{--}\\\FX{REV DIFF}},
-    {\textcolor{lfoc}{LFO AMT}\\\textcolor{freec}{--}\\\FX{REV LP}}}%
-    {KNOBS \quad black = SOUND (Device Select) \quad \GR{green = FIELD (round button, upper)} \quad \FX{blue = FX (Device Lock)}}
+    {\textcolor{lfoc}{LFO RATE}\\\GR{RATE}\\\FX{GLIDE}}, {\textcolor{lfoc}{LFO AMT}\\\GR{AMOUNT}\\\FX{DLY TIME}}, {\textcolor{engc}{TIMBRE}\\\GR{VEL\(\to\)AMT}\\\FX{DLY FDBK}},
+    {\textcolor{engc}{COLOR}\\\GR{SEED}\\\FX{DLY MIX}}, {SPICE\\\GR{MOD\(\to\)RATE}\\\FX{REV AMT}},
+    {\textcolor{modc}{ENV AMT}\\\GR{DAMP}\\\FX{REV TIME}}, {\textcolor{fltc}{CUTOFF}\\\textcolor{freec}{--}\\\FX{REV DIFF}},
+    {\textcolor{fltc}{RESO}\\\textcolor{freec}{--}\\\FX{REV LP}}}%
+    {\potmodes \quad black = SOUND (POT 1) \quad \GR{green = FIELD (POT 2)} \quad \FX{blue = FX (POT 3)}}
 
   \strip{8}{145}{8}{\pp}{10}{%
     {\sm{0}\\init}, {\sm{1}\\shock pluck}, {\sm{2}\\driven saw}, {\sm{3}\\soliton train}, {\sm{4}\\bump fission}, {\sm{5}\\turbulence},
@@ -269,6 +281,7 @@
     {\GR{FREEZE}\\\sm{time stops}}, {\GR{REWIND}\\\sm{time back}}, {\GR{FAST}\\\sm{time \(\times\)8}}, {\GR{KICK}\\\sm{a bump}},
     {\textcolor{fltc}{SWEEP}\\\sm{+4 oct}}, {VIBRATO}, {\FX{THROW}\\\sm{delay}}, {\FX{SWELL}\\\sm{reverb}}}%
     {PADS, BOTTOM ROW: performance, while held (pressure = amount)}
+  \patchline{the presets of the top row}
 
   \strip{8}{103}{9}{\fp}{7}{%
     \textcolor{ampc}{A}, \textcolor{ampc}{D}, \textcolor{ampc}{S}, \textcolor{ampc}{R},
@@ -278,13 +291,13 @@
     {\textcolor{fltc}{FILTER}\\\sm{LP/BP/HP}}, {\textcolor{lfoc}{LFO}\\\sm{target}}, {\textcolor{lfoc}{LFO}\\\sm{wave}},
     {\textcolor{modc}{MOD}\\\sm{\(\to\)timbre}}, {GLIDE}, {\textcolor{fltc}{KEY}\\\sm{track}}, {\textcolor{fltc}{VELO}\\\sm{\(\to\)cutoff}},
     {\FX{DELAY}}, {NEXT\\\sm{preset}}}%
-    {FADER BUTTONS (press: toggle or next)}
+    {FADER BUTTONS (each press: step, toggle or next)}
 
   \node[note, anchor=south west] at (8, 70) {TAGS, one per button};
   \tag{8}{60}{\(\blacktriangleleft\) \textcolor{engc}{ENGINE}\\\sm{track \(\blacktriangleleft\)}}
   \tag{27}{60}{\textcolor{engc}{ENGINE} \(\blacktriangleright\)\\\sm{track \(\blacktriangleright\)}}
-  \tag{46}{60}{SOUND\\\sm{Device Select}}
-  \tag{65}{60}{\FX{FX}\\\sm{Device Lock}}
+  \tag{46}{60}{\textcolor{freec}{free}\\\sm{Device Select}}
+  \tag{65}{60}{\textcolor{freec}{free}\\\sm{Device Lock}}
   \tag{84}{60}{BEND \(\pm\)2 st\\\sm{pitch wheel}}
   \tag{103}{60}{+LFO\\\sm{mod wheel}}
   \tag{8}{50}{\textcolor{lfoc}{DICE}\\\sm{Capture MIDI}}
@@ -292,9 +305,8 @@
   \tag{46}{50}{\textcolor{lfoc}{TAP LFO}\\\sm{Click}}
   \tag{65}{50}{RESET\\\sm{Undo}}
   \tag{65}{40}{\textcolor{modc}{CYCLE}\\\sm{Loop}}
-  \tag{103}{50}{SOUND\\\sm{left of pads, upper}}
-  \tag{103}{40}{\FX{FX}\\\sm{left of pads, lower}}
-  \tag{122}{50}{\GR{FIELD} page\\\sm{round, upper}}
+  \patchtags
+  \tag{122}{50}{\textcolor{freec}{free}\\\sm{round, upper}}
 
   \placement{208}{165}
   \ruler{8}{16}
@@ -307,9 +319,9 @@
   \header{aeolian}{a wind harp: eight strings, the wind plays them}
 
   \strip{8}{168}{8}{\kp}{12}{%
-    {\GR{WIND}\\\FX{GLIDE}}, {\GR{GUSTS}\\\FX{DLY TIME}}, {\GR{GUST TIME}\\\FX{DLY FDBK}}, {COUPLING\\\FX{DLY MIX}},
-    {\textcolor{modc}{RING}\\\FX{REV AMT}}, {\textcolor{modc}{BRIGHT}\\\FX{REV TIME}}, {\GR{AIR}\\\FX{REV DIFF}}, {BODY\\\FX{REV LP}}}%
-    {KNOBS \quad black = SOUND (Device Select) \quad \FX{blue = FX (Device Lock)}}
+    {\GR{GUST RATE}\\\FX{GLIDE}}, {\GR{GUSTS}\\\FX{DLY TIME}}, {\GR{WIND}\\\FX{DLY FDBK}}, {COUPLING\\\FX{DLY MIX}},
+    {\GR{AIR}\\\FX{REV AMT}}, {BODY\\\FX{REV TIME}}, {\textcolor{modc}{BRIGHT}\\\FX{REV DIFF}}, {\textcolor{modc}{RING}\\\FX{REV LP}}}%
+    {\potmodes \quad black = SOUND (POT 1) \quad \FX{blue = FX (POT 2, 3)}}
 
   \strip{8}{145}{8}{\pp}{10}{%
     {\sm{0}\\breeze}, {\sm{1}\\still air}, {\sm{2}\\gale}, {\sm{3}\\weather}, {\sm{4}\\fifths tower}, {\sm{5}\\glass strings},
@@ -319,6 +331,7 @@
     {\GR{GUST}\\\sm{wind \(\times\)2.5}}, {\GR{CALM}\\\sm{wind to 0}}, {\GR{STORM}\\\sm{gusts up}}, {\textcolor{modc}{PLUCK}\\\sm{all strings}},
     {\textcolor{modc}{MUTE}\\\sm{hand on strings}}, {\textcolor{modc}{SLACK}\\\sm{down 2 st}}, {\FX{THROW}\\\sm{delay}}, {\FX{SWELL}\\\sm{reverb}}}%
     {PADS, BOTTOM ROW: wind and hands, while held (pressure = amount)}
+  \patchline{the presets of the top row}
 
   \strip{8}{103}{9}{\fp}{7}{%
     \textcolor{modc}{string 1}, \textcolor{modc}{string 2}, \textcolor{modc}{string 3}, \textcolor{modc}{string 4},
@@ -327,13 +340,13 @@
   \strip{8}{83}{9}{\fp}{10}{%
     {on/off\\\sm{string 1}}, {on/off\\\sm{string 2}}, {on/off\\\sm{string 3}}, {on/off\\\sm{string 4}}, {on/off\\\sm{string 5}},
     {on/off\\\sm{string 6}}, {on/off\\\sm{string 7}}, {on/off\\\sm{string 8}}, {NEXT\\\sm{preset}}}%
-    {FADER BUTTONS (press: toggle or next)}
+    {FADER BUTTONS (each press: toggle or next)}
 
   \node[note, anchor=south west] at (8, 70) {TAGS, one per button};
   \tag{8}{60}{\(\blacktriangleleft\) \textcolor{modc}{TUNING}\\\sm{track \(\blacktriangleleft\)}}
   \tag{27}{60}{\textcolor{modc}{TUNING} \(\blacktriangleright\)\\\sm{track \(\blacktriangleright\)}}
-  \tag{46}{60}{SOUND\\\sm{Device Select}}
-  \tag{65}{60}{\FX{FX}\\\sm{Device Lock}}
+  \tag{46}{60}{\textcolor{freec}{free}\\\sm{Device Select}}
+  \tag{65}{60}{\textcolor{freec}{free}\\\sm{Device Lock}}
   \tag{84}{60}{TENSION \(\pm\)2\\\sm{pitch wheel}}
   \tag{103}{60}{\GR{WIND} \(\times\)2\\\sm{mod wheel}}
   \tag{8}{50}{\textcolor{lfoc}{DICE}\\\sm{Capture MIDI}}
@@ -343,8 +356,7 @@
   \tag{8}{40}{\textcolor{lfoc}{STEADY}\\\sm{Play}}
   \tag{27}{40}{\textcolor{lfoc}{GUSTY}\\\sm{Stop}}
   \tag{46}{40}{\textcolor{lfoc}{LORENZ}\\\sm{Record}}
-  \tag{103}{50}{SOUND\\\sm{left of pads, upper}}
-  \tag{103}{40}{\FX{FX}\\\sm{left of pads, lower}}
+  \patchtags
 
   \placement{208}{165}
   \ruler{8}{16}
@@ -357,11 +369,11 @@
   \header{raw}{a monosynth after the MS-20}
 
   \strip{8}{165}{8}{\kp}{15}{%
-    {VCO2 PITCH\\\GR{MG RATE}\\\FX{GLIDE}}, {PW\\\GR{MG SHAPE}\\\FX{DRIVE}}, {VCO1 LVL\\\GR{PITCH<MG}\\\FX{NOISE}},
-    {VCO2 LVL\\\GR{PITCH<EG1}\\\FX{DLY TIME}}, {\textcolor{fltc}{HPF CUT}\\\GR{HPF<MG}\\\FX{DLY FDBK}},
-    {\textcolor{fltc}{HPF PEAK}\\\GR{HPF<EG2}\\\FX{DLY MIX}}, {\textcolor{fltc}{LPF CUT}\\\GR{LPF<MG}\\\FX{REVERB}},
-    {\textcolor{fltc}{LPF PEAK}\\\GR{LPF<EG2}\\\FX{REV TIME}}}%
-    {KNOBS \quad black = SOUND (Device Select) \quad \GR{green = MOD (round button, upper)} \quad \FX{blue = FX (Device Lock)}}
+    {\textcolor{lfoc}{MG RATE}\\\GR{MG SHAPE}\\\FX{GLIDE}}, {\textcolor{lfoc}{LPF<MG}\\\GR{PITCH<MG}\\\FX{DLY TIME}}, {VCO2 PITCH\\\GR{VCO1 LVL}\\\FX{DLY FDBK}},
+    {VCO2 LVL\\\GR{PW}\\\FX{DLY MIX}}, {\textcolor{fltc}{HPF CUT}\\\GR{HPF<MG}\\\FX{REVERB}},
+    {\textcolor{fltc}{HPF PEAK}\\\GR{HPF<EG2}\\\FX{REV TIME}}, {\textcolor{fltc}{LPF CUT}\\\GR{PITCH<EG1}\\\FX{DRIVE}},
+    {\textcolor{fltc}{LPF PEAK}\\\GR{LPF<EG2}\\\FX{NOISE}}}%
+    {\potmodes \quad black = SOUND (POT 1) \quad \GR{green = MOD (POT 2)} \quad \FX{blue = FX (POT 3)}}
 
   \strip{8}{145}{8}{\pp}{10}{%
     {\sm{0}\\init}, {\sm{1}\\scream lead}, {\sm{2}\\filter sine}, {\sm{3}\\zap bass}, {\sm{4}\\ring bells}, {\sm{5}\\s\&h robot},
@@ -371,31 +383,30 @@
     {\textcolor{fltc}{SCREAM}\\\sm{peaks up}}, {\textcolor{fltc}{OPEN}\\\sm{LPF +4 oct}}, {DIVE\\\sm{\(-\)1 oct}}, {VIBRATO},
     {OCTAVE\\\sm{up}}, {\textcolor{fltc}{S\&H}\\\sm{LPF steps}}, {\FX{THROW}\\\sm{delay}}, {\FX{DRIVE}\\\sm{\(\times\)4}}}%
     {PADS, BOTTOM ROW: performance, while held (pressure = amount)}
+  \patchline{the presets of the top row}
 
   \strip{8}{103}{9}{\fp}{7}{%
-    \textcolor{modc}{DELAY}, \textcolor{modc}{ATK}, \textcolor{modc}{REL},
-    \textcolor{ampc}{HOLD}, \textcolor{ampc}{ATK}, \textcolor{ampc}{DEC}, \textcolor{ampc}{SUS}, \textcolor{ampc}{REL}, VOL}%
-    {FADERS \quad \textcolor{modc}{EG1} \quad \textcolor{ampc}{EG2 (and the VCA)}}
+    \textcolor{ampc}{ATK}, \textcolor{ampc}{DEC}, \textcolor{ampc}{SUS}, \textcolor{ampc}{REL}, \textcolor{ampc}{HOLD},
+    INPUT, \textcolor{modc}{ATK}, \textcolor{modc}{REL}, VOL}%
+    {FADERS \quad \textcolor{ampc}{EG2 (and the VCA)} \quad INPUT: the audio input, through the filters \quad \textcolor{modc}{EG1}}
   \strip{8}{83}{9}{\fp}{10}{%
-    {VCO1\\\sm{scale}}, {VCO2\\\sm{wave}}, {VCO2\\\sm{scale}}, {\GR{MG}\\\sm{S\&H}}, {\textcolor{fltc}{KEY}\\\sm{track}},
-    {LEGATO}, {VELO}, {\FX{DELAY}}, {NEXT\\\sm{preset}}}%
-    {FADER BUTTONS (press: step or toggle)}
+    {VCO1\\\sm{scale}}, {VCO2\\\sm{wave}}, {\textcolor{lfoc}{MG}\\\sm{S\&H}}, {VCO2\\\sm{scale}}, {LEGATO},
+    {\textcolor{fltc}{KEY}\\\sm{track}}, {VELO}, {\FX{DELAY}}, {NEXT\\\sm{preset}}}%
+    {FADER BUTTONS (each press: step, toggle or next)}
 
   \node[note, anchor=south west] at (8, 70) {TAGS, one per button};
   \tag{8}{60}{\(\blacktriangleleft\) VCO1 WAVE\\\sm{track \(\blacktriangleleft\)}}
   \tag{27}{60}{VCO1 WAVE \(\blacktriangleright\)\\\sm{track \(\blacktriangleright\)}}
-  \tag{46}{60}{SOUND\\\sm{Device Select}}
-  \tag{65}{60}{\FX{FX}\\\sm{Device Lock}}
+  \tag{46}{60}{\textcolor{freec}{free}\\\sm{Device Select}}
+  \tag{65}{60}{\textcolor{freec}{free}\\\sm{Device Lock}}
   \tag{84}{60}{BEND \(\pm\)2 st\\\sm{pitch wheel}}
   \tag{103}{60}{VIBRATO\\\sm{mod wheel}}
   \tag{8}{50}{\textcolor{lfoc}{DICE}\\\sm{Capture MIDI}}
-  \tag{46}{50}{\GR{TAP MG}\\\sm{Click}}
+  \tag{46}{50}{\textcolor{lfoc}{TAP MG}\\\sm{Click}}
   \tag{65}{50}{RESET\\\sm{Undo}}
   \tag{8}{40}{HOLD\\\sm{Play}}
-  \tag{103}{50}{SOUND\\\sm{left of pads, upper}}
-  \tag{103}{40}{\FX{FX}\\\sm{left of pads, lower}}
-  \tag{122}{40}{PATCH: both held\\\sm{+ top pad 1--8}}
-  \tag{122}{50}{\GR{MOD} page\\\sm{round, upper}}
+  \patchtags
+  \tag{122}{50}{\textcolor{freec}{free}\\\sm{round, upper}}
 
   \placement{208}{165}
   \ruler{8}{16}
@@ -408,9 +419,9 @@
   \header{quartet}{four voices after the Jupiter-4 \textperiodcentered{} the startup patch}
 
   \strip{8}{168}{8}{\kp}{12}{%
-    {PW\\\GR{TRIG RATE}}, {DETUNE\\\GR{S\&H DEPTH}}, {VCO<LFO\\\textcolor{freec}{--}}, {\textcolor{fltc}{VCF<LFO}\\\textcolor{freec}{--}},
-    {VCA<LFO\\\GR{BEND>VCO}}, {LFO RATE\\\GR{BEND>VCF}}, {LFO DELAY\\\GR{BEND>VCA}}, {PORTA\\\GR{VIBRATO}}}%
-    {KNOBS \quad black = SOUND (Device Select) \quad \GR{green = MOD (Device Lock, or the round button, upper)}}
+    {\textcolor{lfoc}{LFO RATE}\\\GR{TRIG RATE}}, {\textcolor{lfoc}{VCF<LFO}\\\GR{S\&H DEPTH}}, {VCO<LFO\\\textcolor{freec}{--}}, {VCA<LFO\\\textcolor{freec}{--}},
+    {LFO DELAY\\\GR{BEND>VCO}}, {\textcolor{fltc}{ENV>VCF}\\\GR{BEND>VCF}}, {\textcolor{fltc}{LPF CUTOFF}\\\GR{BEND>VCA}}, {\textcolor{fltc}{RESONANCE}\\\GR{VIBRATO}}}%
+    {\potmodes \quad black = SOUND (POT 1) \quad \GR{green = MOD (POT 2, 3)}}
 
   \strip{8}{145}{8}{\pp}{10}{%
     {\sm{1}\\power-on chord}, {\sm{2}\\sweep pad}, {\sm{3}\\pwm strings}, {\sm{4}\\unison lead}, {\sm{5}\\s\&h burble},
@@ -420,31 +431,30 @@
     {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}},
     {POLY\\\sm{4 voices}}, {UNISON\\\sm{4 on one key}}, {\textcolor{fltc}{S\&H}\\\sm{on / off}}}%
     {PADS, BOTTOM ROW: voice mode, the S\&H switch}
+  \patchline{the presets of the top row}
 
   \strip{8}{103}{9}{\fp}{7}{%
     \textcolor{ampc}{ATK}, \textcolor{ampc}{DEC}, \textcolor{ampc}{SUS}, \textcolor{ampc}{REL},
-    \textcolor{fltc}{HPF}, \textcolor{fltc}{LPF}, \textcolor{fltc}{RES}, \textcolor{fltc}{ENV>VCF}, VOL}%
-    {FADERS \quad \textcolor{ampc}{ADSR (cutoff and VCA)} \quad \textcolor{fltc}{filters}}
+    \textcolor{fltc}{HPF}, INPUT, DETUNE, PORTA, VOL}%
+    {FADERS \quad \textcolor{ampc}{ADSR (cutoff and VCA)} \quad \textcolor{fltc}{HPF} \quad INPUT: the audio input, through the filters \quad PORTA: time}
   \strip{8}{83}{9}{\fp}{10}{%
-    {WAVE}, {SUB\\\sm{level}}, {NOISE}, {\textcolor{fltc}{KYBD}\\\sm{follow}}, {\textcolor{fltc}{ENV}\\\sm{polarity}},
-    {VCA\\\sm{gate}}, {\textcolor{lfoc}{LFO}\\\sm{wave}}, {\FX{ENSEMBLE}}, {NEXT\\\sm{preset}}}%
-    {FADER BUTTONS (step or toggle; a button acts on the press that lights it)}
+    {WAVE\\\sm{tri, sq, pulse\,1--4,}\\\sm{PWM, saw, off}}, {SUB\\\sm{off/low/mid/high}}, {\textcolor{lfoc}{LFO}\\\sm{wave}}, {NOISE},
+    {PORTA\\\sm{on/off}}, {\textcolor{fltc}{KYBD}\\\sm{follow}}, {\textcolor{fltc}{ENV}\\\sm{polarity}}, {\FX{ENSEMBLE}}, {NEXT\\\sm{preset}}}%
+    {FADER BUTTONS (each press: step, toggle or next)}
 
   \node[note, anchor=south west] at (8, 70) {TAGS, one per button};
   \tag{8}{60}{\(\blacktriangleleft\) RANGE\\\sm{track \(\blacktriangleleft\)}}
   \tag{27}{60}{RANGE \(\blacktriangleright\)\\\sm{track \(\blacktriangleright\)}}
-  \tag{46}{60}{SOUND\\\sm{Device Select}}
-  \tag{65}{60}{\GR{MOD}\\\sm{Device Lock}}
-  \tag{84}{60}{BEND \(\pm\)2 st\\\sm{pitch wheel}}
+  \tag{46}{60}{\textcolor{freec}{free}\\\sm{Device Select}}
+  \tag{65}{60}{\textcolor{freec}{free}\\\sm{Device Lock}}
+  \tag{84}{60}{BEND\\\sm{pitch wheel}}
   \tag{103}{60}{VIBRATO\\\sm{mod wheel}}
   \tag{46}{50}{\GR{TAP S\&H}\\\sm{Click}}
   \tag{65}{50}{RESET\\\sm{Undo}}
   \tag{8}{40}{HOLD\\\sm{Play}}
-  \tag{27}{40}{PORTA\\\sm{Stop}}
-  \tag{103}{50}{SOUND\\\sm{left of pads, upper}}
-  \tag{103}{40}{\GR{MOD}\\\sm{left of pads, lower}}
-  \tag{122}{40}{PATCH: both held\\\sm{+ top pad 1--8}}
-  \tag{122}{50}{\GR{MOD} page\\\sm{round, upper}}
+  \tag{27}{40}{VCA GATE\\\sm{Stop}}
+  \patchtags
+  \tag{122}{50}{\textcolor{freec}{free}\\\sm{round, upper}}
 
   \placement{208}{165}
   \ruler{8}{16}
@@ -457,9 +467,9 @@
   \header{westcoast}{four voices after Buchla's 259, 292, 281, 266}
 
   \strip{8}{168}{8}{\kp}{12}{%
-    {\textcolor{lfoc}{FUNC>}\\\textcolor{fltc}{TIMBRE}}, {\textcolor{lfoc}{FUNC>}\\FM}, {\GR{UNCER-}\\\GR{TAINTY}}, {\FX{LPG}\\\FX{BIAS}},
-    {\GR{DRIFT}\\\GR{RATE}}, {\GR{DRIFT>}\\\textcolor{fltc}{TIMBRE}}, {GLIDE}, {BEND\\\sm{range}}}%
-    {KNOBS (one page): modulation amounts}
+    {\GR{DRIFT}\\\GR{RATE}}, {\GR{DRIFT>}\\\textcolor{fltc}{TIMBRE}}, {\textcolor{lfoc}{FUNC>}\\\textcolor{fltc}{TIMBRE}}, {\textcolor{lfoc}{FUNC>}\\FM},
+    {\GR{UNCER-}\\\GR{TAINTY}}, {GLIDE}, {\FX{LPG}\\\FX{BIAS}}, {BEND\\\sm{range}}}%
+    {KNOBS (one page, the same on every pot mode): modulation amounts}
 
   \strip{8}{145}{8}{\pp}{10}{%
     {\sm{1}\\bongo}, {\sm{2}\\marimba}, {\sm{3}\\bell}, {\sm{4}\\folded lead}, {\sm{5}\\bouncing cycle},
@@ -469,14 +479,15 @@
     {\textcolor{fltc}{FOLD}\\\sm{pressure}}, {FM\\\sm{pressure}}, {\FX{STRIKE}\\\sm{ping again}}, {\GR{RANDOM}\\\sm{redraw}},
     {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}}}%
     {PADS, BOTTOM ROW: gestures on the sounding voices}
+  \patchline{the presets of the top row}
 
   \strip{8}{103}{9}{\fp}{7}{%
     RATIO, FM, SHAPE, \textcolor{fltc}{TIMBRE}, \textcolor{fltc}{SYM}, \textcolor{lfoc}{RISE}, \textcolor{lfoc}{FALL}, \FX{DECAY}, VOL}%
     {FADERS \quad oscillator \quad \textcolor{fltc}{folder} \quad \textcolor{lfoc}{function} \quad \FX{gate}}
   \strip{8}{83}{9}{\fp}{10}{%
-    {MO\\\sm{track}}, {RATIO\\\sm{snap}}, {\textcolor{lfoc}{FUNC}\\\sm{mode}}, {\textcolor{lfoc}{FUNC}\\\sm{response}}, {\FX{LPG}\\\sm{mode}},
-    {\FX{PING}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {NEXT\\\sm{preset}}}%
-    {FADER BUTTONS (step or toggle; a button acts on the press that lights it)}
+    {\FX{LPG}\\\sm{mode}}, {RATIO\\\sm{snap}}, {\textcolor{lfoc}{FUNC}\\\sm{mode}}, {\textcolor{lfoc}{FUNC}\\\sm{response}}, {\textcolor{freec}{--}},
+    {MO\\\sm{track}}, {\FX{PING}}, {\textcolor{freec}{--}}, {NEXT\\\sm{preset}}}%
+    {FADER BUTTONS (each press: step, toggle or next)}
 
   \node[note, anchor=south west] at (8, 70) {TAGS, one per button};
   \tag{8}{60}{\(\blacktriangleleft\) RANGE\\\sm{track \(\blacktriangleleft\)}}
@@ -485,7 +496,7 @@
   \tag{8}{50}{\GR{DICE}\\\sm{Capture MIDI}}
   \tag{65}{50}{RESET\\\sm{Undo}}
   \tag{8}{40}{HOLD\\\sm{Play}}
-  \tag{122}{40}{PATCH: both held\\\sm{+ top pad 1--8}}
+  \patchtags
 
   \placement{208}{165}
   \ruler{8}{16}

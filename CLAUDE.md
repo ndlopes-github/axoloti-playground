@@ -64,6 +64,35 @@ measurements.
   one translation unit, so there is one instance. `freak_voice` and
   `fx_delay` read it, with no wires. Change the mapping in the header, keep
   `tests/` and `docs/cheatsheet.tex` in step, and run `make test cheatsheet`.
+- **One Launchkey layout for all eight patches** (Nuno, 2026-12-01; the
+  common ground is in `lib/launchkey_ctl.h`, the Components set-up in
+  `docs/launchkey_custom_modes.md`):
+  - Knob pages are the pot Custom Modes (Shift + top pad 5/6/7): CC 21-28
+    SOUND, 41-48 MOD, 51-58 FX, ch 1 (`pot_cc`). A two-page patch puts its
+    second page on modes 2 and 3. No button selects a page any more:
+    Device Select/Lock and the round buttons are free (groove keeps its
+    held round buttons), the two left of the pads only switch patches.
+  - SOUND knobs 1-2 = LFO rate/depth, 7-8 = cutoff/resonance; FX knobs 1-6
+    = glide, delay time/fb/mix, reverb, reverb time; faders 1-4 the amp
+    envelope, 9 volume; buttons 3 LFO wave, 5 glide, 6 key track,
+    7 velocity, 8 the effect, 9 next preset; Play = HOLD. Exceptions where
+    the instrument has no such control: groove (a looper), aeolian's
+    string faders and buttons, westcoast's timbre faders.
+  - Fader buttons act on **every** CC 11-19 message: the factory buttons
+    toggle 127/0, so each press acts (Nuno asked). Keep the faders' custom
+    mode at the factory Toggle: Momentary would act twice per press.
+  - PATCH pad mode (pad Custom Mode 1): top row ch 15 notes 0-7 = patch
+    (`lib/patch_switch.h`), bottom row ch 14 notes 0-7 = preset
+    (`preset_note`).
+  - Remapping presets: permute the preset tables with a script, then diff
+    every preset's published bus, old headers (`git show HEAD:lib/...`)
+    against new: all eight controllers came out bit-identical, apart from
+    the intended quartet wave changes.
+  - The cheat sheets are one document (Nuno, 2026-12-01):
+    `docs/cheatsheets.pdf` = a cover page (contents, the Launchkey set-up,
+    the common ground, each patch on it) + the eight sheets, bound with
+    pdfpages (`make cheatsheet`). Each patch keeps its own
+    `docs/*cheatsheet.tex`; those PDFs are untracked build steps.
 - **Do not trust Ksoloti's Mutable Instruments wrappers to size buffers
   correctly.** The factory fx/lmnts/reverb (32 KB allocated, 64 KB used) and
   the Braids delay lines (8200 bytes allocated, 16384 used) both overran.
@@ -77,7 +106,7 @@ measurements.
   render (`make render`).
 - Inside a polyphonic subpatch the generated code has a class named `voice`,
   so never name an object member `voice`.
-- SRAM1 is at 95 % (42.9 of 44 KB) with freak v1 (after SPICE and the performance pads); the next addition needs code moved to SRAM3. Braids is compiled at -Os by a pragma in third_party/braids/digital_oscillator.cc (17 KB instead of 24 KB; about +1 % DSP per voice). The next code growth has to
+- SRAM1 is at 92 % (41.6 of 44 KB) with freak v1 (2026-12-01; 95 % before the page buttons went); the next addition needs code moved to SRAM3. Braids is compiled at -Os by a pragma in third_party/braids/digital_oscillator.cc (17 KB instead of 24 KB; about +1 % DSP per voice). The next code growth has to
   go to SRAM3 (`__attribute__((section(".sram3")))`), or Braids has to shrink.
 
 - grains (SD-card patch): the engine costs **1.76 % DSP per live grain** on the
@@ -154,7 +183,13 @@ measurements.
   Nuno's request ("raw monosynth, like a Korg MS-20"). HPF + LPF after the
   Korg-35 (ZDF Sallen-Key, cubic clip in the feedback, one scalar Newton
   solve per sample; uniqueness and BIBO arguments in `lib/raw_voice.h`), the
-  voice at 96 kHz with a 55-tap half-band decimator. Lessons:
+  voice at 96 kHz with a 55-tap half-band decimator. 2026-12-01 (Nuno):
+  the audio input joins the mixer (before the drive and both filters) at
+  the INPUT fader (6, as in quartet; Nuno chose to give up EG1 DELAY,
+  0 in every preset, now fixed at 0), upsampled 48 -> 96 kHz by linear
+  interpolation (passband cos^2(pi f / 96 kHz): -1 dB at 10 kHz; images
+  above 24 kHz, removed by the decimator). SRAM1 22.6 -> 23.2 KB; DSP not
+  re-measured (estimate < +0.5 %). Lessons:
   - DSP: the voice is 40-48 % (constant), the patch 70.5-79.5 %. One filter
     sample is ~167 cycles: three VDIVs (14 cycles each) and their dependency
     chain dominate. A branch-free clamp version of the clip was slower.
@@ -199,6 +234,16 @@ measurements.
   - A -80 dB noise floor at the filter input lets self-oscillation start
     with every source off.
   - DSP: idle 8.5 %, four voices 64.5 %, worst + Ensemble 72 %.
+  - 2026-12-01 (Nuno): a triangle as the power-on wave (4-point BLAMP, the
+    BLEP's integral: -89/-78/-76 dB aliasing at C4/C6/C7, naive -69/-50/-42);
+    WAVE (button 1) cycles TRI, SQUARE, PULSE 40/30/20/10 %, PWM, SAW, OFF
+    (Nuno chose widths then PWM; the PW knob is gone); the audio input
+    (`audio/in stereo` -> quartet_voices inl/inr, L + R) into every
+    sounding voice's filters at the INPUT fader (6), not part of a
+    preset. SRAM1 18.7 -> 20.0 KB; DSP not re-measured (estimate < +1 %).
+    Patches with room for the input through a filter: raw (done, below),
+    westcoast (through the LPGs), grains, soliton; freak only just (SRAM1
+    92 %), groove hardly (80.5 % DSP), aeolian has no filter.
 
 - westcoast (eighth patch, 2026-11-25; switcher slot 8): Nuno asked for
   "a last west-coast type of patch". Four voices, each a complex oscillator
@@ -223,9 +268,9 @@ measurements.
   - `-runTest` stops the patch when its second is over: a dev patch cannot
     keep logging afterwards. To log the controller, open
     `patches/dev/midi_monitor.axp` in the GUI, Live, and `aseqdump`.
-  - **Fader buttons toggle** (Nuno observed it): one press lights green and
-    acts, the next turns the light off and does nothing (the patches act on
-    values > 0 only). Nuno: "it's ok that way". Values not logged.
+  - **Fader buttons toggle** (Nuno observed it): one press lights green,
+    the next turns the light off. Since 2026-12-01 the patches act on
+    every message, so each press acts. Values not logged.
   - The GUI patcher **caches object definitions**: after editing an `.axo`,
     a running patcher still compiles the old object code (the `lib/` headers
     are read fresh). Reopen the patch or restart the patcher.
@@ -247,8 +292,8 @@ measurements.
   - The card in the board also holds Nuno's other Axoloti material; only
     add files, never rename or delete without asking.
   - Which physical button sends CC 107 is not logged: docs/launchkey49mk3_map.md
-    says lower, but holding the lower alone did not switch (conjecture: it
-    is the upper). The gesture also relies on CC 107 sending a release
+    says lower (so does the Programmer's Reference figure, p. 5), but
+    holding the lower alone did not switch (conjecture: it is the upper). The gesture also relies on CC 107 sending a release
     (value 0) when the button comes up: assumed, not yet seen in a log. Without
     it, the 3 s cap still bounds the armed time. Checked on the board over
     USB MIDI: hold + pad 6 found that /raw_v1 is missing; release + pad 1
@@ -273,15 +318,19 @@ measurements.
   guesses (0.6 Hz, 4 +- 2.2 ms) to tune against Nuno's Jupiter-4; its
   self-oscillation and filter drive were not compared with the real unit.
 - westcoast: presets set from the parameter meanings, not tuned by ear. In
-  the switcher as slot 8 (2026-11-25); the other seven patches need a
-  re-upload to know pad 8.
-- Switching from a Launchkey pad Custom Mode (Nuno's idea, 2026-11-25:
-  Custom Mode 1 pads -> notes 0-7 on channel 15, set in Novation
-  Components): **postponed by Nuno**. When resumed: log what the pads send,
-  then add it to lib/patch_switch.h and keep the two-button gesture.
+  the switcher as slot 8: Nuno re-uploaded all eight patches (quartet as
+  the startup) and confirmed pad 8 works (2026-11-25).
+- Common Launchkey layout (2026-12-01): host-tested and compiled for the
+  board (all eight: atexit 0), **not yet on the board**. To do: Nuno writes
+  the custom modes in Components (docs/launchkey_custom_modes.md) and
+  re-uploads all eight patches (quartet as Startup); then log, with
+  midi_monitor + aseqdump, the four checks listed at the end of that doc
+  (Shift + pad sends nothing; pots 2/3 send 41-48/51-58; PATCH pads send
+  ch 15/14 note-ons; one message per fader-button press). Measure
+  quartet's and raw's DSP with the input (and quartet's triangle).
 - Patch switcher: works on the Launchkey (Nuno, 2026-11-12; new gesture
-  2026-11-13). The seven patches are on the card (/<name>_v1/patch.bin;
-  quartet is /start.bin; Nuno was re-uploading the other six for pad 7);
+  2026-11-13). The eight patches are on the card (/<name>_v1/patch.bin;
+  quartet is /start.bin), all with slots 1-8 (Nuno, 2026-11-25);
   /start.bin must be a patch that contains the switcher (Upload to SD Card as Startup), or nothing switches.
 - Next sound work: multimode filter, cycling envelope, LFO → timbre on the mod
   wheel, pitch bend, pad LEDs through the DAW port.

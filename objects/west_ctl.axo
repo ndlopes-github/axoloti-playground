@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="west_ctl" uuid="742ab521-b135-47b2-bfa0-1eb62262d3dc">
-      <sDescription>Launchkey 49 MK3 control hub for the westcoast patch: four voices with velocity, HOLD (Play); faders MOD RATIO, FM INDEX, MOD SHAPE, TIMBRE, SYMMETRY, RISE, FALL, LPG DECAY, volume; knobs FUNC&gt;TIMBRE, FUNC&gt;FM, UNCERTAINTY, LPG BIAS, DRIFT RATE, DRIFT&gt;TIMBRE, GLIDE, BEND RANGE, with pickup; fader buttons MO TRACK, RATIO SNAP, FUNC MODE, FUNC RESPONSE, LPG MODE, PING, next preset; Track &lt; &gt; range; Capture MIDI dice; top pads presets; bottom pads FOLD, FM (pressure), STRIKE, RANDOM. It publishes on the bus west_voices reads. The mapping lives in lib/west_ctl.h. Use one per patch.</sDescription>
+      <sDescription>Launchkey 49 MK3 control hub for the westcoast patch: four voices with velocity, HOLD (Play); faders MOD RATIO, FM INDEX, MOD SHAPE, TIMBRE, SYMMETRY, RISE, FALL, LPG DECAY, volume; knobs (one page, every pot mode) DRIFT RATE, DRIFT&gt;TIMBRE, FUNC&gt;TIMBRE, FUNC&gt;FM, UNCERTAINTY, GLIDE, LPG BIAS, BEND RANGE, with pickup; fader buttons (each press acts) 1 LPG MODE, 2 RATIO SNAP, 3 FUNC MODE, 4 FUNC RESPONSE, 6 MO TRACK, 7 PING, 9 next preset; Track &lt; &gt; range; Capture MIDI dice; top pads (or the PATCH pad mode bottom row) presets; bottom pads FOLD, FM (pressure), STRIKE, RANDOM. It publishes on the bus west_voices reads. The mapping lives in lib/west_ctl.h. Use one per patch.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>

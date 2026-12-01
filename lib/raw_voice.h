@@ -12,6 +12,15 @@
 // Here the pitch starts pitch_eg1 off and reaches the note as EG1 rises:
 // offset = pitch_eg1 (1 - EG1), a zap (from above) or a scoop (from below)
 // whose length is EG1's attack, after EG1's delay.
+// External input (2026-12-01, Nuno asked; the MS-20's external signal
+// processor feeds its filters too): the board's audio input joins the mixer
+// at INPUT, so it goes through the drive, both filters and the VCA, and the
+// keys gate it. It arrives at 48 kHz and is upsampled to the voice's 96 kHz
+// by linear interpolation (the two sub-samples are the midpoint of the last
+// two input samples and the newest one: half a sample of delay). The
+// interpolator's images lie above 24 kHz, attenuated by cos^2(pi f / 96 kHz)
+// (-20 dB for a 10 kHz input, image at 38 kHz), and the half-band decimator
+// removes them on the way down.
 //
 // Filters. Both are 2-pole Sallen-Key filters after the Korg-35 (MS-20
 // rev 1), in zero-delay-feedback (trapezoidal) form, with a saturator f in
@@ -64,6 +73,7 @@
 namespace freak {
 
 const int kRawOver = 2;
+static_assert(kRawOver == 2, "the input upsampler (RawVoice::render) assumes 2x");
 const float kRawRate = kSampleRate * kRawOver;  // 96 kHz
 const int kSub = 4;                            // samples per pitch/cutoff update
 const int kNewton = 2;
@@ -103,7 +113,14 @@ struct RawBus {
     float e2_h, e2_a, e2_d, e2_s, e2_r;  // s, s, s, level, s
     float velamp;             // 0..1: velocity -> VCA
     float level;              // output gain
+    float input;              // external audio input into the mixer, 0 = off
 };
+
+// External input at INPUT 1: twice an oscillator at full level (the mixer
+// takes 0.5 of each), so a quiet source still drives the filters.
+const float kRawLvlInputMax = 1.0f;
+// A silent block, for voices rendered without the external input.
+static const float kRawSilence[kBlock] = {0.0f};
 
 static RawBus g_rawbus;  // one per patch (see launchkey_ctl.h on g_bus)
 inline RawBus &rawbus() { return g_rawbus; }
@@ -409,6 +426,7 @@ struct RawVoice {
     float id1, id2;            // 1/dt1, 1/dt2 there (interpolated in between)
     float dc_x, dc_y;      // DC blocker
     float gain_prev;
+    float in_prev;            // the last input sample (the upsampler's memory)
 
     void init() {
         raw_halfband_design(hc);
@@ -431,6 +449,7 @@ struct RawVoice {
         glp = raw_G(20000.0f);
         dc_x = dc_y = 0.0f;
         gain_prev = 0.0f;
+        in_prev = 0.0f;
     }
 
     // MG value in [-1, 1] at phase p: rises over [0, a), falls over [a, 1),
@@ -446,8 +465,10 @@ struct RawVoice {
         return clampf(f / kRawRate, 1e-6f, 0.45f);
     }
 
-    // One block of kBlock samples at 48 kHz into out.
-    void render(const RawBus &b, float *out) {
+    // One block of kBlock samples at 48 kHz into out; in: the external
+    // input's block (48 kHz, mixed in at b.input).
+    void render(const RawBus &b, float *out) { render(b, kRawSilence, out); }
+    void render(const RawBus &b, const float *in, float *out) {
         // triggers and the glide (per block)
         if (b.trig != trig_seen) {
             trig_seen = b.trig;
@@ -466,6 +487,8 @@ struct RawVoice {
         env_coefs(c2, b.e2_h, b.e2_a, b.e2_d, b.e2_s, b.e2_r);
         const float w = clampf(b.pw, 0.02f, 0.5f);
         const float l1 = 0.5f * b.lvl1, l2 = 0.5f * b.lvl2, ln = 0.5f * b.noise;
+        const float lin = clampf(b.input, 0.0f, kRawLvlInputMax);
+        float xin = in_prev;
         const float drv = clampf(b.drive, 0.1f, 16.0f);
         const float idrv = 1.0f / clip3(drv);  // so |x| <= 1 maps onto |y| <= 1, peaks kept
         const float kt = b.keytrack * (b.note - 60.0f) * (1.0f / 12.0f);
@@ -505,6 +528,9 @@ struct RawVoice {
                 eg1_tick(eg1, c1, b.gate);
                 const float env = eg2_tick(eg2, c2, b.gate);
                 float y2[kRawOver];
+                // the input at 96 kHz: the midpoint, then the new sample
+                const float xi[kRawOver] = {0.5f * (xin + in[i]), in[i]};
+                xin = in[i];
                 for (int o = 0; o < kRawOver; o++) {
                     dt1 += ddt1; dt2 += ddt2; ghp += dghp; glp += dglp;
                     id1 += did1; id2 += did2;
@@ -534,7 +560,7 @@ struct RawVoice {
                     if (p1 >= 1.0f) p1 -= 1.0f;
                     p2 += dt2;
                     if (p2 >= 1.0f) p2 -= 1.0f;
-                    float x = l1 * v1 + l2 * v2;
+                    float x = l1 * v1 + l2 * v2 + lin * xi[o];
                     if (ln > 0.0f) x += ln * rng.uni();
                     x = clip3(drv * x) * idrv;
                     x = hpf.hp(x, ghp, khp);
@@ -551,6 +577,7 @@ struct RawVoice {
                 out[i] = o;
             }
         }
+        in_prev = xin;
     }
 };
 

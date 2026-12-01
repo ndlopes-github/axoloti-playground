@@ -456,6 +456,26 @@ static void test_ctl() {
     CHECK(std::fabs(groove_tempo(0) - 70.0f) < 1e-4f && std::fabs(groove_tempo(127) - 140.0f) < 1e-3f, "tempo range");
     CHECK(std::fabs(groove_tempo(91) - 120.2f) < 0.1f, "init tempo %g", groove_tempo(91));
     CHECK(delay_beats(0) == 0.25f && delay_beats(127) == 2.0f && delay_beats(64) == 1.0f, "delay divisions");
+    // Pot modes: 1 SYNTH (knobs 7-8 cutoff and resonance), 2 and 3 GROOVE
+    // (knob 1 tempo, 7 swing); the old page buttons do nothing.
+    for (int v : {0, 127}) { c.midi(0xB0, 27, (uint8_t)v); c.midi(0xB0, 28, (uint8_t)v); }
+    c.tick();
+    CHECK(c.page == GV_SYNTH && b.synth.cutoff_oct == 10.0f && b.synth.reso == 1.0f, "SYNTH knobs 7, 8");
+    c.midi(0xB0, 57, 127); c.tick();
+    CHECK(c.page == GV_GROOVE, "pot mode 3 = GROOVE");
+    c.midi(0xB0, 21, 64); c.midi(0xB0, 47, 64); c.tick();
+    CHECK(c.page == GV_GROOVE, "pot mode 2 = GROOVE");
+    c.midi(0xBF, 51, 127); c.midi(0xBF, 106, 127); c.midi(0xBF, 106, 0);
+    c.tick();
+    CHECK(c.page == GV_GROOVE, "an old page button changed the page");
+    // Fader buttons: each press acts (mute kick: 127 mutes, the next press, 0, unmutes).
+    c.midi(0xB0, 11, 127); c.tick();
+    CHECK(c.mute[0] && b.group_gain[0] == 0.0f, "button 1 mutes the kick");
+    c.midi(0xB0, 11, 0); c.tick();
+    CHECK(!c.mute[0], "the next press (0) unmutes it");
+    // PATCH pad mode bottom row: synth presets.
+    c.midi(0x9D, 4, 100); c.tick();
+    CHECK(c.preset == 4, "ch 14 note 4 = synth preset 5 (%d)", c.preset);
 }
 
 int main() {

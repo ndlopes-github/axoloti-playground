@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="quartet_ctl" uuid="ad093567-352c-4783-b4de-32e97602f929">
-      <sDescription>Launchkey 49 MK3 control hub for the quartet patch (after the Roland Jupiter-4): keys with POLY and UNISON (bottom pads 6, 7), HOLD (Play); faders ATTACK, DECAY, SUSTAIN, RELEASE, HPF, LPF, RESONANCE, ENV-&gt;VCF, volume; knob pages SOUND (Device Select, upper button left of the pads) and MOD (Device Lock, lower button left of the pads, upper round button), with pickup; fader buttons WAVE, SUB, NOISE, KYBD, ENV POLARITY, VCA GATE, LFO WAVE, ENSEMBLE, next preset; Track &lt; &gt; VCO range; top pads presets; bottom pad 8 S&amp;H on/off. It publishes on the bus quartet_voices reads. The mapping lives in lib/quartet_ctl.h. Use one per patch.</sDescription>
+      <sDescription>Launchkey 49 MK3 control hub for the quartet patch (after the Roland Jupiter-4), on the common ground of every patch: keys with POLY and UNISON (bottom pads 6, 7), HOLD (Play), VCA GATE (Stop); knob pages are the Launchkey's pot modes, 1 SOUND (LFO RATE, VCF&lt;LFO, VCO&lt;LFO, VCA&lt;LFO, LFO DELAY, ENV-&gt;VCF, CUTOFF, RESONANCE) and 2-3 MOD, with pickup; faders ATTACK, DECAY, SUSTAIN, RELEASE, HPF, INPUT, DETUNE, PORTAMENTO, volume; fader buttons (each press acts) WAVE (triangle, square, pulse 1-4, PWM, saw, off), SUB, LFO WAVE, NOISE, PORTAMENTO, KYBD, ENV POLARITY, ENSEMBLE, next preset; Track &lt; &gt; VCO range; top pads (or the PATCH pad mode's bottom row) presets; bottom pad 8 S&amp;H on/off. It publishes on the bus quartet_voices reads. The mapping lives in lib/quartet_ctl.h. Use one per patch.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>
@@ -56,8 +56,8 @@ if (attr_startpreset) qc.apply_preset(attr_startpreset);
 // test aids for -runTest: held keys, and the costliest settings
 if (attr_test == 1) qc.key_on(48);
 if (attr_test >= 2) { qc.key_on(48); qc.key_on(52); qc.key_on(55); qc.key_on(59); }
-if (attr_test >= 3) { qc.fader[freak::QF_RES] = 127; qc.fader[freak::QF_LPF] = 110; }
-if (attr_test == 4) { qc.sub = 2; qc.noise = true; qc.wave = freak::QW_PWM; qc.ensemble = true; }
+if (attr_test >= 3) { qc.knob[freak::QPAGE_SOUND][freak::QK_RES] = 127; qc.knob[freak::QPAGE_SOUND][freak::QK_LPF] = 110; }
+if (attr_test == 4) { qc.sub = 2; qc.noise = true; qc.wave = freak::QWS_PWM; qc.ensemble = true; }
 qc.publish();]]></code.init>
       <code.krate><![CDATA[qc.tick();
 // Events to the patcher log, at most one per 64 ticks (the log keeps one
@@ -67,7 +67,7 @@ if ((qc.ticks & 63) == 0) {
    if (qc.pop_event(e)) {
       switch (e.type) {
       case freak::QEV_PAGE: LogTextMessage("quartet: knob page %s (CC %d)", e.a ? "MOD" : "SOUND", e.b); break;
-      case freak::QEV_WAVE: LogTextMessage("quartet: wave %s", freak::kQWaveNames[e.a % freak::NUM_QW]); break;
+      case freak::QEV_WAVE: LogTextMessage("quartet: wave %s", freak::kQWaveNames[e.a % freak::NUM_QWS]); break;
       case freak::QEV_SUB: LogTextMessage("quartet: sub %s", freak::kQSubNames[e.a % 4]); break;
       case freak::QEV_NOISE: LogTextMessage("quartet: noise %s", e.a ? "on" : "off"); break;
       case freak::QEV_KYBD: LogTextMessage("quartet: keyboard follow %s", freak::kQKybdNames[e.a % 4]); break;

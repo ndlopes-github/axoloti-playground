@@ -10,6 +10,10 @@
       <params/>
       <attribs/>
    </obj>
+   <obj type="audio/in stereo" name="adc" x="14" y="126">
+      <params/>
+      <attribs/>
+   </obj>
    <obj type="raw_voice" name="mono" x="14" y="196">
       <params/>
       <attribs/>
@@ -35,6 +39,14 @@
       <attribs/>
    </obj>
    <nets>
+      <net>
+         <source obj="adc" outlet="left"/>
+         <dest obj="mono" inlet="inl"/>
+      </net>
+      <net>
+         <source obj="adc" outlet="right"/>
+         <dest obj="mono" inlet="inr"/>
+      </net>
       <net>
          <source obj="mono" outlet="out"/>
          <dest obj="delay" inlet="in"/>
@@ -75,5 +87,5 @@
    </settings>
    <notes><![CDATA[raw v1: a monosynth after the Korg MS-20. raw_voice (lib/raw_voice.h): VCO1 + VCO2 + noise -> drive ->
 Korg-35-style HPF -> LPF -> VCA at 96 kHz, decimated -> delay (mono) -> Elements reverb -> master.
-All control from the Launchkey 49 MK3 via raw_ctl (lib/raw_ctl.h); docs/raw_cheatsheet.pdf documents it.]]></notes>
+All control from the Launchkey 49 MK3 via raw_ctl (lib/raw_ctl.h); docs/cheatsheets.pdf (the raw pages) documents it.]]></notes>
 </patch-1.0>

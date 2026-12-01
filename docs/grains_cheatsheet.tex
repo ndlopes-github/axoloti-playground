@@ -65,7 +65,7 @@
 {\fontsize{16}{18}\selectfont\bfseries grains}\hspace{3mm}%
 {\fontsize{9.5}{11}\selectfont Axoloti Core + Launchkey 49 MK3 (standalone mode) \textperiodcentered{}
 mono granular synth, the SD-card patch \textperiodcentered{} \texttt{patches/grains/grains\_v1.axp}}\hfill
-{\fontsize{7}{8}\selectfont\color{black!55} v1.0 \textperiodcentered{} 2026-11-05 \textperiodcentered{} page 1 of 2 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}
+{\fontsize{7}{8}\selectfont\color{black!55} v1.1 \textperiodcentered{} 2026-12-01 \textperiodcentered{} page 1 of 2 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}
 
 \vspace{1.5mm}
 \begin{tikzpicture}[x=1mm,y=1mm]
@@ -84,28 +84,30 @@ mono granular synth, the SD-card patch \textperiodcentered{} \texttt{patches/gra
 
   % ---- knobs: SOUND (black, top) / GRAIN (green) / FX (blue)
   \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,75) {KNOBS \quad
-     \textbf{\textcolor{snd}{SOUND}} above \quad \textbf{\GR{GRAIN}} \quad \FX{FX} below};
-  \knob{42}{SPICE}{\GR{DENSITY}}{\FX{GLIDE}}
-  \knob{55.2}{POSITION}{\GR{SCAN}}{\FX{DLY TIME}}
-  \knob{68.4}{SIZE}{\GR{SPRAY}}{\FX{DLY FDBK}}
-  \knob{81.6}{\textcolor{fltc}{CUTOFF}}{\GR{SCATTER}}{\FX{DLY MIX}}
-  \knob{94.8}{\textcolor{fltc}{RESO}}{\GR{STEREO}}{\FX{REV AMT}}
+     \textbf{\textcolor{snd}{SOUND}} above \quad \textbf{\GR{GRAIN}} \quad \FX{FX} below \quad
+     page = pot mode: Shift + top pad \textbf{5} = SOUND, \textbf{6} = \GR{GRAIN}, \textbf{7} = \FX{FX}};
+  \knob{42}{\textcolor{lfoc}{LFO RATE}}{\GR{DENSITY}}{\FX{GLIDE}}
+  \knob{55.2}{\textcolor{lfoc}{LFO AMT}}{\GR{SCAN}}{\FX{DLY TIME}}
+  \knob{68.4}{POSITION}{\GR{SPRAY}}{\FX{DLY FDBK}}
+  \knob{81.6}{SIZE}{\GR{SCATTER}}{\FX{DLY MIX}}
+  \knob{94.8}{SPICE}{\GR{STEREO}}{\FX{REV AMT}}
   \knob{108}{\textcolor{modc}{ENV AMT}}{\GR{SHAPE}}{\FX{REV TIME}}
-  \knob{121.2}{\textcolor{lfoc}{LFO RATE}}{\GR{REVERSE}}{\FX{REV DIFF}}
-  \knob{134.4}{\textcolor{lfoc}{LFO AMT}}{\GR{OCTAVE}}{\FX{REV LP}}
-  \btn{148}{65.5}{\textbf{SOUND} page\\[-0.4mm]\cc{Device Select}}{black}{12}
-  \btn{148}{58.5}{\textbf{\FX{FX}} page\\[-0.4mm]\cc{Device Lock}}{fxc}{12}
+  \knob{121.2}{\textcolor{fltc}{CUTOFF}}{\GR{REVERSE}}{\FX{REV DIFF}}
+  \knob{134.4}{\textcolor{fltc}{RESO}}{\GR{OCTAVE}}{\FX{REV LP}}
+  \btn{148}{65.5}{\textcolor{freec}{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
+  \btn{148}{58.5}{\textcolor{freec}{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
 
   % ---- pads + round buttons
   \pad{0}{1}{0 init\\cloud} \pad{1}{1}{1 time\\stretch} \pad{2}{1}{2 frozen\\choir} \pad{3}{1}{3 glass\\hits}
   \pad{4}{1}{4 reverse\\swarm} \pad{5}{1}{5 particle\\rain} \pad{6}{1}{6 octave\\shimmer} \pad{7}{1}{7 scrub\\drone}
   \pad{0}{0}{\GR{FREEZE}} \pad{1}{0}{\GR{REVERSE}} \pad{2}{0}{\GR{SCRUB}\\pressure\\= position} \pad{3}{0}{\GR{DENSITY}\\\(\times\)4}
   \pad{4}{0}{\GR{SPRAY}\\+0.3 s} \pad{5}{0}{OCTAVE\\up} \pad{6}{0}{\FX{THROW}\\delay} \pad{7}{0}{\FX{SWELL}\\reverb}
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,18) {PADS: top = PRESETS 0--7 \quad bottom = PERFORMANCE, only while held, harder = more};
-  \draw[fill=grc!25!white, draw=grc!80!black] (147,39.2) circle (3.3);
-  \draw[fill=black!10, draw=black!60] (147,26.8) circle (3.3);
-  \node[font=\fontsize{4.6}{5}\selectfont\bfseries, align=center, text=grc!80!black] at (147,39.2) {GRAIN\\[-0.8mm]page};
-  \node[font=\fontsize{4.6}{5}\selectfont\bfseries, align=center] at (147,26.8) {HOLD};
+  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,18) {PADS (Drum mode): top = PRESETS 0--7 \quad bottom = PERFORMANCE, only while held, harder = more};
+  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,14) {\textbf{PATCH} mode (Shift + bottom pad 5): top = load patch 1--8 \quad bottom = presets 0--7 \quad back: Shift + Drum};
+  \draw[fill=black!5, draw=black!40] (147,39.2) circle (3.3);
+  \draw[fill=black!5, draw=black!40] (147,26.8) circle (3.3);
+  \node[font=\fontsize{4.6}{5}\selectfont, align=center, text=freec] at (147,39.2) {--};
+  \node[font=\fontsize{4.6}{5}\selectfont, align=center, text=freec] at (147,26.8) {--};
   \node[font=\fontsize{4.2}{5}\selectfont, text=black!45] at (147,33) {104 / 105};
 
   % ---- faders
@@ -123,7 +125,7 @@ mono granular synth, the SD-card patch \textperiodcentered{} \texttt{patches/gra
   \btn{214}{17}{\textcolor{fltc}{VELO}\\\(\to\)CUT}{fltc}{7.4}
   \btn{222}{17}{\FX{DELAY}\\on/off}{fxc}{7.4}
   \btn{233}{17}{\textbf{NEXT}\\PRESET}{black}{7.4}
-  \node[font=\fontsize{4.6}{5}\selectfont, text=black!50, anchor=west] at (160,10.5) {buttons under the faders: each press toggles or steps to the next option};
+  \node[font=\fontsize{4.6}{5}\selectfont, text=black!50, anchor=west] at (160,10.5) {buttons under the faders: each press acts (toggles or steps to the next option); the light only alternates};
 
   % ---- transport (ch 16)
   \node[font=\fontsize{5}{6}\selectfont, text=black!55] at (263,60) {transport};
@@ -131,12 +133,12 @@ mono granular synth, the SD-card patch \textperiodcentered{} \texttt{patches/gra
   \btn{258.5}{52}{\GR{FREEZE}\\\cc{75 Quantise}}{grc}{8.5}
   \btn{268}{52}{\textcolor{lfoc}{TAP LFO}\\\cc{76 Click}}{lfoc}{8.5}
   \btn{277.5}{52}{RESET\\\cc{77 Undo}}{black}{8.5}
-  \btn{249}{43}{\GR{\textbf{SCAN}}\\\cc{115 Play}}{grc}{8.5}
-  \btn{258.5}{43}{\GR{\textbf{CLOUD}}\\\cc{116 Stop}}{grc}{8.5}
-  \btn{268}{43}{\GR{\textbf{HIT}}\\\cc{117 Record}}{grc}{8.5}
+  \btn{249}{43}{\textbf{HOLD}\\\cc{115 Play}}{black}{8.5}
+  \btn{258.5}{43}{\GR{\textbf{MODE}}\\\cc{116 Stop}}{grc}{8.5}
+  \btn{268}{43}{\textcolor{freec}{--}\\\cc{117 Record}}{freec}{8.5}
   \btn{277.5}{43}{\textcolor{modc}{CYCLE}\\\cc{118 Loop}}{modc}{8.5}
   \node[font=\fontsize{4.6}{5.2}\selectfont, text=black!50, align=left, anchor=north west] at (245,36)
-     {bottom row: the grain mode\\FREEZE latches (press again\\to release); names of the\\buttons from memory, CCs checked};
+     {MODE: SCAN \(\to\) CLOUD \(\to\) HIT\\HOLD and FREEZE latch (press\\again to release); names of the\\buttons from memory, CCs checked};
 \end{tikzpicture}
 
 \vspace{1.2mm}
@@ -144,11 +146,12 @@ mono granular synth, the SD-card patch \textperiodcentered{} \texttt{patches/gra
 \begin{card}{Knobs: three pages, scaled pickup}
 \fontsize{6.8}{8.1}\selectfont
 \begin{tabularx}{\linewidth}{@{}l L@{}}
-\textbf{SPICE} & chaos: each phrase gets its own position (\(\pm\)0.25), pitch (\(\pm\)0.5 st) and cutoff (\(\pm\)1.5 oct)
-offset, and all grains more spray (+0.1 s), scatter (+3 st), reversal (+0.3) and width (+0.5) \\
+\textbf{knobs 1, 2} & \textcolor{lfoc}{LFO RATE}, \textcolor{lfoc}{LFO AMT}: as freak \\
 \textbf{POSITION} & where in the source, 0 -- 1 (SCAN: where a phrase starts) \\
 \textbf{SIZE} & grain length 5 ms -- 1 s (exponential) \\
-\textbf{knobs 4--8} & \textcolor{fltc}{CUTOFF}, \textcolor{fltc}{RESO}, \textcolor{modc}{ENV AMT}, \textcolor{lfoc}{LFO RATE}, \textcolor{lfoc}{LFO AMT}: as freak \\[0.5mm]
+\textbf{SPICE} & chaos: each phrase gets its own position (\(\pm\)0.25), pitch (\(\pm\)0.5 st) and cutoff (\(\pm\)1.5 oct)
+offset, and all grains more spray (+0.1 s), scatter (+3 st), reversal (+0.3) and width (+0.5) \\
+\textbf{knobs 6--8} & \textcolor{modc}{ENV AMT}, \textcolor{fltc}{CUTOFF}, \textcolor{fltc}{RESO}: as freak \\[0.5mm]
 \GR{\textbf{DENSITY}} & 0.5 -- 200 grains/s; in HIT, grains per note, 1 -- 20 \\
 \GR{\textbf{SCAN}} & SCAN speed: centre = still, right forward, left backward, \(\frac1{16}\) -- 4\(\times\) \\
 \GR{\textbf{SPRAY}} & random start, \(\pm\)0 -- 0.5 s \\
@@ -160,12 +163,12 @@ offset, and all grains more spray (+0.1 s), scatter (+3 st), reversal (+0.3) and
 \FX{FX page} & as freak: GLIDE; delay (now stereo); reverb \\
 \end{tabularx}
 \vspace{0.4mm}
-\textbf{Pages}: Device Select = SOUND, round button (upper, right of the pads) = \GR{GRAIN}, Device Lock = FX.
+\textbf{Page = the pot mode}: Shift + top pad 5 = SOUND, 6 = \GR{GRAIN}, 7 = FX.
 A knob left behind by a page change, preset or DICE moves the value proportionally until they meet: no jumps.
 \end{card}
 \end{minipage}\hfill
 \begin{minipage}[t]{68mm}\vspace{0pt}
-\begin{card}{Grain modes (Play / Stop / Record)}
+\begin{card}{Grain modes (Stop steps to the next)}
 \GR{\textbf{SCAN}}: grains at a steady rate from a play head that moves through the source at SCAN speed,
 from POSITION on each new phrase: time stretch, slow motion, reverse, still.\\[0.4mm]
 \GR{\textbf{CLOUD}}: grains at random times (mean = DENSITY) around POSITION: textures.\\[0.4mm]
@@ -176,7 +179,7 @@ C4 (middle C) plays a source at its own pitch; keys transpose the grains (\(-\)4
 \begin{card}{Keys: mono, legato, hold}
 The newest key sounds; release it and the previous one comes back, without restarting (legato).
 A key with no other down starts a \emph{phrase}: envelopes restart, SCAN jumps to POSITION,
-SPICE rolls. GLIDE as freak. \textbf{HOLD} (round button, lower) or the sustain pedal keeps the note
+SPICE rolls. GLIDE as freak. \textbf{HOLD} (Play) or the sustain pedal keeps the note
 after release; a new key then starts a new phrase.
 \end{card}
 \begin{card}{Envelopes, filter, LFO}
@@ -211,15 +214,18 @@ pressure, sets the amount:
 \GR{DENSITY / SPRAY} & up to 4\(\times\) / +0.3 s \\
 OCTAVE & +12 st \\
 \FX{THROW / SWELL} & delay throw / reverb swell, as freak \\
-\end{tabularx}
+\end{tabularx}\\[0.3mm]
+\fontsize{7.1}{8.5}\selectfont
+\textbf{PATCH} pad mode (Shift + bottom pad 5): top row loads patch 1--8, bottom row = presets 0--7;
+Shift + Drum returns.
 \end{card}
 \end{minipage}\hfill
 \begin{minipage}[t]{57mm}\vspace{0pt}
-\begin{card}{Two patches, one board}
-\textbf{SD card in} at power-up: grains starts. \textbf{No card}: freak (in flash) starts.\\[0.4mm]
-\textbf{Install}: open \texttt{grains\_v1.axp}, \emph{Upload to SD Card as Startup}. That also copies the
-starter bank to \texttt{/grains} (and replaces an older startup patch on the card).\\[0.4mm]
-\textbf{If grains will not start}: power off, take the card out: freak starts. Then see page 2.
+\begin{card}{Patches and the card}
+\textbf{SD card in} at power-up: the card's startup patch (\texttt{/start.bin}, now quartet) starts; PATCH pad 2 (or the two-button gesture) loads grains. \textbf{No card}: freak (in flash) starts.\\[0.4mm]
+\textbf{Install}: open \texttt{grains\_v1.axp}, \emph{Upload to SD Card}. That writes \texttt{/grains\_v1/patch.bin} and copies the
+starter bank to \texttt{/grains}.\\[0.4mm]
+\textbf{If the card will not start}: power off, take the card out: freak starts. Then see page 2.
 \end{card}
 \begin{card}{Signal path and load}
 20 grains (pool) \(\to\) stereo SVF \(\to\) amp env \(\times\) velocity \(\to\) stereo delay
@@ -236,7 +242,7 @@ loaded files, pages, presets, modes, sources and knobs catching up.
 \newpage
 {\fontsize{16}{18}\selectfont\bfseries grains}\hspace{3mm}%
 {\fontsize{9.5}{11}\selectfont starter bank, presets, dial values, troubleshooting}\hfill
-{\fontsize{7}{8}\selectfont\color{black!55} v1.0 \textperiodcentered{} page 2 of 2}
+{\fontsize{7}{8}\selectfont\color{black!55} v1.1 \textperiodcentered{} page 2 of 2}
 
 \vspace{1.5mm}
 \begin{minipage}[t]{166mm}\vspace{0pt}
@@ -268,7 +274,7 @@ percussive; S\&H LFO on cutoff. \\
 6 octave shimmer & CLOUD on source 3 (harmonics): long grains, 80\,\% jump an octave; attack 0.7 s, release 3 s; big reverb. \\
 7 scrub drone & SCAN source 7 (plucks) at 0.07\(\times\): a frozen arpeggio slowly turning; CYCLE on; glide. \\
 \end{tabularx}\\[0.3mm]
-A preset sets the mode, the source, all three knob pages, faders 1--8 and the toggles; the volume stays.
+In PATCH pad mode the bottom row recalls them too. A preset sets the mode, the source, all three knob pages, faders 1--8 and the toggles; the volume stays.
 \textbf{DICE} (Capture MIDI) rolls the mode and the SOUND and GRAIN pages instead; source, envelopes, FX and volume stay.
 \end{card}
 
@@ -304,23 +310,26 @@ Envelopes, CUTOFF, RESO, ENV AMT, LFO, GLIDE, delay and VOL fall as on the freak
 CUTOFF as on freak.\\[0.4mm]
 \textbf{Only the built-in sound}: no \texttt{/grains} folder, or the files are still loading or not WAV
 (the log says which). Upload the patch to the SD card again to copy the bank.\\[0.4mm]
-\textbf{Sound stuck on}: HOLD or the sustain pedal. Press HOLD (round button, lower).\\[0.4mm]
+\textbf{Knobs do something else}: check the pot mode (Shift + top pad 5 = SOUND, 6 = GRAIN, 7 = FX).\\[0.4mm]
+\textbf{Sound stuck on}: HOLD or the sustain pedal. Press HOLD (Play).\\[0.4mm]
 \textbf{Nothing moves}: FREEZE latched (Quantise), or SCAN at its centre.\\[0.4mm]
 \textbf{grains does not start, or hangs}: power off, remove the card, power on: freak starts from flash.
 Fix the card with Card Reader Mode (rename \texttt{/start.bin} to skip grains).\\[0.4mm]
 \textbf{Lost}: RESET (Undo).\\[0.4mm]
-\textbf{Another patch} (on the SD card): hold both buttons left of the pads and tap a top pad: 1 freak, 2 grains, 3 groove, 4 soliton, 5 aeolian, 6 raw, 7 quartet, 8 westcoast.
+\textbf{Another patch} (on the SD card): PATCH pad mode (Shift + bottom pad 5) and a top pad, or hold both buttons left of the pads and tap a top pad: 1 freak, 2 grains, 3 groove, 4 soliton, 5 aeolian, 6 raw, 7 quartet, 8 westcoast.
 \end{card}
 
 \begin{card}{MIDI reference (beyond the freak card)}
 \fontsize{7.4}{9.0}\selectfont
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}l l@{}}
-GRAIN page / HOLD (round buttons) & ch 16 CC 104 / 105 \\
-SCAN, CLOUD, HIT (Play, Stop, Record) & ch 16 CC 115, 116, 117 \\
+GRAIN page (knobs, pot mode 2) & ch 1 CC 41--48 \\
+HOLD latch (Play) & ch 16 CC 115 \\
+next grain mode (Stop) & ch 16 CC 116 \\
 FREEZE latch (Quantise) & ch 16 CC 75 \\
 SOURCE \(-\) / + (track \(\blacktriangleleft\)/\(\blacktriangleright\)) & ch 16 CC 102 / 103 \\
 sustain pedal (= HOLD while down) & ch 1 CC 64 \\
+free: round buttons, Record & ch 16 CC 104 / 105, 117 \\
 \end{tabular}
 \end{card}
 \end{minipage}

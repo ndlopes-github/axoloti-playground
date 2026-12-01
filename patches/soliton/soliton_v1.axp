@@ -120,5 +120,5 @@
    <notes><![CDATA[soliton v1: 3 x (PDE field oscillator -> SVF -> amp) -> delay -> Elements reverb -> master.
 The field of each voice evolves under Burgers, KdV, Kuramoto-Sivashinsky or NLS (lib/soliton_field.h).
 All control comes from the Launchkey 49 MK3 via soliton_ctl (lib/soliton_ctl.h);
-docs/soliton_cheatsheet.pdf documents it.]]></notes>
+docs/cheatsheets.pdf (the soliton pages) documents it.]]></notes>
 </patch-1.0>

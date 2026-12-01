@@ -18,17 +18,17 @@
 //                 Quantise (drum input on the 16th grid, on/off), Click
 //                 (metronome), Undo (and redo). The loop is always 4 bars;
 //                 Loop is unused.
-//   knobs         SYNTH page (Device Select): wave, PWM, detune, cutoff,
-//                 resonance, env amount, attack, release.
-//                 GROOVE page (Device Lock): tempo, swing, drunk, delay
-//                 time (tempo divisions), delay feedback, delay level,
-//                 reverb level, reverb time.
+//   knobs         the pot modes, as in every patch. SYNTH page (pot mode
+//                 1): wave, PWM, detune, env amount, attack, release,
+//                 cutoff, resonance. GROOVE page (pot modes 2 and 3):
+//                 tempo, delay time (tempo divisions), delay feedback,
+//                 delay level, reverb level, reverb time, swing, drunk.
 //   faders        kick, snare, hats, percussion, chords, drum send, chord
 //                 send, synth decay, master
-//   fader buttons mute kick, snare, hats, percussion, chords; sub
-//                 oscillator; velocity -> cutoff; chorus (off, I, II, I+II);
-//                 next synth preset
-//   track < >     synth preset
+//   fader buttons (each press acts) mute kick, snare, hats, percussion,
+//                 chords; sub oscillator; velocity -> cutoff; chorus (off,
+//                 I, II, I+II); next synth preset
+//   track < >     synth preset (also the PATCH pad mode's bottom row: 1-8)
 //   mod wheel     vibrato; pitch bend +-2 semitones
 //
 // Header-only, C++11, no allocation; every type is a POD.
@@ -60,8 +60,12 @@ static GrooveBus g_groove_bus;
 inline GrooveBus &gbus_groove() { return g_groove_bus; }
 
 enum { GV_SYNTH, GV_GROOVE, NUM_GVPAGES };
-enum { SK_WAVE, SK_PWM, SK_DETUNE, SK_CUTOFF, SK_RESO, SK_ENVAMT, SK_ATTACK, SK_RELEASE };
-enum { GK_TEMPO, GK_SWING, GK_DRUNK, GK_DTIME, GK_DFB, GK_DLEVEL, GK_RLEVEL, GK_RTIME };
+// The common ground (lib/launchkey_ctl.h), where it applies to a looper:
+// SYNTH knobs 7-8 cutoff and resonance; GROOVE knobs 2-6 delay and reverb,
+// in the FX page's places. (The synth has no LFO knobs: its LFO is a fixed
+// 5 Hz triangle for PWM and vibrato.)
+enum { SK_WAVE, SK_PWM, SK_DETUNE, SK_ENVAMT, SK_ATTACK, SK_RELEASE, SK_CUTOFF, SK_RESO };
+enum { GK_TEMPO, GK_DTIME, GK_DFB, GK_DLEVEL, GK_RLEVEL, GK_RTIME, GK_SWING, GK_DRUNK };
 enum { GF_KICK, GF_SNARE, GF_HATS, GF_PERC, GF_CHORDS, GF_DSEND, GF_CSEND, GF_DECAY, GF_MASTER, NUM_GFADERS };
 enum { GB_MKICK, GB_MSNARE, GB_MHATS, GB_MPERC, GB_MCHORDS, GB_SUB, GB_VELCUT, GB_CHORUS, GB_PRESET };
 
@@ -69,25 +73,25 @@ enum { GB_MKICK, GB_MSNARE, GB_MHATS, GB_MPERC, GB_MCHORDS, GB_SUB, GB_VELCUT, G
 // switches. Chosen from the parameter meanings, not tuned by ear.
 struct SynthPreset {
     const char *name;
-    uint8_t knob[8];   // wave, pwm, detune, cutoff, reso, env amt, attack, release
+    uint8_t knob[8];   // wave, pwm, detune, env amt, attack, release, cutoff, reso
     uint8_t decay;     // fader 8
     uint8_t amp_s, flt_s;  // sustain levels, 0..127
     bool sub, velcut;
     uint8_t chorus;
 };
 static const SynthPreset kSynthPresets[] = {
-    {"juno brass",    {0, 0, 0, 52, 20, 70, 45, 45},   70, 90, 70, true, true, 1},
-    {"prophet brass", {0, 0, 45, 48, 25, 75, 52, 50},  76, 95, 75, false, true, 0},
-    {"soft pad",      {70, 60, 25, 62, 12, 25, 85, 85}, 95, 120, 110, false, false, 3},
-    {"stab",          {0, 0, 35, 42, 38, 90, 0, 30},   48, 0, 0, false, true, 2},
-    {"pwm strings",   {127, 85, 0, 66, 8, 20, 70, 75}, 85, 110, 105, true, false, 1},
-    {"dark keys",     {40, 20, 20, 36, 30, 60, 10, 55}, 70, 40, 35, false, true, 2},
-    {"bright brass",  {0, 0, 60, 60, 18, 65, 40, 40},  62, 100, 85, false, true, 1},
-    {"reso sweep",    {0, 0, 40, 34, 75, 85, 75, 65},  88, 60, 50, false, false, 0},
+    {"juno brass",    {0, 0, 0, 70, 45, 45, 52, 20},   70, 90, 70, true, true, 1},
+    {"prophet brass", {0, 0, 45, 75, 52, 50, 48, 25},  76, 95, 75, false, true, 0},
+    {"soft pad",      {70, 60, 25, 25, 85, 85, 62, 12}, 95, 120, 110, false, false, 3},
+    {"stab",          {0, 0, 35, 90, 0, 30, 42, 38},   48, 0, 0, false, true, 2},
+    {"pwm strings",   {127, 85, 0, 20, 70, 75, 66, 8}, 85, 110, 105, true, false, 1},
+    {"dark keys",     {40, 20, 20, 60, 10, 55, 36, 30}, 70, 40, 35, false, true, 2},
+    {"bright brass",  {0, 0, 60, 65, 40, 40, 60, 18},  62, 100, 85, false, true, 1},
+    {"reso sweep",    {0, 0, 40, 85, 75, 65, 34, 75},  88, 60, 50, false, false, 0},
 };
 const int kNumSynthPresets = sizeof(kSynthPresets) / sizeof(kSynthPresets[0]);
 
-static const uint8_t kGrooveKnobInit[8] = {91, 0, 0, 40, 60, 70, 45, 64};  // 120 BPM, straight
+static const uint8_t kGrooveKnobInit[8] = {91, 40, 60, 70, 45, 64, 0, 0};  // 120 BPM, straight (swing, drunk 0)
 static const uint8_t kGFaderInit[NUM_GFADERS] = {110, 105, 95, 95, 100, 25, 40, 70, 120};
 
 // Value maps
@@ -269,6 +273,12 @@ struct GrooveCtl {
         page = p;
         reanchor_knobs(p);
     }
+    // Knob CC from pot mode p (pot_cc): 1 = SYNTH, 2 and 3 = GROOVE.
+    void on_pot(int pc, uint8_t v, uint8_t cc) {
+        const int pg = (pc >> 3) == POT_SOUND ? GV_SYNTH : GV_GROOVE;
+        if (pg != page) set_page(pg, cc);
+        on_knob(pc & 7, v);
+    }
     // After a style: the GROOVE knobs tempo, swing and drunk take its values
     // (the physical knobs pick them up when turned through them).
     void style_knobs() {
@@ -277,7 +287,10 @@ struct GrooveCtl {
         knob[GV_GROOVE][GK_SWING] = (uint8_t)(g.swing * 127.0f + 0.5f);
         knob[GV_GROOVE][GK_DRUNK] = (uint8_t)(g.drunk * 127.0f + 0.5f);
         if (page == GV_GROOVE) reanchor_knobs(GV_GROOVE);
-        else for (int k = GK_TEMPO; k <= GK_DRUNK; k++) anchor_val[GV_GROOVE][k] = knob[GV_GROOVE][k];
+        else {
+            static const uint8_t ks[3] = {GK_TEMPO, GK_SWING, GK_DRUNK};
+            for (int i = 0; i < 3; i++) anchor_val[GV_GROOVE][ks[i]] = knob[GV_GROOVE][ks[i]];
+        }
     }
 
     void key_on(uint8_t n, uint8_t v, BlockOut &out) {
@@ -354,12 +367,15 @@ struct GrooveCtl {
 
     void handle(uint8_t s, uint8_t d1, uint8_t d2, BlockOut &out) {
         const uint8_t type = s & 0xF0, ch = s & 0x0F;
-        if (ch == 0 && type == 0x90) { if (d2 > 0) key_on(d1, d2, out); else key_off(d1, out); }
+        const int pn = preset_note(s, d1, d2);
+        if (pn >= 0) apply_preset(pn);  // PATCH pad mode, bottom row: synth presets 1-8
+        else if (ch == 0 && type == 0x90) { if (d2 > 0) key_on(d1, d2, out); else key_off(d1, out); }
         else if (ch == 0 && type == 0x80) key_off(d1, out);
         else if (ch == 0 && type == 0xB0) {
-            if (d1 >= 21 && d1 <= 28) on_knob(d1 - 21, d2);
+            const int pc = pot_cc(d1);
+            if (pc >= 0) on_pot(pc, d2, d1);                     // pot mode = page
             else if (d1 >= 71 && d1 <= 79) on_fader(d1 - 71, d2);
-            else if (d1 >= 11 && d1 <= 19) { if (d2 > 0) on_button(d1 - 11); }
+            else if (d1 >= 11 && d1 <= 19) on_button(d1 - 11);  // each press acts
             else if (d1 == 1) modwheel = unit(d2);
             else if (d1 == 64) pedal(d2 >= 64, out);
         } else if (ch == 0 && type == 0xE0) {
@@ -372,8 +388,6 @@ struct GrooveCtl {
             if (d1 == 105) { mod_erase = d2 > 0; return; }
             if (d2 == 0) return;
             switch (d1) {
-            case 51: case 106: set_page(GV_SYNTH, d1); break;
-            case 52: case 107: set_page(GV_GROOVE, d1); break;
             case 102: apply_preset((preset + kNumSynthPresets - 1) % kNumSynthPresets); break;
             case 103: apply_preset((preset + 1) % kNumSynthPresets); break;
             default: transport(d1, out);

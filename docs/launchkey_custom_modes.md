@@ -1,0 +1,115 @@
+# Launchkey 49 MK3: one set-up for every patch
+
+Set up 2026-12-01. Write it once with Novation Components; it lives on the
+keyboard and serves all eight patches. The code side is `pot_cc` and
+`preset_note` in `lib/launchkey_ctl.h` and the PATCH notes in
+`lib/patch_switch.h`.
+
+## What to set in Components
+
+Open Components (web or desktop), select the Launchkey MK3, and use **Custom
+Modes**. Set every control's channel **explicitly** (not "Global Channel"),
+so a change of the global channel cannot move them. Channels are 1-based, as
+Components shows them.
+
+| Custom mode | Control | Message | Channel | Values | Behaviour |
+|---|---|---|---|---|---|
+| **Pots 1** (SOUND) | pots 1-8 | CC **21-28** | 1 | 0-127 | the factory mode: check, don't change |
+| **Pots 2** (MOD) | pots 1-8 | CC **41-48** | 1 | 0-127 | |
+| **Pots 3** (FX) | pots 1-8 | CC **51-58** | 1 | 0-127 | |
+| **Pads 1** (PATCH) | top row, pads 1-8 | note **0-7** | **15** | on 127, off 0 | Momentary |
+| | bottom row, pads 1-8 | note **0-7** | **14** | on 127, off 0 | Momentary |
+| Faders 1 | faders 1-9, buttons 1-9 | leave the factory mode (faders CC 71-79, buttons CC 11-19, ch 1) | | | buttons stay **Toggle** |
+
+Pads are numbered left to right. Suggested pad colours for the PATCH mode,
+so it can't be mistaken for the Drum layer: top row one colour (patches),
+bottom row another (presets).
+
+Do not edit Pots 4, Pads 2-4 or Faders 2-4: no patch uses them.
+
+**Settings on the keyboard** (firmware 1.2 or later, "Power On Modes"): pots
+**Custom 1**, pads **Drum**, faders **Custom 1**. Then the keyboard always
+comes up in the playing layer. Leave "Ext. Feedback" off.
+
+## Playing
+
+| Gesture | What it does, in every patch |
+|---|---|
+| Shift + top pad 5 | knobs = **SOUND** page (pot mode 1) |
+| Shift + top pad 6 | knobs = **MOD** page (pot mode 2; in a patch with no MOD page, its FX page) |
+| Shift + top pad 7 | knobs = **FX** page (pot mode 3) |
+| Shift + bottom pad 5 | pads = **PATCH** mode: top row loads patch 1-8, bottom row recalls preset 1-8 |
+| Shift + the pad marked **Drum** | pads = the playing layer: top row presets 1-8, bottom row performance pads |
+| any fader button | acts on **every** press (the light only alternates) |
+| hold both buttons left of the pads + top pad 1-8 | loads patch 1-8 (the old gesture; still works) |
+
+So there are no page buttons and no held two-button chords left for pages,
+and the pot mode the Launchkey shows is the page. Patches, top row in PATCH
+mode (and the two-button gesture): 1 freak, 2 grains, 3 groove, 4 soliton,
+5 aeolian, 6 raw, 7 quartet, 8 westcoast.
+
+Without this set-up the patches still play: pot mode 1 (factory) reaches
+the SOUND page, the Drum pads, faders and buttons work, and the two-button
+gesture switches patches. Only the MOD and FX pages and the PATCH pads need
+it.
+
+## The common ground
+
+What a control means, as far as the patch has it.
+
+| Control | Meaning in every patch |
+|---|---|
+| Pot mode 1, knobs 1-2 | LFO rate, LFO depth |
+| Pot mode 1, knobs 7-8 | filter cutoff, resonance |
+| Pot mode 3, knobs 1-6 | glide, delay time, delay feedback, delay mix, reverb, reverb time |
+| Faders 1-4 | the amplitude envelope: attack, decay, sustain, release |
+| Fader 6 (quartet, raw) | INPUT: the board's audio input through the filters (not part of a preset) |
+| Fader 9 | volume |
+| Fader buttons 3, 5, 6, 7, 8, 9 | LFO wave, glide / portamento / legato, key track, velocity, the effect on/off, next preset |
+| Track < > | the patch's main selector (shape, source, engine, tuning, wave, range) |
+| Capture MIDI, Click, Undo | dice, tap tempo, back to preset 1 |
+| Play | HOLD |
+| Quantise | freeze |
+| Loop | cycling envelope |
+| Pads, Drum mode | top row presets 1-8, bottom row performance pads |
+
+Per patch (pot mode 1 = SOUND knobs 1-8; "same" = the common ground):
+
+| | SOUND knobs 1-8 | pot mode 2 | pot mode 3 | faders 1-8 | buttons 1-9 |
+|---|---|---|---|---|---|
+| freak | LFO rate, LFO amount, timbre, color, spice, env amt, cutoff, resonance | FX | FX: glide, delay time, fb, mix, reverb, time, diffusion, lowpass | amp ADSR, mod ADSR | filter mode, LFO target, LFO wave, mod > timbre, glide, key track, velocity > cutoff, delay, next preset |
+| grains | LFO rate, LFO amount, position, size, spice, env amt, cutoff, resonance | GRAIN | FX (as freak) | amp ADSR, mod ADSR | as freak (4 = mod > position) |
+| groove | wave, PWM, detune, env amt, attack, release, cutoff, resonance | GROOVE | GROOVE: tempo, delay time, fb, level, reverb level, time, swing, drunk | drum and chord levels, sends, synth decay | mutes, sub, velocity > cutoff, chorus, next synth preset |
+| soliton | as freak (timbre, color = the engine's) | FIELD | FX (as freak) | amp ADSR, mod ADSR | as freak |
+| aeolian | gust rate, gusts, wind, coupling, air, body, bright, ring | FX | FX (as freak) | string diameters | strings on/off, next preset |
+| raw | MG rate, LPF<MG, VCO2 pitch, VCO2 level, HPF cutoff, HPF peak, LPF cutoff, LPF peak | MOD: MG shape, pitch<MG, VCO1 level, PW, HPF<MG, HPF<EG2, pitch<EG1, LPF<EG2 | FX: glide, delay time, fb, mix, reverb, time, drive, noise | EG2 A D S R, EG2 hold, INPUT, EG1 attack, release | VCO1 scale, VCO2 wave, MG S&H, VCO2 scale, legato, key track, velocity, delay, next preset |
+| quartet | LFO rate, VCF<LFO, VCO<LFO, VCA<LFO, LFO delay, env > VCF, LPF cutoff, resonance | MOD: trig rate, S&H depth, -, -, bend > VCO, VCF, VCA, vibrato | MOD | ADSR, HPF, INPUT, detune, portamento time | wave, sub, LFO wave, noise, portamento, kybd follow, env polarity, ensemble, next preset |
+| westcoast | drift rate, drift > timbre, func > timbre, func > FM, uncertainty, glide, LPG bias, bend range (one page) | same page | same page | ratio, FM index, mod shape, timbre, symmetry, rise, fall, LPG decay | LPG mode, ratio snap, func mode, func response, -, MO track, ping, -, next preset |
+
+Where a patch departs from the common ground, it is because the instrument
+has no such control: groove's synth has no LFO knobs (a fixed 5 Hz LFO for
+PWM and vibrato), aeolian's faders and buttons are its eight strings, and
+westcoast plays its timbre on the faders, as a west-coast panel does. The
+LFO-like controls stand in where there is no LFO: aeolian's gusts, raw's MG,
+westcoast's drift; aeolian's brightness and ring, and westcoast's LPG bias,
+stand in for cutoff and resonance.
+
+## Not yet checked on the board
+
+All of this is tested on the host (`make test`) and compiles for the board;
+none of it has run on the Launchkey yet. To check, in this order, with
+`patches/dev/midi_monitor.axp` live and `aseqdump -p "Axoloti Core"`:
+
+1. Shift + top pad 6 sends nothing on its own. If it also sends the pad's
+   Drum note, selecting a pot mode would also recall a preset.
+2. Pots 2 and 3 send CC 41-48 and 51-58 on ch 1.
+3. The PATCH pads send note-ons with velocity > 0 on ch 15 and 14 (the
+   patches ignore velocity 0).
+4. A fader button sends exactly one message per press, alternately 127 and
+   0 (Nuno observed the toggling; the values were never logged).
+
+Sources: Novation's Launchkey MK3 User Guide v6, p. 34-35 (four custom
+modes per surface, Shift + pads / fader buttons to select them; Device,
+Volume, Pan and Sends modes are not available in standalone), the
+Components guide (per-control CC, channel, range, Momentary / Toggle), and
+the firmware 1.2 notes (Power On Modes, Ext. Feedback).
