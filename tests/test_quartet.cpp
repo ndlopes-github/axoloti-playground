@@ -959,9 +959,9 @@ static void test_controls() {
     const bool porta0 = qc.porta, inv0 = P.env_inv, gate0 = P.vca_gate;
     cc1(15, 127); cc1(17, 127); cc16(116);
     CHECK(qc.porta != porta0 && P.env_inv != inv0 && P.vca_gate != gate0, "button 5, button 7, Stop");
-    // PATCH pad mode, bottom row: ch 14 notes 0-7 = presets 1-8
-    qc.midi(0x9D, 6, 100); qc.tick();
-    CHECK(qc.preset == 6 && qc.fader[QF_INPUT] == 100, "ch 14 note 6 is not preset 7");
+    // PATCH pad mode, bottom row: ch 14, pads 1-8 = presets 1-8
+    qc.midi(0x9D, patch_pad_note(6), 100); qc.tick();
+    CHECK(qc.preset == 6 && qc.fader[QF_INPUT] == 100, "PATCH bottom pad 7 is not preset 7");
     // every preset publishes finite, in-range values
     for (int i = 0; i < kNumQPresets; i++) {
         qc.apply_preset(i);

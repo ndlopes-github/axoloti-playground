@@ -1,0 +1,80 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="dexed_ctl" uuid="cebb72b0-c413-44ed-bad9-e13562e90872">
+      <sDescription>Launchkey 49 MK3 control hub for the dexed patch (a DX7 voice player, msfa: the engine of Dexed): keys (eight voices, sustain pedal, HOLD on Play), knobs SOUND (pot mode 1: LFO RATE, LFO DEPTH, BRIGHTNESS, FEEDBACK, DETUNE, VELOCITY, CUTOFF, RESONANCE) and FX (pot modes 2 and 3), faders (carrier A D S R, modulator A D S R, volume; centre = the preset), fader buttons (1 ENGINE Mark I / Modern, 3 LFO WAVE, 5 GLIDE, 7 VELOCITY, 8 DELAY, 9 next voice; each press acts), Track &lt; &gt; algorithm, Capture MIDI dice, Click tap tempo (delay), Undo preset 1, top pads (or the PATCH pad mode bottom row) presets, bottom pads SUSTAIN, VIBRATO, THROW, SWELL and the four cartridges; round buttons right of the pads: previous / next group of 8 voices; fader button 9 (Arm/Select) steps through every voice (the library: dexed_bank). It publishes on the buses dexed_voices, fx_delay and fx_reverb read. The mapping lives in lib/dexed_ctl.h; docs/cheatsheets.pdf (the dexed pages) documents it. Use one per patch.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets>
+         <frac32.positive name="master" description="gain for gain/vca, 64 = unity"/>
+      </outlets>
+      <displays/>
+      <params/>
+      <attribs>
+         <combo name="test">
+            <MenuEntries>
+               <string>off</string>
+               <string>8 keys held, delay on</string>
+               <string>8 keys held, delay on, Modern engine</string>
+            </MenuEntries>
+            <CEntries>
+               <string>0</string>
+               <string>1</string>
+               <string>2</string>
+            </CEntries>
+         </combo>
+      </attribs>
+      <includes>
+         <include>../lib/dexed_ctl.h</include>
+      </includes>
+      <code.declaration><![CDATA[freak::DexedCtl dc;]]></code.declaration>
+      <code.init><![CDATA[dc.init();
+// test aid for -runTest: eight keys held (the costliest case), delay on
+if (attr_test >= 1) {
+   if (attr_test == 2) dc.engine = freak::DX_ENGINE_MODERN;
+   dc.apply_preset(3);
+   for (int n = 0; n < 8; n++) dc.key_on(48 + 3 * n, 100);
+   dc.delay_on = true;
+}
+dc.tick();]]></code.init>
+      <code.krate><![CDATA[dc.tick();
+// Events to the patcher log, at most one per 64 ticks (the log keeps one
+// message per burst). No-op when no patcher is connected.
+if ((dc.ticks & 63) == 0) {
+   freak::Event e;
+   if (dc.pop_event(e)) {
+      static const char *const page[2] = {"SOUND", "FX"};
+      switch (e.type) {
+      case freak::EV_PAGE: LogTextMessage("dexed: knob page %s (CC %d)", page[e.a % 2], e.b); break;
+      case freak::EV_RESET: LogTextMessage("dexed: reset to preset 1"); break;
+      case freak::EV_PRESET: {
+         const int i = e.a | e.b << 8;
+         char name[11];
+         const uint8_t *p = freak::dx_voice_packed(freak::dxlib(), i);
+         for (int k = 0; k < 10; k++) name[k] = (char)(p[118 + k] & 0x7F);
+         name[10] = 0;
+         const int c = freak::dx_cart_of(i), j = i - freak::kNumDexedPresets;
+         if (c < 0) LogTextMessage("dexed: favourites, pad %d: %s", i + 1, name);
+         else LogTextMessage("dexed: %s group %d, pad %d: %s", freak::dxlib().names[c], (j & 31) / 8 + 1, (j & 7) + 1, name);
+         break;
+      }
+      case freak::EV_DX_NOCART: LogTextMessage("dexed: no cartridge %d on the card", e.a + 1); break;
+      case freak::EV_DX_ENGINE: LogTextMessage("dexed: engine %s (for new notes)", freak::kDxEngineNames[e.a % freak::NUM_DX_ENGINES]); break;
+      case freak::EV_DICE: LogTextMessage("dexed: dice, algorithm %d", e.a + 1); break;
+      case freak::EV_DX_ALG: LogTextMessage("dexed: algorithm %d", e.a + 1); break;
+      case freak::EV_DX_HOLD: LogTextMessage("dexed: hold %s", e.a ? "on" : "off"); break;
+      case freak::EV_DX_TOGGLE:
+         if (e.a == 'W') LogTextMessage("dexed: LFO wave %s", freak::kDxLfoWaves[e.b % 6]);
+         else LogTextMessage("dexed: %s %s", e.a == 'G' ? "glide" : e.a == 'V' ? "velocity" : "delay", e.b ? "on" : "off");
+         break;
+      case freak::EV_PICKED:
+         if (e.a == freak::kPickedFader) LogTextMessage("dexed: fader %d caught up at %d", e.b + 1, e.c);
+         else LogTextMessage("dexed: knob %d caught up on page %s at %d", e.b + 1, page[e.a % 2], e.c);
+         break;
+      case freak::EV_UNMAPPED: LogTextMessage("dexed: unmapped CC %d on ch %d (value %d)", e.b, e.a, e.c); break;
+      }
+   }
+}
+outlet_master = (int32_t)(freak::bus().master * (1 << 27));]]></code.krate>
+      <code.midihandler><![CDATA[dc.midi(status, data1, data2);]]></code.midihandler>
+   </obj.normal>
+</objdefs>

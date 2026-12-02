@@ -5,7 +5,8 @@ from a **Launchkey 49 MK3** (not an MK2) on the board's USB host port. Nuno's
 direction: a **Freak-style synth** (multi-engine digital oscillator, filter,
 modulation, effects, "strange" sounds), at most 3 voices. Do not frame it
 with musical styles or genres in docs or the cheat sheet. No Rhodes and no
-drums, since other gear covers them. The README has the setup and
+drums, since other gear covers them (freak's brief; dexed, below, plays
+e-pianos and Rhodes at Nuno's request). The README has the setup and
 measurements.
 
 ## Toolchain (identical layout on both machines)
@@ -81,9 +82,12 @@ measurements.
   - Fader buttons act on **every** CC 11-19 message: the factory buttons
     toggle 127/0, so each press acts (Nuno asked). Keep the faders' custom
     mode at the factory Toggle: Momentary would act twice per press.
-  - PATCH pad mode (pad Custom Mode 1): top row ch 15 notes 0-7 = patch
-    (`lib/patch_switch.h`), bottom row ch 14 notes 0-7 = preset
-    (`preset_note`).
+  - PATCH pad mode (pad Custom Mode 1): top row ch 15 = patch
+    (`lib/patch_switch.h`), bottom row ch 14 = preset (`preset_note`).
+    Nuno wrote the pads as the white keys C3..C4 in Components, which is
+    MIDI 60 62 64 65 67 69 71 72 (Components names middle C "C3"; logged
+    with aseqdump 2026-12-02, with velocity and poly pressure); the
+    mapping is `lib/patch_pads.h`.
   - Remapping presets: permute the preset tables with a script, then diff
     every preset's published bus, old headers (`git show HEAD:lib/...`)
     against new: all eight controllers came out bit-identical, apart from
@@ -93,6 +97,14 @@ measurements.
     the common ground, each patch on it) + the eight sheets, bound with
     pdfpages (`make cheatsheet`). Each patch keeps its own
     `docs/*cheatsheet.tex`; those PDFs are untracked build steps.
+  - The overlays (`docs/overlays.pdf`, Nuno 2026-12-01) are two blocks
+    per patch, laid over the panel with the windows cut out: knobs + pads
+    (+ the buttons beside them), faders + fader buttons (+ a transport
+    legend). Positions come from the user guide's top-view photo
+    (p. 9, thresholded), in units of the pad pitch P and fader pitch F.
+    P and F in mm are **not measured** (27 / 27.35 mm, an estimate from
+    the first white key and the 787 mm width; plausible range 24-29):
+    knob 1 -> 8 = 7 P and fader 1 -> Master = 8 F set them.
 - **Do not trust Ksoloti's Mutable Instruments wrappers to size buffers
   correctly.** The factory fx/lmnts/reverb (32 KB allocated, 64 KB used) and
   the Braids delay lines (8200 bytes allocated, 16384 used) both overran.
@@ -137,7 +149,8 @@ measurements.
   at -O3. DSP on the board: 46.5 % idle, 80.5 % with beat + 4-voice chord.
   `make render_groove` with mode `tour` renders every style for one lap.
 
-- soliton (fourth patch, 2026-11-12; on the card):
+- soliton (fourth patch 2026-11-12 to 2026-12-02, when dexed took switcher
+  slot 4; its folder stays on the card, out of the switcher; sources kept):
   each voice's oscillator is a periodic field evolving under Burgers, KdV,
   Kuramoto–Sivashinsky or focusing NLS (`lib/soliton_field.h`; numerics and
   their reasons are in its header). Lessons:
@@ -262,6 +275,84 @@ measurements.
     vactrol to 0.59). The strike now drives it to the key's velocity, and
     `tests/test_west.cpp` renders every preset and fails below -20 dBFS.
 
+- dexed (fourth patch, switcher slot 4, 2026-12-02; Nuno: "replace the
+  soliton patch by a Dexed version", presets three classic e-pianos, three
+  Rhodes, two Prophet-1): six DX7 voices, msfa (Dexed's Apache-2.0
+  engine, `third_party/msfa`, its README lists every change and its
+  exactness argument; Dexed's Mark I and OPL engines are GPL, not used).
+  Presets: DX7 ROM1A/1B E.PIANO 1-3 and five voices from the CC0
+  Yamaha-DX7-patch-library (4-7 byte-identical to Nuno's Dexed cartridges in
+  ~/.local/share/DigitalSuburban/Dexed/Cartridges, which came from that
+  library). Pad 8 (Nuno's pick, 2026-12-02: "PROPHET-1", "slightly detuned,
+  slight slow LFO feeling") is the library's other PROPHET-1: its bank's
+  checksum fails (bytes in range, unverified); its four carriers are fixed
+  at 1 Hz, hence the slow motion, and up to 0.17 FS below 10 Hz: dexed's
+  output has a 5 Hz DC blocker. The controls edit the DX7 voice (`dx_edit`, centre = preset).
+  Lessons:
+  - **Measure note-on cost, not only per-sample cost**: msfa's `osc_freq`
+    does a double `exp` + `log` per operator: 18-45 k cycles per note-on
+    (a block is 56 k). Tabulated (identical values): 2.7-3.9 k. Note-ons
+    are also paced, at most 2 per block.
+  - GCC 9 spills `((int64_t)a * b) >> n` to the stack in tight loops; a
+    32-bit product where provably exact, or SMULL by inline asm, fixed it.
+  - `virtual ~X() {}` in vendored code needs `operator delete`, which the
+    firmware lacks: link error. Remove it (also makes X trivially
+    destructible).
+  - msfa leaves `Dx7Note::fb_buf_` uninitialised: zero the storage, or the
+    host renders are not even deterministic.
+  - Budget: the patch idles at 33 % (Elements reverb 21 %), a sounding
+    voice adds ~7.8 %: 8 voices + delay hit 95.5 %, so 6 voices (79.5 %).
+    Eight would need a cheaper reverb or a faster engine.
+  - More voices (Nuno, 2026-12-02: "exactly the E-Pianos, Rhodes, Prophets,
+    FM Basses, as much as possible", Arm/Select to cycle): 136 voices in
+    groups of 8 = the 8 favourites + Dexed cartridges in `/dexed/*.syx`
+    on the card (`lib/dexed_library.h`, loaded into SDRAM by a thread,
+    `objects/dexed_bank.axo`; up to 12). The four in `objects/dexed_syx`
+    (file-depends: Upload to SD Card / Live copy them; `-runTest` does
+    not) come from `make dexed_banks` (tools/make_dexed_banks.sh, pinned
+    library commit): per category the 32 most widespread distinct sounds
+    counting only copies under a matching name (any-name matching pulled
+    in "E.BASS B" as a Rhodes), valid-checksum banks only, each rendered
+    (bare peak 0.1-1.0). Top pads = group voices, round buttons (CC
+    104/105) = group -/+, bottom pads 5-8 = cartridge 1-4, Arm/Select
+    (fader button 9, CC 19) = next voice. Loader compiled and linked with
+    the patcher's makefile (offline, GUI open); not yet run on the board.
+  - **Amplitude modulation is expensive**: per operator with AMS > 0,
+    msfa's compute() calls a double exp() every block (software double,
+    about a voice's worth of cycles; estimated from the note-on
+    measurements, not measured itself). Nuno saw 100 % DSP on 12 cartridge
+    voices with AMS; the builder now skips AMS voices (test_dexed checks).
+    A cartridge Nuno adds may still have them; a float or table exp in
+    dx7note.cc would remove the cost (not done: he asked to replace them).
+  - Two engines (Nuno, 2026-12-02, accepted GPL-3.0 for dexed): Dexed's
+    Mark I (`third_party/dexed_mki`, GPL-3.0, Dexed's default; power-on
+    here) and msfa's Modern; fader button 1 switches the engine for new
+    notes (each Dx7Note keeps the engine it started with: the engines keep
+    gain_out on different scales). Levels match within 0.1 dB; the sound
+    differs 38-53 dB below the signal. Board (patches/bench_dexed): Mark
+    I as upstream wrote it took 1.6x Modern (its sine lookup branches on
+    quadrant and sign): six keys held 108 % DSP. A branch-free lookup with
+    full-cycle tables (identical for all inputs, tested exhaustively):
+    84.5 % (Modern 82 %); per block for the 8 favourites 34,061 vs
+    31,628 cycles.
+  - Mark I clicked at every note start (Nuno): upstream ramps an
+    operator's level in decibels across a block, so from silence the
+    amplitude rose in the last 2-3 samples; 16-sample blocks (Dexed 64)
+    made it 4x steeper. Jumps over 6 dB in a block now ramp in amplitude
+    (third_party/dexed_mki change 5; algorithms 4/6 feedback ops too,
+    change 6); onset steps now match Modern (test over all 136 voices).
+    Lesson: when a block-based engine runs at a smaller block than it was
+    written for, check its per-block interpolation at onsets.
+  - **libm costs SRAM1**: Mark I's table set-up (sin, log2f, roundf)
+    pulled ~6 KB of newlib code, tanf ~2.8 KB: SRAM1 overflowed by 3.5 KB.
+    Same values without them (Taylor sin, double log already linked,
+    floor; tests compare all entries) and fast_tan_pi: 39.5 KB. Check
+    the map (`--print-memory-usage`, nm --size-sort) before guessing.
+  - **SRAM3 is in the patch image**: `ramlink_axoloti.ld` marks .sram3
+    NOLOAD, but the patch makefile's objcopy sets it to load,contents, so
+    a 53 KB buffer there became 53 KB of zeros uploaded with every load.
+    Runtime buffers go in SDRAM (`sdram_malloc` in init); SRAM3 is for
+    code and initialised data.
 - Launchkey and the board, learned 2026-11-13:
   - **Shift sends no MIDI** in standalone mode, and while it is held the keys
     send nothing either (the Launchkey keeps Shift + key for itself).
@@ -320,13 +411,20 @@ measurements.
 - westcoast: presets set from the parameter meanings, not tuned by ear. In
   the switcher as slot 8: Nuno re-uploaded all eight patches (quartet as
   the startup) and confirmed pad 8 works (2026-11-25).
-- Common Launchkey layout (2026-12-01): host-tested and compiled for the
-  board (all eight: atexit 0), **not yet on the board**. To do: Nuno writes
-  the custom modes in Components (docs/launchkey_custom_modes.md) and
-  re-uploads all eight patches (quartet as Startup); then log, with
-  midi_monitor + aseqdump, the four checks listed at the end of that doc
-  (Shift + pad sends nothing; pots 2/3 send 41-48/51-58; PATCH pads send
-  ch 15/14 note-ons; one message per fader-button press). Measure
+- Common Launchkey layout (2026-12-01): the Components set-up is checked
+  (2026-12-02, aseqdump with the Launchkey on the laptop; results in
+  docs/launchkey_custom_modes.md): Shift + pad sends nothing, pot modes
+  1/2/3 send 21-28/41-48/51-58, PATCH pads ch 15/14 white keys 60-72, one
+  message per fader-button press, Arm/Select CC 19, round buttons CC
+  104/105 (press and release), pedal CC 64; the pots power up in the mode
+  last used. Nuno played dexed on the board ("everything is working").
+  To do: re-upload the other seven patches (the switcher and the pad
+  notes changed in all; quartet as Startup) and try the PATCH pads and the
+  pot pages in each.
+- dexed: played by Nuno (2026-12-02: works; Mark I clicked at note
+  starts, fixed in change 5, to confirm by ear); presets are the DX7 voices as Dexed has them
+  (only the output gain kDxGain 0.5 is ours). Check by ear the macros
+  (BRIGHT, the envelope faders) and the level against the other patches. Measure
   quartet's and raw's DSP with the input (and quartet's triangle).
 - Patch switcher: works on the Launchkey (Nuno, 2026-11-12; new gesture
   2026-11-13). The eight patches are on the card (/<name>_v1/patch.bin;

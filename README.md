@@ -34,7 +34,29 @@ in 16 styles with variations (four each of funk, neo-soul, boom-bap and
 broken beat, in apc-chord's notation); a style sets the tempo, swing and
 drunk too. See the groove pages (6-7) of [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf).
 
-**`patches/soliton/soliton_v1.axp`** is the fourth patch: 3 voices whose
+**`patches/dexed/dexed_v1.axp`** is the fourth patch (switcher slot 4 since
+2026-12-02, Nuno's request): six voices of DX7 FM, played by msfa, the engine
+of Dexed (Apache-2.0, vendored in `third_party/msfa` with the changes listed
+in its README). It plays 136 voices in groups of 8: eight favourites built
+in (Nuno's choice: Yamaha's factory E.PIANO 1-3, three Rhodes and two
+Prophet-1 voices), then four Dexed cartridges loaded from the SD card
+(`/dexed`, copied there with the patch): e-pianos, Rhodes, Prophets and FM
+basses, each the 32 most widespread distinct sounds of that kind in the CC0
+Yamaha-DX7-patch-library (`make dexed_banks`). Top pads pick a voice in the
+group, the round buttons step groups, bottom pads 5-8 jump to a cartridge,
+Arm/Select steps through every voice; any Dexed cartridge put in `/dexed`
+loads too (up to 12). The knobs
+and faders edit the DX7 voice: brightness (the modulators' levels), feedback,
+detune, velocity sensitivity, the carriers' and the modulators' envelopes
+(centre = the preset), and an output low-pass; Track < > steps through the 32
+algorithms; sustain pedal and HOLD. Two engines, fader button 1: Dexed's
+Mark I (its default; GPL-3.0, so a built dexed patch is GPL-3.0) and msfa's
+Modern. See the dexed pages (8-10) of
+[`docs/cheatsheets.pdf`](docs/cheatsheets.pdf).
+
+**`patches/soliton/soliton_v1.axp`** was the fourth patch until 2026-12-02,
+when dexed took its switcher slot (its sources, tests and sheet stay; the
+sheet builds alone: `make docs/soliton_cheatsheet.pdf`). 3 voices whose
 oscillator is a wave field on a ring that evolves under a nonlinear PDE.
 One period of the field is one cycle of the waveform, played at the note's
 pitch, and the field's time moves the timbre. There are four engines:
@@ -44,9 +66,8 @@ from order to chaos), and focusing NLS (ROGUE: a wave group whose sidebands
 grow, focus and recur). Velocity sets the field's size, so it changes the
 evolution. Pads freeze, rewind (KdV and NLS only), speed up or kick the
 field. Filter, envelopes, LFO and effects are as in freak, with freak's
-layout plus a FIELD knob page. See
-the soliton pages (8-9) of [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf) and the
-numerics in `lib/soliton_field.h`. On the SD card with the others.
+layout plus a FIELD knob page. See the numerics in
+`lib/soliton_field.h`. Still on the SD card (`/soliton_v1/`), out of the switcher.
 
 **`patches/aeolian/aeolian_v1.axp`** is the fifth patch: a wind harp. Eight
 waveguide strings are never played directly; a wind blows across them. Each
@@ -56,7 +77,7 @@ of the string's harmonics the wake locks in and that harmonic sings. The wind
 is steady, gusty (Ornstein–Uhlenbeck) or chaotic (Lorenz-63). The keys tune
 the harp (unison, harmonic series, fifths, chord), the faders set the eight
 string diameters, the pads are gusts, calm, storm, pluck and mute. See
-the aeolian pages (10-11) of [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf) and the model in
+the aeolian pages (11-12) of [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf) and the model in
 `lib/aeolian_harp.h`. On the SD card with the others.
 
 **`patches/raw/raw_v1.axp`** is the sixth patch: a monosynth after the Korg
@@ -73,7 +94,7 @@ feeds its filters.
 Mono keys with last-note priority, legato and hold. Three knob pages (SOUND,
 MOD, FX), the faders are the two envelopes and INPUT, the pads are presets and
 gestures (scream, open, dive, S&H). See
-the raw pages (12-13) of [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf) and the filter
+the raw pages (13-14) of [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf) and the filter
 derivation in `lib/raw_voice.h`. On the SD card with the others.
 
 **`patches/quartet/quartet_v1.axp`** is the seventh patch, and the startup
@@ -88,7 +109,7 @@ delay), a sample-and-hold of noise on the cutoff, and the Ensemble (a stereo
 chorus). POLY or UNISON (four voices on the lowest key, detuned), hold,
 portamento, eight presets on the top pads. No arpeggiator (the Launchkey has
 one) and no delay or reverb (an external pedal). See
-the quartet pages (14-15) of [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf) and the filter
+the quartet pages (15-16) of [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf) and the filter
 analysis in `lib/quartet_voice.h`.
 
 **`patches/westcoast/westcoast_v1.axp`** is the eighth patch: four voices
@@ -99,7 +120,7 @@ a function generator (rise, fall; transient, sustain or cycle), with stored
 random values per note and a slow random drift. The voices run at 96 kHz and
 share one decimator. The faders play the timbre (ratio, FM, shape, fold,
 symmetry, rise, fall, gate decay). See
-the westcoast pages (16-17) of [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf) and the model
+the westcoast pages (17-18) of [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf) and the model
 in `lib/west_voice.h`.
 
 ## Switching patches (one SD card)
@@ -107,7 +128,7 @@ in `lib/west_voice.h`.
 Every patch carries `objects/patch_switch.axo`. To change patch, put the pads
 in the **PATCH** custom mode (Shift + bottom pad 5) and tap a top pad, or
 **hold both buttons left of the pads and tap a top pad**: pad 1 freak,
-2 grains, 3 groove, 4 soliton, 5 aeolian, 6 raw, 7 quartet, 8 westcoast. The
+2 grains, 3 groove, 4 dexed, 5 aeolian, 6 raw, 7 quartet, 8 westcoast. The
 two buttons do nothing else, and the switch is armed only while they are
 held. (Shift + a key was tried
 first: in standalone mode Shift sends no MIDI, and while it is held the keys
@@ -179,6 +200,11 @@ envelope, fader 9 the volume, and every fader button acts on each press.
 | `lib/soliton_ctl.h`, `lib/soliton_voice.h`, `objects/soliton_*.axo` | The soliton mapping (three knob pages, engines, time pads, presets), its voice (field, SVF, envelopes) and objects. The mapping is the single source of truth for the soliton cheat sheet. |
 | `tests/test_soliton.cpp`, `tests/render_soliton.cpp` | Tests against exact results (FFT vs DFT, KdV energy, Burgers slope vs characteristics, KS and NLS growth rates vs linear theory, resolution over the knob range, rewind, mapping, voice bounds) and a preset renderer (`make render_soliton`), whose `probe` mode prints what `objects/dev/probe.axo` logs on the board. |
 | `objects/dev/soliton_cycles*.axo`, `patches/bench_soliton/` | Cycle counts of the solver's pieces on the board (DWT counter) and the DSP-load benchmarks. |
+| `lib/msfa.h`, `third_party/msfa/`, `lib/msfa_mki.h`, `third_party/dexed_mki/` | The DX7 engines. Dexed's Mark I (GPL-3.0, its README; fader button 1 switches new notes between it and Modern). msfa (Google's Music Synthesizer for Android as modified in Dexed, Apache-2.0), vendored at a pinned Dexed commit, compiled in its own namespace with -fwrapv semantics; the changes (16-sample blocks, 12-TET only, osc_freq's tables, a 32-bit sine interpolation, an SMULL gain multiply, include guards, no virtual destructor) are listed in its README, each with its exactness argument. |
+| `lib/dexed_presets.h`, `lib/dexed_ctl.h`, `lib/dexed_voices.h`, `objects/dexed_*.axo` | The dexed patch: the eight DX7 voices (bytes and provenance) and the bulk-format unpacker; the Launchkey mapping, which edits the voice (the single source of truth for the dexed cheat sheet), voice allocation with sustain and HOLD; the six voices with note-on pacing, live re-voicing and the output low-pass. |
+| `tests/test_dexed.cpp`, `objects/dev/dexed_cycles.axo`, `patches/bench_dexed/` | Exact checks of every engine change (the sine lookup at all 2^24 phases, the SMULL formula, the tables), the carrier table against msfa, the edits, allocation, pacing and every preset audible; cycle counts on the board and the DSP-load benchmarks. |
+| `lib/dexed_library.h`, `lib/dexed_bank_loader.h`, `objects/dexed_bank.axo`, `objects/dexed_syx/` | The voice library: the favourites, then the cartridges in `/dexed` on the SD card, loaded into SDRAM by a thread (the four in `objects/dexed_syx` go to the card with the patch). |
+| `tools/make_dexed_banks.sh`, `tests/make_dexed_banks.cpp`, `tests/dexed_render.h`, `docs/dexed_banks.tex` | `make dexed_banks`: the four cartridges (and the voice lists for the cheat sheet) from the CC0 library at a pinned commit: per category the 32 most widespread distinct sounds under a matching name, from banks with a valid checksum, each rendered to check it plays. |
 | `lib/aeolian_harp.h`, `lib/aeolian_ctl.h`, `objects/aeolian_*.axo` | The wind harp: waveguide strings tuned exactly (the loss filter's phase delay compensated), van der Pol wakes at the Strouhal frequency with lock-in, OU and Lorenz wind, sound box and level control; its Launchkey mapping (the single source of truth for the aeolian cheat sheet) and objects. |
 | `tests/test_aeolian.cpp`, `tests/render_aeolian.cpp`, `objects/dev/aeolian_cycles.axo` | Tests against exact results (tuning, ring time, the van der Pol limit cycle at the Strouhal frequency, lock-in and its hysteresis, the gusts' statistics, bounds, mapping), a preset renderer (`make render_aeolian`, with a `probe` mode), and cycle counts on the board. |
 | `lib/raw_voice.h`, `lib/raw_ctl.h`, `objects/raw_*.axo` | The raw monosynth: band-limited oscillators (PolyBLEP, PolyBLAMP), the Korg-35-style filters (zero-delay feedback, a scalar Newton solve per sample, its error bound and stability argument in the comments), the half-band decimator, the MS-20 envelopes; its Launchkey mapping (the single source of truth for the raw cheat sheet) and objects. |
@@ -224,6 +250,8 @@ runs for 1 s and logs the DSP load. The GUI patcher must be closed.
 | `raw_v1` (mono voice at 96 kHz, mono delay, reverb), constant | 70.5–79.5 % (by oscillator wave; most with VCO2 on ring; before the input, not re-measured) | 22 KB (23.2 KB with the input, 2026-12-01) |
 | `quartet_v1`, idle / four voices / every source, full resonance, Ensemble | 8.5 % / 64.5 % / 72 % (before the triangle and the input; not re-measured) | 18.7 KB (20.0 KB with them, 2026-12-01) |
 | `westcoast_v1`, idle / four voices held (gate open) | 13 % / 74.5 % | 15.3 KB |
+| `dexed_v1`, idle (delay + reverb) / six voices held + delay (`bench_dexed/held8`, Mark I; `held8_modern`) | 34 % / 84.5 % Mark I, 82 % Modern (eight voices on Modern: 95.5 %; without the reverb, idle 12 %) | 39.0 KB |
+| DX7 voice, per 16-sample block / per note-on (`bench_dexed/cycles`) | Modern 2,400–5,900 / 2,700–3,900 cycles (before the msfa changes: 2,700–6,400 / 18,300–44,900, a double exp and log per operator at note-on); Mark I 3,800–5,900 (5,100–8,800 before its branch-free sine) | |
 | quartet low-pass, per sample (board) | 178 cycles (the full OTA model with saturating stages: 641; a voice 449 cycles) | |
 | aeolian string, per sample (board) | ~150 cycles (265 at first: a division, int/float conversions and member reloads per sample) | |
 | grains bank load from SD (8 files, 3000 KB, background thread) | 1.06 s (2.8 MB/s) | |
@@ -298,3 +326,10 @@ Firmware → Flash (Rescue)*.
 The code in this repository is under the MIT licence (`LICENSE`).
 `third_party/braids/` is © Emilie Gillet, MIT, with its notices kept. It
 depends on the Ksoloti firmware and objects (GPL), which are not included here.
+`third_party/msfa/` (the DX7 engine of Dexed: Google, Pascal Gauthier and
+others) and `third_party/cmsis_fft/` (Arm) are Apache-2.0 (their licence
+headers are kept; the full text is in `third_party/msfa/LICENSE`). `third_party/dexed_mki/` (Dexed's Mark I engine, © Pascal
+Gauthier) is GPL-3.0, with its licence text: the dexed patch compiles it in,
+so a built **dexed patch is a GPL-3.0 work**; the rest of the repository
+stays MIT. The DX7 voices in `lib/dexed_presets.h` and `objects/dexed_syx/`
+come from the Yamaha-DX7-patch-library, labelled CC0 (see those files).

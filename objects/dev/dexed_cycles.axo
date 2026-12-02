@@ -1,0 +1,76 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="dexed_cycles" uuid="e3fde908-9dca-483a-b7a3-8fb3152905fd">
+      <sDescription>Development aid: CPU cycles (DWT cycle counter) of the DX7 engines (msfa "Modern", lib/msfa.h, and Dexed's Mark I, lib/msfa_mki.h) with the dexed favourites (lib/dexed_presets.h). One voice per favourite and engine, C4 velocity 100, held; blocks 10-500 time the Modern voices, 510-1000 the Mark I ones (fresh notes). Logs each favourite's worst 16-sample block per engine, and the worst block of all eight per engine. Two lines to the patcher log, for -runTest.</sDescription>
+      <author>Axoloti project</author>
+      <license>GPL-3.0 (it includes Dexed's Mark I engine)</license>
+      <inlets/>
+      <outlets/>
+      <displays/>
+      <params/>
+      <attribs/>
+      <includes>
+         <include>../../lib/msfa_mki.h</include>
+         <include>../../lib/dexed_presets.h</include>
+      </includes>
+      <code.declaration><![CDATA[uint32_t core_mem[(sizeof(msfa::FmCore) + 3) / 4];
+uint32_t mki_mem[(sizeof(msfa::EngineMkI) + 3) / 4];
+uint32_t note_mem[8][(sizeof(msfa::Dx7Note) + 3) / 4];  // one engine at a time: 16 notes overflowed CCM
+msfa::Dx7Note *note[8];
+msfa::Controllers ctrls[2];
+msfa::TuningState ts;
+msfa::Lfo lfo;
+uint8_t voice[8][156];
+int32_t buf[16];
+volatile int32_t sink;
+uint32_t blocks, c_max[2][8], c_all[2];]]></code.declaration>
+      <code.init><![CDATA[CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+msfa::msfa_init(48000.0);
+memset(note_mem, 0, sizeof note_mem);
+msfa::FmCore *core = new (core_mem) msfa::FmCore();
+msfa::EngineMkI *mki = new (mki_mem) msfa::EngineMkI();
+for (int e = 0; e < 2; e++) {
+   msfa::Controllers &c = ctrls[e];
+   c.pitch_cc = 0x2000; c.pitch_range_up = c.pitch_range_dn = 2; c.pitch_step = 0;
+   c.masterTune = 0; c.modwheel_cc = c.foot_cc = c.breath_cc = c.aftertouch_cc = 0;
+   c.portamento_enable_cc = false; c.portamento_cc = 0; c.portamento_gliss_cc = false;
+   c.mpeEnabled = false; c.core = e ? (msfa::FmCore *)mki : core; c.refresh();
+   c_all[e] = 0;
+   for (int p = 0; p < 8; p++) c_max[e][p] = 0;
+}
+for (int p = 0; p < 8; p++) freak::dx7_unpack(freak::kDexedVoices[p], voice[p]);
+lfo.reset(voice[0] + 137);
+blocks = 0;]]></code.init>
+      <code.krate><![CDATA[blocks++;
+if (blocks == 5 || blocks == 505) {  // Modern for blocks 10-500, then Mark I for 510-1000
+   const int e = blocks == 5 ? 0 : 1;
+   lfo.keydown();
+   memset(note_mem, 0, sizeof note_mem);
+   for (int p = 0; p < 8; p++) {
+      note[p] = new (note_mem[p]) msfa::Dx7Note(&ts, nullptr);
+      note[p]->init(voice[p], 60 + voice[p][144] - 24, 100, 1, &ctrls[e]);
+   }
+}
+if ((blocks >= 10 && blocks <= 500) || (blocks >= 510 && blocks <= 1000)) {
+   const int e = blocks >= 510 ? 1 : 0;
+   const int32_t lv = lfo.getsample(), ld = lfo.getdelay();
+   uint32_t all = 0;
+   for (int p = 0; p < 8; p++) {
+      for (int i = 0; i < 16; i++) buf[i] = 0;
+      const uint32_t t0 = DWT->CYCCNT;
+      note[p]->compute(buf, lv, ld, &ctrls[e]);
+      const uint32_t d = DWT->CYCCNT - t0;
+      if (d > c_max[e][p]) c_max[e][p] = d;
+      all += d;
+      sink = buf[5];
+   }
+   if (all > c_all[e]) c_all[e] = all;
+}
+if (blocks == 1100)
+   LogTextMessage("dexed Modern, worst cycles per block: %d %d %d %d %d %d %d %d | all 8: %d",
+      c_max[0][0], c_max[0][1], c_max[0][2], c_max[0][3], c_max[0][4], c_max[0][5], c_max[0][6], c_max[0][7], c_all[0]);
+if (blocks == 1400)
+   LogTextMessage("dexed Mark I, worst cycles per block: %d %d %d %d %d %d %d %d | all 8: %d",
+      c_max[1][0], c_max[1][1], c_max[1][2], c_max[1][3], c_max[1][4], c_max[1][5], c_max[1][6], c_max[1][7], c_all[1]);]]></code.krate>
+   </obj.normal>
+</objdefs>

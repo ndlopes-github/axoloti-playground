@@ -30,7 +30,7 @@
 \pdfbookmark[1]{Contents and the Launchkey set-up}{cover}
 {\fontsize{18}{20}\selectfont\bfseries axoloti-playground}\hspace{3mm}%
 {\fontsize{10}{12}\selectfont cheat sheets \textperiodcentered{} Axoloti Core + Launchkey 49 MK3 (standalone mode) \textperiodcentered{} eight patches}\hfill
-{\fontsize{7.5}{9}\selectfont\color{black!55} 2026-12-01 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}
+{\fontsize{7.5}{9}\selectfont\color{black!55} 2026-12-02 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}
 
 \vspace{3mm}
 \begin{minipage}[t]{88mm}\vspace{0pt}
@@ -41,7 +41,7 @@ pad & patch & & page \\
 1 & \sheet{sh:freak}{freak} & 3-voice Braids synth, 34 shapes; in flash too & \pageref{sh:freak} \\
 2 & \sheet{sh:grains}{grains} & mono granular synth, samples on the card & \pageref{sh:grains} \\
 3 & \sheet{sh:groove}{groove} & real-time looper: drums and a 4-voice chord synth & \pageref{sh:groove} \\
-4 & \sheet{sh:soliton}{soliton} & 3 voices whose waveform is a field under Burgers, KdV, KS or NLS & \pageref{sh:soliton} \\
+4 & \sheet{sh:dexed}{dexed} & DX7 FM, 6 voices (msfa, the engine of Dexed): 136 sounds, e-pianos, Rhodes, Prophets, FM basses & \pageref{sh:dexed} \\
 5 & \sheet{sh:aeolian}{aeolian} & wind harp: eight strings driven by the wind & \pageref{sh:aeolian} \\
 6 & \sheet{sh:raw}{raw} & monosynth after the MS-20; filters the audio input & \pageref{sh:raw} \\
 7 & \sheet{sh:quartet}{quartet} & four voices after the Jupiter-4; filters the audio input; the startup patch & \pageref{sh:quartet} \\
@@ -55,7 +55,7 @@ the pads} and tap a top pad. A patch that is not on the card is ignored. With no
 \end{card}
 \begin{card}{Not yet checked on the board (2026-12-01)}
 The pot and pad custom modes, and fader buttons that act on every press, are tested on the host and compile for
-the board, but none has been played yet. Neither have the triangle and the audio input in quartet and raw.
+the board, but none has been played yet. Neither have the triangle and the audio input in quartet and raw, nor dexed (slot 4, 2026-12-02: measured on the board, not yet played).
 \end{card}
 \end{minipage}\hfill
 \begin{minipage}[t]{90mm}\vspace{0pt}
@@ -66,8 +66,8 @@ mode & controls & message & ch \\
 Pots 1 & knobs 1--8 (factory: check) & CC 21--28 & 1 \\
 Pots 2 & knobs 1--8 & CC 41--48 & 1 \\
 Pots 3 & knobs 1--8 & CC 51--58 & 1 \\
-Pads 1 & top row (momentary) & notes 0--7 & 15 \\
-       & bottom row (momentary) & notes 0--7 & 14 \\
+Pads 1 & top row (momentary) & C3--C4, white keys (60--72) & 15 \\
+       & bottom row (momentary) & C3--C4, white keys (60--72) & 14 \\
 Faders & leave the factory mode & & \\
 \end{tabularx}\\[1mm]
 Set each channel explicitly, not ``Global''. Fader buttons stay \emph{Toggle}: each press acts. Firmware 1.2+:
@@ -97,13 +97,14 @@ fader 6 & INPUT, the audio input through the filters (quartet, raw) \\
 fader 9 & volume \\
 buttons 3, 5, 6 & LFO wave, glide / portamento / legato, key track \\
 buttons 7, 8, 9 & velocity, the effect on/off, next preset \\
-Track \(\blacktriangleleft\blacktriangleright\) & the main selector: shape, source, engine, tuning, wave, range \\
+Track \(\blacktriangleleft\blacktriangleright\) & the main selector: shape, source, algorithm, tuning, wave, range \\
 Capture, Click, Undo & dice, tap tempo, back to preset 1 \\
 Play, Quantise, Loop & HOLD, freeze, cycling envelope \\
 \end{tabularx}\\[1mm]
 Where an instrument has no such control, the nearest one stands in: raw's MG, aeolian's gusts, brightness and
 ring, westcoast's drift and LPG bias. groove (a looper), aeolian's strings on the faders and buttons, and
-westcoast's timbre faders are the exceptions.
+westcoast's timbre faders are the exceptions. dexed's knobs and faders edit the DX7 voice (centre = the preset):
+its brightness and feedback stand in for timbre, its operator envelopes for the ADSR.
 \end{card}
 \end{minipage}
 
@@ -116,7 +117,7 @@ westcoast's timbre faders are the exceptions.
 freak & LFO rate, LFO amount, timbre, color, spice, env amt, cutoff, resonance & FX / FX & amp ADSR, mod ADSR & filter mode, LFO target, LFO wave, mod > timbre, glide, key track, velocity > cutoff, delay, next \\
 grains & LFO rate, LFO amount, position, size, spice, env amt, cutoff, resonance & GRAIN / FX & amp ADSR, mod ADSR & as freak (4 = mod > position) \\
 groove & wave, PWM, detune, env amt, attack, release, cutoff, resonance & GROOVE / GROOVE & drum and chord levels, sends, synth decay & mutes, sub, velocity > cutoff, chorus, next synth preset \\
-soliton & as freak (timbre and color are the engine's) & FIELD / FX & amp ADSR, mod ADSR & as freak \\
+dexed & LFO rate, LFO depth, brightness, feedback, detune, velocity, cutoff, resonance & FX / FX & carrier ADSR, modulator ADSR & --, --, LFO wave, --, glide, --, velocity, delay, next \\
 aeolian & gust rate, gusts, wind, coupling, air, body, bright, ring & FX / FX & string diameters & strings on/off, next \\
 raw & MG rate, LPF<MG, VCO2 pitch, VCO2 level, HPF cut, HPF peak, LPF cut, LPF peak & MOD / FX & EG2 A D S R, hold, INPUT, EG1 attack, release & VCO1 scale, VCO2 wave, MG S\&H, VCO2 scale, legato, key track, velocity, delay, next \\
 quartet & LFO rate, VCF<LFO, VCO<LFO, VCA<LFO, LFO delay, env > VCF, LPF cut, resonance & MOD / MOD & ADSR, HPF, INPUT, detune, portamento & wave, sub, LFO wave, noise, portamento, kybd, env polarity, ensemble, next \\
@@ -127,7 +128,7 @@ westcoast & drift rate, drift > timbre, func > timbre, func > FM, uncertainty, g
 \includepdf[pages=-, addtotoc={1, section, 1, 1 freak, sh:freak}]{cheatsheet.pdf}
 \includepdf[pages=-, addtotoc={1, section, 1, 2 grains, sh:grains}]{grains_cheatsheet.pdf}
 \includepdf[pages=-, addtotoc={1, section, 1, 3 groove, sh:groove}]{groove_cheatsheet.pdf}
-\includepdf[pages=-, addtotoc={1, section, 1, 4 soliton, sh:soliton}]{soliton_cheatsheet.pdf}
+\includepdf[pages=-, addtotoc={1, section, 1, 4 dexed, sh:dexed}]{dexed_cheatsheet.pdf}
 \includepdf[pages=-, addtotoc={1, section, 1, 5 aeolian, sh:aeolian}]{aeolian_cheatsheet.pdf}
 \includepdf[pages=-, addtotoc={1, section, 1, 6 raw, sh:raw}]{raw_cheatsheet.pdf}
 \includepdf[pages=-, addtotoc={1, section, 1, 7 quartet, sh:quartet}]{quartet_cheatsheet.pdf}

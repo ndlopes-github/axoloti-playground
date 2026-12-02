@@ -6,7 +6,7 @@ CXXFLAGS = -std=c++11 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined
 
 all: test tools/axo_dfu
 
-test: tests/run_tests tests/run_grains tests/run_grains_ctl tests/run_groove tests/run_soliton tests/run_aeolian tests/run_switch tests/run_raw tests/run_quartet tests/run_west
+test: tests/run_tests tests/run_grains tests/run_grains_ctl tests/run_groove tests/run_soliton tests/run_aeolian tests/run_switch tests/run_raw tests/run_quartet tests/run_west tests/run_dexed
 	./tests/run_tests
 	./tests/run_grains
 	./tests/run_grains_ctl
@@ -17,36 +17,37 @@ test: tests/run_tests tests/run_grains tests/run_grains_ctl tests/run_groove tes
 	./tests/run_raw
 	./tests/run_quartet
 	./tests/run_west
+	./tests/run_dexed
 
-tests/run_tests: tests/test_freak.cpp lib/freak_dsp.h lib/launchkey_ctl.h
+tests/run_tests: tests/test_freak.cpp lib/freak_dsp.h lib/launchkey_ctl.h lib/patch_pads.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 tests/run_grains: tests/test_grains.cpp lib/grains.h lib/freak_dsp.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
-tests/run_grains_ctl: tests/test_grains_ctl.cpp lib/grains_voice.h lib/grains_ctl.h lib/grains_bank.h lib/wav.h lib/grains.h lib/launchkey_ctl.h lib/freak_dsp.h
+tests/run_grains_ctl: tests/test_grains_ctl.cpp lib/grains_voice.h lib/grains_ctl.h lib/grains_bank.h lib/wav.h lib/grains.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
-tests/run_groove: tests/test_groove.cpp lib/groove_ctl.h lib/groove_seq.h lib/groove_synth.h lib/groove_drums.h lib/launchkey_ctl.h lib/freak_dsp.h
+tests/run_groove: tests/test_groove.cpp lib/groove_ctl.h lib/groove_seq.h lib/groove_synth.h lib/groove_drums.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
-SOLITON_DEPS = lib/soliton_voice.h lib/soliton_ctl.h lib/soliton_field.h lib/pde_fft.h third_party/cmsis_fft/cmsis_cfft.h lib/launchkey_ctl.h lib/freak_dsp.h
+SOLITON_DEPS = lib/soliton_voice.h lib/soliton_ctl.h lib/soliton_field.h lib/pde_fft.h third_party/cmsis_fft/cmsis_cfft.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
 
 tests/run_soliton: tests/test_soliton.cpp $(SOLITON_DEPS)
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
-AEOLIAN_DEPS = lib/aeolian_ctl.h lib/aeolian_harp.h lib/launchkey_ctl.h lib/freak_dsp.h
+AEOLIAN_DEPS = lib/aeolian_ctl.h lib/aeolian_harp.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
 
 tests/run_aeolian: tests/test_aeolian.cpp $(AEOLIAN_DEPS)
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
-tests/run_switch: tests/test_switch.cpp lib/patch_switch.h
+tests/run_switch: tests/test_switch.cpp lib/patch_switch.h lib/patch_pads.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 tools/axo_dfu: tools/axo_dfu.c
 	$(CC) -O2 -Wall -o $@ $< -l:libusb-1.0.so.0
 
-SHEETS = docs/cheatsheet.pdf docs/grains_cheatsheet.pdf docs/groove_cheatsheet.pdf docs/soliton_cheatsheet.pdf docs/aeolian_cheatsheet.pdf docs/raw_cheatsheet.pdf docs/quartet_cheatsheet.pdf docs/westcoast_cheatsheet.pdf
+SHEETS = docs/cheatsheet.pdf docs/grains_cheatsheet.pdf docs/groove_cheatsheet.pdf docs/dexed_cheatsheet.pdf docs/aeolian_cheatsheet.pdf docs/raw_cheatsheet.pdf docs/quartet_cheatsheet.pdf docs/westcoast_cheatsheet.pdf
 
 # All the cheat sheets in one document (a cover page, then the eight
 # sheets); the per-patch PDFs are its build steps.
@@ -74,7 +75,7 @@ docs/grains_cheatsheet.pdf: docs/grains_cheatsheet.tex
 FW ?= $(HOME)/.local/opt/ksoloti-1.1.0/ksoloti-1.1.0/firmware
 render: tests/render_freak
 
-tests/render_freak: tests/render_freak.cpp lib/freak_voice.h lib/freak_dsp.h lib/launchkey_ctl.h lib/braids_init.h third_party/braids/digital_oscillator.cc
+tests/render_freak: tests/render_freak.cpp lib/freak_voice.h lib/freak_dsp.h lib/launchkey_ctl.h lib/patch_pads.h lib/braids_init.h third_party/braids/digital_oscillator.cc
 	$(CXX) -std=c++11 -O1 -g -fsanitize=address -w -I$(FW) -I$(FW)/mutable_instruments -o $@ tests/render_freak.cpp third_party/braids/digital_oscillator.cc $(FW)/mutable_instruments/braids/braids_resources.cpp $(FW)/mutable_instruments/stmlib/utils/random.cpp
 
 .PHONY: render
@@ -84,7 +85,7 @@ tests/render_freak: tests/render_freak.cpp lib/freak_voice.h lib/freak_dsp.h lib
 bank: tests/render_bank
 	./tests/render_bank objects/grains_wav
 
-tests/render_bank: tests/render_bank.cpp lib/freak_voice.h lib/freak_dsp.h lib/launchkey_ctl.h lib/braids_init.h third_party/braids/digital_oscillator.cc
+tests/render_bank: tests/render_bank.cpp lib/freak_voice.h lib/freak_dsp.h lib/launchkey_ctl.h lib/patch_pads.h lib/braids_init.h third_party/braids/digital_oscillator.cc
 	$(CXX) -std=c++11 -O1 -g -fsanitize=address -w -I$(FW) -I$(FW)/mutable_instruments -o $@ tests/render_bank.cpp third_party/braids/digital_oscillator.cc $(FW)/mutable_instruments/braids/braids_resources.cpp $(FW)/mutable_instruments/stmlib/utils/random.cpp
 
 .PHONY: bank
@@ -99,7 +100,7 @@ kit:
 #   make render_grains && ./tests/render_grains <out dir>
 render_grains: tests/render_grains
 
-tests/render_grains: tests/render_grains.cpp lib/grains_voice.h lib/grains_ctl.h lib/grains_bank.h lib/wav.h lib/grains.h lib/launchkey_ctl.h lib/freak_dsp.h
+tests/render_grains: tests/render_grains.cpp lib/grains_voice.h lib/grains_ctl.h lib/grains_bank.h lib/wav.h lib/grains.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 .PHONY: render_grains
@@ -142,7 +143,7 @@ tests/render_aeolian: tests/render_aeolian.cpp $(AEOLIAN_DEPS)
 docs/aeolian_cheatsheet.pdf: docs/aeolian_cheatsheet.tex
 	cd docs && latexmk -pdf -interaction=nonstopmode -halt-on-error aeolian_cheatsheet.tex >/dev/null && latexmk -c aeolian_cheatsheet.tex >/dev/null
 
-RAW_DEPS = lib/raw_ctl.h lib/raw_voice.h lib/launchkey_ctl.h lib/freak_dsp.h
+RAW_DEPS = lib/raw_ctl.h lib/raw_voice.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
 
 tests/run_raw: tests/test_raw.cpp $(RAW_DEPS)
 	$(CXX) $(CXXFLAGS) -o $@ $<
@@ -160,7 +161,7 @@ tests/render_raw: tests/render_raw.cpp $(RAW_DEPS)
 docs/raw_cheatsheet.pdf: docs/raw_cheatsheet.tex
 	cd docs && latexmk -pdf -interaction=nonstopmode -halt-on-error raw_cheatsheet.tex >/dev/null && latexmk -c raw_cheatsheet.tex >/dev/null
 
-QUARTET_DEPS = lib/quartet_ctl.h lib/quartet_voice.h lib/freak_dsp.h
+QUARTET_DEPS = lib/quartet_ctl.h lib/quartet_voice.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
 
 tests/run_quartet: tests/test_quartet.cpp $(QUARTET_DEPS)
 	$(CXX) $(CXXFLAGS) -o $@ $<
@@ -177,10 +178,25 @@ tests/render_quartet: tests/render_quartet.cpp $(QUARTET_DEPS)
 docs/quartet_cheatsheet.pdf: docs/quartet_cheatsheet.tex
 	cd docs && latexmk -pdf -interaction=nonstopmode -halt-on-error quartet_cheatsheet.tex >/dev/null && latexmk -c quartet_cheatsheet.tex >/dev/null
 
-WEST_DEPS = lib/west_ctl.h lib/west_voice.h lib/raw_voice.h lib/launchkey_ctl.h lib/freak_dsp.h
+WEST_DEPS = lib/west_ctl.h lib/west_voice.h lib/raw_voice.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
 
 tests/run_west: tests/test_west.cpp $(WEST_DEPS)
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 docs/westcoast_cheatsheet.pdf: docs/westcoast_cheatsheet.tex
 	cd docs && latexmk -pdf -interaction=nonstopmode -halt-on-error westcoast_cheatsheet.tex >/dev/null && latexmk -c westcoast_cheatsheet.tex >/dev/null
+
+DEXED_DEPS = lib/msfa_mki.h $(wildcard third_party/dexed_mki/*.cpp third_party/dexed_mki/*.h) lib/dexed_voices.h lib/dexed_ctl.h lib/dexed_presets.h lib/dexed_library.h tests/dexed_render.h $(wildcard objects/dexed_syx/*.syx) lib/msfa.h $(wildcard third_party/msfa/*.h third_party/msfa/*.cc third_party/msfa/*.cpp) lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
+
+tests/run_dexed: tests/test_dexed.cpp $(DEXED_DEPS)
+	$(CXX) $(CXXFLAGS) -o $@ $<
+
+docs/dexed_cheatsheet.pdf: docs/dexed_cheatsheet.tex docs/dexed_banks.tex
+	cd docs && latexmk -pdf -interaction=nonstopmode -halt-on-error dexed_cheatsheet.tex >/dev/null && latexmk -c dexed_cheatsheet.tex >/dev/null
+
+# The dexed patch's cartridges (objects/dexed_syx, docs/dexed_banks.tex) from
+# the CC0 Yamaha-DX7-patch-library at a pinned commit: make dexed_banks
+dexed_banks:
+	tools/make_dexed_banks.sh
+
+.PHONY: dexed_banks

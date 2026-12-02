@@ -4,7 +4,7 @@
 //
 // Gesture: hold both buttons left of the pads and tap a top pad: pad n
 // loads slot n (works on the Launchkey, Nuno, 2026-11-13): 1 freak, 2 grains,
-// 3 groove, 4 soliton, 5 aeolian, 6 raw, 7 quartet, 8 westcoast. The code arms
+// 3 groove, 4 dexed (soliton until 2026-12-02), 5 aeolian, 6 raw, 7 quartet, 8 westcoast. The code arms
 // on CC 107 held; holding both buttons makes sure it is. Holding one of
 // them alone did not switch for Nuno, so the button that sends 107 may be
 // the upper one, not the lower one as docs/launchkey49mk3_map.md has it
@@ -20,7 +20,7 @@
 // another.)
 // Or, in one tap: Pad Custom Mode 1, PATCH (Shift + bottom pad 5; see
 // lib/launchkey_ctl.h and docs/launchkey_custom_modes.md): its top row
-// sends notes 0-7 on ch 15, and note n loads slot n + 1 at once (Nuno's
+// sends ch 15 notes (lib/patch_pads.h), and pad n loads slot n at once (Nuno's
 // design, 2026-11-25; built 2026-12-01). Only a note on with velocity > 0
 // loads, so the pad's release does nothing.
 // Shift + a key was the first idea, but Shift sends no MIDI in standalone
@@ -48,17 +48,19 @@
 
 #include <stdint.h>
 
+#include "patch_pads.h"
+
 namespace freak {
 
 // Slots, top pads left to right.
 static const char *const kSwitchSlots[] = {
     "/freak_v1/patch.bin", "/grains_v1/patch.bin", "/groove_v1/patch.bin",
-    "/soliton_v1/patch.bin", "/aeolian_v1/patch.bin", "/raw_v1/patch.bin",
+    "/dexed_v1/patch.bin", "/aeolian_v1/patch.bin", "/raw_v1/patch.bin",  // 4: dexed replaced soliton (2026-12-02)
     "/quartet_v1/patch.bin", "/westcoast_v1/patch.bin",
 };
 const int kNumSwitchSlots = sizeof(kSwitchSlots) / sizeof(kSwitchSlots[0]);
 const uint8_t kSwitchButton = 107;  // a button left of the pads (ch 16); see above
-const uint8_t kSwitchChannel = 14;  // PATCH pad mode: notes 0-7 on ch 15 (0-based 14)
+const uint8_t kSwitchChannel = kPatchPadChannel;  // PATCH pad mode, top row: ch 15 (0-based 14)
 
 struct PatchSwitch {
     static const uint32_t kHoldMax = 9000;  // 3 s of control ticks (3 kHz)
@@ -71,9 +73,10 @@ struct PatchSwitch {
     // Raw MIDI. Returns the slot to load, or -1.
     int midi(uint8_t status, uint8_t d1, uint8_t d2) {
         const uint8_t type = status & 0xF0, ch = status & 0x0F;
-        if (type == 0x90 && ch == kSwitchChannel && d2 > 0 && d1 < kNumSwitchSlots) {
+        const int pp = type == 0x90 && ch == kSwitchChannel && d2 > 0 ? patch_pad(d1) : -1;
+        if (pp >= 0 && pp < kNumSwitchSlots) {
             held_since = 0;
-            return d1;  // PATCH pad mode, top row
+            return pp;  // PATCH pad mode, top row
         }
         if (type == 0xB0 && ch == 15 && d1 == kSwitchButton) {
             held_since = d2 > 0 ? t : 0;

@@ -474,8 +474,8 @@ static void test_ctl() {
     c.midi(0xB0, 11, 0); c.tick();
     CHECK(!c.mute[0], "the next press (0) unmutes it");
     // PATCH pad mode bottom row: synth presets.
-    c.midi(0x9D, 4, 100); c.tick();
-    CHECK(c.preset == 4, "ch 14 note 4 = synth preset 5 (%d)", c.preset);
+    c.midi(0x9D, patch_pad_note(4), 100); c.tick();
+    CHECK(c.preset == 4, "PATCH bottom pad 5 = synth preset 5 (%d)", c.preset);
 }
 
 int main() {

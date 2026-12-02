@@ -376,7 +376,7 @@ static void test_ctl() {
     CHECK(P.lpg_mode == (lpg0 + 1) % NUM_WL && P.mo_track != tr0 && P.ping != ping0, "buttons 1, 6, 7");
     ev(0xB0, 11, 0);
     CHECK(P.lpg_mode == (lpg0 + 2) % NUM_WL, "the next press of button 1 (value 0) acts too");
-    ev(0x9D, 2, 90);
+    ev(0x9D, patch_pad_note(2), 90);
     CHECK(wc.preset == 2, "PATCH pad mode bottom pad 3 = preset 3");
     // every preset publishes in-range values
     for (int i = 0; i < kNumWPresets; i++) {

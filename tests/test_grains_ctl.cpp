@@ -228,8 +228,8 @@ static void test_controls() {
     CHECK(c.mode == (m0 + 1) % NUM_GMODES, "Stop = next grain mode");
     cc16(c, 116); cc16(c, 116);
     CHECK(c.mode == m0, "three modes, then round");
-    c.midi(0x9D, 6, 100, 9);
-    CHECK(c.preset == 6, "PATCH pad mode bottom pad 7 (ch 14 note 6) = preset 6");
+    c.midi(0x9D, patch_pad_note(6), 100, 9);
+    CHECK(c.preset == 6, "PATCH pad mode bottom pad 7 (ch 14) = preset 6");
     const bool mp0 = c.modpos;
     c.midi(0xB0, 14, 127, 9);
     CHECK(c.modpos != mp0, "fader button 4: the press that sends 127 acts");

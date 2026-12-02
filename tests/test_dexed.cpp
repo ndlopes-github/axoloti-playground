@@ -1,0 +1,543 @@
+// Host tests for the dexed patch: the DX7 engine as vendored
+// (third_party/msfa, lib/msfa.h), the voice data (lib/dexed_presets.h), the
+// controller (lib/dexed_ctl.h) and the voices (lib/dexed_voices.h). make test
+//
+// Exact checks of every change made to the engine (third_party/msfa/README.md):
+//  - Sin::lookup with a 32-bit product = the upstream 64-bit expression, at
+//    all 2^24 phases (only phase bits 0..23 are read: exhaustive);
+//  - mul_q24's bit formula (what the board's SMULL path computes) = the
+//    64-bit expression, on edge and random operands;
+//  - osc_freq's tables = the inline double expressions, every note, detune
+//    and fine value.
+// Then: the carrier table against msfa, unpacking ranges, dx_edit (neutral
+// edits leave every preset untouched; each control moves only its fields),
+// voice allocation with sustain and HOLD, note-on pacing, and every preset
+// audible (a C major triad, velocity 100, peak above -20 dBFS).
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <algorithm>
+#include <vector>
+
+#include "../lib/dexed_voices.h"
+#include "dexed_render.h"
+
+using namespace freak;
+
+static int failures = 0;
+#define CHECK(cond, ...)                                    \
+    do {                                                    \
+        if (!(cond)) {                                      \
+            failures++;                                     \
+            std::printf("FAIL %s:%d: ", __FILE__, __LINE__); \
+            std::printf(__VA_ARGS__);                       \
+            std::printf("\n");                              \
+        }                                                   \
+    } while (0)
+
+static void test_sin_exact() {
+    long maxdy = 0;
+    for (int i = 0; i < SIN_N_SAMPLES; i++) {
+        long d = std::labs((long)msfa::sintab[i << 1]);
+        if (d > maxdy) maxdy = d;
+    }
+    CHECK(maxdy * ((1 << 14) - 1) < (1L << 31), "|dy| %ld: the 32-bit product can overflow", maxdy);
+    long diff = 0;
+    for (long ph = 0; ph < (1L << 24); ph++) {
+        const int32_t phase = (int32_t)ph;
+        const int SHIFT = 24 - SIN_LG_N_SAMPLES;
+        const int lowbits = phase & ((1 << SHIFT) - 1);
+        const int pi = (phase >> (SHIFT - 1)) & ((SIN_N_SAMPLES - 1) << 1);
+        const int32_t ref = msfa::sintab[pi + 1] + (int32_t)(((int64_t)msfa::sintab[pi] * (int64_t)lowbits) >> SHIFT);
+        if (ref != msfa::Sin::lookup(phase)) diff++;
+    }
+    CHECK(diff == 0, "Sin::lookup differs from the 64-bit expression at %ld phases", diff);
+    std::printf("sine: max |dy| %ld (x 16383 < 2^31), lookup identical at all 2^24 phases\n", maxdy);
+}
+
+// The board's mul_q24: SMULL gives the exact 64-bit product as hi:lo, and
+// the result is (hi << 8) | (lo >> 24). Here the same bits from a host
+// 64-bit product, against the upstream expression.
+static int32_t mul_q24_bits(int32_t y, int32_t g) {
+    const int64_t p = (int64_t)y * (int64_t)g;
+    const uint32_t lo = (uint32_t)(uint64_t)p, hi = (uint32_t)((uint64_t)p >> 32);
+    return (int32_t)((hi << 8) | (lo >> 24));
+}
+static void test_mul_exact() {
+    const int32_t edge[] = {0, 1, -1, 2, -2, 255, 256, (1 << 24) - 1, 1 << 24, -(1 << 24), (1 << 27), -(1 << 27),
+                            INT32_MAX, INT32_MIN, INT32_MAX - 1, INT32_MIN + 1, 0x00FFFFFF, (int32_t)0xFF000000};
+    long n = 0, bad = 0;
+    for (int32_t a : edge)
+        for (int32_t b : edge) {
+            n++;
+            if (mul_q24_bits(a, b) != (int32_t)(((int64_t)a * (int64_t)b) >> 24)) bad++;
+        }
+    uint32_t r = 12345;
+    for (int i = 0; i < 2000000; i++) {
+        r ^= r << 13; r ^= r >> 17; r ^= r << 5;
+        const int32_t a = (int32_t)r;
+        r ^= r << 13; r ^= r >> 17; r ^= r << 5;
+        const int32_t b = (int32_t)(r >> (r & 7));
+        n++;
+        if (mul_q24_bits(a, b) != (int32_t)(((int64_t)a * (int64_t)b) >> 24)) bad++;
+    }
+    CHECK(bad == 0, "mul_q24's bit formula differs in %ld of %ld cases", bad, n);
+    CHECK(msfa::mul_q24(-(1 << 24), 1 << 24) == -(1 << 24), "host mul_q24");
+}
+
+static void test_osc_tables() {
+    msfa::TuningState ts;
+    long bad = 0;
+    for (int mn = 0; mn < 128; mn++) {
+        const int32_t lf = ts.midinote_to_logfreq(mn);
+        const double r = 0.0209 * exp(-0.396 * (((float)lf) / (1 << 24))) / 7;
+        for (int det = 0; det <= 14; det++) {
+            int32_t a = lf, b = lf;
+            a += r * a * (det - 7);
+            b += msfa::detune_step_tab[mn] * (det - 7);
+            if (a != b) bad++;
+        }
+    }
+    for (int fine = 1; fine < 100; fine++)
+        if (msfa::fine_tab[fine] != (int32_t)floor(24204406.323123 * log(1 + 0.01 * fine) + 0.5)) bad++;
+    CHECK(bad == 0, "osc_freq tables differ from the inline expressions in %ld cases", bad);
+}
+
+// Mark I's tables (third_party/dexed_mki: filled without libm's sin, log2f
+// and roundf) against the upstream expressions, every entry.
+static void test_mki_tables() {
+    static uint32_t mem[(sizeof(msfa::EngineMkI) + 3) / 4];
+    new (mem) msfa::EngineMkI();
+    int bad_log = 0, bad_exp = 0;
+    for (int i = 0; i < 1024; i++) {
+        const float x1 = std::sin(((0.5 + i) / 1024.0f) * M_PI / 2.0);
+        const uint16_t ref = (uint16_t)std::round(-1024 * std::log2(x1));
+        if (msfa::sinLogTable[i] != ref) bad_log++;
+        const float x2 = (std::pow(2, float(i) / 1024.0f) - 1) * 4096;
+        if (msfa::sinExpTable[i] != (uint16_t)std::round(x2)) bad_exp++;
+    }
+    CHECK(bad_log == 0 && bad_exp == 0, "Mark I tables differ from upstream: %d log, %d exp entries", bad_log, bad_exp);
+    // mkiSinFast against upstream's mkiSin: phase matters only through bits
+    // 12..23 (4096 values; the others are varied too), env through its 16 bits.
+    long diff = 0;
+    uint32_t r = 0x9E3779B9u;
+    for (int hi = 0; hi < 4096; hi++)
+        for (int env = 0; env < 65536; env++) {
+            r ^= r << 13; r ^= r >> 17; r ^= r << 5;
+            const int32_t phase = (int32_t)(((uint32_t)hi << 12) | (r & 0xFFF) | (r & 0xFF000000u));
+            if (msfa::mkiSinFast(phase, (uint16_t)env) != msfa::mkiSin(phase, (uint16_t)env)) diff++;
+        }
+    CHECK(diff == 0, "mkiSinFast differs from mkiSin in %ld of 4096 x 65536 cases", diff);
+    std::printf("Mark I tables: all 2 x 1024 entries equal upstream; mkiSinFast = mkiSin for all 4096 x 65536 inputs\n");
+}
+
+static void test_carriers() {
+    for (int a = 0; a < 32; a++) {
+        int m = 0;
+        for (int op = 0; op < 6; op++)
+            if (msfa::FmCore::isCarrier(a, op)) m |= 1 << op;
+        CHECK(m == kDxCarriers[a], "algorithm %d: carriers 0x%02X, table 0x%02X", a + 1, m, kDxCarriers[a]);
+    }
+}
+
+static void test_unpack_and_edit() {
+    for (int v = 0; v <= 99; v++) CHECK(dx_to99(dx_from99(v)) == v, "0..99 round trip fails at %d", v);
+    for (int v = 0; v <= 127; v++) CHECK(dx_to99(v) >= 0 && dx_to99(v) <= 99, "dx_to99(%d)", v);
+    CHECK(dx_rel(64, 24) == 0 && dx_rel(127, 24) == 24 && dx_rel(0, 24) == -24, "dx_rel ends");
+    CHECK(dx_scale(5, 64) == 5 && dx_scale(-5, 64) == -5 && dx_scale(5, 0) == 0 && dx_scale(5, 127) == 10, "dx_scale");
+    for (int p = 0; p < kNumDexedPresets; p++) {
+        uint8_t u[156], out[156];
+        dx7_unpack(kDexedVoices[p], u);
+        for (int op = 0; op < 6; op++) CHECK(u[op * 21 + 14] == 0, "favourite %d op %d has AMS > 0", p + 1, 6 - op);
+        char name[11];
+        for (int i = 0; i < 10; i++) name[i] = (char)u[145 + i];
+        name[10] = 0;
+        CHECK(std::strncmp(name, kDxPresetNames[p], std::strlen(kDxPresetNames[p])) == 0, "preset %d is '%s', not '%s'",
+              p + 1, name, kDxPresetNames[p]);
+        for (int op = 0; op < 6; op++) {
+            const uint8_t *o = u + op * 21;
+            for (int i = 0; i < 11; i++) CHECK(o[i] <= 99, "preset %d op %d byte %d = %d", p + 1, 6 - op, i, o[i]);
+            CHECK(o[11] <= 3 && o[12] <= 3 && o[13] <= 7 && o[14] <= 3 && o[15] <= 7 && o[16] <= 99 && o[17] <= 1 &&
+                      o[18] <= 31 && o[19] <= 99 && o[20] <= 14,
+                  "preset %d op %d out of range", p + 1, 6 - op);
+        }
+        CHECK(u[134] <= 31 && u[135] <= 7 && u[142] <= 5 && u[143] <= 7 && u[144] <= 48 && u[155] == 0x3F,
+              "preset %d voice bytes out of range", p + 1);
+        DxEdits e;
+        dx_neutral(u, e);
+        dx_edit(u, e, out);
+        CHECK(std::memcmp(u, out, 156) == 0, "preset %d: the neutral edits change the voice", p + 1);
+        // BRIGHTNESS moves only the modulators' output levels
+        DxEdits b = e;
+        b.knob[DXK_BRIGHT] = 127;
+        dx_edit(u, b, out);
+        const uint8_t car = kDxCarriers[u[134]];
+        for (int i = 0; i < 156; i++) {
+            const int op = i < 126 ? i / 21 : -1, f = i < 126 ? i % 21 : -1;
+            if (op >= 0 && f == 16 && !((car >> op) & 1))
+                CHECK(out[i] == (u[i] + 24 > 99 ? 99 : u[i] + 24), "preset %d: brightness, op %d level", p + 1, 6 - op);
+            else
+                CHECK(out[i] == u[i], "preset %d: brightness changed byte %d", p + 1, i);
+        }
+        // carrier ATTACK (fader 1 up) slows only the carriers' rate 1
+        DxEdits a = e;
+        a.fader[DXF_CA] = 127;
+        dx_edit(u, a, out);
+        for (int i = 0; i < 156; i++) {
+            const int op = i < 126 ? i / 21 : -1, f = i < 126 ? i % 21 : -1;
+            if (op >= 0 && f == 0 && ((car >> op) & 1))
+                CHECK(out[i] == (u[i] < 40 ? 0 : u[i] - 40), "preset %d: carrier attack, op %d", p + 1, 6 - op);
+            else
+                CHECK(out[i] == u[i], "preset %d: carrier attack changed byte %d", p + 1, i);
+        }
+    }
+}
+
+// Controller: keys, voices, sustain, HOLD, presets.
+static int gated(const DexedCtl &c) {
+    int n = 0;
+    for (int i = 0; i < kDxVoices; i++) n += c.vgate[i];
+    return n;
+}
+static void test_ctl() {
+    DexedCtl c;
+    c.init();
+    c.tick();
+    CHECK(dxbus().version == 1 && std::memcmp(dxbus().voice, c.preset_voice, 156) == 0, "power-on voice = preset 1");
+    for (int n = 0; n < 10; n++) c.midi(0x90, (uint8_t)(48 + n), 100);
+    CHECK(gated(c) == kDxVoices, "ten keys: %d voices gated, not %d", gated(c), kDxVoices);
+    int has48 = 0, has57 = 0;
+    for (int i = 0; i < kDxVoices; i++) { has48 += c.vgate[i] && c.vnote[i] == 48; has57 += c.vgate[i] && c.vnote[i] == 57; }
+    CHECK(!has48 && has57, "stealing did not take the oldest voice");
+    for (int n = 0; n < 10; n++) c.midi(0x80, (uint8_t)(48 + n), 0);
+    CHECK(gated(c) == 0, "all keys up: %d voices still gated", gated(c));
+    // sustain pedal
+    c.midi(0x90, 60, 90);
+    c.midi(0xB0, 64, 127);
+    c.midi(0x80, 60, 0);
+    CHECK(gated(c) == 1, "the pedal did not hold the key");
+    c.midi(0xB0, 64, 0);
+    CHECK(gated(c) == 0, "pedal up did not release");
+    // re-striking a key reuses its voice
+    c.midi(0x90, 62, 90);
+    int v62 = -1;
+    for (int i = 0; i < kDxVoices; i++) if (c.vgate[i] && c.vnote[i] == 62) v62 = i;
+    const uint32_t t0 = c.vtrig[v62];
+    c.midi(0x90, 62, 70);
+    CHECK(c.vtrig[v62] == t0 + 1 && gated(c) == 1, "a re-struck key took another voice");
+    c.midi(0x80, 62, 0);
+    // HOLD (Play)
+    c.midi(0x90, 64, 90);
+    c.midi(0xBF, 115, 127);
+    c.midi(0x80, 64, 0);
+    CHECK(gated(c) == 1 && c.hold, "HOLD did not keep the key");
+    c.midi(0xBF, 115, 127);
+    CHECK(gated(c) == 0 && !c.hold, "HOLD off did not release");
+    // velocity off: every key at 100
+    c.midi(0xB0, 17, 127);
+    c.midi(0x90, 65, 20);
+    int v65 = -1;
+    for (int i = 0; i < kDxVoices; i++) if (c.vgate[i] && c.vnote[i] == 65) v65 = i;
+    CHECK(!c.velocity && c.vvel[v65] == 100, "velocity off: %d", c.vvel[v65]);
+    c.midi(0x80, 65, 0);
+    c.midi(0xB0, 17, 0);  // each press acts: velocity back on
+    CHECK(c.velocity, "the second press of button 7 (value 0) did not act");
+    // presets: top pad 3 (Drum mode), PATCH bottom pad 7, button 9
+    c.midi(0x99, 42, 100);
+    CHECK(c.preset == 2, "top pad 3 -> preset 3 (%d)", c.preset);
+    c.midi(0x9D, patch_pad_note(6), 100);
+    CHECK(c.preset == 6, "PATCH bottom pad 7 -> preset 7 (%d)", c.preset);
+    c.midi(0xB0, 19, 127);
+    CHECK(c.preset == 7, "button 9 -> next preset (%d)", c.preset);
+    c.tick();
+    uint8_t u[156];
+    dx7_unpack(kDexedVoices[7], u);
+    CHECK(std::memcmp(dxbus().voice, u, 156) == 0, "preset 8 on the bus is not the unpacked voice");
+    const uint32_t ver = dxbus().version;
+    // algorithm (track >), knob 3 (brightness), and the bus version
+    c.midi(0xBF, 103, 127);
+    c.tick();
+    CHECK(dxbus().voice[134] == (u[134] + 1) % 32 && dxbus().version == ver + 1, "track > = next algorithm");
+    c.midi(0xB0, 23, 64);   // knob 3 after a preset change: picks up at the preset's 64,
+    c.midi(0xB0, 23, 100);  // then follows
+    c.tick();
+    CHECK(c.ed.knob[DXK_BRIGHT] == 100 && dxbus().version == ver + 2, "knob 3 = brightness");
+    // FX page on pot modes 2 and 3; a preset change keeps it
+    c.midi(0xB0, 55, 127);  // pot mode 3 knob 5 (reverb): not picked yet
+    c.midi(0xB0, 55, 127);
+    c.midi(0xB0, 45, 0);    // pot mode 2, the same knob
+    const uint8_t rev = c.fx[K_RAMOUNT];
+    c.midi(0x99, 40, 100);
+    CHECK(c.fx[K_RAMOUNT] == rev && c.preset == 0, "a preset change moved the FX page");
+    // filter bypass at the preset's controls
+    c.tick();
+    CHECK(!dxbus().filter_on, "the preset's cutoff and resonance do not bypass the filter");
+    c.midi(0xB0, 27, 127); c.midi(0xB0, 27, 60);  // knob 7: pick up at 127, then down
+    c.tick();
+    CHECK(dxbus().filter_on && dxbus().cutoff_hz < 2000.0f, "knob 7 down: filter on, cutoff %.0f", dxbus().cutoff_hz);
+}
+
+// Voices: note-on pacing, release, every preset audible.
+static float render_peak(DexedVoices &dv, DexedCtl &c, int blocks) {
+    float out[16], peak = 0.0f;
+    for (int b = 0; b < blocks; b++) {
+        c.tick();
+        dv.block(dxbus(), out);
+        for (int s = 0; s < 16; s++) {
+            CHECK(std::isfinite(out[s]), "non-finite output");
+            if (std::fabs(out[s]) > peak) peak = std::fabs(out[s]);
+        }
+    }
+    return peak;
+}
+static int started_count(const DexedVoices &dv) {
+    int n = 0;
+    for (int i = 0; i < kDxVoices; i++) n += dv.trig_seen[i] == dxbus().vtrig[i] && dxbus().vtrig[i] != 0;
+    return n;
+}
+static void test_voices() {
+    static DexedVoices dv;
+    DexedCtl c;
+    dv.init();
+    c.init();
+    c.tick();
+    // as many keys as voices in one block: two start per block
+    for (int n = 0; n < kDxVoices; n++) c.midi(0x90, (uint8_t)(48 + 2 * n), 100);
+    float out[16];
+    c.tick(); dv.block(dxbus(), out);
+    CHECK(started_count(dv) == 2, "block 1: %d note-ons, not 2", started_count(dv));
+    for (int b = 1; b < (kDxVoices + 1) / 2; b++) { c.tick(); dv.block(dxbus(), out); }
+    CHECK(started_count(dv) == kDxVoices && dv.deferred > 0, "after %d blocks: %d note-ons, not %d", (kDxVoices + 1) / 2,
+          started_count(dv), kDxVoices);
+    for (int n = 0; n < kDxVoices; n++) c.midi(0x80, (uint8_t)(48 + 2 * n), 0);
+    render_peak(dv, c, 3000 * 4);  // 4 s: every release ends
+    int playing = 0;
+    for (int i = 0; i < kDxVoices; i++) playing += dv.note[i]->isPlaying();
+    CHECK(playing == 0, "%d voices still playing 4 s after release", playing);
+    std::printf("presets, C major triad (C4 E4 G4), velocity 100, kDxGain %.2f:\n", kDxGain);
+    for (int p = 0; p < kNumDexedPresets; p++) {
+        c.apply_preset(p);
+        c.midi(0x90, 60, 100); c.midi(0x90, 64, 100); c.midi(0x90, 67, 100);
+        const float peak = render_peak(dv, c, 3000);
+        c.midi(0x80, 60, 0); c.midi(0x80, 64, 0); c.midi(0x80, 67, 0);
+        render_peak(dv, c, 3000 * 3);
+        const float db = 20.0f * std::log10(peak + 1e-12f);
+        std::printf("  preset %d %-10s peak %.3f (%.1f dBFS)\n", p + 1, kDxPresetNames[p], peak, db);
+        CHECK(db > -20.0f, "preset %d is too quiet: %.1f dBFS", p + 1, db);
+        CHECK(peak < 1.0f, "preset %d clips: peak %.3f", p + 1, peak);
+    }
+}
+
+// The DC blocker: preset 8 (carriers fixed at 1 Hz) has up to 0.17 of full
+// scale below 10 Hz in the bare voice (host render), 0.087 after kDxGain.
+// Its slow part is at 1 Hz, where the 5 Hz one-pole high-pass passes
+// |H| = 1 / sqrt(1 + 5^2) = 0.196: so about 0.017 should remain (measured
+// by a two-pole low-pass at 10 Hz, after 0.5 s). Bound: that, x 1.5.
+// Mark I onsets (third_party/dexed_mki change 5): upstream ramps the level in
+// decibels over a block, which from silence put a click at the end of every
+// note's first 16-sample block (the largest onset step up to 4x any later
+// one). With the amplitude ramp for jumps, for every favourite and
+// cartridge voice the largest step in the first 1 ms on Mark I is at most
+// 1.3x the larger of Modern's onset step and Mark I's largest step after
+// 50 ms (measured worst: 1.21). And mkiLog2's error bound (2e-5 octave).
+static uint8_t g_carts[4][4096];  // the four cartridges, loaded by test_library
+static std::vector<float> render_one(const uint8_t *packed, int engine, int key, int blocks) {
+    static msfa::FmCore core;
+    static uint32_t mm[(sizeof(msfa::EngineMkI) + 3) / 4];
+    static msfa::EngineMkI *mki = new (mm) msfa::EngineMkI();
+    static msfa::TuningState ts;
+    msfa::Controllers c;
+    c.pitch_cc = 0x2000; c.pitch_range_up = c.pitch_range_dn = 2; c.pitch_step = 0; c.masterTune = 0;
+    c.modwheel_cc = c.foot_cc = c.breath_cc = c.aftertouch_cc = 0;
+    c.portamento_enable_cc = false; c.portamento_cc = 0; c.portamento_gliss_cc = false; c.mpeEnabled = false;
+    c.core = engine ? (msfa::FmCore *)mki : &core;
+    c.refresh();
+    uint8_t v[156];
+    dx7_unpack(packed, v);
+    static uint32_t mem[(sizeof(msfa::Dx7Note) + 3) / 4];
+    std::memset(mem, 0, sizeof mem);
+    msfa::Dx7Note &n = *new (mem) msfa::Dx7Note(&ts, nullptr);
+    msfa::Lfo lfo;
+    lfo.reset(v + 137);
+    lfo.keydown();
+    n.init(v, dx_clampi(key + v[144] - 24, 0, 127), 100, 1, &c);
+    std::vector<float> out;
+    int32_t buf[16];
+    for (int b = 0; b < blocks; b++) {
+        std::memset(buf, 0, sizeof buf);
+        n.compute(buf, lfo.getsample(), lfo.getdelay(), &c);
+        for (int j = 0; j < 16; j++) out.push_back((float)(buf[j] >> 4) * (1.0f / 16777216.0f));
+    }
+    return out;
+}
+static float max_step(const std::vector<float> &x, size_t a, size_t b) {
+    float m = 0.0f;
+    for (size_t i = a < 1 ? 1 : a; i < b && i < x.size(); i++) m = std::max(m, std::fabs(x[i] - x[i - 1]));
+    return m;
+}
+static void test_mki_onsets() {
+    float lerr = 0.0f;
+    for (float x = 1.0f; x < 8192.0f; x *= 1.0007f) lerr = std::max(lerr, (float)std::fabs(msfa::mkiLog2(x) - std::log2((double)x)));
+    CHECK(lerr < 2e-5f, "mkiLog2 error %.2g octave", lerr);
+    int n = 0, bad = 0;
+    float worst = 0.0f;
+    auto check = [&](const uint8_t *p, int key) {
+        const std::vector<float> mo = render_one(p, DX_ENGINE_MODERN, key, 300), mk = render_one(p, DX_ENGINE_MKI, key, 300);
+        const float r = max_step(mk, 0, 48) / std::max(max_step(mo, 0, 48), max_step(mk, 2400, mk.size()));
+        worst = std::max(worst, r);
+        n++;
+        if (r > 1.3f) bad++;
+    };
+    for (int p = 0; p < kNumDexedPresets; p++) check(kDexedVoices[p], 60);
+    for (int c = 0; c < 4; c++)
+        for (int v = 0; v < 32; v++) check(g_carts[c] + 128 * v, c == 3 ? 36 : 60);
+    CHECK(bad == 0, "%d of %d voices click at the onset on Mark I (worst ratio %.2f)", bad, n, worst);
+    std::printf("Mark I onsets: %d voices, worst onset step / max(Modern onset, later steps) %.2f; mkiLog2 error %.2g octave\n", n, worst, lerr);
+}
+
+// Engines: button 1 switches the engine for new notes; a sounding note keeps
+// its own (no click); both engines play every favourite at the same level
+// (within 0.5 dB: the host render measured 0.1 dB at most).
+static void test_engines() {
+    static DexedVoices dv;
+    DexedCtl c;
+    dv.init();
+    c.init();
+    c.tick();
+    CHECK(c.engine == kDxDefaultEngine && dxbus().engine == kDxDefaultEngine, "power-on engine");
+    float out[16];
+    c.midi(0x90, 60, 100);
+    c.tick(); dv.block(dxbus(), out);
+    int v60 = -1;
+    for (int i = 0; i < kDxVoices; i++) if (c.vgate[i] && c.vnote[i] == 60) v60 = i;
+    CHECK(v60 >= 0 && dv.note_engine[v60] == kDxDefaultEngine, "the first note is not on the default engine");
+    c.midi(0xB0, 11, 127);  // fader button 1
+    c.tick();
+    const uint8_t other = (uint8_t)((kDxDefaultEngine + 1) % NUM_DX_ENGINES);
+    CHECK(c.engine == other && dxbus().engine == other, "button 1 did not switch the engine");
+    c.midi(0x90, 64, 100);
+    c.tick(); dv.block(dxbus(), out);
+    int v64 = -1;
+    for (int i = 0; i < kDxVoices; i++) if (c.vgate[i] && c.vnote[i] == 64) v64 = i;
+    CHECK(v64 >= 0 && dv.note_engine[v64] == other, "a new note is not on the new engine");
+    CHECK(dv.note_engine[v60] == kDxDefaultEngine, "the sounding note changed engine");
+    for (int p = 0; p < kNumDexedPresets; p++) {
+        const float a = dx_bare_peak(kDexedVoices[p], 60, 100, 1.0f, DX_ENGINE_MODERN);
+        const float b = dx_bare_peak(kDexedVoices[p], 60, 100, 1.0f, DX_ENGINE_MKI);
+        CHECK(std::fabs(20.0f * std::log10(b / a)) < 0.5f, "favourite %d: Mark I %.3f vs Modern %.3f", p + 1, b, a);
+    }
+    std::printf("engines: button 1 switches new notes, sounding notes keep theirs, favourites level-matched\n");
+}
+
+static void test_dc() {
+    static DexedVoices dv;
+    DexedCtl c;
+    dv.init();
+    c.init();
+    c.apply_preset(7);
+    c.midi(0x90, 60, 100);
+    const double a = 1.0 - std::exp(-2.0 * 3.141592653589793 * 10.0 / 48000.0);
+    double l1 = 0, l2 = 0, worst = 0, ss = 0;
+    long n = 0;
+    float out[16];
+    for (int b = 0; b < 3 * 3000; b++) {
+        c.tick();
+        dv.block(dxbus(), out);
+        for (int s = 0; s < 16; s++) {
+            l1 += a * (out[s] - l1); l2 += a * (l1 - l2);
+            ss += (double)out[s] * out[s]; n++;
+            if (b > 1500 && std::fabs(l2) > worst) worst = std::fabs(l2);
+        }
+    }
+    std::printf("DC blocker: preset 8, below 10 Hz after 0.5 s: %.4f (output rms %.4f)\n", worst, std::sqrt(ss / n));
+    CHECK(worst < 0.087 * 0.196 * 1.5, "preset 8 still has %.4f below 10 Hz", worst);
+}
+
+// The four cartridges (objects/dexed_syx, tools/make_dexed_banks.sh): valid
+// DX7 dumps, every voice in range and playable (the builder's criterion:
+// bare peak 0.1 .. 1.0 at C4, basses C2, velocity 100); then the
+// navigation over the favourites and the cartridges.
+static void test_library() {
+    static const char *const files[4] = {"objects/dexed_syx/1_epiano.syx", "objects/dexed_syx/2_rhodes.syx",
+                                         "objects/dexed_syx/3_proph.syx", "objects/dexed_syx/4_bass.syx"};
+    uint8_t f[4104];
+    for (int c = 0; c < 4; c++) {
+        FILE *fp = std::fopen(files[c], "rb");
+        CHECK(fp, "%s missing (run from the repo root)", files[c]);
+        if (!fp) return;
+        const long got = (long)std::fread(f, 1, sizeof f, fp);
+        std::fclose(fp);
+        CHECK(dx7_bulk_header_ok(f, got), "%s: not a DX7 32-voice dump", files[c]);
+        CHECK(dx7_checksum(f + 6) == f[4102], "%s: bad checksum", files[c]);
+        std::memcpy(g_carts[c], f + 6, 4096);
+        int quiet = 0;
+        for (int v = 0; v < 32; v++) {
+            for (int e = 0; e < NUM_DX_ENGINES; e++) {  // both engines
+                const float pk = dx_bare_peak(g_carts[c] + 128 * v, c == 3 ? 36 : 60, 100, 1.0f, e);
+                if (!(pk >= 0.1f && pk <= 1.0f)) quiet++;
+            }
+        }
+        CHECK(quiet == 0, "%s: %d voices outside 0.1 .. 1.0", files[c], quiet);
+        // No amplitude modulation: every AMS operator costs a double exp() per
+        // block on the board (tests/make_dexed_banks.cpp); 12 such voices took
+        // the patch to 100 % DSP.
+        for (int v = 0; v < 32; v++)
+            for (int op = 0; op < 6; op++)
+                CHECK((g_carts[c][128 * v + 17 * op + 13] & 3) == 0, "%s voice %d op %d has AMS > 0", files[c], v + 1, 6 - op);
+    }
+    DxLibrary &l = dxlib();
+    l.carts = &g_carts[0][0];
+    l.count = 4;
+    CHECK(dx_num_voices(l) == 136 && dx_num_groups(l) == 17, "136 voices in 17 groups");
+    DexedCtl c;
+    c.init();
+    c.midi(0x99, 42, 100);  // top pad 3
+    CHECK(c.preset == 2, "top pad 3 in the favourites: %d", c.preset);
+    c.midi(0xBF, 105, 127);  // round button, lower: next group
+    CHECK(c.preset == 10, "next group: %d", c.preset);
+    c.midi(0xBF, 104, 127); c.midi(0xBF, 104, 127);  // previous group, twice: wraps
+    CHECK(c.preset == 130, "previous group wraps to the last: %d", c.preset);
+    c.midi(0x99, 45, 100);  // bottom pad 6: cartridge 2 (Rhodes)
+    CHECK(c.preset == 40, "bottom pad 6 = cartridge 2: %d", c.preset);
+    c.tick();
+    uint8_t u[156];
+    dx7_unpack(g_carts[1], u);
+    CHECK(std::memcmp(dxbus().voice, u, 156) == 0, "the bus voice is not Rhodes 1");
+    c.midi(0x9D, patch_pad_note(3), 100);  // PATCH bottom pad 4: this group
+    CHECK(c.preset == 43, "PATCH pad 4 in the group: %d", c.preset);
+    c.apply_preset(135);
+    c.midi(0xB0, 19, 127);  // Arm/Select at the last voice
+    CHECK(c.preset == 0, "Arm/Select wraps to voice 1: %d", c.preset);
+    l.count = 3;
+    c.midi(0x99, 47, 100);  // bottom pad 8 with no fourth cartridge
+    CHECK(c.preset == 0, "a missing cartridge moved the voice: %d", c.preset);
+    Event e;
+    bool nocart = false;
+    while (c.pop_event(e)) nocart = nocart || (e.type == EV_DX_NOCART && e.a == 3);
+    CHECK(nocart, "no log event for the missing cartridge");
+    std::printf("library: 4 cartridges, 128 voices playable (bare peak 0.1 .. 1.0), navigation checked\n");
+    l.count = 0;
+}
+
+int main() {
+    msfa::msfa_init(48000.0);
+    test_sin_exact();
+    test_mul_exact();
+    test_osc_tables();
+    test_carriers();
+    test_mki_tables();
+    test_unpack_and_edit();
+    test_ctl();
+    test_voices();
+    test_dc();
+    test_library();
+    test_engines();
+    test_mki_onsets();
+    if (failures) {
+        std::printf("%d failure(s)\n", failures);
+        return 1;
+    }
+    std::printf("dexed: all tests passed\n");
+    return 0;
+}

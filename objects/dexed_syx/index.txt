@@ -1,0 +1,133 @@
+# dexed cartridges, built by tools/make_dexed_banks.sh from the CC0 Yamaha-DX7-patch-library
+# (github.com/visualizersdotnl/Yamaha-DX7-patch-library): per category, the 32 most widespread
+# distinct sounds (banks with a valid checksum only) that use no amplitude modulation
+# and render as a playable note.
+file	slot	name	copies	peak_dBFS	first_source
+1_epiano.syx	1	E.PIANO 13	36	-10.3	!Instruments/Keyboard/Piano/Electric Piano/EP04.SYX #5
+1_epiano.syx	2	E.PIANO 54	32	-8.5	!Instruments/Keyboard/Piano/Electric Piano/EP05.SYX #20
+1_epiano.syx	3	TINE E.PNO	23	-8.7	!Instruments/Keyboard/Piano/Electric Piano/EPiano2.syx #21
+1_epiano.syx	4	E.PIANO 1 	20	-10.3	!Instruments/Keyboard/Piano/Electric Piano/EP03.SYX #26
+1_epiano.syx	5	E.PIANO 13	20	-12.4	!Instruments/Keyboard/Piano/Electric Piano/EP04.SYX #4
+1_epiano.syx	6	E.PIANO 8 	18	-10.8	!Instruments/Keyboard/Piano/Electric Piano/EP05.SYX #30
+1_epiano.syx	7	E.PIANO 40	16	-16.4	!Instruments/Keyboard/Piano/Electric Piano/EP05.SYX #10
+1_epiano.syx	8	E.PIANO HI	16	-9.0	!Instruments/Keyboard/Piano/Electric Piano/EP06.SYX #1
+1_epiano.syx	9	WURLIZER 1	16	-8.6	!Instruments/Keyboard/Piano/Electric Piano/Wurlitzer/wurlizer.syx #7
+1_epiano.syx	10	E.PIANO 12	15	-15.5	!Instruments/Keyboard/Piano/Electric Piano/EP04.SYX #2
+1_epiano.syx	11	E.PIANO 19	15	-8.9	!Instruments/Keyboard/Piano/Electric Piano/EP04.SYX #13
+1_epiano.syx	12	E.PIANO 4 	15	-10.2	!Instruments/Keyboard/Piano/Electric Piano/EP05.SYX #8
+1_epiano.syx	13	E.PIANO 58	15	-10.1	!Instruments/Keyboard/Piano/Electric Piano/EP05.SYX #23
+1_epiano.syx	14	E.PIANO 1B	14	-9.7	!Instruments/Keyboard/Organ/Dxorgans.syx #2
+1_epiano.syx	15	E.PIANO 20	14	-10.4	!Instruments/Keyboard/Piano/Electric Piano/EP04.SYX #20
+1_epiano.syx	16	ELEC PNO A	14	-9.1	!Instruments/Keyboard/Piano/Electric Piano/E_PIANO3.SYX #9
+1_epiano.syx	17	 -WURLIE- 	14	-11.7	!Instruments/Keyboard/Piano/Electric Piano/Wurlitzer/wurlizer.syx #9
+1_epiano.syx	18	E.PIANO 10	13	-12.3	!Instruments/Keyboard/Piano/Electric Piano/EP03.SYX #31
+1_epiano.syx	19	E.PIANO 14	13	-17.3	!Instruments/Keyboard/Piano/Electric Piano/EP04.SYX #6
+1_epiano.syx	20	E.PIANO 55	13	-9.4	!Instruments/Keyboard/Piano/Electric Piano/EP05.SYX #21
+1_epiano.syx	21	E.PIANO 6 	13	-10.7	!Instruments/Keyboard/Piano/Electric Piano/EP05.SYX #25
+1_epiano.syx	22	DB E.PNO 6	13	-11.7	!Instruments/Keyboard/Piano/Electric Piano/E_PIANO2.SYX #27
+1_epiano.syx	23	E.PNO 14.1	13	-10.9	!Instruments/Keyboard/Piano/Electric Piano/E_PIANO3.SYX #8
+1_epiano.syx	24	WURLITSER7	12	-17.7	!Instruments/Keyboard/Organ/Organ4/ORGAN_4.SYX #8
+1_epiano.syx	25	E.PIANO 2 	12	-16.3	!Instruments/Keyboard/Piano/Electric Piano/EP04.SYX #17
+1_epiano.syx	26	E.PIANO 4 	12	-9.1	!Instruments/Keyboard/Piano/Electric Piano/EP05.SYX #9
+1_epiano.syx	27	E.PIANO 4A	12	-8.8	!Instruments/Keyboard/Piano/Electric Piano/EP05.SYX #16
+1_epiano.syx	28	E.PIANO 5 	12	-10.8	!Instruments/Keyboard/Piano/Electric Piano/EP05.SYX #17
+1_epiano.syx	29	E.PIANO 9 	12	-14.5	!Instruments/Keyboard/Piano/Electric Piano/EP05.SYX #31
+1_epiano.syx	30	E.PIANO  4	11	-10.8	!Instruments/Keyboard/Piano/Electric Piano/EP03.SYX #19
+1_epiano.syx	31	E.PIANO 1 	11	-11.4	!Instruments/Keyboard/Piano/Electric Piano/EP03.SYX #28
+1_epiano.syx	32	E.PIANO 2 	11	-14.4	!Instruments/Keyboard/Piano/Electric Piano/EP04.SYX #18
+2_rhodes.syx	1	'Rhodes!!!	17	-9.0	!Instruments/Keyboard/Harpsichord/harpsi_2.syx #20
+2_rhodes.syx	2	RHODES  8 	14	-11.7	!Instruments/Keyboard/Piano/Electric Piano/Rhodes/RHODES03.SYX #4
+2_rhodes.syx	3	F.RHODES 2	13	-8.6	!Instruments/Keyboard/Piano/Electric Piano/Rhodes/RHODES02.SYX #4
+2_rhodes.syx	4	Velorhode 	12	-8.9	!Instruments/Keyboard/Piano/Electric Piano/EP11.SYX #14
+2_rhodes.syx	5	RHODES 1  	12	-8.4	!Instruments/Keyboard/Piano/Electric Piano/Rhodes/RHODES03.SYX #8
+2_rhodes.syx	6	RHODS-ACOU	12	-9.7	!Instruments/Keyboard/Piano/Electric Piano/Rhodes/RHODES04.SYX #2
+2_rhodes.syx	7	FENDERHODE	11	-9.5	!Instruments/Keyboard/Piano/Electric Piano/Rhodes/RHODES02.SYX #6
+2_rhodes.syx	8	AL RHODES 	10	-8.3	!Instruments/Keyboard/Piano/Electric Piano/Rhodes/RHODES01.SYX #1
+2_rhodes.syx	9	Vic Rhodes	10	-14.8	!Instruments/Keyboard/Piano/Electric Piano/Rhodes/RHODES04.SYX #15
+2_rhodes.syx	10	BAS-RHODS4	9	-18.8	!Instruments/Keyboard/Piano/Electric Piano/Rhodes/RHODES01.SYX #7
+2_rhodes.syx	11	DYNORHODE2	9	-8.4	!Instruments/Keyboard/Piano/Electric Piano/Rhodes/RHODES02.SYX #1
+2_rhodes.syx	12	Rhodes 73 	9	-8.2	!Instruments/Keyboard/Piano/Electric Piano/Rhodes/RHODES03.SYX #13
+2_rhodes.syx	13	Rhodes fx 	9	-8.3	!Instruments/Keyboard/Piano/Electric Piano/Rhodes/RHODES03.SYX #19
+2_rhodes.syx	14	RASH RHODS	9	-8.9	!Unsorted/BELLTEL.SYX #21
+2_rhodes.syx	15	DL RHODES1	8	-13.4	!Instruments/Keyboard/Piano/Electric Piano/Rhodes/RHODES01.SYX #28
+2_rhodes.syx	16	DL RHODES2	8	-13.3	!Instruments/Keyboard/Piano/Electric Piano/Rhodes/RHODES01.SYX #29
+2_rhodes.syx	17	DL RHODES3	8	-12.6	!Instruments/Keyboard/Piano/Electric Piano/Rhodes/RHODES01.SYX #30
+2_rhodes.syx	18	DL RHODES4	8	-10.9	!Instruments/Keyboard/Piano/Electric Piano/Rhodes/RHODES01.SYX #31
+2_rhodes.syx	19	RHODS-ACOU	8	-8.2	!Instruments/Keyboard/Piano/Electric Piano/Rhodes/RHODES04.SYX #3
+2_rhodes.syx	20	Rhodes  1 	8	-8.2	!Instruments/Keyboard/Piano/Electric Piano/Rhodes/RHODES04.SYX #17
+2_rhodes.syx	21	BASSRHODES	7	-12.4	!Instruments/Keyboard/Piano/Electric Piano/Rhodes/RHODES01.SYX #12
+2_rhodes.syx	22	PNO2RHODES	7	-11.7	!Instruments/Keyboard/Piano/Electric Piano/Rhodes/RHODES02.SYX #27
+2_rhodes.syx	23	PNO-RHODES	7	-11.7	!Instruments/Keyboard/Piano/Electric Piano/Rhodes/RHODES02.SYX #28
+2_rhodes.syx	24	RHODES DX 	7	-11.3	!Instruments/Keyboard/Piano/Electric Piano/Rhodes/RHODES03.SYX #17
+2_rhodes.syx	25	*RHODES A 	7	-8.4	!Instruments/Keyboard/Synth/Synth08/SYST_AA.SYX #15
+2_rhodes.syx	26	RHODES-GS3	7	-11.1	!Unsorted/BELLTEL.SYX #17
+2_rhodes.syx	27	BRT RHODES	7	-9.6	!Unsorted/Chris Dodunski/Steve1.syx #32
+2_rhodes.syx	28	RHODES A1 	7	-8.6	!Unsorted/dx7-patches/BOBS2.SYX #6
+2_rhodes.syx	29	BOBS RHODS	7	-9.6	!Unsorted/dx7-patches/BOBS2.SYX #7
+2_rhodes.syx	30	FENDER 2  	6	-8.7	!Instruments/Keyboard/Piano/Electric Piano/EP07.SYX #32
+2_rhodes.syx	31	RHODES A1 	6	-10.4	!Instruments/Keyboard/Piano/Electric Piano/EPiano1.syx #6
+2_rhodes.syx	32	VIC RHODES	6	-14.8	!Instruments/Keyboard/Piano/Electric Piano/EPiano1.syx #24
+3_proph.syx	1	PROPHET-1 	13	-16.4	!Instruments/Keyboard/KEYBDS01.SYX #20
+3_proph.syx	2	Prophet 8 	12	-11.7	!Instruments/Keyboard/Synth/Analog/ANALOG05.SYX #3
+3_proph.syx	3	PROPHET 5 	10	-13.2	!Instruments/Keyboard/Synth/Analog/ANALOG04.SYX #32
+3_proph.syx	4	LAMBPROPH5	10	-17.1	!Instruments/Keyboard/Synth/Synth01/SYNTH023.SYX #3
+3_proph.syx	5	PROPHET   	9	-17.7	!Instruments/Keyboard/Synth/Analog/ANALOG04.SYX #26
+3_proph.syx	6	PROPHET  1	9	-12.1	!Instruments/Keyboard/Synth/Analog/ANALOG04.SYX #27
+3_proph.syx	7	Prophet 5 	9	-16.9	!Instruments/Keyboard/Synth/Analog/ANALOG04.SYX #30
+3_proph.syx	8	BAD PROPH5	9	-12.9	!Instruments/Misc/Best_of2.SYX #4
+3_proph.syx	9	PROPHET T8	8	-13.5	!Instruments/Brass/BRASS_13.SYX #22
+3_proph.syx	10	PROPHET  2	8	-12.4	!Instruments/Keyboard/Synth/Analog/ANALOG04.SYX #28
+3_proph.syx	11	PROPHET K8	8	-11.7	!Instruments/Keyboard/Synth/Analog/ANALOG05.SYX #6
+3_proph.syx	12	Q PROPHET 	8	-10.9	!Instruments/Keyboard/Synth/SYNTH_21.SYX #5
+3_proph.syx	13	PROPHETESS	8	-11.7	!Instruments/Keyboard/Synth/Synth01/SYNTH065.SYX #16
+3_proph.syx	14	Prophet 1 	8	-10.3	Aminet/033.syx #2
+3_proph.syx	15	PROPH     	7	-12.3	!Instruments/Keyboard/Synth/Analog/ANALOG04.SYX #22
+3_proph.syx	16	PROPHET600	7	-14.8	!Instruments/Keyboard/Synth/Analog/ANALOG05.SYX #11
+3_proph.syx	17	*Prophet 1	7	-11.1	!Instruments/Keyboard/Synth/Synth01/SYNTH002.SYX #11
+3_proph.syx	18	BAD PROPH5	7	-14.9	!Instruments/Keyboard/Synth/Synth01/SYNTH006.SYX #21
+3_proph.syx	19	PROPHET-5.	7	-16.5	!Instruments/Keyboard/Synth/Synth01/SYNTH065.SYX #14
+3_proph.syx	20	BAD PROPH2	6	-12.9	!Instruments/Keyboard/Synth/Synth01/SYNTH006.SYX #17
+3_proph.syx	21	PROPHET-10	6	-16.7	!Instruments/Keyboard/Synth/Synth01/SYNTH065.SYX #13
+3_proph.syx	22	PROPHET T8	6	-13.2	!Instruments/Misc/DX7_CPP.SYX #6
+3_proph.syx	23	BAD PROPH5	6	-12.7	!Unsorted/Chris Dodunski/Sjsu-f.syx #18
+3_proph.syx	24	PROPHET-5 	5	-14.0	!Instruments/Brass/BRASS_13.SYX #23
+3_proph.syx	25	PROPH     	5	-11.9	!Instruments/Keyboard/Synth/Analog/ANALOG04.SYX #21
+3_proph.syx	26	PROPH 8   	5	-14.0	!Instruments/Keyboard/Synth/Analog/ANALOG04.SYX #23
+3_proph.syx	27	PROPHET 5.	5	-12.6	!Instruments/Keyboard/Synth/Analog/ANALOG05.SYX #1
+3_proph.syx	28	PROPHET 5.	5	-12.6	!Instruments/Keyboard/Synth/Analog/ANALOG05.SYX #2
+3_proph.syx	29	PROPHET 8 	5	-13.2	!Instruments/Keyboard/Synth/Analog/ANALOG05.SYX #4
+3_proph.syx	30	*Prophet 1	5	-7.2	!Instruments/Keyboard/Synth/Synth Pads/PADS01.SYX #4
+3_proph.syx	31	BAD PROPH5	5	-13.2	!Instruments/Keyboard/Synth/Synth01/SYNTH006.SYX #20
+3_proph.syx	32	BAD PROPH5	5	-14.2	!Instruments/Keyboard/Synth/Synth01/SYNTH006.SYX #22
+4_bass.syx	1	BASS    1 	50	-18.4	!Instruments/Keyboard/Piano/Electric Piano/Rhodes/ROAD2.SYX #26
+4_bass.syx	2	SUPER BASS	34	-17.8	!Instruments/Misc/Dx120.syx #7
+4_bass.syx	3	BASS FLANG	32	-18.2	!Instruments/Misc/DX95.SYX #5
+4_bass.syx	4	E.BASS  B 	30	-18.3	!Instruments/Misc/Dx112.syx #25
+4_bass.syx	5	FunkBass  	30	-17.8	!Instruments/Misc/MARCEL.SYX #6
+4_bass.syx	6	PLUCK BASS	27	-18.3	!Instruments/Misc/Bank0047.syx #31
+4_bass.syx	7	AC BASS 1 	25	-18.1	!Instruments/Misc/RAMCART.SYX #22
+4_bass.syx	8	-METABASS-	24	-17.9	!Instruments/Misc/DX149.SYX #8
+4_bass.syx	9	E.BASS  2 	23	-18.1	!Instruments/Misc/Bank0047.syx #29
+4_bass.syx	10	SYN.BASS 2	23	-18.1	!Instruments/Plucked/Bass/BASS_15.SYX #21
+4_bass.syx	11	SYN.BASS 8	22	-12.2	!Instruments/Percussion/Bells/various good + bells.syx #2
+4_bass.syx	12	SYN.BASS10	21	-18.1	!Instruments/Percussion/Bells/various good + bells.syx #4
+4_bass.syx	13	SYN-BASS 1	19	-13.6	!Instruments/Misc/Bank0044.syx #14
+4_bass.syx	14	PICK BASS 	19	-18.3	!Instruments/Misc/DX149.SYX #10
+4_bass.syx	15	 E. BASS 2	19	-18.1	!Instruments/Misc/K1.SYX #29
+4_bass.syx	16	BASS      	19	-18.2	!Instruments/Plucked/Bass/Bass1/BASS002.SYX #14
+4_bass.syx	17	SYN-BASS 2	18	-12.0	!Instruments/Misc/Bank0044.syx #15
+4_bass.syx	18	W.BASS   1	18	-18.1	!Instruments/Misc/METVELDX.SYX #13
+4_bass.syx	19	SYN.BASS 9	18	-18.1	!Instruments/Percussion/Bells/various good + bells.syx #3
+4_bass.syx	20	BASS  13.7	18	-17.7	!Instruments/Plucked/Bass/BASS_01.SYX #23
+4_bass.syx	21	PLUCKBASS4	18	-18.3	!Instruments/Plucked/Bass/BASS_06.SYX #24
+4_bass.syx	22	SYN.BASS 7	18	-16.5	!Instruments/Plucked/Bass/BASS_15.SYX #26
+4_bass.syx	23	BASS      	18	-18.3	!Instruments/Plucked/Bass/Bass1/BASS002.SYX #23
+4_bass.syx	24	FM BASS   	17	-16.5	!Instruments/Keyboard/Piano/Electric Piano/Rhodes/ROAD1.SYX #9
+4_bass.syx	25	E.Bass  19	17	-18.1	!Instruments/Misc/MISC_05.SYX #16
+4_bass.syx	26	E.BASS   5	17	-18.1	!Instruments/Plucked/Bass/BASS_11.SYX #23
+4_bass.syx	27	SYN.BASS 1	17	-8.1	!Instruments/Plucked/Bass/BASS_15.SYX #20
+4_bass.syx	28	SYN.BASS 3	17	-18.1	!Instruments/Plucked/Bass/BASS_15.SYX #22
+4_bass.syx	29	SYN.BASS 5	17	-18.1	!Instruments/Plucked/Bass/BASS_15.SYX #24
+4_bass.syx	30	SYN.BASS 6	17	-18.1	!Instruments/Plucked/Bass/BASS_15.SYX #25
+4_bass.syx	31	NiceBass  	16	-17.7	!Instruments/Keyboard/Piano/Electric Piano/Rhodes/ROAD1.SYX #2
+4_bass.syx	32	BASS 2    	16	-12.1	!Instruments/Plucked/Bass/BASS_01.SYX #32

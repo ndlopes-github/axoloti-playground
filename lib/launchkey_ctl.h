@@ -8,8 +8,8 @@
 //         CC 71-79 faders     CC 11-19 fader buttons
 //         CC 1 mod wheel      pitch bend          notes = keys (played by the voices)
 //   ch 10 notes 36-51 pads, Drum mode (top row 40-43 48-51, bottom row 36-39 44-47)
-//   ch 14 notes 0-7 pads, PATCH mode bottom row: presets 1-8
-//   ch 15 notes 0-7 pads, PATCH mode top row: patches 1-8 (patch_switch.h)
+//   ch 14 notes 60 62 64 65 67 69 71 72 pads, PATCH mode bottom row: presets 1-8
+//   ch 15 the same notes, PATCH mode top row: patches 1-8 (patch_switch.h, patch_pads.h)
 //   ch 16 CC 51/52 Device Select / Device Lock (right of the knobs; observed),
 //         102/103 track < >, 104/105 round buttons right of the pads, 106/107 left of the pads,
 //         74-77 and 115-118 the two transport rows
@@ -32,6 +32,7 @@
 #include <stdint.h>
 
 #include "freak_dsp.h"
+#include "patch_pads.h"
 
 namespace freak {
 
@@ -80,14 +81,15 @@ inline int pot_cc(uint8_t cc) {
     return -1;
 }
 // Pad Custom Mode 1, PATCH (Shift + bottom pad 5): the top row loads
-// patches 1-8 (notes 0-7 on ch 15, lib/patch_switch.h), the bottom row
-// recalls presets 1-8 of the running patch (notes 0-7 on ch 14). The Drum
+// patches 1-8 (ch 15, lib/patch_switch.h), the bottom row
+// recalls presets 1-8 of the running patch (ch 14); the notes are in
+// lib/patch_pads.h (white keys 60-72, as Components wrote them). The Drum
 // pad mode (Shift + the pad marked Drum) is the playing layer: top row
 // presets, bottom row the performance pads. preset_note: the preset a message asks
 // for, or -1.
-const uint8_t kPresetChannel = 13;  // ch 14, 0-based
+const uint8_t kPresetChannel = kPresetPadChannel;  // ch 14, 0-based
 inline int preset_note(uint8_t status, uint8_t d1, uint8_t d2) {
-    return status == (0x90 | kPresetChannel) && d2 > 0 && d1 < 8 ? (int)d1 : -1;
+    return status == (0x90 | kPresetChannel) && d2 > 0 ? patch_pad(d1) : -1;
 }
 // Fader buttons (CC 11-19): the factory Faders mode makes them toggles, one
 // press sends 127, the next 0. Every patch acts on every message, so each

@@ -1,5 +1,6 @@
-// sd_files.h: reading WAV files from the SD card in a patch, shared by the
-// grains bank (grains_loader.h) and the groove kit (groove_kit_loader.h).
+// sd_files.h: reading files from the SD card in a patch, shared by the
+// grains bank (grains_loader.h), the groove kit (groove_kit_loader.h) and the
+// dexed cartridges (dexed_bank_loader.h).
 // Board only: it needs the firmware (FatFs, ChibiOS 3, sdram_malloc).
 //
 // Constraints, from the firmware:
@@ -52,11 +53,11 @@ struct SdramAlloc {
     }
 };
 
-// The WAV files in dir, by short name, at most max (the first in name
-// order). Names starting with '_' are skipped: the "._name" files macOS
-// writes next to every file show up as "_NAME~1.WAV". Returns -1 if there is
-// no such directory.
-inline int scan_wav_dir(const char *dir, char (*names)[13], int max) {
+// The files in dir with extension ext (".WAV", any case), by short name, at
+// most max (the first in name order). Names starting with '_' are skipped:
+// the "._name" files macOS writes next to every file show up as
+// "_NAME~1.WAV". Returns -1 if there is no such directory.
+inline int scan_dir_ext(const char *dir, const char *ext, char (*names)[13], int max) {
     DIR d;
     FILINFO fno;
     fno.lfname = 0;  // short names only (LFN is on in the firmware)
@@ -67,7 +68,7 @@ inline int scan_wav_dir(const char *dir, char (*names)[13], int max) {
         if (fno.fattrib & (AM_DIR | AM_HID | AM_SYS)) continue;
         if (fno.fname[0] == '_' || fno.fname[0] == '.') continue;
         const char *dot = strrchr(fno.fname, '.');
-        if (!dot || name_cmp(dot, ".WAV") != 0) continue;
+        if (!dot || name_cmp(dot, ext) != 0) continue;
         // Insertion into the sorted list, keeping the max smallest.
         int i = n < max ? n : max - 1;
         if (n == max && name_cmp(fno.fname, names[i]) >= 0) continue;
@@ -82,6 +83,7 @@ inline int scan_wav_dir(const char *dir, char (*names)[13], int max) {
     f_closedir(&d);
     return n;
 }
+inline int scan_wav_dir(const char *dir, char (*names)[13], int max) { return scan_dir_ext(dir, ".WAV", names, max); }
 
 }  // namespace freak
 

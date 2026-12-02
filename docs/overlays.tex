@@ -1,18 +1,27 @@
-% Launchkey 49 MK3 overlays: label strips to print at actual size, cut out and
-% lay on the panel next to the controls. Page 1 freak, page 2 grains, page 3 groove,
-% page 4 soliton, page 5 aeolian, page 6 raw, page 7 quartet, page 8 westcoast.
-% Build: make overlays.  Labels come from lib/launchkey_ctl.h (freak),
-% lib/grains_ctl.h (grains), lib/groove_ctl.h (groove), lib/soliton_ctl.h
-% (soliton), lib/aeolian_ctl.h (aeolian), lib/raw_ctl.h (raw), lib/quartet_ctl.h
-% (quartet) and lib/west_ctl.h (westcoast), as on the cheat sheets.
+% Launchkey 49 MK3 overlays: two blocks per patch, to print at actual size,
+% cut out (outline and grey windows) and lay over the controller.
+%   block 1: the knobs, the 16 pads and the buttons on either side of them;
+%   block 2: the nine faders and their buttons, with the transport legend.
+% Pages 1-2 freak, 3-4 grains, 5-6 groove, 7-8 dexed, 9-10 aeolian,
+% 11-12 raw, 13-14 quartet, 15-16 westcoast. Build: make overlays.
+% Labels come from lib/launchkey_ctl.h (freak), lib/grains_ctl.h,
+% lib/groove_ctl.h, lib/dexed_ctl.h, lib/aeolian_ctl.h, lib/raw_ctl.h,
+% lib/quartet_ctl.h and lib/west_ctl.h, as on the cheat sheets (presets
+% numbered as each cheat sheet numbers them).
 %
-% Spacing: the centre-to-centre distances below are NOT measured (Novation
-% publishes no panel drawing). Each strip is divided into one cell per
-% control by dashed lines: if the strip does not line up, cut along them and
-% place each cell on its own, or measure and change these three lengths.
-\newcommand{\kp}{22}   % knob 1 -> knob 2, mm (estimate)
-\newcommand{\pp}{22}   % pad column -> next pad column, mm (estimate)
-\newcommand{\fp}{22}   % fader -> next fader (and fader button), mm (estimate)
+% Geometry. Every position inside a block is a multiple of one pitch, taken
+% from the top-view photos in Novation's Launchkey MK3 User Guide v6, p. 9
+% (pads, buttons and fader caps located by thresholding the photo's pixels):
+%   block 1 in P = pad/knob pitch (93.86 px in the photo),
+%   block 2 in F = fader pitch (95.06 px; F/P = 1.013).
+% The two pitches in mm are NOT measured (Novation publishes no panel
+% drawing). 27 mm is an estimate from the panel photos scaled by the first
+% white key and by the keyboard's width (787 mm); it could be anywhere
+% from about 24 to 29 mm. Measure, centre to centre, knob 1 -> knob 8
+% (= 7 P) and fader 1 -> the Master fader (= 8 F), and set:
+\newcommand{\Pmm}{27}       % P, mm: knob 1 -> knob 8 divided by 7 (estimate)
+\newcommand{\Fmm}{27.35}    % F, mm: fader 1 -> Master divided by 8 (estimate)
+% Block 1 is 10.1 P wide: it fits A4 landscape up to P = 28.5 mm.
 
 \documentclass{article}
 \usepackage[a4paper,landscape,margin=0mm]{geometry}
@@ -24,481 +33,414 @@
 \setlength{\parindent}{0pt}
 
 \definecolor{ink}{RGB}{30,30,30}
-\definecolor{grc}{RGB}{0,130,120}      % GRAIN page
+\definecolor{grc}{RGB}{0,130,120}      % second knob page (GRAIN, MOD, FIELD)
 \definecolor{fxc}{RGB}{30,90,170}      % FX page
 \definecolor{ampc}{RGB}{67,160,71}     % amp envelope
 \definecolor{modc}{RGB}{230,140,20}    % mod envelope
 \definecolor{lfoc}{RGB}{150,60,170}    % LFO
 \definecolor{fltc}{RGB}{215,60,50}     % filter
 \definecolor{freec}{RGB}{160,160,160}  % unassigned
-\definecolor{engc}{RGB}{190,40,110}    % soliton engine parameters
+\definecolor{engc}{RGB}{190,40,110}    % FM / engine parameters
+\definecolor{win}{RGB}{222,222,222}    % windows: cut out
 
 \tikzset{
-  cut/.style={draw=black, line width=0.35pt},             % cut here
-  sep/.style={draw=black!45, line width=0.3pt, dash pattern=on 1.2mm off 0.8mm},  % cut apart if needed
+  cut/.style={draw=black, line width=0.35pt},
+  hole/.style={draw=black, line width=0.35pt, fill=win},
   lab/.style={font=\fontsize{6.6}{7.4}\selectfont\bfseries, text=ink, align=center, inner sep=0pt},
-  note/.style={font=\fontsize{6.4}{7.6}\selectfont, text=black!60, anchor=north west, align=left, inner sep=0pt},
+  leg/.style={font=\fontsize{6}{7.3}\selectfont, text=ink, align=left, inner sep=0pt, anchor=north west, execute at begin node={\hyphenpenalty 10000\relax}},
+  note/.style={font=\fontsize{6.6}{8}\selectfont, text=black!65, anchor=north west, align=left, inner sep=0pt},
 }
 \newcommand{\sm}[1]{{\fontsize{5.2}{6}\selectfont\mdseries #1}}
 \newcommand{\FX}[1]{\textcolor{fxc}{#1}}
 \newcommand{\GR}[1]{\textcolor{grc}{#1}}
+\newcommand{\free}{\textcolor{freec}{--}}
 
-% \strip{x}{y}{cells}{pitch}{height}{label list}{caption}: a row of cells of
-% width pitch, one per control, left to right. Solid outline, dashed
-% separators. The caption sits above the strip, outside the cut.
-\newcommand{\strip}[7]{%
-  \foreach \t [count=\i from 0] in {#6} {
-    \node[lab, text width=\dimexpr #4mm-1.2mm\relax] at ({#1+(\i+0.5)*#4}, {#2+#5/2}) {\t};
-    \ifnum\i>0 \draw[sep] ({#1+\i*#4}, #2) -- ++(0, #5); \fi
-  }
-  \draw[cut] (#1, #2) rectangle ++({#3*#4}, #5);
-  \node[note, anchor=south west] at (#1, {#2+#5+0.8}) {#7};}
-% \tag{x}{y}{label}: one small label for a single button.
-\newcommand{\tag}[3]{%
-  \draw[cut] (#1, #2) rectangle ++(17, 7.5);
-  \node[lab, text width=16mm] at ({#1+8.5}, {#2+3.75}) {#3};}
+% Clearances: each window is the control's size + 0.8 mm a side; each knob
+% hole is the cap + 1 mm a side, so the sheet drops over the caps.
+\pgfmathsetmacro\cP{0.8/\Pmm}
+\pgfmathsetmacro\cF{0.8/\Fmm}
+\pgfmathsetmacro\knobr{0.2235*\Pmm+1.0}            % mm
+\pgfmathsetmacro\padh{0.4315+\cP}                   % pad: half side, P
+\pgfmathsetmacro\btnh{0.426+\cP}                    % ▲ ▼ > Stop: half side, P
+\pgfmathsetmacro\smw{0.426+\cP}\pgfmathsetmacro\smh{0.189+\cP}   % Device Select/Lock
+\pgfmathsetmacro\cellA{0.92*\Pmm}                   % label width, mm
+\pgfmathsetmacro\legA{1.02*\Pmm-1}                  % left legend width, mm
+\pgfmathsetmacro\keyA{7.8*\Pmm}
+% Block 2: the right part (legend over the empty panel above the transport)
+% stops at the page width, or at the transport's right end.
+\pgfmathsetmacro\Rb{min(285/\Fmm-0.52,12.9)}
+\pgfmathsetmacro\legB{(\Rb-8.52-0.06)*\Fmm}
+\pgfmathsetmacro\fdw{0.2735+\cF}                    % fader window half width, F
+\pgfmathsetmacro\fdlo{0.842-\cF}\pgfmathsetmacro\fdhi{3.11+\cF}  % fader window, F
+\pgfmathsetmacro\fbw{0.426+\cF}\pgfmathsetmacro\fbh{0.1895+\cF}  % fader button window
+\pgfmathsetmacro\cellB{0.92*\Fmm}
+% Placement on the page: centred, top at 192 mm.
+\pgfmathsetmacro\xA{(297-10.1*\Pmm)/2+1.55*\Pmm}
+\pgfmathsetmacro\yA{192-1.95*\Pmm}
+\pgfmathsetmacro\xB{(297-(\Rb+0.52)*\Fmm)/2+0.52*\Fmm}
+\pgfmathsetmacro\yB{192-3.30*\Fmm}
+\newcommand{\sevenP}{\pgfmathparse{7*\Pmm}\pgfmathprintnumber[fixed,precision=1,assume math mode=true]{\pgfmathresult}}
+\newcommand{\eightF}{\pgfmathparse{8*\Fmm}\pgfmathprintnumber[fixed,precision=1,assume math mode=true]{\pgfmathresult}}
+% the notes go under the lower block
+\pgfmathsetmacro\yN{min(192-3.81*\Pmm,192-4.0*\Fmm)-7}
 
-% A 100 mm bar: measure it after printing; the strips are at actual size
-% only if it is 100 mm.
+% A 100 mm bar: measure it after printing.
 \newcommand{\ruler}[2]{%
   \draw[line width=0.5pt] (#1, #2) -- ++(100, 0);
   \foreach \k in {0,...,10} \draw[line width=0.4pt] ({#1+10*\k}, #2) -- ++(0, {\k==5 || \k==0 || \k==10 ? 3 : 1.8});
   \node[note, anchor=west] at ({#1+103}, {#2+1}) {\textbf{100 mm.} Print at \emph{actual size} (100\,\%, no ``fit to page''), then check this bar with a ruler.};}
 
 \newcommand{\header}[2]{%
-  \node[anchor=north west, inner sep=0pt] at (8, 203) {{\fontsize{15}{17}\selectfont\bfseries #1}\hspace{3mm}%
-    {\fontsize{9}{11}\selectfont Launchkey 49 MK3 overlay \textperiodcentered{} #2}};
-  \node[anchor=north east, inner sep=0pt, font=\fontsize{6.5}{8}\selectfont, text=black!55] at (289, 203)
-    {cut along the solid lines \textperiodcentered{} dashed lines: cut apart if the spacing does not match};}
+  \node[anchor=north west, inner sep=0pt] at (8, 204) {{\fontsize{15}{17}\selectfont\bfseries \Pname}\hspace{3mm}%
+    {\fontsize{9}{11}\selectfont Launchkey 49 MK3 overlay \textperiodcentered{} block #1 of 2: #2}};
+  \node[anchor=north east, inner sep=0pt, font=\fontsize{6.5}{8}\selectfont, text=black!55] at (289, 204)
+    {cut out the grey windows (a craft knife), then cut along the outline};}
 
-% The two buttons left of the pads: only the patch switch, in every patch.
-\newcommand{\patchtags}{%
-  \tag{103}{50}{PATCH (hold)\\\sm{left of pads, upper}}
-  \tag{103}{40}{PATCH (hold)\\\sm{left of pads, lower}}}
-% One line under the bottom pad strip: the PATCH pad mode and the switch
-% gesture. #1: what the PATCH mode's bottom row recalls.
-\newcommand{\patchline}[1]{%
-  \node[note] at (8, 122.8) {\textbf{PATCH pad mode} (Shift + bottom pad 5): top row = patches 1--8, bottom row = #1
-    \quad also: hold both buttons left of the pads + top pad \(n\) = patch \(n\)};}
-% Knob captions start with this: the pages are the Launchkey's pot modes.
-\newcommand{\potmodes}{KNOBS, by pot mode (Shift + top pad 5, 6, 7)}
+% The transport, bottom right of the panel: #1-#4 Capture MIDI, Quantise,
+% Click, Undo (upper row); #5-#8 Play, Stop, Record, Loop (lower row).
+\newcommand{\transport}[8]{%
+  \begin{tabular}{@{}l@{\hspace{1.2mm}}l@{}}
+  \sm{Capture MIDI} & #1\\ \sm{Quantise} & #2\\ \sm{Click} & #3\\ \sm{Undo} & #4\\[0.6mm]
+  \sm{Play} & #5\\ \sm{Stop} & #6\\ \sm{Record} & #7\\ \sm{Loop} & #8
+  \end{tabular}}
 
-% Placement notes, the same on every page.
-\newcommand{\placement}[2]{%
-  \node[note, text width=78mm] at (#1, #2) {%
-    \textbf{Where each piece goes}\\[0.6mm]
-    \textbf{Knobs}: in the strip of panel under the 8 knobs (above the pads), one cell under each knob.\\[0.4mm]
-    \textbf{Pads}: \emph{presets} above the top row, \emph{performance} under the bottom row, one cell per column.\\[0.4mm]
-    \textbf{Faders}: the short strip above the 9 faders; the buttons strip under the 9 fader buttons.\\[0.4mm]
-    \textbf{Tags}: next to their button (the name printed on the Launchkey is in small type on each tag).\\[1mm]
-    The spacing is an estimate: lay a strip in place before gluing. If the cells drift off their controls,
-    cut along the dashed lines and place each cell, or measure knob 1 \(\to\) knob 8, pad column 1 \(\to\) 8 and
-    fader 1 \(\to\) 9 (centre to centre) and set \texttt{\textbackslash kp}, \texttt{\textbackslash pp},
-    \texttt{\textbackslash fp} in \texttt{docs/overlays.tex} to a seventh (an eighth for the faders) of them.\\[1mm]
-    Removable tape or repositionable glue keeps the panel clean, and the overlays swap with the card.};}
+%------------------------------------------------------------------ block 1
+% Origin: the centre of pad 1 (top row); unit P; y up. From the photo:
+% knobs at y 1.403 (cap 0.447 across), pads 0.863 square on rows 0 and -1,
+% ▲ ▼ at x -1 and > / Stop-Solo-Mute at x 8 (0.852 square), Device Select
+% and Device Lock at x 8, y 1.662 and 1.145 (0.852 x 0.378).
+\newcommand{\blockA}{%
+\begin{scope}[shift={(\xA mm,\yA mm)}, x=\Pmm mm, y=\Pmm mm]
+  \draw[cut, fill=white] (-1.55,-1.86) rectangle (8.55,1.95);
+  \foreach \i in {0,...,7} {
+    \draw[hole] (\i,1.403) circle[radius=\knobr mm];
+    \foreach \r in {0,-1}
+      \draw[hole, rounded corners=0.8mm] ({\i-\padh},{\r-\padh}) rectangle ({\i+\padh},{\r+\padh});
+  }
+  \foreach \x in {-1,8} \foreach \r in {0,-1}
+    \draw[hole, rounded corners=0.6mm] ({\x-\btnh},{\r-\btnh}) rectangle ({\x+\btnh},{\r+\btnh});
+  \foreach \y in {1.662,1.145}
+    \draw[hole, rounded corners=0.4mm] ({8-\smw},{\y-\smh}) rectangle ({8+\smw},{\y+\smh});
+  % the pot modes, above the knobs
+  \node[lab, font=\fontsize{6.2}{7.4}\selectfont, text width=\keyA mm] at (3.5,1.80) {\Ppots};
+  % knob labels, then (below a dotted line) the top pads' labels
+  \foreach \t [count=\i from 0] in \Pknobs
+    \node[lab, text width=\cellA mm] at (\i,0.97) {\t};
+  \draw[black!40, line width=0.3pt, dash pattern=on 0.4mm off 0.8mm] (-0.45,0.795) -- (7.45,0.795);
+  \foreach \t [count=\i from 0] in \Ptop
+    \node[lab, text width=\cellA mm] at (\i,0.62) {\t};
+  % under the bottom row
+  \foreach \t [count=\i from 0] in \Pbottom
+    \node[lab, text width=\cellA mm] at (\i,-1.65) {\t};
+  \node[lab, text width=\cellA mm] at (-1,-1.65) {PATCH\\\sm{hold \(\blacktriangle\) + \(\blacktriangledown\)}};
+  \node[lab, text width=\cellA mm] at (8,0.69) {\Pupper};
+  \node[lab, text width=\cellA mm] at (8,-1.65) {\Plower};
+  % the controls left of the block (and the pad layers), above ▲
+  \node[leg, text width=\legA mm] at (-1.50,1.90) {%
+    {\fontsize{12}{13}\selectfont\bfseries \Pname}\\[1mm]
+    \textbf{TRACK \(\blacktriangleleft\blacktriangleright\)} \Ptrack\\
+    \textbf{PITCH} \Pbend\\
+    \textbf{MOD} \Pmodw\\[0.8mm]
+    \textbf{PADS} top row: \Ptopcap; bottom: \Pbotcap\\[0.8mm]
+    \textbf{PATCH pads} (Shift + bottom pad 5): top row patch 1--8, bottom \Ppatchrow\\[0.5mm]
+    \textbf{hold \(\blacktriangle\) + \(\blacktriangledown\)} + top pad: patch};
+\end{scope}}
+
+%------------------------------------------------------------------ block 2
+% Origin: the centre of fader button 1; unit F; y up. From the photo: fader
+% caps 0.547 x 0.284, at the bottom of travel 0.842-1.126, slot to 2.998
+% (cap top at full travel ~3.11); buttons 0.852 x 0.379 at y 0; transport
+% upper row at y 0.589 from x 9.094 (Capture MIDI centre 9.515).
+\newcommand{\blockB}{%
+\begin{scope}[shift={(\xB mm,\yB mm)}, x=\Fmm mm, y=\Fmm mm]
+  \draw[cut, fill=white] (-0.52,-0.70) -- (8.75,-0.70) -- (8.75,0.86) -- (\Rb,0.86) -- (\Rb,3.30) -- (-0.52,3.30) -- cycle;
+  \foreach \i in {0,...,8} {
+    \draw[hole, rounded corners=0.8mm] ({\i-\fdw},\fdlo) rectangle ({\i+\fdw},\fdhi);
+    \draw[hole, rounded corners=0.5mm] ({\i-\fbw},{-\fbh}) rectangle ({\i+\fbw},\fbh);
+  }
+  \foreach \t [count=\i from 0] in \Pfaders
+    \node[lab, text width=\cellB mm] at (\i,0.53) {\t};
+  \foreach \t [count=\i from 0] in \Pbuttons
+    \node[lab, text width=\cellB mm] at (\i,-0.45) {\t};
+  \node[leg, text width=\legB mm] at (8.52,3.22) {%
+    {\fontsize{12}{13}\selectfont\bfseries \Pname}\\[0.6mm]
+    \textbf{FADERS} \Pfadercap\\[0.6mm]
+    \textbf{FADER BUTTONS} each press acts: step, toggle or next\\[0.8mm]
+    \textbf{TRANSPORT} (below right)\\[0.3mm]
+    \expandafter\transport\Ptransport};
+\end{scope}}
+
+\newcommand{\pages}{%
+\begin{tikzpicture}[x=1mm, y=1mm]
+  \useasboundingbox (0,0) rectangle (297,210);
+  \header{1}{the knobs and the pads}
+  \blockA
+  \node[note, text width=180mm] at (8,\yN) {%
+    \textbf{Fitting.} Lay it over the knobs and pads: the caps go through the round holes, the pads and the buttons
+    on either side show through their windows. The text above the knobs covers the arpeggiator's printed names;
+    Device Select and Device Lock (top right) are free in every patch.\\[1mm]
+    \textbf{Spacing.} This print assumes knob 1 \(\to\) knob 8 = \textbf{\sevenP\ mm}, centre to centre
+    (an estimate from Novation's photos). Before cutting all eight, print this page on plain paper and lay it on.
+    If the holes drift, measure that distance and set \texttt{\textbackslash Pmm} (a seventh of it) in
+    \texttt{docs/overlays.tex}, then \texttt{make overlays}.};
+  \ruler{8}{16}
+\end{tikzpicture}
+\newpage
+\begin{tikzpicture}[x=1mm, y=1mm]
+  \useasboundingbox (0,0) rectangle (297,210);
+  \header{2}{the faders, their buttons and the transport}
+  \blockB
+  \node[note, text width=180mm] at (8,\yN) {%
+    \textbf{Fitting.} Lay it over the faders (each cap through its window; the window spans the whole travel)
+    and the fader buttons. The legend on the right lies on the empty panel right of the Master fader, above the
+    transport buttons; the notch under it clears them.\\[1mm]
+    \textbf{Spacing.} This print assumes fader 1 \(\to\) Master fader = \textbf{\eightF\ mm}, centre to centre
+    (an estimate). If the windows drift, measure it and set \texttt{\textbackslash Fmm} (an eighth of it) in
+    \texttt{docs/overlays.tex}, then \texttt{make overlays}.};
+  \ruler{8}{16}
+\end{tikzpicture}
+\newpage}
 
 \begin{document}
 %======================================================================== freak
-\begin{tikzpicture}[x=1mm, y=1mm]
-  \useasboundingbox (0,0) rectangle (297,210);
-  \header{freak}{no SD card: the flash patch \textperiodcentered{} 3 voices, Braids}
-
-  \strip{8}{168}{8}{\kp}{12}{%
-    {\textcolor{lfoc}{LFO RATE}\\\FX{GLIDE}}, {\textcolor{lfoc}{LFO AMT}\\\FX{DLY TIME}}, {TIMBRE\\\FX{DLY FDBK}}, {COLOR\\\FX{DLY MIX}},
-    {SPICE\\\FX{REV AMT}}, {\textcolor{modc}{ENV AMT}\\\FX{REV TIME}},
-    {\textcolor{fltc}{CUTOFF}\\\FX{REV DIFF}}, {\textcolor{fltc}{RESO}\\\FX{REV LP}}}%
-    {\potmodes \quad black = SOUND (POT 1) \quad \FX{blue = FX (POT 2, 3)}}
-
-  \strip{8}{145}{8}{\pp}{10}{%
-    {\sm{0}\\init}, {\sm{1}\\vowel pad}, {\sm{2}\\FM bass}, {\sm{3}\\glass mallets}, {\sm{4}\\chord stabs}, {\sm{5}\\granular weather}, {\sm{6}\\pitched rain}, {\sm{7}\\chaotic drone}}%
-    {PADS, TOP ROW: presets}
-  \strip{8}{125}{8}{\pp}{10}{%
-    {\textcolor{fltc}{SWEEP}\\\sm{cutoff +}}, {DIVE\\\sm{pitch \(-\)}}, {VIBRATO}, {OCTAVE\\\sm{up}},
-    {\FX{THROW}\\\sm{delay}}, {\FX{SWELL}\\\sm{reverb}}, {TIMBRE\\\sm{push}}, {COLOR\\\sm{push}}}%
-    {PADS, BOTTOM ROW: performance, while held (pressure = amount)}
-  \patchline{the presets of the top row}
-
-  \strip{8}{103}{9}{\fp}{7}{%
-    \textcolor{ampc}{A}, \textcolor{ampc}{D}, \textcolor{ampc}{S}, \textcolor{ampc}{R},
-    \textcolor{modc}{A}, \textcolor{modc}{D}, \textcolor{modc}{S}, \textcolor{modc}{R}, VOL}%
-    {FADERS \quad \textcolor{ampc}{amp envelope} \quad \textcolor{modc}{mod envelope}}
-  \strip{8}{83}{9}{\fp}{10}{%
-    {\textcolor{fltc}{FILTER}\\\sm{LP/BP/HP}}, {\textcolor{lfoc}{LFO}\\\sm{target}}, {\textcolor{lfoc}{LFO}\\\sm{wave}},
-    {\textcolor{modc}{MOD}\\\sm{\(\to\)timbre}}, {GLIDE}, {\textcolor{fltc}{KEY}\\\sm{track}}, {\textcolor{fltc}{VELO}\\\sm{\(\to\)cutoff}},
-    {\FX{DELAY}}, {NEXT\\\sm{preset}}}%
-    {FADER BUTTONS (each press: step, toggle or next)}
-
-  \node[note, anchor=south west] at (8, 70) {TAGS, one per button};
-  \tag{8}{60}{\(\blacktriangleleft\) SHAPE\\\sm{track \(\blacktriangleleft\)}}
-  \tag{27}{60}{SHAPE \(\blacktriangleright\)\\\sm{track \(\blacktriangleright\)}}
-  \tag{46}{60}{\textcolor{freec}{free}\\\sm{Device Select}}
-  \tag{65}{60}{\textcolor{freec}{free}\\\sm{Device Lock}}
-  \tag{84}{60}{BEND \(\pm\)2 st\\\sm{pitch wheel}}
-  \tag{103}{60}{+LFO\\\sm{mod wheel}}
-  \tag{8}{50}{\textcolor{lfoc}{DICE}\\\sm{Capture MIDI}}
-  \tag{27}{50}{\textcolor{freec}{free}\\\sm{Quantise}}
-  \tag{46}{50}{\textcolor{lfoc}{TAP LFO}\\\sm{Click}}
-  \tag{65}{50}{RESET\\\sm{Undo}}
-  \tag{8}{40}{\textcolor{freec}{free}\\\sm{Play}}
-  \tag{27}{40}{\textcolor{freec}{free}\\\sm{Stop}}
-  \tag{46}{40}{\textcolor{freec}{free}\\\sm{Record}}
-  \tag{65}{40}{\textcolor{modc}{CYCLE}\\\sm{Loop}}
-  \patchtags
-  \tag{122}{50}{\textcolor{freec}{free}\\\sm{round, upper}}
-  \tag{122}{40}{\textcolor{freec}{free}\\\sm{round, lower}}
-
-  \placement{208}{165}
-  \ruler{8}{16}
-\end{tikzpicture}
+\def\Pname{freak}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \FX{blue = FX (pot 2, 3)}}
+\def\Pknobs{%
+  {\textcolor{lfoc}{LFO RATE}\\\FX{GLIDE}}, {\textcolor{lfoc}{LFO AMT}\\\FX{DLY TIME}}, {TIMBRE\\\FX{DLY FDBK}}, {COLOR\\\FX{DLY MIX}},
+  {SPICE\\\FX{REV AMT}}, {\textcolor{modc}{ENV AMT}\\\FX{REV TIME}},
+  {\textcolor{fltc}{CUTOFF}\\\FX{REV DIFF}}, {\textcolor{fltc}{RESO}\\\FX{REV LP}}}
+\def\Ptop{{\sm{0}\\init}, {\sm{1}\\vowel pad}, {\sm{2}\\FM bass}, {\sm{3}\\glass mallets}, {\sm{4}\\chord stabs}, {\sm{5}\\granular weather}, {\sm{6}\\pitched rain}, {\sm{7}\\chaotic drone}}
+\def\Pbottom{%
+  {\textcolor{fltc}{SWEEP}\\\sm{cutoff +}}, {DIVE\\\sm{pitch \(-\)}}, {VIBRATO}, {OCTAVE\\\sm{up}},
+  {\FX{THROW}\\\sm{delay}}, {\FX{SWELL}\\\sm{reverb}}, {TIMBRE\\\sm{push}}, {COLOR\\\sm{push}}}
+\def\Ptopcap{presets}
+\def\Pbotcap{performance, while held (pressure = amount)}
+\def\Ppatchrow{presets}
+\def\Pupper{\free}
+\def\Plower{\free}
+\def\Ptrack{shape}
+\def\Pbend{bend \(\pm\)2 st}
+\def\Pmodw{+LFO}
+\def\Pfaders{%
+  \textcolor{ampc}{A}, \textcolor{ampc}{D}, \textcolor{ampc}{S}, \textcolor{ampc}{R},
+  \textcolor{modc}{A}, \textcolor{modc}{D}, \textcolor{modc}{S}, \textcolor{modc}{R}, VOL}
+\def\Pfadercap{\textcolor{ampc}{amp envelope}, \textcolor{modc}{mod envelope}, volume}
+\def\Pbuttons{%
+  {\textcolor{fltc}{FILTER}\\\sm{LP/BP/HP}}, {\textcolor{lfoc}{LFO}\\\sm{target}}, {\textcolor{lfoc}{LFO}\\\sm{wave}},
+  {\textcolor{modc}{MOD}\\\sm{\(\to\)timbre}}, {GLIDE}, {\textcolor{fltc}{KEY}\\\sm{track}}, {\textcolor{fltc}{VELO}\\\sm{\(\to\)cutoff}},
+  {\FX{DELAY}}, {NEXT\\\sm{preset}}}
+\def\Ptransport{{\textcolor{lfoc}{DICE}}{\free}{\textcolor{lfoc}{TAP LFO}}{RESET}{\free}{\free}{\free}{\textcolor{modc}{CYCLE}}}
+\pages
 
 %======================================================================== grains
-\newpage
-\begin{tikzpicture}[x=1mm, y=1mm]
-  \useasboundingbox (0,0) rectangle (297,210);
-  \header{grains}{SD card in: the card patch \textperiodcentered{} mono granular}
-
-  \strip{8}{165}{8}{\kp}{15}{%
-    {\textcolor{lfoc}{LFO RATE}\\\GR{DENSITY}\\\FX{GLIDE}}, {\textcolor{lfoc}{LFO AMT}\\\GR{SCAN}\\\FX{DLY TIME}}, {POSITION\\\GR{SPRAY}\\\FX{DLY FDBK}},
-    {SIZE\\\GR{SCATTER}\\\FX{DLY MIX}}, {SPICE\\\GR{STEREO}\\\FX{REV AMT}},
-    {\textcolor{modc}{ENV AMT}\\\GR{SHAPE}\\\FX{REV TIME}}, {\textcolor{fltc}{CUTOFF}\\\GR{REVERSE}\\\FX{REV DIFF}},
-    {\textcolor{fltc}{RESO}\\\GR{OCTAVE}\\\FX{REV LP}}}%
-    {\potmodes \quad black = SOUND (POT 1) \quad \GR{green = GRAIN (POT 2)} \quad \FX{blue = FX (POT 3)}}
-
-  \strip{8}{145}{8}{\pp}{10}{%
-    {\sm{0}\\init cloud}, {\sm{1}\\time stretch}, {\sm{2}\\frozen choir}, {\sm{3}\\glass hits}, {\sm{4}\\reverse swarm}, {\sm{5}\\particle rain},
-    {\sm{6}\\octave shimmer}, {\sm{7}\\scrub drone}}%
-    {PADS, TOP ROW: presets}
-  \strip{8}{125}{8}{\pp}{10}{%
-    {\GR{FREEZE}}, {\GR{REVERSE}}, {\GR{SCRUB}\\\sm{pressure = pos.}}, {\GR{DENSITY}\\\sm{\(\times\)4}},
-    {\GR{SPRAY}\\\sm{+0.3 s}}, {OCTAVE\\\sm{up}}, {\FX{THROW}\\\sm{delay}}, {\FX{SWELL}\\\sm{reverb}}}%
-    {PADS, BOTTOM ROW: performance, while held (pressure = amount)}
-  \patchline{the presets of the top row}
-
-  \strip{8}{103}{9}{\fp}{7}{%
-    \textcolor{ampc}{A}, \textcolor{ampc}{D}, \textcolor{ampc}{S}, \textcolor{ampc}{R},
-    \textcolor{modc}{A}, \textcolor{modc}{D}, \textcolor{modc}{S}, \textcolor{modc}{R}, VOL}%
-    {FADERS \quad \textcolor{ampc}{amp envelope} \quad \textcolor{modc}{mod envelope}}
-  \strip{8}{83}{9}{\fp}{10}{%
-    {\textcolor{fltc}{FILTER}\\\sm{LP/BP/HP}}, {\textcolor{lfoc}{LFO}\\\sm{target}}, {\textcolor{lfoc}{LFO}\\\sm{wave}},
-    {\textcolor{modc}{MOD}\\\sm{\(\to\)position}}, {GLIDE}, {\textcolor{fltc}{KEY}\\\sm{track}}, {\textcolor{fltc}{VELO}\\\sm{\(\to\)cutoff}},
-    {\FX{DELAY}}, {NEXT\\\sm{preset}}}%
-    {FADER BUTTONS (each press: step, toggle or next)}
-
-  \node[note, anchor=south west] at (8, 70) {TAGS, one per button};
-  \tag{8}{60}{\(\blacktriangleleft\) \GR{SOURCE}\\\sm{track \(\blacktriangleleft\)}}
-  \tag{27}{60}{\GR{SOURCE} \(\blacktriangleright\)\\\sm{track \(\blacktriangleright\)}}
-  \tag{46}{60}{\textcolor{freec}{free}\\\sm{Device Select}}
-  \tag{65}{60}{\textcolor{freec}{free}\\\sm{Device Lock}}
-  \tag{84}{60}{BEND \(\pm\)2 st\\\sm{pitch wheel}}
-  \tag{103}{60}{+LFO\\\sm{mod wheel}}
-  \tag{8}{50}{\textcolor{lfoc}{DICE}\\\sm{Capture MIDI}}
-  \tag{27}{50}{\GR{FREEZE}\\\sm{Quantise}}
-  \tag{46}{50}{\textcolor{lfoc}{TAP LFO}\\\sm{Click}}
-  \tag{65}{50}{RESET\\\sm{Undo}}
-  \tag{8}{40}{HOLD\\\sm{Play}}
-  \tag{27}{40}{\GR{GRAIN MODE}\\\sm{Stop}}
-  \tag{46}{40}{\textcolor{freec}{free}\\\sm{Record}}
-  \tag{65}{40}{\textcolor{modc}{CYCLE}\\\sm{Loop}}
-  \patchtags
-  \tag{122}{50}{\textcolor{freec}{free}\\\sm{round, upper}}
-  \tag{122}{40}{\textcolor{freec}{free}\\\sm{round, lower}}
-
-  \placement{208}{165}
-  \ruler{8}{16}
-\end{tikzpicture}
+\def\Pname{grains}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \GR{green = GRAIN (pot 2)} \quad \FX{blue = FX (pot 3)}}
+\def\Pknobs{%
+  {\textcolor{lfoc}{LFO RATE}\\\GR{DENSITY}\\\FX{GLIDE}}, {\textcolor{lfoc}{LFO AMT}\\\GR{SCAN}\\\FX{DLY TIME}}, {POSITION\\\GR{SPRAY}\\\FX{DLY FDBK}},
+  {SIZE\\\GR{SCATTER}\\\FX{DLY MIX}}, {SPICE\\\GR{STEREO}\\\FX{REV AMT}},
+  {\textcolor{modc}{ENV AMT}\\\GR{SHAPE}\\\FX{REV TIME}}, {\textcolor{fltc}{CUTOFF}\\\GR{REVERSE}\\\FX{REV DIFF}},
+  {\textcolor{fltc}{RESO}\\\GR{OCTAVE}\\\FX{REV LP}}}
+\def\Ptop{{\sm{0}\\init cloud}, {\sm{1}\\time stretch}, {\sm{2}\\frozen choir}, {\sm{3}\\glass hits}, {\sm{4}\\reverse swarm}, {\sm{5}\\particle rain},
+  {\sm{6}\\octave shimmer}, {\sm{7}\\scrub drone}}
+\def\Pbottom{%
+  {\GR{FREEZE}}, {\GR{REVERSE}}, {\GR{SCRUB}\\\sm{pressure = pos.}}, {\GR{DENSITY}\\\sm{\(\times\)4}},
+  {\GR{SPRAY}\\\sm{+0.3 s}}, {OCTAVE\\\sm{up}}, {\FX{THROW}\\\sm{delay}}, {\FX{SWELL}\\\sm{reverb}}}
+\def\Ptopcap{presets}
+\def\Pbotcap{performance, while held (pressure = amount)}
+\def\Ppatchrow{presets}
+\def\Pupper{\free}
+\def\Plower{\free}
+\def\Ptrack{\GR{grain source}}
+\def\Pbend{bend \(\pm\)2 st}
+\def\Pmodw{+LFO}
+\def\Pfaders{%
+  \textcolor{ampc}{A}, \textcolor{ampc}{D}, \textcolor{ampc}{S}, \textcolor{ampc}{R},
+  \textcolor{modc}{A}, \textcolor{modc}{D}, \textcolor{modc}{S}, \textcolor{modc}{R}, VOL}
+\def\Pfadercap{\textcolor{ampc}{amp envelope}, \textcolor{modc}{mod envelope}, volume}
+\def\Pbuttons{%
+  {\textcolor{fltc}{FILTER}\\\sm{LP/BP/HP}}, {\textcolor{lfoc}{LFO}\\\sm{target}}, {\textcolor{lfoc}{LFO}\\\sm{wave}},
+  {\textcolor{modc}{MOD}\\\sm{\(\to\)position}}, {GLIDE}, {\textcolor{fltc}{KEY}\\\sm{track}}, {\textcolor{fltc}{VELO}\\\sm{\(\to\)cutoff}},
+  {\FX{DELAY}}, {NEXT\\\sm{preset}}}
+\def\Ptransport{{\textcolor{lfoc}{DICE}}{\GR{FREEZE}}{\textcolor{lfoc}{TAP LFO}}{RESET}{HOLD}{\GR{GRAIN MODE}}{\free}{\textcolor{modc}{CYCLE}}}
+\pages
 
 %======================================================================== groove
-\newpage
-\begin{tikzpicture}[x=1mm, y=1mm]
-  \useasboundingbox (0,0) rectangle (297,210);
-  \header{groove}{its own SD card \textperiodcentered{} looper: sampled drums + 4-voice chords}
+\def\Pname{groove}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SYNTH (pot 1) \quad \FX{blue = GROOVE (pot 2, 3)}}
+\def\Pknobs{%
+  {WAVE\\\FX{TEMPO}}, {PWM\\\FX{DLY TIME}}, {DETUNE\\\FX{DLY FDBK}}, {\textcolor{fltc}{ENV AMT}\\\FX{DLY LEVEL}},
+  {ATTACK\\\FX{REV LEVEL}}, {RELEASE\\\FX{REV TIME}},
+  {\textcolor{fltc}{CUTOFF}\\\FX{SWING}}, {\textcolor{fltc}{RESO}\\\FX{DRUNK}}}
+\def\Ptop{%
+  {808 KICK\\\sm{boom bap}}, {707 SNARE\\\sm{boom bap dusty}}, {SNAP\\\sm{boom bap shuffle}}, {808 RIM\\\sm{boom bap jazzy}},
+  {909 HAT\\\sm{\textbf{broken beat}}}, {CONGA\\\sm{broken clap}}, {TOM\\\sm{broken 3-3-2}}, {RIDE\\\sm{broken swing}}}
+\def\Pbottom{%
+  {KICK\\\sm{funk}}, {SNARE\\\sm{funk break}}, {GHOST\\\sm{electro funk}}, {CLAP\\\sm{funk shuffle}},
+  {HAT\\\sm{neo soul}}, {OPEN HAT\\\sm{neo soul slow}}, {RIM\\\sm{neo soul drag}}, {SHAKER\\\sm{neo soul triplet}}}
+\def\Ptopcap{drums 9--16}
+\def\Pbotcap{drums 1--8 (press hard: 16th rolls); small type: the style, with STYLE held}
+\def\Ppatchrow{synth presets 1--8}
+\def\Pupper{\GR{STYLE}\\\sm{hold}}
+\def\Plower{\textcolor{modc}{ERASE}\\\sm{hold}}
+\def\Ptrack{synth preset}
+\def\Pbend{bend \(\pm\)2 st}
+\def\Pmodw{vibrato}
+\def\Pfaders{%
+  \textcolor{modc}{KICK}, \textcolor{modc}{SNARE}, \textcolor{modc}{HATS}, \textcolor{modc}{PERC},
+  \textcolor{lfoc}{CHORDS}, \FX{D.SEND}, \FX{C.SEND}, \textcolor{lfoc}{DECAY}, VOL}
+\def\Pfadercap{\textcolor{modc}{drum groups}, \textcolor{lfoc}{chords}, \FX{effect sends}, volume}
+\def\Pbuttons{%
+  {mute\\\sm{kick}}, {mute\\\sm{snare}}, {mute\\\sm{hats}}, {mute\\\sm{perc}}, {mute\\\sm{chords}},
+  {SUB}, {\textcolor{fltc}{VELO}\\\sm{\(\to\)cutoff}}, {CHORUS\\\sm{0/I/II/I+II}}, {NEXT\\\sm{preset}}}
+\def\Ptransport{{\GR{CAPTURE}}{\GR{QUANTISE}}{\GR{CLICK}}{\GR{UNDO}/redo}{\GR{PLAY}}{\GR{STOP}}{\GR{RECORD}}{\free}}
+\pages
 
-  \strip{8}{168}{8}{\kp}{12}{%
-    {WAVE\\\FX{TEMPO}}, {PWM\\\FX{DLY TIME}}, {DETUNE\\\FX{DLY FDBK}}, {\textcolor{fltc}{ENV AMT}\\\FX{DLY LEVEL}},
-    {ATTACK\\\FX{REV LEVEL}}, {RELEASE\\\FX{REV TIME}},
-    {\textcolor{fltc}{CUTOFF}\\\FX{SWING}}, {\textcolor{fltc}{RESO}\\\FX{DRUNK}}}%
-    {\potmodes \quad black = SYNTH (POT 1) \quad \FX{blue = GROOVE (POT 2, 3)}}
-
-  \strip{8}{145}{8}{\pp}{10}{%
-    {808 KICK\\\sm{boom bap}}, {707 SNARE\\\sm{boom bap dusty}}, {SNAP\\\sm{boom bap shuffle}}, {808 RIM\\\sm{boom bap jazzy}},
-    {909 HAT\\\sm{\textbf{broken beat}}}, {CONGA\\\sm{broken clap}}, {TOM\\\sm{broken 3-3-2}}, {RIDE\\\sm{broken swing}}}%
-    {PADS, TOP ROW: drums 9--16 \quad (small: the style, with STYLE held)}
-  \strip{8}{125}{8}{\pp}{10}{%
-    {KICK\\\sm{funk}}, {SNARE\\\sm{funk break}}, {GHOST\\\sm{electro funk}}, {CLAP\\\sm{funk shuffle}},
-    {HAT\\\sm{neo soul}}, {OPEN HAT\\\sm{neo soul slow}}, {RIM\\\sm{neo soul drag}}, {SHAKER\\\sm{neo soul triplet}}}%
-    {PADS, BOTTOM ROW: drums 1--8 \quad (press hard: 16th rolls)}
-  \patchline{synth presets 1--8}
-
-  \strip{8}{103}{9}{\fp}{7}{%
-    \textcolor{modc}{KICK}, \textcolor{modc}{SNARE}, \textcolor{modc}{HATS}, \textcolor{modc}{PERC},
-    \textcolor{lfoc}{CHORDS}, \FX{D.SEND}, \FX{C.SEND}, \textcolor{lfoc}{DECAY}, VOL}%
-    {FADERS \quad \textcolor{modc}{drum groups} \quad \textcolor{lfoc}{chords} \quad \FX{effect sends}}
-  \strip{8}{83}{9}{\fp}{10}{%
-    {mute\\\sm{kick}}, {mute\\\sm{snare}}, {mute\\\sm{hats}}, {mute\\\sm{perc}}, {mute\\\sm{chords}},
-    {SUB}, {\textcolor{fltc}{VELO}\\\sm{\(\to\)cutoff}}, {CHORUS\\\sm{0/I/II/I+II}}, {NEXT\\\sm{preset}}}%
-    {FADER BUTTONS (each press: step, toggle or next)}
-
-  \node[note, anchor=south west] at (8, 70) {TAGS, one per button};
-  \tag{8}{60}{\(\blacktriangleleft\) PRESET\\\sm{track \(\blacktriangleleft\)}}
-  \tag{27}{60}{PRESET \(\blacktriangleright\)\\\sm{track \(\blacktriangleright\)}}
-  \tag{46}{60}{\textcolor{freec}{free}\\\sm{Device Select}}
-  \tag{65}{60}{\textcolor{freec}{free}\\\sm{Device Lock}}
-  \tag{84}{60}{BEND \(\pm\)2 st\\\sm{pitch wheel}}
-  \tag{103}{60}{VIBRATO\\\sm{mod wheel}}
-  \tag{8}{50}{\GR{CAPTURE}\\\sm{Capture MIDI}}
-  \tag{27}{50}{\GR{QUANTISE}\\\sm{Quantise}}
-  \tag{46}{50}{\GR{CLICK}\\\sm{Click}}
-  \tag{65}{50}{\GR{UNDO}/redo\\\sm{Undo}}
-  \tag{8}{40}{\GR{PLAY}\\\sm{Play}}
-  \tag{27}{40}{\GR{STOP}\\\sm{Stop}}
-  \tag{46}{40}{\GR{RECORD}\\\sm{Record}}
-  \patchtags
-  \tag{122}{50}{\GR{STYLE} (hold)\\\sm{round, upper}}
-  \tag{122}{40}{\textcolor{modc}{ERASE} (hold)\\\sm{round, lower}}
-
-  \placement{208}{165}
-  \ruler{8}{16}
-\end{tikzpicture}
-
-%======================================================================== soliton
-\newpage
-\begin{tikzpicture}[x=1mm, y=1mm]
-  \useasboundingbox (0,0) rectangle (297,210);
-  \header{soliton}{3 voices, each a field under a nonlinear PDE}
-
-  \strip{8}{165}{8}{\kp}{15}{%
-    {\textcolor{lfoc}{LFO RATE}\\\GR{RATE}\\\FX{GLIDE}}, {\textcolor{lfoc}{LFO AMT}\\\GR{AMOUNT}\\\FX{DLY TIME}}, {\textcolor{engc}{TIMBRE}\\\GR{VEL\(\to\)AMT}\\\FX{DLY FDBK}},
-    {\textcolor{engc}{COLOR}\\\GR{SEED}\\\FX{DLY MIX}}, {SPICE\\\GR{MOD\(\to\)RATE}\\\FX{REV AMT}},
-    {\textcolor{modc}{ENV AMT}\\\GR{DAMP}\\\FX{REV TIME}}, {\textcolor{fltc}{CUTOFF}\\\textcolor{freec}{--}\\\FX{REV DIFF}},
-    {\textcolor{fltc}{RESO}\\\textcolor{freec}{--}\\\FX{REV LP}}}%
-    {\potmodes \quad black = SOUND (POT 1) \quad \GR{green = FIELD (POT 2)} \quad \FX{blue = FX (POT 3)}}
-
-  \strip{8}{145}{8}{\pp}{10}{%
-    {\sm{0}\\init}, {\sm{1}\\shock pluck}, {\sm{2}\\driven saw}, {\sm{3}\\soliton train}, {\sm{4}\\bump fission}, {\sm{5}\\turbulence},
-    {\sm{6}\\cells}, {\sm{7}\\rogue breather}}%
-    {PADS, TOP ROW: presets}
-  \strip{8}{125}{8}{\pp}{10}{%
-    {\GR{FREEZE}\\\sm{time stops}}, {\GR{REWIND}\\\sm{time back}}, {\GR{FAST}\\\sm{time \(\times\)8}}, {\GR{KICK}\\\sm{a bump}},
-    {\textcolor{fltc}{SWEEP}\\\sm{+4 oct}}, {VIBRATO}, {\FX{THROW}\\\sm{delay}}, {\FX{SWELL}\\\sm{reverb}}}%
-    {PADS, BOTTOM ROW: performance, while held (pressure = amount)}
-  \patchline{the presets of the top row}
-
-  \strip{8}{103}{9}{\fp}{7}{%
-    \textcolor{ampc}{A}, \textcolor{ampc}{D}, \textcolor{ampc}{S}, \textcolor{ampc}{R},
-    \textcolor{modc}{A}, \textcolor{modc}{D}, \textcolor{modc}{S}, \textcolor{modc}{R}, VOL}%
-    {FADERS \quad \textcolor{ampc}{amp envelope} \quad \textcolor{modc}{mod envelope}}
-  \strip{8}{83}{9}{\fp}{10}{%
-    {\textcolor{fltc}{FILTER}\\\sm{LP/BP/HP}}, {\textcolor{lfoc}{LFO}\\\sm{target}}, {\textcolor{lfoc}{LFO}\\\sm{wave}},
-    {\textcolor{modc}{MOD}\\\sm{\(\to\)timbre}}, {GLIDE}, {\textcolor{fltc}{KEY}\\\sm{track}}, {\textcolor{fltc}{VELO}\\\sm{\(\to\)cutoff}},
-    {\FX{DELAY}}, {NEXT\\\sm{preset}}}%
-    {FADER BUTTONS (each press: step, toggle or next)}
-
-  \node[note, anchor=south west] at (8, 70) {TAGS, one per button};
-  \tag{8}{60}{\(\blacktriangleleft\) \textcolor{engc}{ENGINE}\\\sm{track \(\blacktriangleleft\)}}
-  \tag{27}{60}{\textcolor{engc}{ENGINE} \(\blacktriangleright\)\\\sm{track \(\blacktriangleright\)}}
-  \tag{46}{60}{\textcolor{freec}{free}\\\sm{Device Select}}
-  \tag{65}{60}{\textcolor{freec}{free}\\\sm{Device Lock}}
-  \tag{84}{60}{BEND \(\pm\)2 st\\\sm{pitch wheel}}
-  \tag{103}{60}{+LFO\\\sm{mod wheel}}
-  \tag{8}{50}{\textcolor{lfoc}{DICE}\\\sm{Capture MIDI}}
-  \tag{27}{50}{\GR{FREEZE}\\\sm{Quantise}}
-  \tag{46}{50}{\textcolor{lfoc}{TAP LFO}\\\sm{Click}}
-  \tag{65}{50}{RESET\\\sm{Undo}}
-  \tag{65}{40}{\textcolor{modc}{CYCLE}\\\sm{Loop}}
-  \patchtags
-  \tag{122}{50}{\textcolor{freec}{free}\\\sm{round, upper}}
-
-  \placement{208}{165}
-  \ruler{8}{16}
-\end{tikzpicture}
+%======================================================================== dexed
+\def\Pname{dexed}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \FX{blue = FX (pot 2, 3)}}
+\def\Pknobs{%
+  {\textcolor{lfoc}{LFO RATE}\\\FX{GLIDE}}, {\textcolor{lfoc}{LFO DEPTH}\\\FX{DLY TIME}}, {\textcolor{engc}{BRIGHT}\\\FX{DLY FDBK}},
+  {\textcolor{engc}{FEEDBACK}\\\FX{DLY MIX}}, {\textcolor{engc}{DETUNE}\\\FX{REV AMT}},
+  {VELOCITY\\\FX{REV TIME}}, {\textcolor{fltc}{CUTOFF}\\\FX{REV DIFF}},
+  {\textcolor{fltc}{RESO}\\\FX{REV LP}}}
+\def\Ptop{{\sm{1}\\E.PIANO 1}, {\sm{2}\\E.PIANO 2}, {\sm{3}\\E.PIANO 3}, {\sm{4}\\RHODES---}, {\sm{5}\\RHODES 8}, {\sm{6}\\F.RHODES 2},
+  {\sm{7}\\PROPHET-1 a}, {\sm{8}\\PROPHET-1 b}}
+\def\Pbottom{%
+  {SUSTAIN\\\sm{while held}}, {\textcolor{lfoc}{VIBRATO}\\\sm{pressure}}, {\FX{THROW}\\\sm{delay}}, {\FX{SWELL}\\\sm{reverb}},
+  {\textbf{E-PIANOS}\\\sm{cartridge 1}}, {\textbf{RHODES}\\\sm{cartridge 2}}, {\textbf{PROPHETS}\\\sm{cartridge 3}}, {\textbf{FM BASSES}\\\sm{cartridge 4}}}
+\def\Ptopcap{voices 1--8 of the group}
+\def\Pbotcap{1--4 held; 5--8 cartridges}
+\def\Ppatchrow{group voices}
+\def\Pupper{GRP \(-\)\\\sm{prev.~group}}
+\def\Plower{GRP +\\\sm{next group}}
+\def\Ptrack{\textcolor{engc}{algorithm}}
+\def\Pbend{bend \(\pm\)2 st}
+\def\Pmodw{vibrato}
+\def\Pfaders{%
+  \textcolor{ampc}{A}, \textcolor{ampc}{D}, \textcolor{ampc}{S}, \textcolor{ampc}{R},
+  \textcolor{modc}{A}, \textcolor{modc}{D}, \textcolor{modc}{S}, \textcolor{modc}{R}, VOL}
+\def\Pfadercap{\textcolor{ampc}{carriers' envelope}, \textcolor{modc}{modulators' envelope} (centre = preset), volume}
+\def\Pbuttons{%
+  {\textcolor{engc}{ENGINE}\\\sm{Mark I/Modern}}, {\free}, {\textcolor{lfoc}{LFO}\\\sm{wave}},
+  {\free}, {GLIDE}, {\free}, {VELO\\\sm{on/off}},
+  {\FX{DELAY}}, {NEXT\\\sm{voice}}}
+\def\Ptransport{{\textcolor{engc}{DICE}}{\free}{\FX{TAP DELAY}}{RESET}{HOLD}{\free}{\free}{\free}}
+\pages
 
 %======================================================================== aeolian
-\newpage
-\begin{tikzpicture}[x=1mm, y=1mm]
-  \useasboundingbox (0,0) rectangle (297,210);
-  \header{aeolian}{a wind harp: eight strings, the wind plays them}
-
-  \strip{8}{168}{8}{\kp}{12}{%
-    {\GR{GUST RATE}\\\FX{GLIDE}}, {\GR{GUSTS}\\\FX{DLY TIME}}, {\GR{WIND}\\\FX{DLY FDBK}}, {COUPLING\\\FX{DLY MIX}},
-    {\GR{AIR}\\\FX{REV AMT}}, {BODY\\\FX{REV TIME}}, {\textcolor{modc}{BRIGHT}\\\FX{REV DIFF}}, {\textcolor{modc}{RING}\\\FX{REV LP}}}%
-    {\potmodes \quad black = SOUND (POT 1) \quad \FX{blue = FX (POT 2, 3)}}
-
-  \strip{8}{145}{8}{\pp}{10}{%
-    {\sm{0}\\breeze}, {\sm{1}\\still air}, {\sm{2}\\gale}, {\sm{3}\\weather}, {\sm{4}\\fifths tower}, {\sm{5}\\glass strings},
-    {\sm{6}\\low cables}, {\sm{7}\\chord field}}%
-    {PADS, TOP ROW: presets}
-  \strip{8}{125}{8}{\pp}{10}{%
-    {\GR{GUST}\\\sm{wind \(\times\)2.5}}, {\GR{CALM}\\\sm{wind to 0}}, {\GR{STORM}\\\sm{gusts up}}, {\textcolor{modc}{PLUCK}\\\sm{all strings}},
-    {\textcolor{modc}{MUTE}\\\sm{hand on strings}}, {\textcolor{modc}{SLACK}\\\sm{down 2 st}}, {\FX{THROW}\\\sm{delay}}, {\FX{SWELL}\\\sm{reverb}}}%
-    {PADS, BOTTOM ROW: wind and hands, while held (pressure = amount)}
-  \patchline{the presets of the top row}
-
-  \strip{8}{103}{9}{\fp}{7}{%
-    \textcolor{modc}{string 1}, \textcolor{modc}{string 2}, \textcolor{modc}{string 3}, \textcolor{modc}{string 4},
-    \textcolor{modc}{string 5}, \textcolor{modc}{string 6}, \textcolor{modc}{string 7}, \textcolor{modc}{string 8}, VOL}%
-    {FADERS \quad \textcolor{modc}{string diameters, 0.25 -- 3 mm (up = thicker = lower shedding)}}
-  \strip{8}{83}{9}{\fp}{10}{%
-    {on/off\\\sm{string 1}}, {on/off\\\sm{string 2}}, {on/off\\\sm{string 3}}, {on/off\\\sm{string 4}}, {on/off\\\sm{string 5}},
-    {on/off\\\sm{string 6}}, {on/off\\\sm{string 7}}, {on/off\\\sm{string 8}}, {NEXT\\\sm{preset}}}%
-    {FADER BUTTONS (each press: toggle or next)}
-
-  \node[note, anchor=south west] at (8, 70) {TAGS, one per button};
-  \tag{8}{60}{\(\blacktriangleleft\) \textcolor{modc}{TUNING}\\\sm{track \(\blacktriangleleft\)}}
-  \tag{27}{60}{\textcolor{modc}{TUNING} \(\blacktriangleright\)\\\sm{track \(\blacktriangleright\)}}
-  \tag{46}{60}{\textcolor{freec}{free}\\\sm{Device Select}}
-  \tag{65}{60}{\textcolor{freec}{free}\\\sm{Device Lock}}
-  \tag{84}{60}{TENSION \(\pm\)2\\\sm{pitch wheel}}
-  \tag{103}{60}{\GR{WIND} \(\times\)2\\\sm{mod wheel}}
-  \tag{8}{50}{\textcolor{lfoc}{DICE}\\\sm{Capture MIDI}}
-  \tag{27}{50}{\GR{HOLD WIND}\\\sm{Quantise}}
-  \tag{46}{50}{\textcolor{modc}{PLUCK ALL}\\\sm{Click}}
-  \tag{65}{50}{RESET\\\sm{Undo}}
-  \tag{8}{40}{\textcolor{lfoc}{STEADY}\\\sm{Play}}
-  \tag{27}{40}{\textcolor{lfoc}{GUSTY}\\\sm{Stop}}
-  \tag{46}{40}{\textcolor{lfoc}{LORENZ}\\\sm{Record}}
-  \patchtags
-
-  \placement{208}{165}
-  \ruler{8}{16}
-\end{tikzpicture}
+\def\Pname{aeolian}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \FX{blue = FX (pot 2, 3)}}
+\def\Pknobs{%
+  {\GR{GUST RATE}\\\FX{GLIDE}}, {\GR{GUSTS}\\\FX{DLY TIME}}, {\GR{WIND}\\\FX{DLY FDBK}}, {COUPLING\\\FX{DLY MIX}},
+  {\GR{AIR}\\\FX{REV AMT}}, {BODY\\\FX{REV TIME}}, {\textcolor{modc}{BRIGHT}\\\FX{REV DIFF}}, {\textcolor{modc}{RING}\\\FX{REV LP}}}
+\def\Ptop{{\sm{0}\\breeze}, {\sm{1}\\still air}, {\sm{2}\\gale}, {\sm{3}\\weather}, {\sm{4}\\fifths tower}, {\sm{5}\\glass strings},
+  {\sm{6}\\low cables}, {\sm{7}\\chord field}}
+\def\Pbottom{%
+  {\GR{GUST}\\\sm{wind \(\times\)2.5}}, {\GR{CALM}\\\sm{wind to 0}}, {\GR{STORM}\\\sm{gusts up}}, {\textcolor{modc}{PLUCK}\\\sm{all strings}},
+  {\textcolor{modc}{MUTE}\\\sm{hand on strings}}, {\textcolor{modc}{SLACK}\\\sm{down 2 st}}, {\FX{THROW}\\\sm{delay}}, {\FX{SWELL}\\\sm{reverb}}}
+\def\Ptopcap{presets}
+\def\Pbotcap{wind and hands, while held (pressure = amount)}
+\def\Ppatchrow{presets}
+\def\Pupper{\free}
+\def\Plower{\free}
+\def\Ptrack{\textcolor{modc}{tuning}}
+\def\Pbend{tension \(\pm\)2}
+\def\Pmodw{\GR{wind} \(\times\)2}
+\def\Pfaders{%
+  \textcolor{modc}{string 1}, \textcolor{modc}{string 2}, \textcolor{modc}{string 3}, \textcolor{modc}{string 4},
+  \textcolor{modc}{string 5}, \textcolor{modc}{string 6}, \textcolor{modc}{string 7}, \textcolor{modc}{string 8}, VOL}
+\def\Pfadercap{\textcolor{modc}{string diameters, 0.25--3 mm (up = thicker = lower shedding)}, volume}
+\def\Pbuttons{%
+  {on/off\\\sm{string 1}}, {on/off\\\sm{string 2}}, {on/off\\\sm{string 3}}, {on/off\\\sm{string 4}}, {on/off\\\sm{string 5}},
+  {on/off\\\sm{string 6}}, {on/off\\\sm{string 7}}, {on/off\\\sm{string 8}}, {NEXT\\\sm{preset}}}
+\def\Ptransport{{\textcolor{lfoc}{DICE}}{\GR{HOLD WIND}}{\textcolor{modc}{PLUCK ALL}}{RESET}{\textcolor{lfoc}{STEADY}}{\textcolor{lfoc}{GUSTY}}{\textcolor{lfoc}{LORENZ}}{\free}}
+\pages
 
 %======================================================================== raw
-\newpage
-\begin{tikzpicture}[x=1mm, y=1mm]
-  \useasboundingbox (0,0) rectangle (297,210);
-  \header{raw}{a monosynth after the MS-20}
-
-  \strip{8}{165}{8}{\kp}{15}{%
-    {\textcolor{lfoc}{MG RATE}\\\GR{MG SHAPE}\\\FX{GLIDE}}, {\textcolor{lfoc}{LPF<MG}\\\GR{PITCH<MG}\\\FX{DLY TIME}}, {VCO2 PITCH\\\GR{VCO1 LVL}\\\FX{DLY FDBK}},
-    {VCO2 LVL\\\GR{PW}\\\FX{DLY MIX}}, {\textcolor{fltc}{HPF CUT}\\\GR{HPF<MG}\\\FX{REVERB}},
-    {\textcolor{fltc}{HPF PEAK}\\\GR{HPF<EG2}\\\FX{REV TIME}}, {\textcolor{fltc}{LPF CUT}\\\GR{PITCH<EG1}\\\FX{DRIVE}},
-    {\textcolor{fltc}{LPF PEAK}\\\GR{LPF<EG2}\\\FX{NOISE}}}%
-    {\potmodes \quad black = SOUND (POT 1) \quad \GR{green = MOD (POT 2)} \quad \FX{blue = FX (POT 3)}}
-
-  \strip{8}{145}{8}{\pp}{10}{%
-    {\sm{0}\\init}, {\sm{1}\\scream lead}, {\sm{2}\\filter sine}, {\sm{3}\\zap bass}, {\sm{4}\\ring bells}, {\sm{5}\\s\&h robot},
-    {\sm{6}\\wind noise}, {\sm{7}\\detuned pair}}%
-    {PADS, TOP ROW: presets}
-  \strip{8}{125}{8}{\pp}{10}{%
-    {\textcolor{fltc}{SCREAM}\\\sm{peaks up}}, {\textcolor{fltc}{OPEN}\\\sm{LPF +4 oct}}, {DIVE\\\sm{\(-\)1 oct}}, {VIBRATO},
-    {OCTAVE\\\sm{up}}, {\textcolor{fltc}{S\&H}\\\sm{LPF steps}}, {\FX{THROW}\\\sm{delay}}, {\FX{DRIVE}\\\sm{\(\times\)4}}}%
-    {PADS, BOTTOM ROW: performance, while held (pressure = amount)}
-  \patchline{the presets of the top row}
-
-  \strip{8}{103}{9}{\fp}{7}{%
-    \textcolor{ampc}{ATK}, \textcolor{ampc}{DEC}, \textcolor{ampc}{SUS}, \textcolor{ampc}{REL}, \textcolor{ampc}{HOLD},
-    INPUT, \textcolor{modc}{ATK}, \textcolor{modc}{REL}, VOL}%
-    {FADERS \quad \textcolor{ampc}{EG2 (and the VCA)} \quad INPUT: the audio input, through the filters \quad \textcolor{modc}{EG1}}
-  \strip{8}{83}{9}{\fp}{10}{%
-    {VCO1\\\sm{scale}}, {VCO2\\\sm{wave}}, {\textcolor{lfoc}{MG}\\\sm{S\&H}}, {VCO2\\\sm{scale}}, {LEGATO},
-    {\textcolor{fltc}{KEY}\\\sm{track}}, {VELO}, {\FX{DELAY}}, {NEXT\\\sm{preset}}}%
-    {FADER BUTTONS (each press: step, toggle or next)}
-
-  \node[note, anchor=south west] at (8, 70) {TAGS, one per button};
-  \tag{8}{60}{\(\blacktriangleleft\) VCO1 WAVE\\\sm{track \(\blacktriangleleft\)}}
-  \tag{27}{60}{VCO1 WAVE \(\blacktriangleright\)\\\sm{track \(\blacktriangleright\)}}
-  \tag{46}{60}{\textcolor{freec}{free}\\\sm{Device Select}}
-  \tag{65}{60}{\textcolor{freec}{free}\\\sm{Device Lock}}
-  \tag{84}{60}{BEND \(\pm\)2 st\\\sm{pitch wheel}}
-  \tag{103}{60}{VIBRATO\\\sm{mod wheel}}
-  \tag{8}{50}{\textcolor{lfoc}{DICE}\\\sm{Capture MIDI}}
-  \tag{46}{50}{\textcolor{lfoc}{TAP MG}\\\sm{Click}}
-  \tag{65}{50}{RESET\\\sm{Undo}}
-  \tag{8}{40}{HOLD\\\sm{Play}}
-  \patchtags
-  \tag{122}{50}{\textcolor{freec}{free}\\\sm{round, upper}}
-
-  \placement{208}{165}
-  \ruler{8}{16}
-\end{tikzpicture}
+\def\Pname{raw}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \GR{green = MOD (pot 2)} \quad \FX{blue = FX (pot 3)}}
+\def\Pknobs{%
+  {\textcolor{lfoc}{MG RATE}\\\GR{MG SHAPE}\\\FX{GLIDE}}, {\textcolor{lfoc}{LPF<MG}\\\GR{PITCH<MG}\\\FX{DLY TIME}}, {VCO2 PITCH\\\GR{VCO1 LVL}\\\FX{DLY FDBK}},
+  {VCO2 LVL\\\GR{PW}\\\FX{DLY MIX}}, {\textcolor{fltc}{HPF CUT}\\\GR{HPF<MG}\\\FX{REVERB}},
+  {\textcolor{fltc}{HPF PEAK}\\\GR{HPF<EG2}\\\FX{REV TIME}}, {\textcolor{fltc}{LPF CUT}\\\GR{PITCH<EG1}\\\FX{DRIVE}},
+  {\textcolor{fltc}{LPF PEAK}\\\GR{LPF<EG2}\\\FX{NOISE}}}
+\def\Ptop{{\sm{0}\\init}, {\sm{1}\\scream lead}, {\sm{2}\\filter sine}, {\sm{3}\\zap bass}, {\sm{4}\\ring bells}, {\sm{5}\\s\&h robot},
+  {\sm{6}\\wind noise}, {\sm{7}\\detuned pair}}
+\def\Pbottom{%
+  {\textcolor{fltc}{SCREAM}\\\sm{peaks up}}, {\textcolor{fltc}{OPEN}\\\sm{LPF +4 oct}}, {DIVE\\\sm{\(-\)1 oct}}, {VIBRATO},
+  {OCTAVE\\\sm{up}}, {\textcolor{fltc}{S\&H}\\\sm{LPF steps}}, {\FX{THROW}\\\sm{delay}}, {\FX{DRIVE}\\\sm{\(\times\)4}}}
+\def\Ptopcap{presets}
+\def\Pbotcap{performance, while held (pressure = amount)}
+\def\Ppatchrow{presets}
+\def\Pupper{\free}
+\def\Plower{\free}
+\def\Ptrack{VCO1 wave}
+\def\Pbend{bend \(\pm\)2 st}
+\def\Pmodw{vibrato}
+\def\Pfaders{%
+  \textcolor{ampc}{ATK}, \textcolor{ampc}{DEC}, \textcolor{ampc}{SUS}, \textcolor{ampc}{REL}, \textcolor{ampc}{HOLD},
+  INPUT, \textcolor{modc}{ATK}, \textcolor{modc}{REL}, VOL}
+\def\Pfadercap{\textcolor{ampc}{EG2 (and the VCA)}; INPUT: the audio input, through the filters; \textcolor{modc}{EG1}; volume}
+\def\Pbuttons{%
+  {VCO1\\\sm{scale}}, {VCO2\\\sm{wave}}, {\textcolor{lfoc}{MG}\\\sm{S\&H}}, {VCO2\\\sm{scale}}, {LEGATO},
+  {\textcolor{fltc}{KEY}\\\sm{track}}, {VELO}, {\FX{DELAY}}, {NEXT\\\sm{preset}}}
+\def\Ptransport{{\textcolor{lfoc}{DICE}}{\free}{\textcolor{lfoc}{TAP MG}}{RESET}{HOLD}{\free}{\free}{\free}}
+\pages
 
 %======================================================================== quartet
-\newpage
-\begin{tikzpicture}[x=1mm, y=1mm]
-  \useasboundingbox (0,0) rectangle (297,210);
-  \header{quartet}{four voices after the Jupiter-4 \textperiodcentered{} the startup patch}
-
-  \strip{8}{168}{8}{\kp}{12}{%
-    {\textcolor{lfoc}{LFO RATE}\\\GR{TRIG RATE}}, {\textcolor{lfoc}{VCF<LFO}\\\GR{S\&H DEPTH}}, {VCO<LFO\\\textcolor{freec}{--}}, {VCA<LFO\\\textcolor{freec}{--}},
-    {LFO DELAY\\\GR{BEND>VCO}}, {\textcolor{fltc}{ENV>VCF}\\\GR{BEND>VCF}}, {\textcolor{fltc}{LPF CUTOFF}\\\GR{BEND>VCA}}, {\textcolor{fltc}{RESONANCE}\\\GR{VIBRATO}}}%
-    {\potmodes \quad black = SOUND (POT 1) \quad \GR{green = MOD (POT 2, 3)}}
-
-  \strip{8}{145}{8}{\pp}{10}{%
-    {\sm{1}\\power-on chord}, {\sm{2}\\sweep pad}, {\sm{3}\\pwm strings}, {\sm{4}\\unison lead}, {\sm{5}\\s\&h burble},
-    {\sm{6}\\pluck bass}, {\sm{7}\\resonance keys}, {\sm{8}\\gate stabs}}%
-    {PADS, TOP ROW: presets}
-  \strip{8}{125}{8}{\pp}{10}{%
-    {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}},
-    {POLY\\\sm{4 voices}}, {UNISON\\\sm{4 on one key}}, {\textcolor{fltc}{S\&H}\\\sm{on / off}}}%
-    {PADS, BOTTOM ROW: voice mode, the S\&H switch}
-  \patchline{the presets of the top row}
-
-  \strip{8}{103}{9}{\fp}{7}{%
-    \textcolor{ampc}{ATK}, \textcolor{ampc}{DEC}, \textcolor{ampc}{SUS}, \textcolor{ampc}{REL},
-    \textcolor{fltc}{HPF}, INPUT, DETUNE, PORTA, VOL}%
-    {FADERS \quad \textcolor{ampc}{ADSR (cutoff and VCA)} \quad \textcolor{fltc}{HPF} \quad INPUT: the audio input, through the filters \quad PORTA: time}
-  \strip{8}{83}{9}{\fp}{10}{%
-    {WAVE\\\sm{tri, sq, pulse\,1--4,}\\\sm{PWM, saw, off}}, {SUB\\\sm{off/low/mid/high}}, {\textcolor{lfoc}{LFO}\\\sm{wave}}, {NOISE},
-    {PORTA\\\sm{on/off}}, {\textcolor{fltc}{KYBD}\\\sm{follow}}, {\textcolor{fltc}{ENV}\\\sm{polarity}}, {\FX{ENSEMBLE}}, {NEXT\\\sm{preset}}}%
-    {FADER BUTTONS (each press: step, toggle or next)}
-
-  \node[note, anchor=south west] at (8, 70) {TAGS, one per button};
-  \tag{8}{60}{\(\blacktriangleleft\) RANGE\\\sm{track \(\blacktriangleleft\)}}
-  \tag{27}{60}{RANGE \(\blacktriangleright\)\\\sm{track \(\blacktriangleright\)}}
-  \tag{46}{60}{\textcolor{freec}{free}\\\sm{Device Select}}
-  \tag{65}{60}{\textcolor{freec}{free}\\\sm{Device Lock}}
-  \tag{84}{60}{BEND\\\sm{pitch wheel}}
-  \tag{103}{60}{VIBRATO\\\sm{mod wheel}}
-  \tag{46}{50}{\GR{TAP S\&H}\\\sm{Click}}
-  \tag{65}{50}{RESET\\\sm{Undo}}
-  \tag{8}{40}{HOLD\\\sm{Play}}
-  \tag{27}{40}{VCA GATE\\\sm{Stop}}
-  \patchtags
-  \tag{122}{50}{\textcolor{freec}{free}\\\sm{round, upper}}
-
-  \placement{208}{165}
-  \ruler{8}{16}
-\end{tikzpicture}
+\def\Pname{quartet}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \GR{green = MOD (pot 2, 3)}}
+\def\Pknobs{%
+  {\textcolor{lfoc}{LFO RATE}\\\GR{TRIG RATE}}, {\textcolor{lfoc}{VCF<LFO}\\\GR{S\&H DEPTH}}, {VCO<LFO\\\textcolor{freec}{--}}, {VCA<LFO\\\textcolor{freec}{--}},
+  {LFO DELAY\\\GR{BEND>VCO}}, {\textcolor{fltc}{ENV>VCF}\\\GR{BEND>VCF}}, {\textcolor{fltc}{LPF CUTOFF}\\\GR{BEND>VCA}}, {\textcolor{fltc}{RESONANCE}\\\GR{VIBRATO}}}
+\def\Ptop{{\sm{1}\\power-on chord}, {\sm{2}\\sweep pad}, {\sm{3}\\pwm strings}, {\sm{4}\\unison lead}, {\sm{5}\\s\&h burble},
+  {\sm{6}\\pluck bass}, {\sm{7}\\resonance keys}, {\sm{8}\\gate stabs}}
+\def\Pbottom{%
+  {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}},
+  {POLY\\\sm{4 voices}}, {UNISON\\\sm{4 on one key}}, {\textcolor{fltc}{S\&H}\\\sm{on / off}}}
+\def\Ptopcap{presets}
+\def\Pbotcap{voice mode, the S\&H switch}
+\def\Ppatchrow{presets}
+\def\Pupper{\free}
+\def\Plower{\free}
+\def\Ptrack{range}
+\def\Pbend{bend}
+\def\Pmodw{vibrato}
+\def\Pfaders{%
+  \textcolor{ampc}{ATK}, \textcolor{ampc}{DEC}, \textcolor{ampc}{SUS}, \textcolor{ampc}{REL},
+  \textcolor{fltc}{HPF}, INPUT, DETUNE, PORTA, VOL}
+\def\Pfadercap{\textcolor{ampc}{ADSR (cutoff and VCA)}; \textcolor{fltc}{HPF}; INPUT: the audio input, through the filters; PORTA: time; volume}
+\def\Pbuttons{%
+  {WAVE\\\sm{tri, sq, pulse\,1--4,}\\\sm{PWM, saw, off}}, {SUB\\\sm{off/low/mid/high}}, {\textcolor{lfoc}{LFO}\\\sm{wave}}, {NOISE},
+  {PORTA\\\sm{on/off}}, {\textcolor{fltc}{KYBD}\\\sm{follow}}, {\textcolor{fltc}{ENV}\\\sm{polarity}}, {\FX{ENSEMBLE}}, {NEXT\\\sm{preset}}}
+\def\Ptransport{{\free}{\free}{\GR{TAP S\&H}}{RESET}{HOLD}{VCA GATE}{\free}{\free}}
+\pages
 
 %======================================================================== westcoast
-\newpage
-\begin{tikzpicture}[x=1mm, y=1mm]
-  \useasboundingbox (0,0) rectangle (297,210);
-  \header{westcoast}{four voices after Buchla's 259, 292, 281, 266}
-
-  \strip{8}{168}{8}{\kp}{12}{%
-    {\GR{DRIFT}\\\GR{RATE}}, {\GR{DRIFT>}\\\textcolor{fltc}{TIMBRE}}, {\textcolor{lfoc}{FUNC>}\\\textcolor{fltc}{TIMBRE}}, {\textcolor{lfoc}{FUNC>}\\FM},
-    {\GR{UNCER-}\\\GR{TAINTY}}, {GLIDE}, {\FX{LPG}\\\FX{BIAS}}, {BEND\\\sm{range}}}%
-    {KNOBS (one page, the same on every pot mode): modulation amounts}
-
-  \strip{8}{145}{8}{\pp}{10}{%
-    {\sm{1}\\bongo}, {\sm{2}\\marimba}, {\sm{3}\\bell}, {\sm{4}\\folded lead}, {\sm{5}\\bouncing cycle},
-    {\sm{6}\\metal drone}, {\sm{7}\\uncertain plonk}, {\sm{8}\\low thump}}%
-    {PADS, TOP ROW: presets}
-  \strip{8}{125}{8}{\pp}{10}{%
-    {\textcolor{fltc}{FOLD}\\\sm{pressure}}, {FM\\\sm{pressure}}, {\FX{STRIKE}\\\sm{ping again}}, {\GR{RANDOM}\\\sm{redraw}},
-    {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}}}%
-    {PADS, BOTTOM ROW: gestures on the sounding voices}
-  \patchline{the presets of the top row}
-
-  \strip{8}{103}{9}{\fp}{7}{%
-    RATIO, FM, SHAPE, \textcolor{fltc}{TIMBRE}, \textcolor{fltc}{SYM}, \textcolor{lfoc}{RISE}, \textcolor{lfoc}{FALL}, \FX{DECAY}, VOL}%
-    {FADERS \quad oscillator \quad \textcolor{fltc}{folder} \quad \textcolor{lfoc}{function} \quad \FX{gate}}
-  \strip{8}{83}{9}{\fp}{10}{%
-    {\FX{LPG}\\\sm{mode}}, {RATIO\\\sm{snap}}, {\textcolor{lfoc}{FUNC}\\\sm{mode}}, {\textcolor{lfoc}{FUNC}\\\sm{response}}, {\textcolor{freec}{--}},
-    {MO\\\sm{track}}, {\FX{PING}}, {\textcolor{freec}{--}}, {NEXT\\\sm{preset}}}%
-    {FADER BUTTONS (each press: step, toggle or next)}
-
-  \node[note, anchor=south west] at (8, 70) {TAGS, one per button};
-  \tag{8}{60}{\(\blacktriangleleft\) RANGE\\\sm{track \(\blacktriangleleft\)}}
-  \tag{27}{60}{RANGE \(\blacktriangleright\)\\\sm{track \(\blacktriangleright\)}}
-  \tag{84}{60}{BEND\\\sm{pitch wheel}}
-  \tag{8}{50}{\GR{DICE}\\\sm{Capture MIDI}}
-  \tag{65}{50}{RESET\\\sm{Undo}}
-  \tag{8}{40}{HOLD\\\sm{Play}}
-  \patchtags
-
-  \placement{208}{165}
-  \ruler{8}{16}
-\end{tikzpicture}
+\def\Pname{westcoast}
+\def\Ppots{KNOBS (one page, the same on every pot mode): modulation amounts}
+\def\Pknobs{%
+  {\GR{DRIFT}\\\GR{RATE}}, {\GR{DRIFT>}\\\textcolor{fltc}{TIMBRE}}, {\textcolor{lfoc}{FUNC>}\\\textcolor{fltc}{TIMBRE}}, {\textcolor{lfoc}{FUNC>}\\FM},
+  {\GR{UNCER-}\\\GR{TAINTY}}, {GLIDE}, {\FX{LPG}\\\FX{BIAS}}, {BEND\\\sm{range}}}
+\def\Ptop{{\sm{1}\\bongo}, {\sm{2}\\marimba}, {\sm{3}\\bell}, {\sm{4}\\folded lead}, {\sm{5}\\bouncing cycle},
+  {\sm{6}\\metal drone}, {\sm{7}\\uncertain plonk}, {\sm{8}\\low thump}}
+\def\Pbottom{%
+  {\textcolor{fltc}{FOLD}\\\sm{pressure}}, {FM\\\sm{pressure}}, {\FX{STRIKE}\\\sm{ping again}}, {\GR{RANDOM}\\\sm{redraw}},
+  {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}}}
+\def\Ptopcap{presets}
+\def\Pbotcap{gestures on the sounding voices}
+\def\Ppatchrow{presets}
+\def\Pupper{\free}
+\def\Plower{\free}
+\def\Ptrack{range}
+\def\Pbend{bend}
+\def\Pmodw{\free}
+\def\Pfaders{%
+  RATIO, FM, SHAPE, \textcolor{fltc}{TIMBRE}, \textcolor{fltc}{SYM}, \textcolor{lfoc}{RISE}, \textcolor{lfoc}{FALL}, \FX{DECAY}, VOL}
+\def\Pfadercap{oscillator, \textcolor{fltc}{folder}, \textcolor{lfoc}{function}, \FX{gate}, volume}
+\def\Pbuttons{%
+  {\FX{LPG}\\\sm{mode}}, {RATIO\\\sm{snap}}, {\textcolor{lfoc}{FUNC}\\\sm{mode}}, {\textcolor{lfoc}{FUNC}\\\sm{response}}, {\textcolor{freec}{--}},
+  {MO\\\sm{track}}, {\FX{PING}}, {\textcolor{freec}{--}}, {NEXT\\\sm{preset}}}
+\def\Ptransport{{\GR{DICE}}{\free}{\free}{RESET}{HOLD}{\free}{\free}{\free}}
+\pages
 \end{document}

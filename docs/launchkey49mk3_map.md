@@ -18,7 +18,7 @@ Channels are 1-based.
 | Fader buttons 1–9 | ch 1 CC 11–19 | numbers observed in order. They **toggle** in standalone mode (Nuno, 2026-11-13): one press lights the button green and acts, the next turns the light off and does nothing, so the values are presumably 127 then 0 (not logged). Since 2026-12-01 every patch acts on every message (Nuno asked), so each press acts. |
 | Pads, top row L→R | ch 10 notes 40 41 42 43 48 49 50 51 | velocity + polyphonic aftertouch |
 | Pads, bottom row L→R | ch 10 notes 36 37 38 39 44 45 46 47 | velocity + polyphonic aftertouch |
-| Pads, pad Custom Mode 1 (PATCH) | top row ch 15 notes 0–7, bottom row ch 14 notes 0–7 | our set-up: patch 1–8 and preset 1–8; not yet logged |
+| Pads, pad Custom Mode 1 (PATCH) | top row ch 15, bottom row ch 14: notes 60 62 64 65 67 69 71 72 (Components: C3–C4, white keys), velocity, poly pressure | our set-up: patch 1–8 and preset 1–8; logged 2026-12-02 |
 | Pitch wheel | ch 1 pitch bend −8192..8191 | |
 | Mod wheel | ch 1 CC 1 | |
 | Transport, top row | ch 16 CC 74 75 76 77 (127/0) | names (Capture MIDI, Quantise, Click, Undo) are from memory of the panel |

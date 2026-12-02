@@ -1,0 +1,62 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="dexed_bank" uuid="6a8bc418-e013-4af6-93e3-b0da4f09fc4e">
+      <sDescription>The dexed patch's voice library: every DX7 cartridge (.syx, 32 voices) in /dexed on the SD card, in name order, up to 12, loaded into SDRAM (53 KB) by a background thread while the patch already plays. The four in objects/dexed_syx (1 e-pianos, 2 Rhodes, 3 Prophets, 4 FM basses) go to /dexed when the patch is uploaded to the SD card or goes live with a card inserted. Without them the 8 built-in presets remain. dexed_ctl reads the library (lib/dexed_library.h). Use one per patch.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets/>
+      <displays/>
+      <params/>
+      <attribs/>
+      <file-depends>
+         <file-depend localFilename="dexed_syx/1_epiano.syx" targetPath="/dexed/1_epiano.syx"/>
+         <file-depend localFilename="dexed_syx/2_rhodes.syx" targetPath="/dexed/2_rhodes.syx"/>
+         <file-depend localFilename="dexed_syx/3_proph.syx" targetPath="/dexed/3_proph.syx"/>
+         <file-depend localFilename="dexed_syx/4_bass.syx" targetPath="/dexed/4_bass.syx"/>
+      </file-depends>
+      <includes>
+         <include>../lib/dexed_bank_loader.h</include>
+      </includes>
+      <code.declaration><![CDATA[THD_WORKING_AREA(waLoader, 2048);  // FatFs with long names keeps a 512-byte buffer on the stack
+thread_t *thd;
+uint32_t ticks;
+bool reported;
+
+// The loader thread: waits for the first DSP tick (after every object's
+// init), then loads.
+static void loader(void *arg) {
+   freak::DxLibrary &l = freak::dxlib();
+   while (!l.go) {
+      if (chThdShouldTerminateX()) return;
+      chThdSleepMilliseconds(5);
+   }
+   freak::dx_lib_load_all(l);
+}]]></code.declaration>
+      <code.init><![CDATA[uint8_t *mem = 0;  // 53 KB of SDRAM for the cartridges (lib/dexed_bank_loader.h)
+if (sdram_get_free() > (int32_t)freak::kDxLibBytes + 65536) mem = (uint8_t *)sdram_malloc(freak::kDxLibBytes);
+freak::dx_lib_init(freak::dxlib(), mem);
+thd = mem ? chThdCreateStatic(waLoader, sizeof(waLoader), NORMALPRIO, loader, 0) : 0;
+ticks = 0;
+reported = false;]]></code.init>
+      <code.dispose><![CDATA[if (thd) {
+   chThdTerminate(thd);
+   chThdWait(thd);
+   thd = 0;
+}]]></code.dispose>
+      <code.krate><![CDATA[freak::DxLibrary &l = freak::dxlib();
+l.go = true;
+ticks++;
+if (!reported && l.state == freak::DXLIB_DONE && (ticks & 63) == 48) {
+   reported = true;
+   if (l.status == freak::DXLIB_NO_CARD)
+      LogTextMessage("dexed: no SD card, the 8 built-in presets only");
+   else if (l.status == freak::DXLIB_NO_MEM)
+      LogTextMessage("dexed: no SDRAM left for the cartridges, the 8 built-in presets only");
+   else if (l.status == freak::DXLIB_NO_DIR)
+      LogTextMessage("dexed: no /dexed folder on the card, the 8 built-in presets only");
+   else
+      LogTextMessage("dexed: %d cartridges (%d voices) in %u ms, %d skipped, %d with a bad checksum",
+                     l.count, 32 * l.count, l.ms, l.failed, l.badsum);
+}]]></code.krate>
+   </obj.normal>
+</objdefs>

@@ -17,8 +17,8 @@ Components shows them.
 | **Pots 1** (SOUND) | pots 1-8 | CC **21-28** | 1 | 0-127 | the factory mode: check, don't change |
 | **Pots 2** (MOD) | pots 1-8 | CC **41-48** | 1 | 0-127 | |
 | **Pots 3** (FX) | pots 1-8 | CC **51-58** | 1 | 0-127 | |
-| **Pads 1** (PATCH) | top row, pads 1-8 | note **0-7** | **15** | on 127, off 0 | Momentary |
-| | bottom row, pads 1-8 | note **0-7** | **14** | on 127, off 0 | Momentary |
+| **Pads 1** (PATCH) | top row, pads 1-8 | notes **C3 D3 E3 F3 G3 A3 B3 C4** (MIDI 60 62 64 65 67 69 71 72) | **15** | velocity | Momentary |
+| | bottom row, pads 1-8 | the same notes | **14** | velocity | Momentary |
 | Faders 1 | faders 1-9, buttons 1-9 | leave the factory mode (faders CC 71-79, buttons CC 11-19, ch 1) | | | buttons stay **Toggle** |
 
 Pads are numbered left to right. Suggested pad colours for the PATCH mode,
@@ -27,9 +27,10 @@ bottom row another (presets).
 
 Do not edit Pots 4, Pads 2-4 or Faders 2-4: no patch uses them.
 
-**Settings on the keyboard** (firmware 1.2 or later, "Power On Modes"): pots
+**Settings on the keyboard** (optional; firmware 1.2 or later, "Power On Modes"): pots
 **Custom 1**, pads **Drum**, faders **Custom 1**. Then the keyboard always
-comes up in the playing layer. Leave "Ext. Feedback" off.
+comes up in the playing layer. Without it, it keeps the pot mode last used
+(checked below). Leave "Ext. Feedback" off.
 
 ## Playing
 
@@ -45,7 +46,7 @@ comes up in the playing layer. Leave "Ext. Feedback" off.
 
 So there are no page buttons and no held two-button chords left for pages,
 and the pot mode the Launchkey shows is the page. Patches, top row in PATCH
-mode (and the two-button gesture): 1 freak, 2 grains, 3 groove, 4 soliton,
+mode (and the two-button gesture): 1 freak, 2 grains, 3 groove, 4 dexed,
 5 aeolian, 6 raw, 7 quartet, 8 westcoast.
 
 Without this set-up the patches still play: pot mode 1 (factory) reaches
@@ -80,7 +81,7 @@ Per patch (pot mode 1 = SOUND knobs 1-8; "same" = the common ground):
 | freak | LFO rate, LFO amount, timbre, color, spice, env amt, cutoff, resonance | FX | FX: glide, delay time, fb, mix, reverb, time, diffusion, lowpass | amp ADSR, mod ADSR | filter mode, LFO target, LFO wave, mod > timbre, glide, key track, velocity > cutoff, delay, next preset |
 | grains | LFO rate, LFO amount, position, size, spice, env amt, cutoff, resonance | GRAIN | FX (as freak) | amp ADSR, mod ADSR | as freak (4 = mod > position) |
 | groove | wave, PWM, detune, env amt, attack, release, cutoff, resonance | GROOVE | GROOVE: tempo, delay time, fb, level, reverb level, time, swing, drunk | drum and chord levels, sends, synth decay | mutes, sub, velocity > cutoff, chorus, next synth preset |
-| soliton | as freak (timbre, color = the engine's) | FIELD | FX (as freak) | amp ADSR, mod ADSR | as freak |
+| dexed | LFO rate, LFO depth, brightness, feedback, detune, velocity, cutoff, resonance (they edit the DX7 voice) | FX | FX (as freak) | carriers' A D S R, modulators' A D S R (centre = the preset) | -, -, LFO wave, -, glide, -, velocity, delay, next preset |
 | aeolian | gust rate, gusts, wind, coupling, air, body, bright, ring | FX | FX (as freak) | string diameters | strings on/off, next preset |
 | raw | MG rate, LPF<MG, VCO2 pitch, VCO2 level, HPF cutoff, HPF peak, LPF cutoff, LPF peak | MOD: MG shape, pitch<MG, VCO1 level, PW, HPF<MG, HPF<EG2, pitch<EG1, LPF<EG2 | FX: glide, delay time, fb, mix, reverb, time, drive, noise | EG2 A D S R, EG2 hold, INPUT, EG1 attack, release | VCO1 scale, VCO2 wave, MG S&H, VCO2 scale, legato, key track, velocity, delay, next preset |
 | quartet | LFO rate, VCF<LFO, VCO<LFO, VCA<LFO, LFO delay, env > VCF, LPF cutoff, resonance | MOD: trig rate, S&H depth, -, -, bend > VCO, VCF, VCA, vibrato | MOD | ADSR, HPF, INPUT, detune, portamento time | wave, sub, LFO wave, noise, portamento, kybd follow, env polarity, ensemble, next preset |
@@ -94,19 +95,30 @@ LFO-like controls stand in where there is no LFO: aeolian's gusts, raw's MG,
 westcoast's drift; aeolian's brightness and ring, and westcoast's LPG bias,
 stand in for cutoff and resonance.
 
-## Not yet checked on the board
+## Checked on the Launchkey (2026-12-02)
 
-All of this is tested on the host (`make test`) and compiles for the board;
-none of it has run on the Launchkey yet. To check, in this order, with
-`patches/dev/midi_monitor.axp` live and `aseqdump -p "Axoloti Core"`:
+Logged with `aseqdump` with the Launchkey on the laptop (what the keyboard
+sends does not depend on the host), after Nuno wrote the modes in
+Components:
 
-1. Shift + top pad 6 sends nothing on its own. If it also sends the pad's
-   Drum note, selecting a pot mode would also recall a preset.
-2. Pots 2 and 3 send CC 41-48 and 51-58 on ch 1.
-3. The PATCH pads send note-ons with velocity > 0 on ch 15 and 14 (the
-   patches ignore velocity 0).
+1. Shift + a pad (top 5, 6, 7; bottom 5; Drum) sends nothing on its own.
+2. Pot mode 1 sends CC 21-28, mode 2 CC 41-48, mode 3 CC 51-58, ch 1
+   (knobs 1 and 8 checked in each).
+3. PATCH pads: top row ch 15, bottom row ch 14, notes 60 62 64 65 67 69 71
+   72 (C3..C4 white keys, as Nuno wrote them; `lib/patch_pads.h`), note on
+   with velocity > 0, note off, poly pressure. Shift + Drum: top pad 1 sends
+   note 40 on ch 10 again.
 4. A fader button sends exactly one message per press, alternately 127 and
-   0 (Nuno observed the toggling; the values were never logged).
+   0 (CC 11: 127, 0, 127 for three presses). Arm/Select (fader button 9):
+   CC 19.
+5. The round buttons right of the pads: CC 104 (upper) and 105 (lower) on ch
+   16, 127 on press and 0 on release. Sustain pedal: CC 64, 127 / 0.
+6. Power-on: the pads came up in Drum mode; the pots came up in the pot
+   mode last used (mode 2 after a session left there, mode 1 after one left
+   on mode 1): the keyboard remembers it (two power cycles observed; the
+   "Power On Modes" setting was not looked at). The patches follow
+   whichever mode is active, so this only decides which page the knobs
+   start on: leave it on Shift + top pad 5 (SOUND).
 
 Sources: Novation's Launchkey MK3 User Guide v6, p. 34-35 (four custom
 modes per surface, Shift + pads / fader buttons to select them; Device,

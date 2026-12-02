@@ -73,11 +73,31 @@ int main() {
     CHECK(pad(40) == -1, "CC 107 on channel 1 armed");
     ps.midi(0xB0, 107, 0);
 
-    // PATCH pad mode: notes 0-7 on ch 15 load at once, no button held
-    for (int n = 0; n < 8; n++) CHECK(ps.midi(0x9E, (uint8_t)n, 90) == n, "PATCH pad %d", n + 1);
-    CHECK(ps.midi(0x9E, 3, 0) == -1 && ps.midi(0x8E, 3, 0) == -1, "a PATCH pad release loaded a patch");
-    CHECK(ps.midi(0x9E, 8, 90) == -1 && ps.midi(0x9E, 40, 90) == -1, "ch 15 note beyond the slots loaded");
-    CHECK(ps.midi(0x9D, 2, 90) == -1 && ps.midi(0x99, 2, 90) == -1, "ch 14 (presets) or ch 10 note 2 loaded a patch");
+    // The PATCH pads' notes (lib/patch_pads.h, logged 2026-12-02): exactly
+    // the white keys 60..72 are pads, in order, and patch_pad_note inverts.
+    {
+        int pads = 0, last = -1;
+        for (int n = 0; n < 128; n++) {
+            const int p = patch_pad((uint8_t)n);
+            if (p < 0) continue;
+            pads++;
+            CHECK(p == last + 1, "note %d is pad %d, expected %d", n, p, last + 1);
+            CHECK(patch_pad_note(p) == n, "patch_pad_note(%d) = %d, not %d", p, patch_pad_note(p), n);
+            last = p;
+        }
+        CHECK(pads == 8, "%d notes are pads, not 8", pads);
+        const uint8_t white[8] = {60, 62, 64, 65, 67, 69, 71, 72};
+        for (int i = 0; i < 8; i++) CHECK(patch_pad(white[i]) == i, "note %d is not pad %d", white[i], i + 1);
+    }
+    // PATCH pad mode: the top row (ch 15) loads at once, no button held
+    for (int n = 0; n < 8; n++) CHECK(ps.midi(0x9E, patch_pad_note(n), 90) == n, "PATCH pad %d", n + 1);
+    CHECK(ps.midi(0x9E, patch_pad_note(3), 0) == -1 && ps.midi(0x8E, patch_pad_note(3), 0) == -1,
+          "a PATCH pad release loaded a patch");
+    CHECK(ps.midi(0xAE, patch_pad_note(3), 90) == -1, "PATCH pad pressure loaded a patch");
+    CHECK(ps.midi(0x9E, 61, 90) == -1 && ps.midi(0x9E, 3, 90) == -1 && ps.midi(0x9E, 59, 90) == -1 &&
+          ps.midi(0x9E, 73, 90) == -1, "a ch 15 note that is not a pad loaded");
+    CHECK(ps.midi(0x9D, patch_pad_note(2), 90) == -1 && ps.midi(0x99, patch_pad_note(2), 90) == -1,
+          "ch 14 (presets) or ch 10 loaded a patch");
 
     if (failures) {
         printf("%d failure(s)\n", failures);
