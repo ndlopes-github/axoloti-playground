@@ -104,9 +104,11 @@ measurements.
     (+ the buttons beside them), faders + fader buttons (+ a transport
     legend). Positions come from the user guide's top-view photo
     (p. 9, thresholded), in units of the pad pitch P and fader pitch F.
-    P and F in mm are **not measured** (27 / 27.35 mm, an estimate from
-    the first white key and the 787 mm width; plausible range 24-29):
-    knob 1 -> 8 = 7 P and fader 1 -> Master = 8 F set them.
+    P and F measured by Nuno (2026-12-02): knob 1 -> 8 = 165 mm (P =
+    23.57 mm), fader 1 -> Master = 195 mm (F = 24.375 mm). The photo-based
+    estimate (27 mm) had been 13 % too big: measure before trusting a
+    scale taken from photos. At that size the left legend got one line
+    shorter (the hold-gesture line went; it is on the PATCH label).
 - **Do not trust Ksoloti's Mutable Instruments wrappers to size buffers
   correctly.** The factory fx/lmnts/reverb (32 KB allocated, 64 KB used) and
   the Braids delay lines (8200 bytes allocated, 16384 used) both overran.

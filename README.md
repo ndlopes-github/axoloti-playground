@@ -180,9 +180,10 @@ before switching off.
 - [`docs/overlays.pdf`](docs/overlays.pdf): two blocks per instrument, one
   for the knobs and pads, one for the faders and their buttons. Print at
   100 % (a 100 mm ruler on each page checks it), cut out the grey windows
-  and the outline, and lay them over the panel. The spacing is an estimate
-  (27 mm between knob centres); if the windows drift, measure knob 1 → knob
-  8 and fader 1 → Master and set `\Pmm` and `\Fmm` in `docs/overlays.tex`.
+  and the outline, and lay them over the panel. The spacing was measured on
+  the unit: knob 1 → knob 8 = 165 mm, fader 1 → Master = 195 mm, centre to
+  centre. If the windows drift on another unit, measure those two and set
+  `\Pmm` (a seventh) and `\Fmm` (an eighth) in `docs/overlays.tex`.
 
 ### 3.4 With the computer connected
 

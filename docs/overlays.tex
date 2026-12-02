@@ -14,13 +14,12 @@
 % (pads, buttons and fader caps located by thresholding the photo's pixels):
 %   block 1 in P = pad/knob pitch (93.86 px in the photo),
 %   block 2 in F = fader pitch (95.06 px; F/P = 1.013).
-% The two pitches in mm are NOT measured (Novation publishes no panel
-% drawing). 27 mm is an estimate from the panel photos scaled by the first
-% white key and by the keyboard's width (787 mm); it could be anywhere
-% from about 24 to 29 mm. Measure, centre to centre, knob 1 -> knob 8
-% (= 7 P) and fader 1 -> the Master fader (= 8 F), and set:
-\newcommand{\Pmm}{27}       % P, mm: knob 1 -> knob 8 divided by 7 (estimate)
-\newcommand{\Fmm}{27.35}    % F, mm: fader 1 -> Master divided by 8 (estimate)
+% The two pitches in mm, measured on Nuno's unit (2026-12-02), centre to
+% centre: knob 1 -> knob 8 = 165 mm (= 7 P), fader 1 -> the Master fader =
+% 195 mm (= 8 F). (The estimate from the photos had been 27 mm, 13 % too
+% big. Measured F/P = 1.034; the photo gave 1.013.)
+\newcommand{\Pmm}{23.5714}  % P, mm: 165 / 7
+\newcommand{\Fmm}{24.375}   % F, mm: 195 / 8
 % Block 1 is 10.1 P wide: it fits A4 landscape up to P = 28.5 mm.
 
 \documentclass{article}
@@ -142,8 +141,7 @@
     \textbf{PITCH} \Pbend\\
     \textbf{MOD} \Pmodw\\[0.8mm]
     \textbf{PADS} top row: \Ptopcap; bottom: \Pbotcap\\[0.8mm]
-    \textbf{PATCH pads} (Shift + bottom pad 5): top row patch 1--8, bottom \Ppatchrow\\[0.5mm]
-    \textbf{hold \(\blacktriangle\) + \(\blacktriangledown\)} + top pad: patch};
+    \textbf{PATCH} (Shift + bottom pad 5): top patches, bottom \Ppatchrow};
 \end{scope}}
 
 %------------------------------------------------------------------ block 2
@@ -180,8 +178,8 @@
     on either side show through their windows. The text above the knobs covers the arpeggiator's printed names;
     Device Select and Device Lock (top right) are free in every patch.\\[1mm]
     \textbf{Spacing.} This print assumes knob 1 \(\to\) knob 8 = \textbf{\sevenP\ mm}, centre to centre
-    (an estimate from Novation's photos). Before cutting all eight, print this page on plain paper and lay it on.
-    If the holes drift, measure that distance and set \texttt{\textbackslash Pmm} (a seventh of it) in
+    (measured). Before cutting all eight, print this page on plain paper and lay it on.
+    If the holes drift, check that distance and set \texttt{\textbackslash Pmm} (a seventh of it) in
     \texttt{docs/overlays.tex}, then \texttt{make overlays}.};
   \ruler{8}{16}
 \end{tikzpicture}
@@ -195,7 +193,7 @@
     and the fader buttons. The legend on the right lies on the empty panel right of the Master fader, above the
     transport buttons; the notch under it clears them.\\[1mm]
     \textbf{Spacing.} This print assumes fader 1 \(\to\) Master fader = \textbf{\eightF\ mm}, centre to centre
-    (an estimate). If the windows drift, measure it and set \texttt{\textbackslash Fmm} (an eighth of it) in
+    (measured). If the windows drift, check it and set \texttt{\textbackslash Fmm} (an eighth of it) in
     \texttt{docs/overlays.tex}, then \texttt{make overlays}.};
   \ruler{8}{16}
 \end{tikzpicture}
@@ -279,7 +277,7 @@
   {HAT\\\sm{neo soul}}, {OPEN HAT\\\sm{neo soul slow}}, {RIM\\\sm{neo soul drag}}, {SHAKER\\\sm{neo soul triplet}}}
 \def\Ptopcap{drums 9--16}
 \def\Pbotcap{drums 1--8 (press hard: 16th rolls); small type: the style, with STYLE held}
-\def\Ppatchrow{synth presets 1--8}
+\def\Ppatchrow{synth presets}
 \def\Pupper{\GR{STYLE}\\\sm{hold}}
 \def\Plower{\textcolor{modc}{ERASE}\\\sm{hold}}
 \def\Ptrack{synth preset}
