@@ -36,7 +36,9 @@ measurements.
   on replug.
 - **GUI:** launch detached with the log at `~/.cache/ksoloti/patcher.log`.
   Passing a file to a second `./Ksoloti` invocation opens it in the running
-  instance.
+  instance: run it in the foreground, one file at a time, and check the log
+  for "Main instance opening file" (hand-overs launched detached with
+  `setsid ... &` were lost, 2026-12-02).
 - **Controller MIDI:** with `patches/dev/midi_monitor.axp` live, log the
   laptop side with `aseqdump -p "Axoloti Core"`.
 
@@ -418,9 +420,12 @@ measurements.
   message per fader-button press, Arm/Select CC 19, round buttons CC
   104/105 (press and release), pedal CC 64; the pots power up in the mode
   last used. Nuno played dexed on the board ("everything is working").
-  To do: re-upload the other seven patches (the switcher and the pad
-  notes changed in all; quartet as Startup) and try the PATCH pads and the
-  pot pages in each.
+  Nuno re-uploaded all eight (2026-12-02). raw's patch.bin went up at the
+  second try ("Core did not acknowledge chunk receipt", chunk 1); its .axp
+  backup failed twice (harmless: the patch is patch.bin). quartet went up
+  as Startup only, so /quartet_v1/patch.bin (pad 7) is the old build until
+  a plain Upload to SD Card. To do: that, then try the PATCH pads and the
+  pot pages in each patch.
 - dexed: played by Nuno (2026-12-02: works; Mark I clicked at note
   starts, fixed in change 5, to confirm by ear); presets are the DX7 voices as Dexed has them
   (only the output gain kDxGain 0.5 is ours). Check by ear the macros
