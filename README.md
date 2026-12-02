@@ -1,171 +1,70 @@
 # axoloti-playground
 
-A standalone Freak-style synth on an original **Axoloti Core**, played from a
-**Novation Launchkey 49 MK3** plugged into the board's USB host port. It has a
-multi-engine digital oscillator (Braids, 34 shapes), a filter, envelopes, an
-LFO and effects, with every control on the Launchkey.
+Eight instruments for an original **Axoloti Core**, played from a **Novation
+Launchkey 49 MK3** plugged into the board's USB host port. No computer is
+needed to play: the patches live on the SD card, and the Launchkey switches
+between them. Every control of the Launchkey is mapped, and all eight
+instruments share one layout.
 
-Status: **`patches/freak/freak_v1.axp`** is the current synth. It has 3
-voices, each a Braids oscillator (34 shapes) into a state-variable filter
-with an amp envelope, a mod envelope and glide. One LFO is shared by the
-voices, followed by a delay and the Elements reverb. Every control of the
-Launchkey is mapped: two knob pages, faders, fader buttons, pads as shape
-banks, and transport buttons. See the cheat sheet,
-the freak pages (2-3) of [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf). `freak_v0.axp` is the first,
-simpler version.
+| Pad | Patch | What it is | Voices |
+|---|---|---|---|
+| 1 | **freak** | multi-engine digital synth: Braids (34 shapes), filter, two envelopes, LFO, delay, reverb | 3 |
+| 2 | **grains** | granular synth on samples from the SD card | mono, up to 20 grains |
+| 3 | **groove** | real-time looper: a drum-machine kit and a chord synth | 4 + drums |
+| 4 | **dexed** | DX7 FM (Dexed's engines): 136 voices of e-pianos, Rhodes, Prophets and FM basses | 6 |
+| 5 | **aeolian** | wind harp: eight strings driven by the wind | 8 strings |
+| 6 | **raw** | monosynth after the Korg MS-20; filters the audio input | mono |
+| 7 | **quartet** | four voices after the Roland Jupiter-4; filters the audio input; the startup patch | 4 |
+| 8 | **westcoast** | complex oscillators into low-pass gates, after Buchla | 4 |
 
-**`patches/grains/grains_v1.axp`** is the second patch, meant for the SD card:
-the board starts it when a card is in, and freak (in flash) when none is. It
-is a mono granular synth after the MicroFreak's grain engines. Up to 20
-grains (SCAN, CLOUD or HIT) play from a source in SDRAM, into a stereo filter
-and amp with the same envelopes, LFO and effects as freak. It keeps freak's
-control layout and adds a GRAIN knob page. Sources are a built-in one plus
-the WAV files in `/grains` on the card. A starter bank of 8, rendered with
-freak's own oscillators, is in `objects/grains_wav/` and is copied to the card
-with the patch. See the grains pages (4-5) of [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf).
+The printed reference is [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf): a
+cover page with the shared layout, then two or three pages per instrument.
+[`docs/overlays.pdf`](docs/overlays.pdf) holds cut-out overlays that label
+the controls on the Launchkey itself.
 
-**`patches/groove/groove_v1.axp`** is the third patch, on a card of its own:
-a real-time looper for drums and chords. The pads play a sampled kit of 16
-dry drum-machine sounds (TR-808, 909, 707, 727; CC0, in `objects/kit_bb/`).
-The keys play a 4-voice synth after the Juno and the Prophet, recorded as
-played. The transport buttons run the looper: record, overdub, capture,
-undo, quantise and click, over a loop of 4 bars. Drums can also be written
-in 16 styles with variations (four each of funk, neo-soul, boom-bap and
-broken beat, in apc-chord's notation); a style sets the tempo, swing and
-drunk too. See the groove pages (6-7) of [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf).
+**Contents**
 
-**`patches/dexed/dexed_v1.axp`** is the fourth patch (switcher slot 4 since
-2026-12-02, Nuno's request): six voices of DX7 FM, played by msfa, the engine
-of Dexed (Apache-2.0, vendored in `third_party/msfa` with the changes listed
-in its README). It plays 136 voices in groups of 8: eight favourites built
-in (Nuno's choice: Yamaha's factory E.PIANO 1-3, three Rhodes and two
-Prophet-1 voices), then four Dexed cartridges loaded from the SD card
-(`/dexed`, copied there with the patch): e-pianos, Rhodes, Prophets and FM
-basses, each the 32 most widespread distinct sounds of that kind in the CC0
-Yamaha-DX7-patch-library (`make dexed_banks`). Top pads pick a voice in the
-group, the round buttons step groups, bottom pads 5-8 jump to a cartridge,
-Arm/Select steps through every voice; any Dexed cartridge put in `/dexed`
-loads too (up to 12). The knobs
-and faders edit the DX7 voice: brightness (the modulators' levels), feedback,
-detune, velocity sensitivity, the carriers' and the modulators' envelopes
-(centre = the preset), and an output low-pass; Track < > steps through the 32
-algorithms; sustain pedal and HOLD. Two engines, fader button 1: Dexed's
-Mark I (its default; GPL-3.0, so a built dexed patch is GPL-3.0) and msfa's
-Modern. See the dexed pages (8-10) of
-[`docs/cheatsheets.pdf`](docs/cheatsheets.pdf).
+1. [What you need](#1-what-you-need)
+2. [One-time set-up](#2-one-time-set-up)
+3. [Playing](#3-playing)
+4. [The instruments](#4-the-instruments)
+5. [Troubleshooting](#5-troubleshooting)
+6. [For developers](#6-for-developers)
+7. [Licence](#7-licence)
 
-**`patches/soliton/soliton_v1.axp`** was the fourth patch until 2026-12-02,
-when dexed took its switcher slot (its sources, tests and sheet stay; the
-sheet builds alone: `make docs/soliton_cheatsheet.pdf`). 3 voices whose
-oscillator is a wave field on a ring that evolves under a nonlinear PDE.
-One period of the field is one cycle of the waveform, played at the note's
-pitch, and the field's time moves the timbre. There are four engines:
-Burgers (SHOCK: a sine steepens into a saw and decays), KdV (SOLITON: a
-wave breaks into solitons), Kuramoto–Sivashinsky (CHAOS: drifting cells,
-from order to chaos), and focusing NLS (ROGUE: a wave group whose sidebands
-grow, focus and recur). Velocity sets the field's size, so it changes the
-evolution. Pads freeze, rewind (KdV and NLS only), speed up or kick the
-field. Filter, envelopes, LFO and effects are as in freak, with freak's
-layout plus a FIELD knob page. See the numerics in
-`lib/soliton_field.h`. Still on the SD card (`/soliton_v1/`), out of the switcher.
+---
 
-**`patches/aeolian/aeolian_v1.axp`** is the fifth patch: a wind harp. Eight
-waveguide strings are never played directly; a wind blows across them. Each
-string sheds vortices at the Strouhal frequency 0.2 U/d, modelled as a van der
-Pol wake oscillator coupled to the string (vortex-induced vibration); near one
-of the string's harmonics the wake locks in and that harmonic sings. The wind
-is steady, gusty (Ornstein–Uhlenbeck) or chaotic (Lorenz-63). The keys tune
-the harp (unison, harmonic series, fifths, chord), the faders set the eight
-string diameters, the pads are gusts, calm, storm, pluck and mute. See
-the aeolian pages (11-12) of [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf) and the model in
-`lib/aeolian_harp.h`. On the SD card with the others.
+## 1. What you need
 
-**`patches/raw/raw_v1.axp`** is the sixth patch: a monosynth after the Korg
-MS-20. VCO1 (triangle, saw, pulse with width, noise) and VCO2 (saw, square,
-narrow pulse, ring) go through a drive stage into a resonant high-pass and a
-resonant low-pass, then the VCA. Both filters are 2-pole Sallen-Key filters
-after the Korg-35, with clipping in the feedback loop, solved without a unit
-delay; they self-oscillate from 91 % of PEAK. The voice runs at 96 kHz and
-is decimated to 48 kHz. An MG (ramp, triangle or sample and hold), EG1
-(delay, attack, release) and EG2 (hold, ADSR) modulate pitch and both cutoffs.
-The board's audio input joins the mixer (the INPUT fader), so it goes through
-the drive, both filters and the VCA, as the MS-20's external signal processor
-feeds its filters.
-Mono keys with last-note priority, legato and hold. Three knob pages (SOUND,
-MOD, FX), the faders are the two envelopes and INPUT, the pads are presets and
-gestures (scream, open, dive, S&H). See
-the raw pages (13-14) of [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf) and the filter
-derivation in `lib/raw_voice.h`. On the SD card with the others.
+**Hardware**
 
-**`patches/quartet/quartet_v1.axp`** is the seventh patch, and the startup
-patch on the card: four voices after the Roland Jupiter-4. Each voice is a VCO
-(triangle, the power-on wave, square, pulse in four widths, PWM, saw) with a
-sub-oscillator (four levels), noise and the board's audio input (the INPUT
-fader: each held key filters the input through its voice), a 1-pole high-pass and a 4-pole low-pass whose resonance is limited
-as the Jupiter-4's diodes do: it self-oscillates at the cutoff, in tune with
-the keys. One ADSR per voice drives the cutoff (either polarity) and the VCA,
-or the VCA follows the gate. One LFO (sine, square, saw, inverted saw, with a
-delay), a sample-and-hold of noise on the cutoff, and the Ensemble (a stereo
-chorus). POLY or UNISON (four voices on the lowest key, detuned), hold,
-portamento, eight presets on the top pads. No arpeggiator (the Launchkey has
-one) and no delay or reverb (an external pedal). See
-the quartet pages (15-16) of [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf) and the filter
-analysis in `lib/quartet_voice.h`.
+- An original Axoloti Core (not a Ksoloti board).
+- A Novation Launchkey 49 MK3 on the Axoloti's USB *host* port. The board
+  powers it.
+- A microSD card in the Axoloti. Its other contents are left alone: uploads
+  only add files.
+- An audio output. raw and quartet also use the audio input.
+- Optional: a sustain pedal on the Launchkey (dexed and groove use it).
 
-**`patches/westcoast/westcoast_v1.axp`** is the eighth patch: four voices
-after Buchla's west-coast modules. Each is a complex oscillator (a modulation
-oscillator morphing sine, triangle and square, through-zero FM of a sine, a
-wavefolder with symmetry) into a vactrol low-pass gate that pings on each key or follows
-a function generator (rise, fall; transient, sustain or cycle), with stored
-random values per note and a slow random drift. The voices run at 96 kHz and
-share one decimator. The faders play the timbre (ratio, FM, shape, fold,
-symmetry, rise, fall, gate decay). See
-the westcoast pages (17-18) of [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf) and the model
-in `lib/west_voice.h`.
+**Software, on a computer, for setting up only**
 
-## Switching patches (one SD card)
+- **Ksoloti Patcher 1.1.0**, in Firmware Mode *Axoloti Core*. Version 1.1.0
+  is needed for its 64 KB SRAM3 patch region (1.0.12 gives patches 44 + 8 KB).
+- **Novation Components**, to write the Launchkey's custom modes once. On
+  Linux the desktop app does not exist; use the web version in Chrome,
+  Chromium, Edge or Opera, which have Web MIDI. Firefox cannot reach the
+  Launchkey.
 
-Every patch carries `objects/patch_switch.axo`. To change patch, put the pads
-in the **PATCH** custom mode (Shift + bottom pad 5) and tap a top pad, or
-**hold both buttons left of the pads and tap a top pad**: pad 1 freak,
-2 grains, 3 groove, 4 dexed, 5 aeolian, 6 raw, 7 quartet, 8 westcoast. The
-two buttons do nothing else, and the switch is armed only while they are
-held. (Shift + a key was tried
-first: in standalone mode Shift sends no MIDI, and while it is held the keys
-send nothing.) The switcher loads
-`/<name>_v1/patch.bin` from the card with the firmware's `LoadPatch` (no
-firmware change). A patch that is not on the card is logged and ignored.
+---
 
-To install: open each of the eight patches in the patcher and use *Upload to
-SD Card*. That writes `/<name>_v1/patch.bin` and the samples the patch needs
-(`/grains`, `/kit`) and touches nothing else. Then use *Upload to SD Card as
-Startup* on the one that should start when the card is in (`/start.bin`).
-Without a card, the board starts freak from flash, as before.
+## 2. One-time set-up
 
-## One Launchkey set-up for every patch
-
-Since 2026-12-01 all eight patches share one Launchkey layout and one set of
-Novation Components custom modes ([`docs/launchkey_custom_modes.md`](docs/launchkey_custom_modes.md)):
-the knob pages are the pot custom modes (Shift + top pad 5, 6, 7 = SOUND,
-MOD, FX), the PATCH pad mode picks patches and presets, knobs 1-2 are the
-LFO's rate and depth and knobs 7-8 the cutoff and resonance, faders 1-4 the
-envelope, fader 9 the volume, and every fader button acts on each press.
-
-## Hardware and software
-
-- Axoloti Core (original board), running **Ksoloti Patcher 1.1.0** in Firmware
-  Mode *Axoloti Core*. Version 1.1.0 is needed because it adds the 64 KB SRAM3
-  patch region; 1.0.12 gives patches 44 + 8 KB only.
-- Launchkey 49 MK3 on the Axoloti's USB host port; the board powers it. The
-  MIDI map, recorded from this unit, is in
-  [`docs/launchkey49mk3_map.md`](docs/launchkey49mk3_map.md).
-
-### Setup on a new machine
+### 2.1 The patcher
 
 1. Install the Ksoloti Patcher and run `platform_linux_x64/add_udev_rules.sh`.
    Set *File → Preferences → Firmware Mode* to **Axoloti Core**, then restart.
-2. Register this repository as a library. Either use *Preferences → Libraries →
-   Add*, type local, or add this to `ksoloti.prefs` while the patcher is closed:
+2. Register this repository as a library: *Preferences → Libraries → Add*,
+   type local, or add this to `ksoloti.prefs` while the patcher is closed:
    ```xml
    <filelib>
      <Id>axoloti-playground</Id>
@@ -174,62 +73,296 @@ envelope, fader 9 the volume, and every fader button acts on each press.
      <Enabled>true</Enabled>
    </filelib>
    ```
-   Patches refer to `braids_osc` by name. Relative object paths do not resolve
-   inside embedded subpatches.
-3. Flashing the 1.1.0 firmware over 1.0.12 needs Rescue Mode (DFU). If S1 is
-   hard to reach, see `tools/axo_dfu` below.
+   The patches refer to their objects by name. Relative object paths do not
+   resolve inside embedded subpatches.
+3. Flashing the 1.1.0 firmware over 1.0.12 needs Rescue Mode (DFU). If the
+   board's S1 button is hard to reach, see [`tools/axo_dfu`](#toolsaxo_dfu).
 
-## Contents
+### 2.2 The Launchkey (Novation Components)
 
-| Path | What |
+Plug the Launchkey into the computer, open Components, select the Launchkey
+MK3 and open **Custom Modes**. Set every control's channel explicitly, not
+"Global". Full details: [`docs/launchkey_custom_modes.md`](docs/launchkey_custom_modes.md).
+
+| Custom mode | Controls | Send | Channel |
+|---|---|---|---|
+| Pots 1 (SOUND) | knobs 1–8 | CC 21–28 (the factory mode: check, don't change) | 1 |
+| Pots 2 (MOD) | knobs 1–8 | CC 41–48 | 1 |
+| Pots 3 (FX) | knobs 1–8 | CC 51–58 | 1 |
+| Pads 1 (PATCH) | top row, momentary | notes C3 D3 E3 F3 G3 A3 B3 C4 (MIDI 60–72, the white keys) | 15 |
+| | bottom row, momentary | the same notes | 14 |
+| Faders | leave the factory mode | faders CC 71–79, buttons CC 11–19 (Toggle) | 1 |
+
+Do not edit Pots 4, Pads 2–4 or Faders 2–4. The custom modes are stored in
+the keyboard; plug it back into the Axoloti afterwards. Without this set-up
+the patches still play, but the MOD and FX knob pages and the PATCH pads
+need it. The set-up was checked message by message on 2026-12-02 (the
+results are in the same document).
+
+### 2.3 The SD card
+
+Open each of the eight patches (`patches/<name>/<name>_v1.axp`) in the
+patcher, with the board connected, and use **Upload to SD Card**. That
+writes:
+
+- `/<name>_v1/patch.bin`, the patch, which the switcher loads;
+- the files a patch needs: `/grains/*.wav` (grains), `/kit/*.wav` (groove),
+  `/dexed/*.syx` (dexed);
+- a dated backup of the patch source (`*.axp.backup…`), which the patcher
+  adds on every upload.
+
+Then use **Upload to SD Card as Startup** on quartet (`/start.bin`): that is
+the patch the board starts when the card is in. Upload quartet both ways,
+since its pad (7) loads `/quartet_v1/patch.bin`, not `/start.bin`.
+
+Every patch carries the patch switcher with the list of all eight slots. If
+a patch is changed in a way that affects the switcher or the pads, upload
+all eight again.
+
+Without a card, the board starts the patch stored in its own flash (freak).
+To reach the card from the computer, use *Board → Enter Card Reader Mode*.
+
+---
+
+## 3. Playing
+
+### 3.1 Switching instruments
+
+- **PATCH pad mode**: press **Shift + bottom pad 5**. The top row then loads
+  instrument 1–8 (the table above), and the bottom row recalls preset 1–8
+  of the running instrument. **Shift + the pad marked Drum** goes back to
+  playing.
+- Or, from the playing layer: **hold both buttons left of the pads and tap a
+  top pad**.
+
+A patch that is not on the card is ignored (the patcher log says so when it
+is connected). Patches with files (grains, groove, dexed) play at once and
+load their files in the background.
+
+### 3.2 The shared layout
+
+All eight instruments use one layout, so the same control does the same
+kind of thing everywhere. Where an instrument has no such control, the
+nearest one stands in (see its cheat sheet).
+
+| Control | What it does |
 |---|---|
-| `lib/launchkey_ctl.h` | The whole Launchkey mapping and the common ground every patch shares (pot modes as pages, PATCH pads): pages, soft takeover, toggles, pads, tap tempo, LFO. It publishes everything on a control bus. Single source of truth for the cheat sheet. |
-| `lib/freak_dsp.h` | Envelopes, TPT state-variable filter, LFO, glide, delay, and fast exp2/sin/tan (no libm). Error bounds are in the comments and checked by the tests. |
-| `lib/grains.h` | The granular engine: a fixed grain pool, 32.32 fixed-point positions, the window, and the fast and careful read loops. Correctness arguments are in the comments. |
-| `lib/grains_ctl.h`, `lib/grains_voice.h` | The grains mapping (mono keys, three knob pages, pads, modes, presets) and its voice. The mapping is the single source of truth for the grains cheat sheet. |
-| `lib/wav.h`, `lib/grains_bank.h`, `lib/grains_loader.h` | WAV parsing and conversion, the source bank with its built-in source, and the board-side loader thread (FatFs, sector-aligned reads). |
-| `objects/grains_*.axo`, `fx_delay_st.axo` | The grains objects (control hub, bank, voice) and a stereo delay. |
-| `tests/test_grains*.cpp`, `tests/render_grains.cpp`, `tests/render_bank.cpp` | Host tests for the engine, loader, controller and voice; a preset renderer; the starter-bank renderer (`make bank`). |
-| `lib/groove_seq.h` | The groove looper: 960-PPQ clock, the 4-bar loop (record, skip-once, undo/redo, capture), swing and drunk, and the 16 drum styles (funk, neo-soul, boom-bap, broken beat) with apc-chord's variation rules. |
-| `lib/groove_synth.h`, `lib/groove_drums.h`, `lib/groove_mix.h`, `lib/groove_ctl.h` | The 4-voice synth (PolyBLEP oscillators, zero-delay-feedback ladder, Juno chorus), the drum sampler and its kit, the mixer (delay, Elements reverb, click), and the Launchkey mapping. |
-| `lib/sd_files.h`, `lib/groove_kit_loader.h` | SD-card file helpers shared by the grains and groove loaders, and the kit loader (`/kit/NN_name.wav`). |
-| `objects/groove_*.axo`, `objects/kit_bb/` | The groove objects (hub, kit, drums, synth, mix) and the drum kit with its credits. |
-| `tools/make_kit.sh`, `tests/test_groove.cpp`, `tests/render_groove.cpp` | The kit builder (`make kit`, from pinned CC0 sources), the groove tests, and a host render of a recorded broken-beat loop (`make render_groove`). |
-| `lib/soliton_field.h` | The soliton oscillator: the four PDEs, Fourier pseudo-spectral (128 points, 42 modes), Strang splitting with RK4 (Cayley rotation for NLS), the step limits, a step cut into 12 work items, the band-limited playback table. Numerics and their justification are in the comments. |
-| `lib/pde_fft.h`, `third_party/cmsis_fft/` | Real and complex FFTs for the solver: CMSIS-DSP 1.6's radix-8 FFT (Apache-2.0, vendored, split so one FFT spreads over ticks), the real-transform splits, accurate twiddles and `sincos_unit`. |
-| `lib/soliton_ctl.h`, `lib/soliton_voice.h`, `objects/soliton_*.axo` | The soliton mapping (three knob pages, engines, time pads, presets), its voice (field, SVF, envelopes) and objects. The mapping is the single source of truth for the soliton cheat sheet. |
-| `tests/test_soliton.cpp`, `tests/render_soliton.cpp` | Tests against exact results (FFT vs DFT, KdV energy, Burgers slope vs characteristics, KS and NLS growth rates vs linear theory, resolution over the knob range, rewind, mapping, voice bounds) and a preset renderer (`make render_soliton`), whose `probe` mode prints what `objects/dev/probe.axo` logs on the board. |
-| `objects/dev/soliton_cycles*.axo`, `patches/bench_soliton/` | Cycle counts of the solver's pieces on the board (DWT counter) and the DSP-load benchmarks. |
-| `lib/msfa.h`, `third_party/msfa/`, `lib/msfa_mki.h`, `third_party/dexed_mki/` | The DX7 engines. Dexed's Mark I (GPL-3.0, its README; fader button 1 switches new notes between it and Modern). msfa (Google's Music Synthesizer for Android as modified in Dexed, Apache-2.0), vendored at a pinned Dexed commit, compiled in its own namespace with -fwrapv semantics; the changes (16-sample blocks, 12-TET only, osc_freq's tables, a 32-bit sine interpolation, an SMULL gain multiply, include guards, no virtual destructor) are listed in its README, each with its exactness argument. |
-| `lib/dexed_presets.h`, `lib/dexed_ctl.h`, `lib/dexed_voices.h`, `objects/dexed_*.axo` | The dexed patch: the eight DX7 voices (bytes and provenance) and the bulk-format unpacker; the Launchkey mapping, which edits the voice (the single source of truth for the dexed cheat sheet), voice allocation with sustain and HOLD; the six voices with note-on pacing, live re-voicing and the output low-pass. |
-| `tests/test_dexed.cpp`, `objects/dev/dexed_cycles.axo`, `patches/bench_dexed/` | Exact checks of every engine change (the sine lookup at all 2^24 phases, the SMULL formula, the tables), the carrier table against msfa, the edits, allocation, pacing and every preset audible; cycle counts on the board and the DSP-load benchmarks. |
-| `lib/dexed_library.h`, `lib/dexed_bank_loader.h`, `objects/dexed_bank.axo`, `objects/dexed_syx/` | The voice library: the favourites, then the cartridges in `/dexed` on the SD card, loaded into SDRAM by a thread (the four in `objects/dexed_syx` go to the card with the patch). |
-| `tools/make_dexed_banks.sh`, `tests/make_dexed_banks.cpp`, `tests/dexed_render.h`, `docs/dexed_banks.tex` | `make dexed_banks`: the four cartridges (and the voice lists for the cheat sheet) from the CC0 library at a pinned commit: per category the 32 most widespread distinct sounds under a matching name, from banks with a valid checksum, each rendered to check it plays. |
-| `lib/aeolian_harp.h`, `lib/aeolian_ctl.h`, `objects/aeolian_*.axo` | The wind harp: waveguide strings tuned exactly (the loss filter's phase delay compensated), van der Pol wakes at the Strouhal frequency with lock-in, OU and Lorenz wind, sound box and level control; its Launchkey mapping (the single source of truth for the aeolian cheat sheet) and objects. |
-| `tests/test_aeolian.cpp`, `tests/render_aeolian.cpp`, `objects/dev/aeolian_cycles.axo` | Tests against exact results (tuning, ring time, the van der Pol limit cycle at the Strouhal frequency, lock-in and its hysteresis, the gusts' statistics, bounds, mapping), a preset renderer (`make render_aeolian`, with a `probe` mode), and cycle counts on the board. |
-| `lib/raw_voice.h`, `lib/raw_ctl.h`, `objects/raw_*.axo` | The raw monosynth: band-limited oscillators (PolyBLEP, PolyBLAMP), the Korg-35-style filters (zero-delay feedback, a scalar Newton solve per sample, its error bound and stability argument in the comments), the half-band decimator, the MS-20 envelopes; its Launchkey mapping (the single source of truth for the raw cheat sheet) and objects. |
-| `tests/test_raw.cpp`, `tests/render_raw.cpp`, `objects/dev/raw_cycles.axo`, `patches/bench_raw/` | Tests against exact results (the filters against the bilinear transform, the self-oscillation threshold and amplitude, the solve, the decimator's bands, aliasing, envelope timing, the mono key logic, the mapping), a preset renderer (`make render_raw`, with a `probe` mode), cycle counts on the board and the DSP-load benchmarks. |
-| `lib/quartet_voice.h`, `lib/quartet_ctl.h`, `objects/quartet_*.axo` | The quartet voices: 4-point BLEP oscillators and the flip-flop sub, the 4-pole low-pass (linear zero-delay stages, the diode-like limiter solved per sample with exactly one root, its stability argument; and the full OTA model with saturating stages kept as a host reference), ADSR and gate, LFO, S&H, the Ensemble; its Launchkey mapping (the single source of truth for the quartet cheat sheet), voice assignment, presets and objects. |
-| `tests/test_quartet.cpp`, `tests/render_quartet.cpp`, `objects/dev/quartet_cycles.axo`, `patches/bench_quartet/` | Tests against exact results (the low-pass against the bilinear ladder, the threshold k = 4, self-oscillation at the cutoff, the solve, the full model against a double-precision implicit solve, aliasing, envelope timing, the Ensemble, key assignment, presets, pickup), a scene renderer (`make render_quartet`), cycle counts on the board and the DSP-load benchmarks. |
-| `lib/patch_switch.h`, `objects/patch_switch.axo`, `tests/test_switch.cpp` | The patch switcher (in every patch): a top pad in the PATCH pad mode, or hold both buttons left of the pads + a top pad, tested on the host; the object checks the card and calls the firmware's `LoadPatch` from k-rate code. |
-| `objects/dev/sd_list.axo`, `load_test.axo`, `patches/dev/switch_test.axp` | Read-only card listing, a load-by-file-name test, and the switcher alone (send it the gesture over USB MIDI with `amidi` during `-runTest`). |
-| `tests/test_freak.cpp` | Host unit tests (`make test`, with ASan/UBSan). |
-| `objects/launchkey_ctl.axo`, `freak_voice.axo`, `fx_delay.axo` | The synth's objects: control hub, one voice, delay. They talk through the control bus, not through wires. |
-| `objects/braids_osc.axo` | Stand-alone Braids digital macro-oscillator, with inlets: pitch, trig (strike), timbre, colour, shape and `shapecv`. |
-| `third_party/braids/` | Upstream Braids `digital_oscillator.cc` (MIT), adapted to Ksoloti's firmware headers. The changes are listed in its README. |
-| `patches/freak/freak_v1.axp` | The synth. `freak_v0.axp` is the first version (knob/fader map in its notes). |
-| `docs/launchkey_custom_modes.md` | The Launchkey set-up all patches share: what to write in Novation Components, the gestures, and each patch on the common ground. |
-| `docs/cheatsheets.tex`, `.pdf` | All the cheat sheets in one document (`make cheatsheet`): a cover page (contents, the Launchkey set-up, the common ground, each patch on it), then two pages per patch in the switcher's order. The per-patch sources are `docs/*cheatsheet.tex`; their PDFs are build steps, not tracked. |
-| `docs/cheatsheet.tex` | The freak sheet (two landscape A4 pages). |
-| `patches/bench_*` | Silent DSP-load benchmarks. |
-| `patches/dev/midi_monitor.axp`, `objects/dev/` | Forwards the USB-host controller's MIDI to the laptop, for mapping controllers. |
-| `tools/axo_dfu.c` | Puts the board into Rescue Mode (DFU) over USB, without pressing S1. |
-| `docs/` | Controller map. |
+| **Knob pages** | the pot mode is the page: Shift + top pad **5** = SOUND, **6** = MOD, **7** = FX. An instrument without a MOD page puts FX on pot mode 2 too. The Launchkey's screen shows the mode. |
+| SOUND knobs 1–2, 7–8 | LFO rate and depth; cutoff and resonance |
+| FX knobs 1–6 | glide, delay time, feedback, mix, reverb, reverb time |
+| Faders 1–4 | the amplitude envelope: attack, decay, sustain, release |
+| Fader 6 | INPUT, the board's audio input through the filters (raw, quartet) |
+| Fader 9 | volume |
+| Fader buttons | 3 LFO wave, 5 glide, 6 key track, 7 velocity, 8 the effect on/off, 9 (Arm/Select) next preset. Every press acts; the light only alternates. |
+| Track ◀ ▶ | the instrument's main selector (shape, source, algorithm, tuning, wave, range) |
+| Capture MIDI, Click, Undo | dice (random sound), tap tempo, back to preset 1 |
+| Play, Quantise, Loop | HOLD, freeze, cycling envelope |
+| Pads (Drum mode) | top row: presets 1–8; bottom row: performance pads, while held, harder = more |
+| Mod wheel, pitch bend | more LFO (or vibrato), bend ±2 semitones |
 
-## Measurements (on the board, Ksoloti 1.1.0)
+The exceptions: groove is a looper (its transport runs the loop); aeolian's
+faders and buttons are its eight strings; westcoast plays its timbre on the
+faders; dexed's controls edit the DX7 voice.
 
-Measured with `Ksoloti -runTest <patch.axp | dir>`, which compiles, uploads,
-runs for 1 s and logs the DSP load. The GUI patcher must be closed.
+**Pickup.** After a preset or page change, a knob or fader keeps the stored
+value until you move it past that value; then it follows. Nothing jumps.
+
+**Power-on.** The pads come up in Drum mode. The knobs come up in the pot
+mode last used, so leave the Launchkey on pot mode 1 (Shift + top pad 5)
+before switching off.
+
+### 3.3 Cheat sheets and overlays
+
+- [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf): page 1 is the shared
+  layout and each instrument on it; then freak 2–3, grains 4–5, groove 6–7,
+  dexed 8–10 (page 10 lists all its voices), aeolian 11–12, raw 13–14,
+  quartet 15–16, westcoast 17–18. Landscape A4.
+- [`docs/overlays.pdf`](docs/overlays.pdf): two blocks per instrument, one
+  for the knobs and pads, one for the faders and their buttons. Print at
+  100 % (a 100 mm ruler on each page checks it), cut out the grey windows
+  and the outline, and lay them over the panel. The spacing is an estimate
+  (27 mm between knob centres); if the windows drift, measure knob 1 → knob
+  8 and fader 1 → Master and set `\Pmm` and `\Fmm` in `docs/overlays.tex`.
+
+### 3.4 With the computer connected
+
+With the patcher open and a patch live, the instruments log what they do in
+the patcher's window: the knob page, the preset, a knob catching up, the
+dexed voice and engine, a CC that has no function. The log is rate-limited
+(one message per burst).
+
+---
+
+## 4. The instruments
+
+Each instrument has a full map on its cheat-sheet pages. Presets marked
+"not tuned by ear" were set from the parameter meanings.
+
+### 1 freak
+
+`patches/freak/freak_v1.axp`. Three voices, each a Braids digital
+oscillator (34 shapes, Track ◀ ▶) into a state-variable filter (low,
+band or high pass) with an amplitude envelope (faders 1–4), a modulation
+envelope (faders 5–8, to cutoff and timbre) and glide. One LFO with five
+waves and four targets, a delay and the Elements reverb. SOUND knobs: LFO
+rate, LFO amount, timbre, colour, spice (per-note variation), envelope
+amount, cutoff, resonance. Also stored in the board's flash.
+
+### 2 grains
+
+`patches/grains/grains_v1.axp`. A mono granular synth after the MicroFreak's
+grain engines: up to 20 grains (SCAN, CLOUD or HIT) from a sample in SDRAM,
+into a stereo filter and amp, with freak's envelopes, LFO and effects and a
+GRAIN knob page. Sources: a built-in one plus the WAV files in `/grains`. A
+starter bank of 8, rendered with freak's oscillators, is in
+`objects/grains_wav/` and goes to the card with the patch. Presets not
+tuned by ear.
+
+### 3 groove
+
+`patches/groove/groove_v1.axp`. A real-time looper for drums and chords. The
+pads play a kit of 16 dry drum-machine sounds (TR-808, 909, 707, 727; CC0,
+`objects/kit_bb/`); the keys play a 4-voice synth after the Juno and the
+Prophet. The transport runs the loop (4 bars): record, overdub, capture,
+undo, quantise, click. Drums can also be written in 16 styles with
+variations (funk, neo-soul, boom-bap, broken beat); a style sets tempo,
+swing and drunk too. The faders are the mix: drum groups, chords, effect
+sends.
+
+### 4 dexed
+
+`patches/dexed/dexed_v1.axp`. Six voices of DX7 FM on the engines of
+Dexed, with two engines to choose from (**fader button 1**, for new notes):
+**Mark I** (Dexed's default, at power-on) and **Modern** (msfa).
+
+- **136 voices in groups of 8.** Group 0 is eight favourites built in:
+  Yamaha's factory E.PIANO 1–3, three Rhodes and two PROPHET-1 voices. Then
+  four Dexed cartridges from the card (`/dexed`): **E-PIANOS**, **RHODES**,
+  **PROPHETS**, **FM BASSES**, 32 each (4 groups), the most widespread
+  distinct sounds of each kind in the public-domain Yamaha-DX7-patch-library.
+  Page 10 of the cheat sheets lists them all.
+- **Choosing a voice:** top pads = voices 1–8 of the current group; the two
+  round buttons right of the pads = previous / next group; bottom pads 5–8
+  = the first voice of each cartridge; Arm/Select = the next voice, through
+  all 136; Undo = favourite 1.
+- **Editing the voice** (a new voice undoes the edits): SOUND knobs LFO
+  rate, LFO depth, brightness (the modulators' levels), feedback, detune,
+  velocity sensitivity, cutoff and resonance of an output low-pass (open
+  and 0 = bypassed). Faders 1–4 the carriers' envelope, 5–8 the
+  modulators'; the centre is the voice as stored. Track ◀ ▶ steps through
+  the 32 algorithms; Capture MIDI rolls algorithm, feedback, brightness and
+  detune.
+- Sustain pedal and HOLD (Play); bottom pads 1–4: sustain, vibrato
+  (pressure), delay throw, reverb swell.
+- **Your own cartridges:** any 32-voice `.syx` from Dexed placed in
+  `/dexed` (8.3 file names) loads too, up to 12, in name order. Avoid voices
+  that use amplitude modulation (AMS): each such operator costs about a
+  voice's worth of processing, and six notes can overload the board.
+
+### 5 aeolian
+
+`patches/aeolian/aeolian_v1.axp`. A wind harp. Eight waveguide strings are
+never played directly: a wind blows across them. Each string sheds vortices
+at the Strouhal frequency 0.2 U/d, modelled as a van der Pol wake
+oscillator coupled to the string; near one of the string's harmonics the
+wake locks in and that harmonic sings. The wind is steady, gusty
+(Ornstein–Uhlenbeck) or chaotic (Lorenz-63). The keys tune the harp
+(unison, harmonic series, fifths, chord), the faders set the eight string
+diameters, the pads are gusts, calm, storm, pluck and mute. Presets not
+tuned by ear.
+
+### 6 raw
+
+`patches/raw/raw_v1.axp`. A monosynth after the Korg MS-20. VCO1 (triangle,
+saw, pulse with width, noise) and VCO2 (saw, square, narrow pulse, ring)
+go through a drive stage into a resonant high-pass and a resonant low-pass
+(after the Korg-35, self-oscillating from 91 % of PEAK), then the VCA. An
+MG, EG1 and EG2 modulate pitch and both cutoffs. The audio input joins the
+mixer at the INPUT fader (6), so it goes through the drive and both
+filters. Mono keys with last-note priority, legato and hold. Three knob
+pages (SOUND, MOD, FX); the pads are presets and gestures (scream, open,
+dive, S&H). Presets not tuned by ear.
+
+### 7 quartet
+
+`patches/quartet/quartet_v1.axp`, the startup patch. Four voices after the
+Roland Jupiter-4: a VCO (triangle at power-on, square, pulse in four widths,
+PWM, saw), a sub-oscillator in four levels, noise and the audio input (the
+INPUT fader: each held key filters the input through its voice), a 1-pole
+high-pass and a 4-pole low-pass that self-oscillates at the cutoff in tune.
+One ADSR per voice drives the cutoff (either polarity) and the VCA, or the
+VCA follows the gate. One LFO with a delay, a sample-and-hold on the cutoff,
+the Ensemble (a stereo chorus), POLY or UNISON, portamento. No arpeggiator
+(the Launchkey has one) and no delay or reverb (an external pedal). Presets
+2–8 not tuned by ear.
+
+### 8 westcoast
+
+`patches/westcoast/westcoast_v1.axp`. Four voices after Buchla's west-coast
+modules: a complex oscillator (a modulation oscillator morphing sine,
+triangle and square, through-zero FM of a sine, a wavefolder with symmetry)
+into a vactrol low-pass gate that pings on each key or follows a function
+generator (rise, fall; transient, sustain or cycle), with random values per
+note and a slow random drift. The faders play the timbre: ratio, FM, shape,
+fold, symmetry, rise, fall, gate decay. Presets not tuned by ear.
+
+### Retired: soliton
+
+`patches/soliton/soliton_v1.axp` held slot 4 until 2026-12-02. Three voices
+whose oscillator is a wave field on a ring evolving under a nonlinear PDE
+(Burgers, KdV, Kuramoto–Sivashinsky or focusing NLS); the field's time moves
+the timbre. It stays in the repository and on the card (`/soliton_v1/`),
+out of the switcher; its sheet builds alone (`make docs/soliton_cheatsheet.pdf`).
+
+---
+
+## 5. Troubleshooting
+
+| Symptom | What to do |
+|---|---|
+| No sound | Volume fader (9) up? Cutoff not closed (knob 7, SOUND page)? In dexed, cutoff fully right is the voice as stored. |
+| Sound stops or drops out while playing | The board mutes when its DSP load passes 100 %. The patcher log says "High DSP load". Play fewer notes, or in dexed avoid voices with amplitude modulation (see 4). |
+| Knobs change the wrong things | Check the pot mode on the Launchkey's screen: Shift + top pad 5 = SOUND. The Launchkey powers up in the mode last used. |
+| A knob does nothing at first | Pickup: move it past the stored value. |
+| PATCH pads do nothing | The pads must be in PATCH mode (Shift + bottom pad 5). A patch uploaded before 2026-12-02 does not know the pad notes: upload all eight again. |
+| Pad 7 loads an old quartet | quartet was uploaded only "as Startup": upload it once more without "as Startup". |
+| dexed has only 8 voices | The cartridges are not in `/dexed`: Upload to SD Card from the dexed patch. The log says why. |
+| The patcher says "Core not responding", or the board hangs | Unplug the board's USB cable and plug it back in. |
+| Upload fails: "Core did not acknowledge chunk receipt within timeout" | Try again. Check which file failed: if `patch.bin` reached "Done uploading file", only the source backup failed, and the patch is on the card. |
+| Components does not see the Launchkey | Use Chrome or Chromium, and plug the Launchkey into the computer, not into the Axoloti. |
+| The overlay windows don't line up | Print at 100 %, check the 100 mm ruler, then measure and set `\Pmm` / `\Fmm` (see 3.3). |
+
+---
+
+## 6. For developers
+
+### 6.1 How it is built
+
+Each instrument is a controller object (the Launchkey mapping, one C++
+header in `lib/`, also the single source of truth for its cheat sheet) and
+DSP objects that read the controller's settings from a control bus, not
+through wires. Headers are tested on the host before they reach the board.
+
+```bash
+make test             # every host test (ASan, UBSan)
+make cheatsheet       # docs/cheatsheets.pdf
+make overlays         # docs/overlays.pdf
+make dexed_banks      # dexed's four cartridges, from the library at a pinned commit
+make kit              # groove's drum kit, from pinned CC0 sources
+make bank             # grains' starter bank
+make render           # host render of freak's voice (needs the Ksoloti firmware tree)
+```
+
+There are host renderers for most instruments (`make render_grains`,
+`render_groove`, `render_soliton`, `render_aeolian`, `render_raw`,
+`render_quartet`); see the `Makefile`.
+
+### 6.2 Measuring on the board
+
+`Ksoloti -runTest <patch.axp | dir>` compiles, uploads, runs for 1 s and
+logs the DSP load. Close the GUI patcher first, since it holds the USB
+connection. `patches/bench_*` are silent benchmarks; `objects/dev/*_cycles`
+count CPU cycles with the DWT counter.
 
 | Patch | DSP load | Patch RAM (SRAM1) |
 |---|---|---|
@@ -252,6 +385,7 @@ runs for 1 s and logs the DSP load. The GUI patcher must be closed.
 | `westcoast_v1`, idle / four voices held (gate open) | 13 % / 74.5 % | 15.3 KB |
 | `dexed_v1`, idle (delay + reverb) / six voices held + delay (`bench_dexed/held8`, Mark I; `held8_modern`) | 34 % / 84.5 % Mark I, 82 % Modern (eight voices on Modern: 95.5 %; without the reverb, idle 12 %) | 39.0 KB |
 | DX7 voice, per 16-sample block / per note-on (`bench_dexed/cycles`) | Modern 2,400–5,900 / 2,700–3,900 cycles (before the msfa changes: 2,700–6,400 / 18,300–44,900, a double exp and log per operator at note-on); Mark I 3,800–5,900 (5,100–8,800 before its branch-free sine) | |
+| dexed cartridges load from SD (4 files, background thread) | 32 ms | |
 | quartet low-pass, per sample (board) | 178 cycles (the full OTA model with saturating stages: 641; a voice 449 cycles) | |
 | aeolian string, per sample (board) | ~150 cycles (265 at first: a division, int/float conversions and member reloads per sample) | |
 | grains bank load from SD (8 files, 3000 KB, background thread) | 1.06 s (2.8 MB/s) | |
@@ -259,7 +393,54 @@ runs for 1 s and logs the DSP load. The GUI patcher must be closed.
 | Warps | 46 % | ~0 |
 | Clouds | 79–103 % | ~0, too heavy next to voices |
 
-## Notes and pitfalls
+### 6.3 Repository layout
+
+| Path | What |
+|---|---|
+| `lib/launchkey_ctl.h` | The whole Launchkey mapping and the common ground every patch shares (pot modes as pages, PATCH pads): pages, soft takeover, toggles, pads, tap tempo, LFO. It publishes everything on a control bus. Single source of truth for the cheat sheet. |
+| `lib/patch_pads.h` | The PATCH pad mode's notes (the white keys C3–C4, MIDI 60–72, as logged from the Launchkey), shared by the switcher and every controller. |
+| `lib/freak_dsp.h` | Envelopes, TPT state-variable filter, LFO, glide, delay, and fast exp2/sin/tan (no libm). Error bounds are in the comments and checked by the tests. |
+| `lib/grains.h` | The granular engine: a fixed grain pool, 32.32 fixed-point positions, the window, and the fast and careful read loops. Correctness arguments are in the comments. |
+| `lib/grains_ctl.h`, `lib/grains_voice.h` | The grains mapping (mono keys, three knob pages, pads, modes, presets) and its voice. The mapping is the single source of truth for the grains cheat sheet. |
+| `lib/wav.h`, `lib/grains_bank.h`, `lib/grains_loader.h` | WAV parsing and conversion, the source bank with its built-in source, and the board-side loader thread (FatFs, sector-aligned reads). |
+| `objects/grains_*.axo`, `fx_delay_st.axo` | The grains objects (control hub, bank, voice) and a stereo delay. |
+| `tests/test_grains*.cpp`, `tests/render_grains.cpp`, `tests/render_bank.cpp` | Host tests for the engine, loader, controller and voice; a preset renderer; the starter-bank renderer (`make bank`). |
+| `lib/groove_seq.h` | The groove looper: 960-PPQ clock, the 4-bar loop (record, skip-once, undo/redo, capture), swing and drunk, and the 16 drum styles (funk, neo-soul, boom-bap, broken beat) with apc-chord's variation rules. |
+| `lib/groove_synth.h`, `lib/groove_drums.h`, `lib/groove_mix.h`, `lib/groove_ctl.h` | The 4-voice synth (PolyBLEP oscillators, zero-delay-feedback ladder, Juno chorus), the drum sampler and its kit, the mixer (delay, Elements reverb, click), and the Launchkey mapping. |
+| `lib/sd_files.h`, `lib/groove_kit_loader.h` | SD-card file helpers shared by the grains, groove and dexed loaders, and the kit loader (`/kit/NN_name.wav`). |
+| `objects/groove_*.axo`, `objects/kit_bb/` | The groove objects (hub, kit, drums, synth, mix) and the drum kit with its credits. |
+| `tools/make_kit.sh`, `tests/test_groove.cpp`, `tests/render_groove.cpp` | The kit builder (`make kit`, from pinned CC0 sources), the groove tests, and a host render of a recorded broken-beat loop (`make render_groove`). |
+| `lib/msfa.h`, `third_party/msfa/`, `lib/msfa_mki.h`, `third_party/dexed_mki/` | The DX7 engines. msfa (Google's Music Synthesizer for Android as modified in Dexed, Apache-2.0) and Dexed's Mark I (GPL-3.0), vendored at a pinned Dexed commit and compiled in their own namespace with -fwrapv semantics. Every change (16-sample blocks, 12-TET only, osc_freq's tables, a 32-bit sine interpolation, an SMULL gain multiply, Mark I's tables without libm, a branch-free Mark I sine, amplitude ramps for level jumps) is listed in their READMEs with its exactness argument. |
+| `lib/dexed_presets.h`, `lib/dexed_ctl.h`, `lib/dexed_voices.h`, `objects/dexed_*.axo` | The dexed patch: the eight favourite voices (bytes and provenance) and the bulk-format unpacker; the Launchkey mapping, which edits the voice (the single source of truth for the dexed cheat sheet), voice allocation with sustain and HOLD; the six voices with note-on pacing, live re-voicing, the engine choice, the DC blocker and the output low-pass. |
+| `lib/dexed_library.h`, `lib/dexed_bank_loader.h`, `objects/dexed_bank.axo`, `objects/dexed_syx/` | The voice library: the favourites, then the cartridges in `/dexed` on the SD card, loaded into SDRAM by a thread (the four in `objects/dexed_syx` go to the card with the patch). |
+| `tools/make_dexed_banks.sh`, `tests/make_dexed_banks.cpp`, `tests/dexed_render.h`, `docs/dexed_banks.tex` | `make dexed_banks`: the four cartridges (and the voice lists for the cheat sheet) from the CC0 library at a pinned commit: per category the 32 most widespread distinct sounds under a matching name, from banks with a valid checksum, without amplitude modulation, each rendered to check it plays. |
+| `tests/test_dexed.cpp`, `objects/dev/dexed_cycles.axo`, `patches/bench_dexed/` | Exact checks of every engine change (the sine lookup at all 2^24 phases, the SMULL formula, the tables, Mark I's sine for all inputs), the onsets of both engines over all 136 voices, the edits, allocation, pacing, navigation and every voice audible; cycle counts on the board and the DSP-load benchmarks. |
+| `lib/soliton_field.h` | The soliton oscillator: the four PDEs, Fourier pseudo-spectral (128 points, 42 modes), Strang splitting with RK4 (Cayley rotation for NLS), the step limits, a step cut into 12 work items, the band-limited playback table. Numerics and their justification are in the comments. |
+| `lib/pde_fft.h`, `third_party/cmsis_fft/` | Real and complex FFTs for the solver: CMSIS-DSP 1.6's radix-8 FFT (Apache-2.0, vendored, split so one FFT spreads over ticks), the real-transform splits, accurate twiddles and `sincos_unit`. |
+| `lib/soliton_ctl.h`, `lib/soliton_voice.h`, `objects/soliton_*.axo` | The soliton mapping (three knob pages, engines, time pads, presets), its voice (field, SVF, envelopes) and objects. The mapping is the single source of truth for the soliton cheat sheet. |
+| `tests/test_soliton.cpp`, `tests/render_soliton.cpp` | Tests against exact results (FFT vs DFT, KdV energy, Burgers slope vs characteristics, KS and NLS growth rates vs linear theory, resolution over the knob range, rewind, mapping, voice bounds) and a preset renderer (`make render_soliton`), whose `probe` mode prints what `objects/dev/probe.axo` logs on the board. |
+| `objects/dev/soliton_cycles*.axo`, `patches/bench_soliton/` | Cycle counts of the solver's pieces on the board (DWT counter) and the DSP-load benchmarks. |
+| `lib/aeolian_harp.h`, `lib/aeolian_ctl.h`, `objects/aeolian_*.axo` | The wind harp: waveguide strings tuned exactly (the loss filter's phase delay compensated), van der Pol wakes at the Strouhal frequency with lock-in, OU and Lorenz wind, sound box and level control; its Launchkey mapping (the single source of truth for the aeolian cheat sheet) and objects. |
+| `tests/test_aeolian.cpp`, `tests/render_aeolian.cpp`, `objects/dev/aeolian_cycles.axo` | Tests against exact results (tuning, ring time, the van der Pol limit cycle at the Strouhal frequency, lock-in and its hysteresis, the gusts' statistics, bounds, mapping), a preset renderer (`make render_aeolian`, with a `probe` mode), and cycle counts on the board. |
+| `lib/raw_voice.h`, `lib/raw_ctl.h`, `objects/raw_*.axo` | The raw monosynth: band-limited oscillators (PolyBLEP, PolyBLAMP), the Korg-35-style filters (zero-delay feedback, a scalar Newton solve per sample, its error bound and stability argument in the comments), the half-band decimator, the MS-20 envelopes; its Launchkey mapping (the single source of truth for the raw cheat sheet) and objects. |
+| `tests/test_raw.cpp`, `tests/render_raw.cpp`, `objects/dev/raw_cycles.axo`, `patches/bench_raw/` | Tests against exact results (the filters against the bilinear transform, the self-oscillation threshold and amplitude, the solve, the decimator's bands, aliasing, envelope timing, the mono key logic, the mapping), a preset renderer (`make render_raw`, with a `probe` mode), cycle counts on the board and the DSP-load benchmarks. |
+| `lib/quartet_voice.h`, `lib/quartet_ctl.h`, `objects/quartet_*.axo` | The quartet voices: 4-point BLEP oscillators and the flip-flop sub, the 4-pole low-pass (linear zero-delay stages, the diode-like limiter solved per sample with exactly one root, its stability argument; and the full OTA model with saturating stages kept as a host reference), ADSR and gate, LFO, S&H, the Ensemble; its Launchkey mapping (the single source of truth for the quartet cheat sheet), voice assignment, presets and objects. |
+| `tests/test_quartet.cpp`, `tests/render_quartet.cpp`, `objects/dev/quartet_cycles.axo`, `patches/bench_quartet/` | Tests against exact results (the low-pass against the bilinear ladder, the threshold k = 4, self-oscillation at the cutoff, the solve, the full model against a double-precision implicit solve, aliasing, envelope timing, the Ensemble, key assignment, presets, pickup), a scene renderer (`make render_quartet`), cycle counts on the board and the DSP-load benchmarks. |
+| `lib/west_voice.h`, `lib/west_ctl.h`, `objects/west_*.axo`, `tests/test_west.cpp` | The westcoast voices (complex oscillator, wavefolder, vactrol low-pass gate, function generator, drift; 96 kHz with one shared decimator), its Launchkey mapping and objects, and tests against exact results (the folder's harmonics against Bessel functions, through-zero FM sidebands, every preset audible). |
+| `lib/patch_switch.h`, `objects/patch_switch.axo`, `tests/test_switch.cpp` | The patch switcher (in every patch): a top pad in the PATCH pad mode, or hold both buttons left of the pads + a top pad, tested on the host; the object checks the card and calls the firmware's `LoadPatch` from k-rate code. |
+| `objects/dev/sd_list.axo`, `load_test.axo`, `patches/dev/switch_test.axp` | Read-only card listing, a load-by-file-name test, and the switcher alone (send it the gesture over USB MIDI with `amidi` during `-runTest`). |
+| `tests/test_freak.cpp` | Host unit tests for freak's mapping and DSP. |
+| `objects/launchkey_ctl.axo`, `freak_voice.axo`, `fx_delay.axo`, `fx_reverb.axo` | freak's objects: control hub, one voice, delay, reverb. They talk through the control bus, not through wires. |
+| `objects/braids_osc.axo` | Stand-alone Braids digital macro-oscillator, with inlets: pitch, trig (strike), timbre, colour, shape and `shapecv`. |
+| `third_party/braids/` | Upstream Braids `digital_oscillator.cc` (MIT), adapted to Ksoloti's firmware headers. The changes are listed in its README. |
+| `docs/launchkey_custom_modes.md`, `docs/launchkey49mk3_map.md` | The Launchkey set-up all patches share (what to write in Components, the gestures, each patch on the common ground, the checks) and the MIDI map recorded from the unit. |
+| `docs/cheatsheets.tex`, `.pdf` | All the cheat sheets in one document (`make cheatsheet`): a cover page, then the instruments in the switcher's order. The per-patch sources are `docs/*cheatsheet.tex`; their PDFs are build steps, not tracked. |
+| `docs/overlays.tex`, `.pdf` | The cut-out overlays (`make overlays`). |
+| `patches/bench_*` | Silent DSP-load benchmarks. |
+| `patches/dev/midi_monitor.axp`, `objects/dev/` | Forwards the USB-host controller's MIDI to the laptop, for mapping controllers. |
+| `tools/axo_dfu.c` | Puts the board into Rescue Mode (DFU) over USB, without pressing S1. |
+
+### 6.4 Notes and pitfalls
 
 - **No SD card access, and no logging, in a MIDI handler.** The MIDI handlers
   run in firmware threads with 256-byte stacks (USB device MIDI, serial
@@ -267,11 +448,17 @@ runs for 1 s and logs the DSP load. The GUI patcher must be closed.
   stack (`_USE_LFN 2`). An `f_stat` in `patch_switch`'s first MIDI handler
   hung the board. The handler now only records the request; the k-rate code
   (DSP thread, 7.3 KB of stack) does the card access and `LoadPatch`.
-- **Objects used in polyphonic subpatches must be trivially destructible.** A
-  member with a user-provided destructor made the generated voice array
-  register its destructor with newlib's `atexit()`, and that patch hung the
-  board at start. `braids_osc` therefore builds its oscillator with placement
-  new into raw storage.
+- **Objects must be trivially destructible.** A member with a user-provided
+  destructor made the generated code register it with newlib's `atexit()`,
+  and that patch hung the board at start. `braids_osc` and the dexed engines
+  build their objects with placement new into raw storage. Before uploading,
+  `grep -c 'bl.*<atexit>' <build>.lst` must be 0.
+- **libm costs patch RAM.** newlib's `sin`, `log2f`, `roundf` and `tanf`
+  added about 9 KB of code to dexed (SRAM1 overflowed); the same values
+  without them fit. Check the map before guessing.
+- **SRAM3 is part of the patch image**: the patch makefile's objcopy sets
+  `.sram3` to load. A large zero buffer there is uploaded with every load;
+  runtime buffers belong in SDRAM (`sdram_malloc` in init).
 - Braids' tables assume 96 kHz. The object transposes up an octave, so pitch is
   right at 48 kHz. Time constants that do not depend on pitch (envelopes, grain
   rates) run half as fast.
@@ -294,21 +481,25 @@ runs for 1 s and logs the DSP load. The GUI patcher must be closed.
   logs RMS, peak, zero-crossing rate and saturated-sample counts over 0.9 s
   to the patcher log. `patches/dev/chain/` probes every stage of the chain;
   run it with `-runTest`.
-- **Reading files from the SD card in a patch** (grains_loader.h):
+- **Reading files from the SD card in a patch** (`lib/sd_files.h`):
   - The firmware builds the SD driver without unaligned-buffer support. Every
     read of a sector or more must start at a 512-byte file offset and land in
-    a 4-byte-aligned buffer.
+    a 4-byte-aligned buffer, which the SD card's DMA can reach (not CCM).
   - `sdram_malloc` returns the SDRAM *base* when it runs out, not null, so check
     `sdram_get_free()` first. It is not thread-safe either: a loader thread
     must wait until every object's init has run.
   - `-runTest` does not copy an object's `file-depends` to the card. Going Live
     in the GUI or *Upload to SD Card* does.
+- **The GUI patcher caches object definitions**: after editing an `.axo`,
+  reopen the patch or restart the patcher (`lib/` headers are read fresh).
+  A file passed to a second `./Ksoloti` opens in the running instance when
+  run in the foreground.
 - **Checking the voice on the host:** `make render`, then
   `./tests/render_freak out.wav <shape> <note>` renders the same voice code
   with the real Braids oscillator, under AddressSanitizer, and prints level
   and fundamental.
 
-## `tools/axo_dfu`
+### `tools/axo_dfu`
 
 ```bash
 cc -O2 -Wall -o tools/axo_dfu tools/axo_dfu.c -l:libusb-1.0.so.0
@@ -321,15 +512,21 @@ seconds, because the firmware's command parser can be left mid-command by a
 previous host. The board then shows up as `0483:df11`; flash it with *Board →
 Firmware → Flash (Rescue)*.
 
-## Licence
+---
+
+## 7. Licence
 
 The code in this repository is under the MIT licence (`LICENSE`).
-`third_party/braids/` is © Emilie Gillet, MIT, with its notices kept. It
-depends on the Ksoloti firmware and objects (GPL), which are not included here.
-`third_party/msfa/` (the DX7 engine of Dexed: Google, Pascal Gauthier and
-others) and `third_party/cmsis_fft/` (Arm) are Apache-2.0 (their licence
-headers are kept; the full text is in `third_party/msfa/LICENSE`). `third_party/dexed_mki/` (Dexed's Mark I engine, © Pascal
-Gauthier) is GPL-3.0, with its licence text: the dexed patch compiles it in,
-so a built **dexed patch is a GPL-3.0 work**; the rest of the repository
-stays MIT. The DX7 voices in `lib/dexed_presets.h` and `objects/dexed_syx/`
-come from the Yamaha-DX7-patch-library, labelled CC0 (see those files).
+
+- `third_party/braids/` is © Emilie Gillet, MIT, with its notices kept.
+- `third_party/msfa/` (the DX7 engine of Dexed: Google, Pascal Gauthier and
+  others) and `third_party/cmsis_fft/` (Arm) are Apache-2.0. Their licence
+  headers are kept; the full text is in `third_party/msfa/LICENSE`.
+- `third_party/dexed_mki/` (Dexed's Mark I engine, © Pascal Gauthier) is
+  GPL-3.0, with its licence text. The dexed patch compiles it in, so a built
+  **dexed patch is a GPL-3.0 work**; the rest of the repository stays MIT.
+- The DX7 voices in `lib/dexed_presets.h` and `objects/dexed_syx/` come from
+  the Yamaha-DX7-patch-library, labelled CC0 (see those files).
+- The drum kit in `objects/kit_bb/` is CC0 (credits in that folder).
+- The patches depend on the Ksoloti firmware and objects (GPL), which are not
+  included here.
