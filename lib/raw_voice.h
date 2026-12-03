@@ -2,8 +2,9 @@
 //
 // Signal path, as on the MS-20's panel: VCO1 (triangle, saw, pulse with
 // width, noise) and VCO2 (saw, square, narrow pulse, ring) and a noise
-// source into a mixer, a drive stage (an addition: the MS-20 has none on the
-// panel), a resonant high-pass, a resonant low-pass and the VCA. A
+// source into a mixer, a resonant high-pass and a resonant low-pass (both
+// Korg-35s, below) and the VCA. DRIVE (an addition: the MS-20 has no such
+// knob) sets how hard the mixer drives the filters' diodes. A
 // modulation generator (MG: ramp down - triangle - ramp up, or sample and
 // hold), EG1 (delay, attack, release) and EG2 (hold, attack, decay,
 // sustain, release) modulate pitch and the two cutoffs; EG2 drives the VCA.
@@ -14,7 +15,7 @@
 // whose length is EG1's attack, after EG1's delay.
 // External input (2026-12-01, Nuno asked; the MS-20's external signal
 // processor feeds its filters too): the board's audio input joins the mixer
-// at INPUT, so it goes through the drive, both filters and the VCA, and the
+// at INPUT, so it goes through both filters and the VCA, and the
 // keys gate it. It arrives at 48 kHz and is upsampled to the voice's 96 kHz
 // by linear interpolation (the two sub-samples are the midpoint of the last
 // two input samples and the newest one: half a sample of delay). The
@@ -22,45 +23,106 @@
 // (-20 dB for a 10 kHz input, image at 38 kHz), and the half-band decimator
 // removes them on the way down.
 //
-// Filters. Both are 2-pole Sallen-Key filters after the Korg-35 (MS-20
-// rev 1), in zero-delay-feedback (trapezoidal) form, with a saturator f in
-// the feedback path where the Korg-35 has its diode clipper. Linear model
-// (f(y) = y), with L = w/(s+w), H = s/(s+w) the two outputs of a one-pole:
-//   LPF  y = L(L x + H k y)  =>  Y/X = w^2 / (s^2 + (2-k) w s + w^2),
-//   HPF  y = H(H x + L k y)  =>  Y/X = s^2 / (s^2 + (2-k) w s + w^2),
-// so Q = 1/(2-k) and the filters self-oscillate at w from k = 2. The PEAK
-// knob sets k in [0, 2.2]. The trapezoidal one-pole with G = g/(1+g),
-// g = tan(pi fc/fs), and state s gives lp = G v + (1-G) s for input v.
-// Writing z = k f(y) for the fed-back signal, the output is affine in z:
-//   LPF  y = A + B z,  A = G^2 x + G(1-G) s1 + (1-G) s2,
-//   HPF  y = A + B z,  A = (1-G)((1-G)(x - s1) - s2),
-// with B = G(1-G) in both, so each sample solves the scalar equation
-//   r(y) = y - k B f(y) - A = 0.
-// f is the cubic soft clip (x - x^3/3 on [-1, 1], +-2/3 outside): odd,
-// nondecreasing, 0 <= f' <= 1, C^1. With the cutoff clamped below fs/4,
-// g < 1, so G < 1/2 and B < 1/4; with k <= 2.2, k B < 0.55. Hence
-// r' = 1 - k B f' >= 0.45 > 0: r is strictly increasing, the root exists
-// and is unique (proved). It is found by kNewton = 2 Newton steps from the
-// root of the secant linearisation at the previous output (Sk35::solve).
-// Measured local error at every sample of a full-scale swept saw with k up
-// to 2.2: at most 6e-5 (2 steps from the previous output alone: 2e-2).
-// The states are then advanced with z = k f(y) by the explicit forward
-// pass, so whatever error the solve leaves only perturbs the fed-back
-// signal, which |f| <= 2/3 bounds by 1.47. Each one-pole stage with
-// G <= 1/2 satisfies |s'| <= max(|s|, sup|v|), so every state stays
-// bounded by its stage's input bound: the filters are BIBO-stable for every
-// setting, self-oscillation included (proved, for exact arithmetic).
+// Filters (2026-12-03). Both are the Korg-35 of the MS-20's first revision,
+// after T. E. Stinchcombe, "A Study of the Korg MS10 & MS20 Filters" (2006;
+// sections cited as "sec."). A Sallen-Key low-pass whose two resistors are
+// transistors in the Korg-35 chip, R1 = R2/3 with C1 = 3 C2, so both
+// sections have the cutoff w (sec. 2.2); behind it the gain stage (a JFET
+// buffer and an op amp with gain 1 + 270k/4.7k, back-to-back 1N4148 diodes
+// across the 270k) sits in the FORWARD path: the filter's output is that
+// stage's output, and the PEAK pot feeds a fraction of it back through C1.
+// Nodes: V2 (between R1 and R2, C1 to the feedback), V3 (on C2, into the
+// gain stage); output y = phi(V3), phi the gain stage (normalised, below).
+// The high-pass is the same circuit with R1's input grounded and the input
+// on the far end of C2 (sec. 7). Linear model (phi(v) = v, K = k1 k2 the
+// loop gain, S = s/w):
+//   LPF  Y/X = 1 / (S^2 + (7/3 - K) S + 1)                 (sec. 2.2, eq. 8)
+//   HPF  Y/X = (S^2 + (4/3) S) / (S^2 + (7/3 - K) S + 1)
+// (the HPF derived here for R1 = R2/3, C1 = 3 C2, as eq. 8; sec. 7 has it
+// for equal parts). So the high-pass falls at 6 dB/oct below w, not 12: the
+// (4/3) S term wins (sec. 7). Q = 1/(7/3 - K); self-oscillation starts at
+// K = 7/3. PEAK sets K in [0, kPeakMax], kPeakMax = 1.1 x 7/3 (the former
+// model's margin; the component values in sec. 2.2 give 2.2 to 2.4 with a
+// JFET gain of 1 to 1.1, close to the threshold either way: an assumption).
+//
+// Discretisation: trapezoidal (TPT), g = tan(pi fc/fs). With the capacitor
+// voltages c1 = V2 - w, c2 = V3 - x_hp (w = K phi(V3), the fed-back voltage;
+// x_lp, x_hp the inputs at R1 and at C2, one of them 0) and states s1, s2:
+//   c1 = s1 + (g/3)(3 x_lp - 4 V2 + V3),    c2 = s2 + g (V2 - V3).
+// Eliminating V2 leaves V3 affine in w:
+//   V3 = A + B w,  A = (g (g x_lp + s1) + a (s2 + x_hp)) / D,  B = g / D,
+//   a = 1 + 4g/3,  D = 1 + 7g/3 + g^2,
+// so each sample solves r(V) = V - beta phi(V) - A = 0, beta = K B. Over all
+// g > 0, B <= 3/13 (at g = 1), so beta <= 0.593; with 0 < phi' <= 1,
+// r' >= 0.407: r is strictly increasing, and the root exists and is unique
+// (proved). Then V2 = (g x_lp + (g/3) V3 + s1 + w) / a and s <- 2c - s.
+//
+// The gain stage (sec. 5, fig. 16 left). Input v (volts), output
+// Vo = v + Vd, where the diode voltage Vd carries the 4.7k's current v/Rg
+// through the 270k in parallel with the two diodes:
+//   v / Rg = Vd / Rf + 2 Is sinh(Vd / (n VT)),
+// with the 1N4148's SPICE values Is = 2.52 nA, n = 1.752, VT at 27 C. Small
+// signals see the gain g0 = Vo'(0) = 56.8 (the diodes already take 3 %);
+// from about 0.2 V out the diodes take over, and Vo then grows by
+// n VT ln 10 = 0.10 V per decade of input, plus v itself (fig. 17).
+// Normalised: u = g0 v / Vk, phi(u) = Vo / Vk, Vk = 0.2 V. Then
+// phi'(0) = 1; the incremental gain has halved at u = 1.2 (phi = 1.0);
+// phi(2) = 1.27, phi(4) = 1.57, phi(32) = 2.62. phi is odd and concave on
+// u >= 0 (Vd is the inverse of a convex function), with 1/g0 <= phi' <= 1.
+// With t = Vd / (n VT) it is explicit:
+//   u = p t + q sinh t,  phi = u / g0 + r t,
+//   p = g0 Rg n VT / (Rf Vk),  q = 2 g0 Rg Is / Vk,  r = n VT / Vk,
+// so raw_diode_build (at init) solves for t at the nodes of a table:
+// piecewise linear, 1024 segments of 1/32 on [0, 32], the last one
+// extended beyond (phi(64) then 2.4 % high). Interpolation error < 1e-4
+// (8.2e-5 measured against the exact curve; the tests compare the built
+// table with it). The chords of a concave phi with phi'(0) = 1 keep
+// 0 < phi' <= 1, and Newton on a piecewise-linear phi is exact as soon as
+// it lands in the root's segment.
+//
+// Gain staging (an assumption, to tune by ear). The mixer gives +-0.5 per
+// oscillator at full level; kRawStage = 2 normalised units per unit, so
+// one oscillator at full reaches u = 1 (just into the knee: a sine loses
+// 1 dB) and both at full u = 2 (4 dB): the MS-20 distorts when its mixer
+// levels are up. DRIVE (0.5 .. 8) multiplies it. The HPF's normalised
+// output is the LPF's input. In the Korg-35 the diodes act on every
+// frequency (sec. 5, figs. 20-21): a loud passband is distorted, and it
+// lowers the loop gain too, so a loud signal pushes the resonance down
+// (it "starts at the zero crossings", sec. 8, myth 2). The output is
+// y_lp / phi(kRawStage drive), folded into the VCA gain: a full-scale
+// input comes out at about the same level at any DRIVE, as with the
+// former drive stage.
+//
+// Not modelled: the transistors' own non-linearity (the signal changes
+// their resistance, so the resonance is asymmetric, sec. 4: 1.7 vs 2 kHz
+// ringing on the two half-waves in SPICE), and the top of the cutoff range,
+// where the Korg-35's exponential converter (a tanh, sec. 3.2) flattens.
+//
+// Stability. With g and K fixed and the exact root, the filter is the
+// bilinear transform of the linear filter with K' = K m_tail (m_tail =
+// 0.025, the slope of the extended last segment: K' < 7/3, stable), driven
+// by x and by K psi(V3), psi = phi - m_tail u, which is bounded (constant
+// beyond u = 32): bounded input, bounded output (proved). With a modulated
+// cutoff there is no proof; the tests sweep it with PEAK at the top and a
+// full-scale input and check the bounds. The solve (K35::solve) takes two
+// fixed-point steps from V = A, then kNewton = 2 Newton steps; its local
+// error against a converged solve, measured over a swept naive saw at 1, 4
+// and 16 times full scale with PEAK rising to the top: at most 3e-5.
+// (Before 2026-12-03: an unloaded 2-pole with a cubic clip in the feedback
+// path, the 12 dB/oct high-pass of the usual descriptions, and a cubic
+// drive stage before the filters. Stinchcombe places that structure in
+// the later OTA filter, with its diodes in the feedback path.)
 //
 // Oversampling. The voice runs at 2 x 48 kHz: oscillators (PolyBLEP saw
-// and pulse, PolyBLAMP triangle), drive and filters, where the clipping
-// adds harmonics. A linear-phase half-band FIR (Kaiser window, 55 taps)
-// then decimates to 48 kHz. Its response is measured in the tests.
+// and pulse, PolyBLAMP triangle) and filters, where the diodes add
+// harmonics. A linear-phase half-band FIR (Kaiser window, 55 taps) then
+// decimates to 48 kHz. Its response is measured in the tests.
 //
 // Rates. The envelopes run per 48 kHz sample. Pitch and the two cutoffs are
 // computed every kSub = 4 samples (12 kHz) and interpolated linearly in
-// between (dt and G; a convex combination of values in (0, 1/2) stays in
-// it, so the bounds above hold at every sample). Settings come from the bus
-// once per block.
+// between (dt and g; a convex combination of positive g stays positive, and
+// B <= 3/13 holds for every g > 0). Settings come from the bus once per
+// block.
 //
 // Header-only, C++11, no libm, every struct a POD.
 #ifndef RAW_VOICE_H
@@ -77,8 +139,9 @@ static_assert(kRawOver == 2, "the input upsampler (RawVoice::render) assumes 2x"
 const float kRawRate = kSampleRate * kRawOver;  // 96 kHz
 const int kSub = 4;                            // samples per pitch/cutoff update
 const int kNewton = 2;
-const float kPeakMax = 2.2f;
-const float kRawMaxCut = 22000.0f;             // < 96 kHz / 4, so G < 1/2
+const float kPeakMax = 1.1f * 7.0f / 3.0f;     // K; self-oscillation from 7/3
+const float kRawMaxCut = 22000.0f;             // < 96 kHz / 4: tan's argument < pi/4 (raw_g, raw_G)
+const float kRawStage = 2.0f;                  // normalised filter input per unit
 
 enum { W1_TRI, W1_SAW, W1_PULSE, W1_NOISE, NUM_W1 };
 enum { W2_SAW, W2_SQUARE, W2_PULSE, W2_RING, NUM_W2 };
@@ -174,84 +237,177 @@ inline float raw_tri(float p, float dt, float idt) {
     return y + 8.0f * dt * (blamp0(shift(p, 0.5f), dt, idt) - blamp0(p, dt, idt));
 }
 
-// Cubic soft clip and its derivative (see the header comment). (A
-// branch-free form through clamp(x, -1, 1) measured 2 % slower per filter
-// on the board: the divisions in the solve dominate, not the branches.)
-inline float clip3(float x) {
-    if (x >= 1.0f) return 2.0f / 3.0f;
-    if (x <= -1.0f) return -2.0f / 3.0f;
-    return x - x * x * x * (1.0f / 3.0f);
+// The Korg-35's gain stage, normalised (see the header): a piecewise-linear
+// table of phi on [0, kDiU], segment j = [j h, (j+1) h], phi(u) = m[j] u + b[j]
+// there; index kDiN is the last segment extended beyond kDiU. Odd:
+// phi(-u) = -phi(u). Built once, at init (bss, so CCM on the board: 8 KB).
+const float kDiRf = 270e3f, kDiRg = 4.7e3f;         // the op amp's feedback and ground resistors
+const float kDiIs = 2.52e-9f, kDiNVt = 1.752f * 0.025852f;  // 1N4148 (SPICE): Is, n VT at 27 C
+const float kDiVk = 0.2f;                           // volts at the output per normalised unit
+const int kDiN = 1024;
+const float kDiInvH = 32.0f;                        // 1/h
+const float kDiU = kDiN / kDiInvH;                  // 32
+
+struct RawDiode {
+    float m[kDiN + 1], b[kDiN + 1];
+    bool built;
+};
+static RawDiode g_raw_diode;
+
+// e^x for 0 <= x <= 16: (e^(x/32))^32, degree-8 Taylor polynomial for
+// x/32 <= 1/2 (remainder < 0.5^9/9! = 5.4e-9 relative), then 5 squarings
+// (relative error x 32): about 2e-6 with rounding. Init only.
+inline float raw_exp_init(float x) {
+    const float y = x * (1.0f / 32.0f);
+    float e = 1.0f + y * (1.0f + y * (1.0f / 2 + y * (1.0f / 6 + y * (1.0f / 24 + y * (1.0f / 120 +
+              y * (1.0f / 720 + y * (1.0f / 5040 + y * (1.0f / 40320))))))));
+    e *= e; e *= e; e *= e; e *= e; e *= e;
+    return e;
 }
-inline float clip3d(float x) {
-    if (x >= 1.0f || x <= -1.0f) return 0.0f;
-    return 1.0f - x * x;
-}
 
-// Sallen-Key 2-pole after the Korg-35, low- or high-pass (see the header).
-struct Sk35 {
-    float s1, s2, y;  // stage states, last output (Newton's start)
-
-    void init() { s1 = s2 = y = 0.0f; }
-
-    // Solve y = A + kB f(y) (r strictly increasing, r' >= 1 - kB). Start: the
-    // root of y = A + kB sigma y, where sigma = f(yp)/yp in (0, 1] is the
-    // slope of the secant through the origin at the previous output yp; the
-    // divisor 1 - kB sigma >= 0.45. Then kNewton Newton steps.
-    static float solve(float yp, float A, float kB) {
-        const float a = yp < 0.0f ? -yp : yp;
-        const float sigma = a <= 1.0f ? 1.0f - yp * yp * (1.0f / 3.0f) : (2.0f / 3.0f) / a;
-        float y = A / (1.0f - kB * sigma);
-        for (int i = 0; i < kNewton; i++) {
-            const float r = y - kB * clip3(y) - A;
-            y -= r / (1.0f - kB * clip3d(y));
+// Fill g_raw_diode: at each node u_i = i h solve u = p t + q sinh t for t
+// (f(t) = p t + q sinh t - u is increasing and convex on t >= 0; Newton from
+// the last node's root, where f < 0, steps once past the root and then
+// decreases to it monotonically), phi_i = u_i / g0 + r t.
+inline void raw_diode_build() {
+    RawDiode &d = g_raw_diode;
+    if (d.built) return;
+    const float g0 = 1.0f + 1.0f / (kDiRg * (1.0f / kDiRf + 2.0f * kDiIs / kDiNVt));
+    const float p = g0 * kDiRg * kDiNVt / (kDiRf * kDiVk), q = 2.0f * g0 * kDiRg * kDiIs / kDiVk;
+    const float r = kDiNVt / kDiVk;
+    float t = 0.0f, phi0 = 0.0f;
+    for (int i = 1; i <= kDiN; i++) {
+        const float u = (float)i / kDiInvH;
+        for (int it = 0; it < 40; it++) {
+            float sh, ch;
+            if (t < 1.0f) {  // Taylor: remainders below 1/11! and 1/10! for t < 1
+                const float t2 = t * t;
+                sh = t * (1.0f + t2 * (1.0f / 6 + t2 * (1.0f / 120 + t2 * (1.0f / 5040 + t2 * (1.0f / 362880)))));
+                ch = 1.0f + t2 * (0.5f + t2 * (1.0f / 24 + t2 * (1.0f / 720 + t2 * (1.0f / 40320 + t2 * (1.0f / 3628800)))));
+            } else {
+                const float e = raw_exp_init(t), ie = 1.0f / e;
+                sh = 0.5f * (e - ie);
+                ch = 0.5f * (e + ie);
+            }
+            const float dt = (p * t + q * sh - u) / (p + q * ch);
+            t -= dt;
+            if (absf(dt) <= 1e-7f * t) break;
         }
+        const float phi = u / g0 + r * t;
+        const float m = (phi - phi0) * kDiInvH;
+        d.m[i - 1] = m;
+        d.b[i - 1] = phi0 - m * ((float)(i - 1) / kDiInvH);
+        phi0 = phi;
+    }
+    d.m[kDiN] = d.m[kDiN - 1];
+    d.b[kDiN] = d.b[kDiN - 1];
+    d.built = true;
+}
+
+// The segment of V: phi(V) = m V + bs there (bs carries V's sign).
+inline void raw_seg(float V, float &m, float &bs) {
+    const float a = V < 0.0f ? -V : V;
+    const float t = a * kDiInvH;
+    const int j = t < (float)kDiN ? (int)t : kDiN;  // NaN and inf: the tail
+    m = g_raw_diode.m[j];
+    bs = V < 0.0f ? -g_raw_diode.b[j] : g_raw_diode.b[j];
+}
+inline float raw_phi(float V) {
+    float m, bs;
+    raw_seg(V, m, bs);
+    return m * V + bs;
+}
+
+// Per-sample coefficients of one filter, from g = tan(pi fc/fs).
+struct K35Coef {
+    float g, g3, a, invD, inva, B;
+};
+inline void k35_coef(K35Coef &c, float g) {
+    c.g = g;
+    c.g3 = g * (1.0f / 3.0f);
+    c.a = 1.0f + g * (4.0f / 3.0f);
+    const float D = 1.0f + g * (7.0f / 3.0f + g);
+    const float inv = 1.0f / (c.a * D);  // one division for 1/D and 1/a
+    c.invD = c.a * inv;
+    c.inva = D * inv;
+    c.B = g * c.invD;
+}
+
+// The Korg-35, low- or high-pass (see the header). K in [0, kPeakMax].
+struct K35 {
+    float s1, s2;  // TPT states of C1 and C2
+    float v;       // V3 of the last sample
+
+    void init() { s1 = s2 = v = 0.0f; }
+
+    // Solve V = A + beta phi(V), beta in [0, 0.593]; returns phi(V), keeps V
+    // in v. Two fixed-point steps from V = A (no division; the map is a
+    // contraction, factor beta phi' <= 0.593, and a strong one where phi
+    // saturates, which is where the saw's edges land), then kNewton Newton
+    // steps on the piecewise-linear phi (divisor 1 - beta m >= 0.407).
+    // Measured against the previous sample's tangent as the start: local
+    // error 3e-5 instead of 1e-2 to 0.27 at full-scale saw edges (the tests).
+    float solve(float A, float beta) {
+        float V = A + beta * raw_phi(A);
+        V = A + beta * raw_phi(V);
+        float m, bs;
+        for (int i = 0; i < kNewton; i++) {
+            raw_seg(V, m, bs);
+            V = (A + beta * bs) / (1.0f - beta * m);
+        }
+        raw_seg(V, m, bs);
+        v = V;
+        return m * V + bs;
+    }
+
+    float lp(float x, const K35Coef &c, float K) {
+        const float A = c.invD * (c.g * (c.g * x + s1) + c.a * s2);
+        const float y = solve(A, K * c.B);
+        const float w = K * y;
+        const float V2 = c.inva * (c.g * x + c.g3 * v + s1 + w);
+        s1 = 2.0f * (V2 - w) - s1;
+        s2 = 2.0f * v - s2;
         return y;
     }
 
-    // G in (0, 1/2), k in [0, kPeakMax].
-    float lp(float x, float G, float k) {
-        const float H = 1.0f - G;
-        const float A = G * (G * x + H * s1) + H * s2;
-        const float ys = solve(y, A, k * G * H);
-        const float z = k * clip3(ys);
-        const float l1 = G * (x - z) + H * s1;   // stage 1: x - z, referred to z
-        s1 = 2.0f * l1 - s1;
-        const float y1 = z + l1;
-        const float out = G * y1 + H * s2;       // stage 2
-        s2 = 2.0f * out - s2;
-        y = out;
-        return out;
-    }
-
-    float hp(float x, float G, float k) {
-        const float H = 1.0f - G;
-        const float A = H * (H * (x - s1) - s2);
-        const float ys = solve(y, A, k * G * H);
-        const float z = k * clip3(ys);
-        const float l1 = G * (x - z) + H * s1;   // stage 1 low-pass of x - z
-        s1 = 2.0f * l1 - s1;
-        const float y1 = x - l1;                 // = H(x) + L(z)
-        const float l2 = G * y1 + H * s2;        // stage 2
-        s2 = 2.0f * l2 - s2;
-        const float out = y1 - l2;
-        y = out;
-        return out;
+    float hp(float x, const K35Coef &c, float K) {
+        const float A = c.invD * (c.g * s1 + c.a * (s2 + x));
+        const float y = solve(A, K * c.B);
+        const float w = K * y;
+        const float V2 = c.inva * (c.g3 * v + s1 + w);
+        s1 = 2.0f * (V2 - w) - s1;
+        s2 = 2.0f * (v - x) - s2;
+        return y;
     }
 };
 
-// One-pole TPT coefficient G = g/(1+g), g = tan x, x = pi fc/fs, for a
-// cutoff in Hz at the oversampled rate. With fc <= kRawMaxCut < fs/4,
-// x is in (0, pi/4), so no range reduction is needed, and
-// G = sin x / (sin x + cos x): one division. Taylor polynomials, degree 7
-// for sin and 8 for cos; on [0, pi/4] the remainders are below
-// (pi/4)^9/9! < 3.1e-7 and (pi/4)^10/10! < 2.5e-8, and sin + cos >= 1
-// there, so G is within 4e-7 (proved; float rounding adds ~1e-7).
-inline float raw_G(float fc) {
+// sin x and cos x for x = pi fc/fs at the oversampled rate, fc clamped to
+// [5, kRawMaxCut]: with fc < fs/4, x is in (0, pi/4), so no range
+// reduction. Taylor polynomials, degree 7 for sin and 8 for cos; on
+// [0, pi/4] the remainders are below (pi/4)^9/9! < 3.1e-7 and
+// (pi/4)^10/10! < 2.5e-8.
+inline void raw_sc(float fc, float &s, float &c) {
     fc = clampf(fc, 5.0f, kRawMaxCut);
     const float x = fc * (kPi / kRawRate), x2 = x * x;
-    const float s = x * (1.0f + x2 * (-1.0f / 6 + x2 * (1.0f / 120 + x2 * (-1.0f / 5040))));
-    const float c = 1.0f + x2 * (-0.5f + x2 * (1.0f / 24 + x2 * (-1.0f / 720 + x2 * (1.0f / 40320))));
+    s = x * (1.0f + x2 * (-1.0f / 6 + x2 * (1.0f / 120 + x2 * (-1.0f / 5040))));
+    c = 1.0f + x2 * (-0.5f + x2 * (1.0f / 24 + x2 * (-1.0f / 720 + x2 * (1.0f / 40320))));
+}
+
+// One-pole TPT coefficient G = g/(1+g) = sin x / (sin x + cos x): one
+// division; sin + cos >= 1 on [0, pi/4], so G is within 4e-7 (proved;
+// float rounding adds ~1e-7). (westcoast's LPG uses it.)
+inline float raw_G(float fc) {
+    float s, c;
+    raw_sc(fc, s, c);
     return s / (s + c);
+}
+
+// g = tan x = sin x / cos x: cos >= 0.707 on [0, pi/4] and tan <= 1, so g is
+// within (3.1e-7 + 2.5e-8) / 0.707 < 5e-7 (proved; plus float rounding).
+inline float raw_g(float fc) {
+    float s, c;
+    raw_sc(fc, s, c);
+    return s / c;
 }
 
 // Half-band decimator, 96 -> 48 kHz: linear-phase FIR, 2M+1 taps with
@@ -414,7 +570,7 @@ struct RawRng {
 struct RawVoice {
     HalfbandCoefs hc;
     Halfband dec;
-    Sk35 hpf, lpf;
+    K35 hpf, lpf;
     RawEnv eg1, eg2;
     RawRng rng, rng_sh;
     float p1, p2;          // oscillator phases
@@ -422,7 +578,7 @@ struct RawVoice {
     bool primed;
     uint32_t trig_seen;
     float mg_phase, mg_held;  // MG phase; the S&H value (new each MG cycle)
-    float dt1, dt2, ghp, glp;  // values at the end of the last sub-block
+    float dt1, dt2, ghp, glp;  // values at the end of the last sub-block (g = tan)
     float id1, id2;            // 1/dt1, 1/dt2 there (interpolated in between)
     float dc_x, dc_y;      // DC blocker
     float gain_prev;
@@ -430,6 +586,7 @@ struct RawVoice {
 
     void init() {
         raw_halfband_design(hc);
+        raw_diode_build();  // before the filters' init, which reads the table
         dec.init();
         hpf.init();
         lpf.init();
@@ -445,8 +602,8 @@ struct RawVoice {
         mg_held = 0.0f;
         dt1 = dt2 = 0.0f;
         id1 = id2 = 1.0f;
-        ghp = raw_G(20.0f);
-        glp = raw_G(20000.0f);
+        ghp = raw_g(20.0f);
+        glp = raw_g(20000.0f);
         dc_x = dc_y = 0.0f;
         gain_prev = 0.0f;
         in_prev = 0.0f;
@@ -489,11 +646,12 @@ struct RawVoice {
         const float l1 = 0.5f * b.lvl1, l2 = 0.5f * b.lvl2, ln = 0.5f * b.noise;
         const float lin = clampf(b.input, 0.0f, kRawLvlInputMax);
         float xin = in_prev;
-        const float drv = clampf(b.drive, 0.1f, 16.0f);
-        const float idrv = 1.0f / clip3(drv);  // so |x| <= 1 maps onto |y| <= 1, peaks kept
+        // DRIVE: the filters' input level (normalised units per unit); the
+        // output is divided by phi of a full-scale input (see the header)
+        const float stage = kRawStage * clampf(b.drive, 0.1f, 16.0f);
         const float kt = b.keytrack * (b.note - 60.0f) * (1.0f / 12.0f);
         const float khp = clampf(b.hp_k, 0.0f, kPeakMax), klp = clampf(b.lp_k, 0.0f, kPeakMax);
-        const float gain = clampf(b.level, 0.0f, 4.0f) * (1.0f - b.velamp * (1.0f - b.vel));
+        const float gain = clampf(b.level, 0.0f, 4.0f) * (1.0f - b.velamp * (1.0f - b.vel)) / raw_phi(stage);
         const float gstep = (gain - gain_prev) * (1.0f / kBlock);
         float gg = gain_prev;
         gain_prev = gain;
@@ -513,8 +671,8 @@ struct RawVoice {
             const float ndt1 = note_dt(pn + 12.0f * (float)b.oct1);
             const float ndt2 = note_dt(pn + 12.0f * (float)b.oct2 + b.pitch2);
             const float e2 = eg2.x;
-            const float nghp = raw_G(20.0f * fast_exp2(b.hp_oct + b.hp_mg * mg + b.hp_eg * e2 + kt));
-            const float nglp = raw_G(20.0f * fast_exp2(b.lp_oct + b.lp_mg * mg + b.lp_eg * e2 + kt + b.sh_lp * sh));
+            const float nghp = raw_g(20.0f * fast_exp2(b.hp_oct + b.hp_mg * mg + b.hp_eg * e2 + kt));
+            const float nglp = raw_g(20.0f * fast_exp2(b.lp_oct + b.lp_mg * mg + b.lp_eg * e2 + kt + b.sh_lp * sh));
             const float nid1 = 1.0f / ndt1, nid2 = 1.0f / ndt2;
             if (dt1 <= 0.0f) { dt1 = ndt1; dt2 = ndt2; ghp = nghp; glp = nglp; id1 = nid1; id2 = nid2; }
             const float inv = 1.0f / (float)(kSub * kRawOver);
@@ -562,10 +720,11 @@ struct RawVoice {
                     if (p2 >= 1.0f) p2 -= 1.0f;
                     float x = l1 * v1 + l2 * v2 + lin * xi[o];
                     if (ln > 0.0f) x += ln * rng.uni();
-                    x = clip3(drv * x) * idrv;
-                    x = hpf.hp(x, ghp, khp);
-                    x = lpf.lp(x, glp, klp);
-                    y2[o] = x;
+                    K35Coef ch, cl;
+                    k35_coef(ch, ghp);
+                    k35_coef(cl, glp);
+                    x = hpf.hp(stage * x, ch, khp);
+                    y2[o] = lpf.lp(x, cl, klp);
                 }
                 float y = dec.process(hc, y2[0], y2[1]);
                 gg += gstep;

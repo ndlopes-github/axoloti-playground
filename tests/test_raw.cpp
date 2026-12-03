@@ -1,12 +1,13 @@
 // Host tests for the raw patch (lib/raw_voice.h, lib/raw_ctl.h). make test
 //
-// Checked against exact results where there are any: the filters' linear
-// response against the bilinear transform of the analog transfer function,
-// the self-oscillation threshold k = 2 and its frequency, the Newton solve
-// against a fully converged one, the decimator's pass and stop bands,
-// zero-mean pulses, envelope timing; and bounds (no NaN, bounded output)
-// over random settings. Measured numbers (aliasing, solver error) are
-// printed.
+// Checked against exact results where there are any: the diode table
+// against the gain stage's exact curve, the filters' linear response
+// against the bilinear transform of the Korg-35's transfer functions (the
+// high-pass's 6 dB/oct), the self-oscillation threshold K = 7/3 and its
+// frequency, the Newton solve against a converged one, the decimator's
+// pass and stop bands, zero-mean pulses, envelope timing; and bounds (no
+// NaN, bounded output) over random settings. Measured numbers (aliasing,
+// solver error, distortion against level) are printed.
 #include <cmath>
 #include <cstdio>
 #include <vector>
@@ -42,29 +43,84 @@ static double amp_at(const std::vector<float> &x, size_t n0, size_t n1, double f
     return std::sqrt(a * a + b * b);
 }
 
-// Exact response of the trapezoidal (bilinear, prewarped at fc) filter.
-static double sk_mag(bool hp, double f, double fc, double fs, double k) {
-    const double W = std::tan(kPiD * f / fs) / std::tan(kPiD * fc / fs);  // s = jW
-    const double re = 1 - W * W, im = (2 - k) * W;
-    const double num = hp ? W * W : 1.0;
+// Exact response of the trapezoidal (bilinear, prewarped at fc) Korg-35 with
+// loop gain K (linear: phi = id), S = jW:
+//   LPF 1 / (S^2 + (7/3 - K) S + 1),  HPF (S^2 + (4/3) S) / (same).
+static double k35_mag(bool hp, double f, double fc, double fs, double K) {
+    const double W = std::tan(kPiD * f / fs) / std::tan(kPiD * fc / fs);
+    const double re = 1 - W * W, im = (7.0 / 3.0 - K) * W;
+    const double num = hp ? W * std::sqrt(W * W + 16.0 / 9.0) : 1.0;
     return num / std::sqrt(re * re + im * im);
 }
 
-// raw_G against the exact g/(1+g), g = tan(pi fc/fs): the bound in raw_voice.h.
+// The gain stage, exactly (double, glibc): solve u = p t + q sinh t by
+// bisection, phi = u / g0 + r t (the parametrisation in raw_voice.h, from
+// the same component values).
+static double phi_exact(double u) {
+    const double Rf = 270e3, Rg = 4.7e3, Is = 2.52e-9, nvt = 1.752 * 0.025852, Vk = 0.2;
+    const double g0 = 1 + 1 / (Rg * (1 / Rf + 2 * Is / nvt));
+    const double p = g0 * Rg * nvt / (Rf * Vk), q = 2 * g0 * Rg * Is / Vk, r = nvt / Vk;
+    const double a = std::fabs(u);
+    double lo = 0, hi = 40;
+    for (int i = 0; i < 200; i++) {
+        const double t = 0.5 * (lo + hi);
+        (p * t + q * std::sinh(t) > a ? hi : lo) = t;
+    }
+    return std::copysign(a / g0 + r * 0.5 * (lo + hi), u);
+}
+
+// The table raw_diode_build makes: against the exact curve at its nodes and
+// between them; slopes in (0, 1] (the solve's uniqueness argument needs it).
+static void test_diode_table() {
+    raw_diode_build();
+    double node = 0, mid = 0, mmax = 0, mmin = 1;
+    int nonconcave = 0;
+    for (int j = 0; j < kDiN; j++) {
+        const double u0 = j / 32.0, u1 = (j + 1) / 32.0;
+        const double m = g_raw_diode.m[j], b = g_raw_diode.b[j];
+        node = std::fmax(node, std::fabs(m * u0 + b - phi_exact(u0)));
+        node = std::fmax(node, std::fabs(m * u1 + b - phi_exact(u1)));
+        mid = std::fmax(mid, std::fabs(raw_phi((float)(0.5 * (u0 + u1))) - phi_exact(0.5 * (u0 + u1))));
+        mmax = std::fmax(mmax, m);
+        mmin = std::fmin(mmin, m);
+        if (j && m > g_raw_diode.m[j - 1]) nonconcave++;
+    }
+    std::printf("diode table: nodes within %.1e of the exact curve, segment midpoints %.1e; slopes %.4f .. %.6f "
+                "(%d increase, float noise); phi(1) %.4f phi(2) %.4f phi(32) %.4f phi(64) %.4f (exact %.4f)\n",
+                node, mid, mmin, mmax, nonconcave, raw_phi(1.0f), raw_phi(2.0f), raw_phi(32.0f), raw_phi(64.0f), phi_exact(64));
+    CHECK(node < 2e-5, "diode table nodes off by %.2e", node);
+    CHECK(mid < 1.2e-4, "diode table interpolation error %.2e", mid);
+    CHECK(mmin > 0 && mmax <= 1, "diode slopes %.6f .. %.6f outside (0, 1]", mmin, mmax);
+    CHECK(raw_phi(-1.5f) == -raw_phi(1.5f) && raw_phi(0.0f) == 0.0f, "phi odd");
+}
+
+// raw_G against the exact g/(1+g), raw_g against g = tan(pi fc/fs): the
+// bounds in raw_voice.h.
 static void test_raw_G() {
-    double worst = 0;
+    double worst = 0, worst_g = 0;
     for (double fc = 5; fc <= kRawMaxCut; fc *= 1.01) {
         const double g = std::tan(kPiD * fc / kRawRate), want = g / (1 + g);
         worst = std::fmax(worst, std::fabs(raw_G((float)fc) - want));
+        worst_g = std::fmax(worst_g, std::fabs(raw_g((float)fc) - g));
     }
-    std::printf("raw_G: max |error| %.2e (bound 4e-7 + rounding)\n", worst);
+    std::printf("raw_G: max |error| %.2e (bound 4e-7 + rounding); raw_g %.2e (bound 5e-7 + rounding)\n", worst, worst_g);
     CHECK(worst < 6e-7, "raw_G error %.2e", worst);
+    CHECK(worst_g < 7e-7, "raw_g error %.2e", worst_g);
 }
 
+static float k35_run(K35 &s, bool hp, float x, float g, float K) {
+    K35Coef c;
+    k35_coef(c, g);
+    return hp ? s.hp(x, c, K) : s.lp(x, c, K);
+}
+
+// Small signals (1e-3: the table's first segment, phi = m0 u, m0 = 0.99991)
+// against the bilinear transform: V3 sees the loop gain K m0, y = m0 V3.
 static void test_filter_linear() {
-    const double fs = kRawRate;
+    raw_diode_build();
+    const double fs = kRawRate, m0 = g_raw_diode.m[0];
     const double fcs[3] = {200, 2000, 12000};
-    const double ks[3] = {0.0, 1.0, 1.8};
+    const double ks[3] = {0.0, 1.0, 2.1};
     const double fr[5] = {0.25, 0.7, 1.0, 1.4, 4.0};
     double worst = 0;
     for (int hp = 0; hp < 2; hp++)
@@ -73,26 +129,39 @@ static void test_filter_linear() {
                 for (double r : fr) {
                     const double f = fc * r;
                     if (f > 0.45 * fs / 2) continue;
-                    Sk35 s;
+                    K35 s;
                     s.init();
-                    const float G = raw_G((float)fc);
+                    const float g = raw_g((float)fc);
                     const size_t n = 96000;
                     std::vector<float> y(n);
-                    for (size_t i = 0; i < n; i++) {
-                        const float x = (float)(1e-3 * std::sin(2 * kPiD * f * i / fs));
-                        y[i] = hp ? s.hp(x, G, (float)k) : s.lp(x, G, (float)k);
-                    }
+                    for (size_t i = 0; i < n; i++)
+                        y[i] = k35_run(s, hp, (float)(1e-3 * std::sin(2 * kPiD * f * i / fs)), g, (float)k);
                     const double got = amp_at(y, n / 2, n, f, fs) / 1e-3;
-                    // raw_G clamps nothing here, but fast_tan_pi has its own error:
-                    // compare with the filter it actually built.
-                    const double g = G / (1.0 - G);
-                    const double fc_eff = std::atan(g) * fs / kPiD;
-                    const double want = sk_mag(hp, f, fc_eff, fs, k);
+                    // compare with the filter raw_g actually built
+                    const double fc_eff = std::atan((double)g) * fs / kPiD;
+                    const double want = m0 * k35_mag(hp, f, fc_eff, fs, k * m0);
                     const double rel = std::fabs(got - want) / want;
                     if (rel > worst) worst = rel;
-                    CHECK(rel < 1e-3, "%s fc %.0f k %.1f f %.0f: |H| %.6f, exact %.6f", hp ? "HPF" : "LPF", fc, k, f, got, want);
+                    CHECK(rel < 1e-3, "%s fc %.0f K %.1f f %.0f: |H| %.6f, exact %.6f", hp ? "HPF" : "LPF", fc, k, f, got, want);
                 }
     std::printf("filters, linear: worst relative error of |H| vs the bilinear transform %.2e\n", worst);
+    // the high-pass slope below the cutoff (sec. 7): 6 dB/oct, not 12
+    const double fc = 4000, fe = std::atan((double)raw_g((float)fc)) * fs / kPiD;
+    const double db = 20 * std::log10(k35_mag(true, fc / 8, fe, fs, 0) / k35_mag(true, fc / 16, fe, fs, 0));
+    K35 s;
+    s.init();
+    std::vector<float> y(96000);
+    double amp[2];
+    for (int o = 0; o < 2; o++) {
+        s.init();
+        const double f = fc / (o ? 8 : 16);
+        for (size_t i = 0; i < y.size(); i++)
+            y[i] = k35_run(s, true, (float)(1e-3 * std::sin(2 * kPiD * f * i / fs)), raw_g((float)fc), 0.0f);
+        amp[o] = amp_at(y, y.size() / 2, y.size(), f, fs);
+    }
+    const double got = 20 * std::log10(amp[1] / amp[0]);
+    std::printf("HPF below the cutoff (fc/16 -> fc/8): %.2f dB per octave (exact %.2f)\n", got, db);
+    CHECK(got > 5.5 && got < 6.5, "HPF slope %.2f dB/oct", got);
 }
 
 // Zero crossings per second of x[n0..n1) / 2 = frequency.
@@ -108,110 +177,160 @@ static double rms(const std::vector<float> &x, size_t n0, size_t n1) {
     return std::sqrt(s / (n1 - n0));
 }
 
+// Describing function of the table's phi: N(A) = (2 / (pi A)) int_0^pi
+// phi(A sin t) sin t dt.
+static double phi_df(double A) {
+    double s = 0;
+    const int n = 2000;
+    for (int i = 0; i < n; i++) {
+        const double t = (i + 0.5) * kPiD / n;
+        s += raw_phi((float)(A * std::sin(t))) * std::sin(t);
+    }
+    return 2.0 / (kPiD * A) * s * kPiD / n;
+}
+
 static void test_self_oscillation() {
     const double fs = kRawRate;
     for (int hp = 0; hp < 2; hp++)
         for (double fc : {150.0, 1000.0, 5000.0}) {
-            for (double k : {1.9, 2.1, 2.2}) {
-                Sk35 s;
+            for (double k : {2.25, 2.45, (double)kPeakMax}) {
+                K35 s;
                 s.init();
-                const float G = raw_G((float)fc);
+                const float g = raw_g((float)fc);
                 const size_t n = 96000;
                 std::vector<float> y(n);
-                for (size_t i = 0; i < n; i++) {
-                    const float x = i == 0 ? 0.1f : 0.0f;
-                    y[i] = hp ? s.hp(x, G, (float)k) : s.lp(x, G, (float)k);
-                }
+                for (size_t i = 0; i < n; i++) y[i] = k35_run(s, hp, i == 0 ? 0.1f : 0.0f, g, (float)k);
                 const double r1 = rms(y, n / 2, 3 * n / 4), r2 = rms(y, 3 * n / 4, n);
-                if (k < 2) {
-                    CHECK(r2 < 1e-6, "%s fc %.0f k %.1f should decay: rms %.2e", hp ? "HPF" : "LPF", fc, k, r2);
+                if (k < 7.0 / 3.0) {
+                    CHECK(r2 < 1e-6, "%s fc %.0f K %.2f should decay: rms %.2e", hp ? "HPF" : "LPF", fc, k, r2);
                 } else {
                     const double f = freq_zc(y, n / 2, n, fs);
-                    CHECK(std::fabs(f / fc - 1) < 0.03, "%s fc %.0f k %.1f oscillates at %.1f Hz", hp ? "HPF" : "LPF", fc, k, f);
-                    CHECK(r2 > 0.05 && std::fabs(r2 / r1 - 1) < 0.02, "%s fc %.0f k %.1f: rms %.4f then %.4f (steady?)",
+                    CHECK(std::fabs(f / fc - 1) < 0.03, "%s fc %.0f K %.2f oscillates at %.1f Hz", hp ? "HPF" : "LPF", fc, k, f);
+                    CHECK(r2 > 0.05 && std::fabs(r2 / r1 - 1) < 0.02, "%s fc %.0f K %.2f: rms %.4f then %.4f (steady?)",
                           hp ? "HPF" : "LPF", fc, k, r1, r2);
-                    // describing function of the cubic clip, N(a) = 1 - a^2/4 for
-                    // a <= 1: k N(a) = 2 gives the amplitude of the fed-back
-                    // signal's input; printed, not checked (the loop also
-                    // filters the clip's harmonics).
-                    if (fc == 1000.0)
-                        std::printf("self-oscillation %s k %.1f at fc %.0f: %.1f Hz, peak-ish %.3f (cubic-clip estimate %.3f)\n",
-                                    hp ? "HPF" : "LPF", k, fc, f, r2 * std::sqrt(2.0), std::sqrt(4 * (1 - 2 / k)));
+                    // describing function: K N(A) = 7/3 gives V3's amplitude A,
+                    // the output's fundamental N(A) A; printed, not checked (the
+                    // loop also filters phi's harmonics)
+                    if (fc == 1000.0) {
+                        double lo = 1e-3, hi = 20;
+                        for (int i = 0; i < 60; i++) {
+                            const double A = 0.5 * (lo + hi);
+                            (k * phi_df(A) > 7.0 / 3.0 ? lo : hi) = A;
+                        }
+                        const double fund = amp_at(y, n / 2, n / 2 + 4800, f, fs);  // 50 ms: f from zero crossings is +-1 Hz
+                        std::printf("self-oscillation %s K %.3f at fc %.0f: %.1f Hz, fundamental %.3f (describing function %.3f)\n",
+                                    hp ? "HPF" : "LPF", k, fc, f, fund, phi_df(lo) * lo);
+                    }
                 }
             }
         }
 }
 
+// The Korg-35's diodes are in the forward path (sec. 5): a loud sine well
+// inside the LPF's passband is distorted (an OTA filter's feedback diodes
+// would leave it nearly clean). 200 Hz into an LPF at 8 kHz, K = 1: the
+// third harmonic against the fundamental, at rising levels.
+static void test_forward_distortion() {
+    const double fs = kRawRate, f = 200;
+    double prev = -1e9;
+    for (double a : {0.1, 0.5, 1.0, 2.0, 4.0}) {
+        K35 s;
+        s.init();
+        const float g = raw_g(8000.0f);
+        const size_t n = 96000;
+        std::vector<float> y(n);
+        for (size_t i = 0; i < n; i++) y[i] = k35_run(s, false, (float)(a * std::sin(2 * kPiD * f * i / fs)), g, 1.0f);
+        const double h3 = 20 * std::log10(amp_at(y, n / 2, n, 3 * f, fs) / amp_at(y, n / 2, n, f, fs));
+        std::printf("LPF 8 kHz, K 1, 200 Hz sine at %.1f: H3 %.1f dB\n", a, h3);
+        CHECK(h3 > prev, "distortion does not grow with level (%.1f dB at %.1f)", h3, a);
+        if (a == 0.1) CHECK(h3 < -60, "a small signal is distorted: %.1f dB", h3);
+        if (a == 2.0) CHECK(h3 > -30, "a loud passband signal is clean: %.1f dB", h3);
+        prev = h3;
+    }
+}
+
 // The Newton solve. Two filters that differ only in the solve cannot be
 // compared over time once they self-oscillate: their phases drift apart
 // although both are right. So: (1) the local error, at every sample from
-// the same state, of kNewton steps against 40 (r is strictly increasing
-// with r' >= 0.45, so |y - y*| <= |r(y)| / 0.45 and the residual bounds
-// the error); (2) whole trajectories below self-oscillation (k <= 1.9).
-static void solve_sweep(float kmax, double *local, double *traj, double *peak) {
-    Sk35 a, b;
-    a.init();
+// the same state, of kNewton steps against a converged solve (r is
+// strictly increasing with r' >= 0.407, so |V - V*| <= |r(V)| / 0.407);
+// (2) whole trajectories below self-oscillation (K <= 2.2).
+static float solve_conv(float A, float beta) {
+    float V = A;
+    for (int i = 0; i < 60; i++) {
+        float m, bs;
+        raw_seg(V, m, bs);
+        V = (A + beta * bs) / (1.0f - beta * m);
+    }
+    return V;
+}
+struct K35Conv : K35 {
+    float lp_conv(float x, const K35Coef &c, float K) {
+        const float A = c.invD * (c.g * (c.g * x + s1) + c.a * s2);
+        v = solve_conv(A, K * c.B);
+        const float y = raw_phi(v), w = K * y;
+        const float V2 = c.inva * (c.g * x + c.g3 * v + s1 + w);
+        s1 = 2.0f * (V2 - w) - s1;
+        s2 = 2.0f * v - s2;
+        return y;
+    }
+};
+static void solve_sweep(float kmax, float amp, double *local, double *resid, double *traj, double *peak) {
+    K35 b;
     b.init();
-    *local = *traj = *peak = 0;
+    *local = *resid = *traj = *peak = 0;
     float p = 0;
     const size_t n = 4 * 96000;
     for (size_t i = 0; i < n; i++) {
         const double t = (double)i / n;
         const float fc = (float)(50.0 * std::pow(300.0, 0.5 - 0.5 * std::cos(6 * kPiD * t)));  // 50 Hz .. 15 kHz, 3 sweeps
-        const float G = raw_G(fc), H = 1.0f - G;
+        K35Coef c;
+        k35_coef(c, raw_g(fc));
         const float k = (float)(kmax * std::fmin(1.0, 1.2 * t));
         p += 110.0f / kRawRate;
         if (p >= 1) p -= 1;
-        const float x = 2 * p - 1;  // naive saw, full scale: steps every period
+        const float x = amp * (2 * p - 1);  // naive saw: steps every period
         // local: the solve that b.lp is about to do, and a converged one
-        const float A = G * (G * x + H * b.s1) + H * b.s2, kB = k * G * H;
-        const float y1 = Sk35::solve(b.y, A, kB);
-        float yc = b.y;
-        for (int it = 0; it < 20; it++) yc = Sk35::solve(yc, A, kB);
-        *local = std::fmax(*local, std::fabs(y1 - yc));
-        const float ya = a.lp(x, G, k), yb = b.lp(x, G, k);
-        (void)ya;
+        const float A = c.invD * (c.g * (c.g * x + b.s1) + c.a * b.s2), beta = k * c.B;
+        K35 trial = b;
+        trial.solve(A, beta);
+        const float Vc = solve_conv(A, beta);
+        *local = std::fmax(*local, std::fabs(trial.v - Vc));
+        *resid = std::fmax(*resid, std::fabs(Vc - beta * raw_phi(Vc) - A));
+        const float yb = b.lp(x, c, k);
         *peak = std::fmax(*peak, std::fabs(yb));
         CHECK(std::isfinite(yb), "NaN in the solve");
     }
-    // trajectories: a with kNewton steps, c converged at every sample
-    struct Conv : Sk35 {
-        float lp_conv(float x, float G, float k) {
-            const float H = 1.0f - G;
-            const float A = G * (G * x + H * s1) + H * s2;
-            float ys = y;
-            for (int i = 0; i < 20; i++) ys = solve(ys, A, k * G * H);
-            const float z = k * clip3(ys);
-            const float l1 = G * (x - z) + H * s1;
-            s1 = 2.0f * l1 - s1;
-            const float out = G * (z + l1) + H * s2;
-            s2 = 2.0f * out - s2;
-            y = out;
-            return out;
-        }
-    } c;
+    // trajectories: a with kNewton steps, cv converged at every sample
+    K35 a;
+    K35Conv cv;
     a.init();
-    c.init();
+    cv.init();
     p = 0;
     for (size_t i = 0; i < n; i++) {
         const double t = (double)i / n;
         const float fc = (float)(50.0 * std::pow(300.0, 0.5 - 0.5 * std::cos(6 * kPiD * t)));
-        const float G = raw_G(fc);
-        const float k = (float)(std::fmin(kmax, 1.9f) * std::fmin(1.0, 1.2 * t));
+        K35Coef c;
+        k35_coef(c, raw_g(fc));
+        const float k = (float)(std::fmin(kmax, 2.2f) * std::fmin(1.0, 1.2 * t));
         p += 110.0f / kRawRate;
         if (p >= 1) p -= 1;
-        const float x = 2 * p - 1;
-        *traj = std::fmax(*traj, std::fabs(a.lp(x, G, k) - c.lp_conv(x, G, k)));
+        const float x = amp * (2 * p - 1);
+        *traj = std::fmax(*traj, std::fabs(a.lp(x, c, k) - cv.lp_conv(x, c, k)));
     }
 }
 
 static void test_solver() {
-    double local, traj, peak;
-    solve_sweep(kPeakMax, &local, &traj, &peak);
-    std::printf("solver: %d Newton steps, local error max %.2e (output peak %.3f); trajectory to k 1.9 max difference %.2e\n",
-                kNewton, local, peak, traj);
-    CHECK(local < 1e-3, "Newton local error %.2e", local);
-    CHECK(traj < 1e-3, "trajectory difference %.2e", traj);
+    for (float amp : {1.0f, 4.0f, 16.0f}) {
+        double local, resid, traj, peak;
+        solve_sweep(kPeakMax, amp, &local, &resid, &traj, &peak);
+        std::printf("solver, saw at %.0f: %d Newton steps, local error max %.2e (converged residual %.1e, output peak %.3f); "
+                    "trajectory to K 2.2 max difference %.2e\n", amp, kNewton, local, resid, peak, traj);
+        CHECK(resid < 1e-5 * amp, "the converged solve is not converged: %.2e", resid);
+        CHECK(local < 1e-4, "Newton local error %.2e", local);
+        CHECK(traj < 1e-3, "trajectory difference %.2e", traj);
+        CHECK(peak < 8, "output peak %.3f", peak);
+    }
 }
 
 static void test_halfband() {
@@ -431,9 +550,11 @@ static void test_voice_bounds() {
 // The external input: a 440 Hz sine at 0.1 through the voice, oscillators
 // and noise off, filters open (HPF 20 Hz, LPF 20 kHz, no peak), drive 0.5,
 // EG2 at full sustain. While the key is held the output is the input times
-// INPUT times the drive stage's small-signal gain d / f(d) (f the cubic
-// clip) times the level; the 2x linear interpolator takes cos^2(pi 440 /
-// 96000), 0.9998, and the open filters < 1 % at 440 Hz. After the release
+// INPUT times the small-signal gain u / phi(u), u = kRawStage d (the
+// filters' input level, the output divided by phi of it), times the level;
+// the 2x linear interpolator takes cos^2(pi 440 / 96000), 0.9998, the open
+// filters < 1 % at 440 Hz, and the diodes at u = 0.1 0.1 % per filter
+// (describing function 0.9993). After the release
 // has run out the VCA is closed and the output is 0; INPUT 0 passes nothing.
 static void test_raw_input() {
     for (float lin : {1.0f, 0.25f, 0.0f}) {
@@ -456,7 +577,7 @@ static void test_raw_input() {
             if (k >= n / 2) b.gate = false;
             v.render(b, &in[k], &y[k]);
         }
-        const double d = 0.5, want = lin * d / (d - d * d * d / 3) * b.level;
+        const double u = kRawStage * 0.5, want = lin * u / raw_phi((float)u) * b.level;
         const double g = rms(y, 4800, n / 2) / rms(in, 4800, n / 2);
         double tail = 0;
         for (int i = n / 2 + 9600; i < n; i++) tail = std::max(tail, (double)std::fabs(y[i]));
@@ -568,7 +689,7 @@ static void test_mapping() {
     // value maps at the ends of travel
     CHECK(std::fabs(raw_pitch2(64)) < 1e-6f && std::fabs(raw_pitch2(127) - 12) < 1e-4f && std::fabs(raw_pitch2(1) + 12) < 1e-4f,
           "VCO2 pitch: 0 at the centre, +-12");
-    CHECK(raw_peak(127) == kPeakMax && raw_peak(115) < 2.0f && raw_peak(117) > 2.0f, "PEAK: self-oscillation from 116");
+    CHECK(raw_peak(127) == kPeakMax && raw_peak(115) < 7.0f / 3 && raw_peak(117) > 7.0f / 3, "PEAK: self-oscillation from 116");
     CHECK(std::fabs(raw_mg_hz(0) - 0.1f) < 1e-4f && std::fabs(raw_mg_hz(127) - 51.2f) < 0.05f, "MG 0.1 .. 51 Hz");
     // every preset publishes finite values within the voice's ranges
     for (int p = 0; p < kNumRawPresets; p++) {
@@ -600,9 +721,11 @@ static void test_mapping() {
 int main() {
     test_keys();
     test_mapping();
+    test_diode_table();
     test_raw_G();
     test_filter_linear();
     test_self_oscillation();
+    test_forward_distortion();
     test_solver();
     test_halfband();
     test_oscillators();
