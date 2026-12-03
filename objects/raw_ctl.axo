@@ -12,14 +12,14 @@
       <attribs>
          <combo name="startpreset">
             <MenuEntries>
-               <string>0 init</string>
-               <string>1 scream lead</string>
-               <string>2 filter sine</string>
-               <string>3 zap bass</string>
-               <string>4 ring bells</string>
-               <string>5 s&amp;h robot</string>
-               <string>6 wind noise</string>
-               <string>7 detuned pair</string>
+               <string>0 round lead</string>
+               <string>1 soft triangle</string>
+               <string>2 hollow square</string>
+               <string>3 s&amp;h bubbles</string>
+               <string>4 fifth lead</string>
+               <string>5 s&amp;h drift</string>
+               <string>6 sub lead</string>
+               <string>7 s&amp;h sparkle</string>
             </MenuEntries>
             <CEntries>
                <string>0</string>

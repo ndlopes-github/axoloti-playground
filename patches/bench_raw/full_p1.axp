@@ -2,7 +2,7 @@
    <obj type="raw_ctl" name="ctl" x="14" y="14">
       <params/>
       <attribs>
-         <combo attributeName="startpreset" selection="1 scream lead"/>
+         <combo attributeName="startpreset" selection="1 soft triangle"/>
          <combo attributeName="testnote" selection="C3 held"/>
       </attribs>
    </obj>

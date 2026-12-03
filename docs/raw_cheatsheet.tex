@@ -99,8 +99,8 @@ a monosynth after the Korg MS-20 \textperiodcentered{} \texttt{patches/raw/raw\_
   \node[font=\fontsize{4.4}{5}\selectfont, text=black!50, align=center] at (148,55) {pages: Shift +\\top pad 5 / 6 / 7};
 
   % ---- pads
-  \pad{0}{1}{0 init} \pad{1}{1}{1 scream\\lead} \pad{2}{1}{2 filter\\sine} \pad{3}{1}{3 zap\\bass}
-  \pad{4}{1}{4 ring\\bells} \pad{5}{1}{5 s\&h\\robot} \pad{6}{1}{6 wind\\noise} \pad{7}{1}{7 detuned\\pair}
+  \pad{0}{1}{0 round\\lead} \pad{1}{1}{1 soft\\triangle} \pad{2}{1}{2 hollow\\square} \pad{3}{1}{3 s\&h\\bubbles}
+  \pad{4}{1}{4 fifth\\lead} \pad{5}{1}{5 s\&h\\drift} \pad{6}{1}{6 sub\\lead} \pad{7}{1}{7 s\&h\\sparkle}
   \pad{0}{0}{\FL{SCREAM}\\both peaks\\to the top} \pad{1}{0}{\FL{OPEN}\\LPF up\\4 oct} \pad{2}{0}{\VC{DIVE}\\pitch down\\an octave}
   \pad{3}{0}{\VC{VIBRATO}\\6 Hz} \pad{4}{0}{\VC{OCTAVE}\\up} \pad{5}{0}{\FL{S\&H}\\LPF steps\\3 oct}
   \pad{6}{0}{\FX{THROW}\\delay} \pad{7}{0}{\FX{DRIVE}\\up to \(\times\)4}
@@ -234,14 +234,14 @@ DSP 72--80\,\% (constant: the voice costs the same with or without a note; most 
 \begin{card}{Presets: top pads = 0--7; NEXT PRESET (fader button 9) steps; RESET (Undo) = 0 \quad\textmd{\fontsize{6.5}{7}\selectfont (chosen from the parameter meanings, not yet tuned by ear)}}
 \fontsize{7.2}{8.7}\selectfont
 \begin{tabularx}{\linewidth}{@{}>{\bfseries}l L@{}}
-0 init & One saw through the LPF (peak 0.55 of the way), EG2 opens it 3.8 octaves. The power-on sound. \\
-1 scream lead & Pulse + saw a little detuned, HPF at 180 Hz, LPF peak just below self-oscillation, drive, legato, glide, delay. \\
-2 filter sine & The LPF self-oscillates and tracks the keys (KEY TRACK): a sine played by the filter (about 10 cents flat; LPF CUT steps are coarse), a little triangle and noise to start it. \\
-3 zap bass & Saw + square at 16'; each note starts 13 st above and falls to pitch in 40 ms (EG1); short EG2 into a resonant LPF; velocity. \\
-4 ring bells & VCO2 on ring, a fifth up, short-decay EG2, delay. \\
-5 s\&h robot & MG on S\&H at 6.5 Hz steps the LPF 2.5 octaves around a resonant cutoff. \\
-6 wind noise & VCO1 on noise; both filters resonant and slowly swept by the MG; slow EG2. \\
-7 detuned pair & Pulse at 8' + saw at 4', 11 cents apart, EG2 into the LPF. \\
+0 round lead & Two saws 5 cents apart, LPF 500 Hz (at C4; KEY TRACK), Q 1.25, EG2 opens it 1.5 octaves; legato, glide 0.08 s. The power-on sound. \\
+1 soft triangle & Triangle + a quiet 16' square, LPF 1 kHz, Q 0.8, 11 cents of vibrato at 5.5 Hz; velocity. \\
+2 hollow square & Two squares 8 cents apart, HPF 230 Hz with a bump (Q 1.1), LPF 910 Hz, Q 1.6. \\
+3 s\&h bubbles & Two saws 11 cents apart; MG on S\&H at 6.8 Hz steps the LPF \(\pm\)1.3 octaves around 590 Hz, Q 2.5. \\
+4 fifth lead & Saw + saw a fifth up, LPF 530 Hz, EG2 opens it 2.5 octaves and decays to 0.7; velocity. \\
+5 s\&h drift & Pulse (39\,\%) + saw; slow S\&H (1.9 Hz) moves the LPF \(\pm\)0.6 octave around 735 Hz, Q 1.8; glide 0.15 s. \\
+6 sub lead & Saw over a 16' square, LPF 420 Hz, Q 1.4, EG2 opens it 2.3 octaves, DRIVE 1.2; velocity. \\
+7 s\&h sparkle & Triangle + saw at 4'; fast S\&H (11 Hz) steps a resonant LPF (Q 3.2) \(\pm\)0.8 octave around 910 Hz. \\
 \end{tabularx}\\[0.3mm]
 A preset sets the waves, scales, toggles, the three knob pages and the seven envelope faders; the volume and INPUT stay. PATCH pad mode: the bottom row recalls them too.
 \end{card}

@@ -432,10 +432,12 @@ measurements.
 - soliton: Nuno (2026-11-12): "the 4 engines sound similar but ok".
 - aeolian: presets not tuned by ear.
 - raw: presets not tuned by ear (Nuno played it live 2026-11-13). Check by ear
-  the new Korg-35 filters (2026-12-03: scream lead changed most; the gain
-  staging and the PEAK top are assumptions), PITCH<EG1 (sweeps into the
-  note), and the level balance across presets (rms 0.038-0.236 in the host
-  render, 0.047-0.308 before). raw must be re-uploaded to the card.
+  the new Korg-35 filters (2026-12-03; the gain staging and the PEAK top
+  are assumptions) and the new presets (2026-12-03, Nuno: "round lead type
+  sound, no reverb, no delay, some of them with s&h": 8 round leads, 3 with
+  S&H on the LPF; held C5 rms 0.12-0.17, brightness 1.0-2.5 x f0), and
+  PITCH<EG1 (sweeps into the note; no preset uses it now). raw must be
+  re-uploaded to the card.
 - quartet: presets 2-8 not tuned by ear; the Ensemble rate and depth are
   guesses (0.6 Hz, 4 +- 2.2 ms) to tune against Nuno's Jupiter-4; its
   self-oscillation and filter drive were not compared with the real unit.

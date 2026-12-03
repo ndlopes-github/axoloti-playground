@@ -284,7 +284,9 @@ them; self-oscillating from 91 % of PEAK. Then the VCA. An MG, EG1 and EG2
 modulate pitch and both cutoffs. The audio input joins the mixer at the
 INPUT fader (6), so it goes through both filters. Mono keys with last-note
 priority, legato and hold. Three knob pages (SOUND, MOD, FX); the pads are
-presets and gestures (scream, open, dive, S&H). Presets not tuned by ear.
+presets and gestures (scream, open, dive, S&H). The presets are eight round
+leads (2026-12-03), three of them with the LPF on the MG's sample and hold,
+all without reverb and with the delay off; not tuned by ear.
 
 ### 7 quartet
 

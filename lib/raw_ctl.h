@@ -80,31 +80,48 @@ struct RawPreset {
 // knob[FX]:    glide, delay time, fb, mix, reverb, reverb time, drive, noise
 // fader:       eg2 attack, decay, sustain, release, hold; (input: not part of a preset; was eg1
 //              delay, 0 in every preset), eg1 attack, release
+// Round leads (Nuno, 2026-12-03: "round lead type sound, no reverb, no
+// delay, some of them with s&h"): reverb at 0 and the delay off in all
+// eight (its knobs keep a usable setting, so button 8 or THROW brings it
+// in); 3, 5 and 7 step the LPF by the MG's sample and hold. Moderate
+// peaks (Q 0.8 to 3), cutoffs a few hundred Hz to 1 kHz at C4 with KEY
+// TRACK on, so the tone stays the same up the keyboard; LEGATO and a short
+// glide. Values from the parameter meanings (Q = 1/(7/3 - K), cutoff
+// 20 Hz 2^(10 v/127), MG 0.1 Hz 2^(9 v/127)), checked in the host render
+// (make render_raw), not yet tuned by ear.
 static const RawPreset kRawPresets[] = {
-    {"init", W1_SAW, W2_SAW, 0, 0, 0,
-     {{64, 0, 64, 0, 0, 0, 70, 70}, {64, 0, 110, 0, 0, 0, 64, 60}, {0, 70, 40, 0, 30, 64, 20, 0}},
-     {5, 70, 60, 60, 0, 0, 30, 50}},
-    {"scream lead", W1_PULSE, W2_SAW, 0, 0, RP_LEGATO | RP_DELAY,
-     {{70, 0, 68, 80, 40, 90, 62, 112}, {64, 0, 100, 40, 0, 0, 64, 55}, {40, 75, 50, 35, 40, 70, 80, 0}},
-     {20, 80, 80, 70, 0, 0, 30, 50}},
-    {"filter sine", W1_TRI, W2_SAW, 0, 0, RP_KEYTRK | RP_LEGATO,
-     {{75, 0, 64, 0, 0, 0, 47, 120}, {64, 0, 12, 0, 0, 0, 64, 0}, {30, 70, 45, 30, 50, 80, 10, 10}},
-     {40, 70, 110, 80, 0, 0, 30, 50}},
-    {"zap bass", W1_SAW, W2_SQUARE, -1, -1, RP_VELO,
-     {{64, 0, 64, 90, 10, 0, 45, 85}, {64, 0, 110, 0, 0, 0, 110, 90}, {0, 70, 30, 0, 15, 50, 60, 0}},
-     {0, 50, 20, 40, 0, 0, 50, 45}},
-    {"ring bells", W1_TRI, W2_RING, 0, 0, RP_VELO | RP_DELAY,
-     {{64, 0, 112, 110, 30, 30, 100, 40}, {64, 0, 20, 0, 0, 0, 64, 30}, {0, 80, 50, 35, 70, 90, 15, 0}},
-     {0, 90, 0, 90, 0, 0, 0, 60}},
-    {"s&h robot", W1_PULSE, W2_SAW, 0, 0, RP_SH,
-     {{85, 90, 64, 60, 20, 40, 60, 105}, {64, 0, 110, 30, 0, 0, 64, 20}, {0, 70, 40, 0, 30, 60, 50, 0}},
-     {5, 70, 110, 50, 0, 0, 0, 50}},
-    {"wind noise", W1_NOISE, W2_SAW, 0, 0, RP_DELAY,
-     {{30, 70, 64, 0, 50, 100, 80, 100}, {64, 0, 0, 0, 60, 0, 64, 0}, {0, 90, 60, 40, 80, 100, 20, 120}},
-     {90, 90, 127, 100, 0, 0, 0, 80}},
-    {"detuned pair", W1_PULSE, W2_SAW, 0, 1, 0,
-     {{64, 0, 70, 100, 30, 60, 75, 95}, {64, 0, 100, 20, 0, 0, 64, 70}, {20, 70, 40, 0, 35, 64, 40, 0}},
-     {10, 75, 70, 65, 0, 0, 30, 50}},
+    // 0: two saws 5 cents apart, LPF 500 Hz, Q 1.25, EG2 +1.5 octaves
+    {"round lead", W1_SAW, W2_SAW, 0, 0, RP_KEYTRK | RP_LEGATO,
+     {{82, 0, 68, 70, 13, 0, 59, 76}, {64, 0, 90, 0, 0, 0, 64, 24}, {25, 70, 40, 35, 0, 64, 32, 0}},
+     {20, 74, 90, 64, 0, 0, 30, 50}},
+    // 1: triangle and a quiet 16' square, LPF 1 kHz, Q 0.8, 11 cents of vibrato
+    {"soft triangle", W1_TRI, W2_SQUARE, 0, -1, RP_KEYTRK | RP_LEGATO | RP_VELO,
+     {{82, 0, 64, 40, 13, 0, 72, 50}, {64, 12, 110, 0, 0, 0, 64, 16}, {30, 70, 40, 35, 0, 64, 32, 0}},
+     {40, 80, 100, 72, 0, 0, 30, 50}},
+    // 2: square and square, HPF 230 Hz with a bump, LPF 910 Hz, Q 1.6: hollow
+    {"hollow square", W1_PULSE, W2_SQUARE, 0, 0, RP_KEYTRK | RP_LEGATO,
+     {{82, 0, 69, 30, 45, 70, 70, 85}, {64, 0, 50, 0, 0, 0, 64, 24}, {30, 70, 40, 35, 0, 64, 32, 0}},
+     {25, 70, 95, 66, 0, 0, 30, 50}},
+    // 3: S&H at 6.8 Hz steps the LPF +-1.3 octaves around 590 Hz, Q 2.5
+    {"s&h bubbles", W1_SAW, W2_SAW, 0, 0, RP_SH | RP_KEYTRK | RP_LEGATO,
+     {{86, 64, 70, 60, 13, 0, 62, 96}, {64, 0, 90, 0, 0, 0, 64, 16}, {25, 70, 40, 35, 0, 64, 32, 0}},
+     {20, 74, 100, 70, 0, 0, 30, 50}},
+    // 4: saw and a saw a fifth up, LPF 530 Hz, EG2 +2.5 octaves decaying
+    {"fifth lead", W1_SAW, W2_SAW, 0, 0, RP_KEYTRK | RP_LEGATO | RP_VELO,
+     {{82, 0, 112, 70, 13, 0, 60, 70}, {64, 0, 120, 0, 0, 0, 64, 40}, {20, 70, 40, 35, 0, 64, 32, 0}},
+     {15, 85, 90, 70, 0, 0, 30, 50}},
+    // 5: slow S&H (1.9 Hz) moves the LPF +-0.6 octave around 735 Hz, Q 1.8
+    {"s&h drift", W1_PULSE, W2_SAW, 0, 0, RP_SH | RP_KEYTRK | RP_LEGATO,
+     {{60, 45, 67, 34, 13, 0, 66, 88}, {64, 0, 62, 30, 0, 0, 64, 16}, {35, 70, 40, 35, 0, 64, 32, 0}},
+     {30, 74, 100, 74, 0, 0, 30, 50}},
+    // 6: saw over a 16' square, LPF 420 Hz, Q 1.4, EG2 +2.3 octaves, a little drive
+    {"sub lead", W1_SAW, W2_SQUARE, 0, -1, RP_KEYTRK | RP_LEGATO | RP_VELO,
+     {{82, 0, 64, 85, 13, 0, 56, 80}, {64, 0, 85, 0, 0, 0, 64, 36}, {20, 70, 40, 35, 0, 64, 40, 0}},
+     {10, 78, 80, 60, 0, 0, 30, 50}},
+    // 7: fast S&H (11 Hz) steps a resonant LPF (Q 3.2) +-0.8 octave around 910 Hz
+    {"s&h sparkle", W1_TRI, W2_SAW, 0, 1, RP_SH | RP_KEYTRK | RP_LEGATO,
+     {{96, 50, 64, 45, 13, 0, 70, 100}, {64, 0, 100, 0, 0, 0, 64, 16}, {25, 70, 40, 35, 0, 64, 32, 0}},
+     {20, 74, 100, 80, 0, 0, 30, 50}},
 };
 const int kNumRawPresets = sizeof(kRawPresets) / sizeof(kRawPresets[0]);
 
