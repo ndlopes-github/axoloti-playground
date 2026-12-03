@@ -2,10 +2,15 @@
 // the Axoloti object runs) with the real Braids oscillator and tables, and
 // writes a WAV plus a short analysis (level, NaN/clip counts, fundamental).
 //   make render && ./tests/render_freak out.wav [shape] [note]
+//   ./tests/render_freak out.wav presets   every preset in turn: three voices
+//     (the polyphonic subpatch: a free voice, else the oldest), dry (no
+//     delay or reverb); per preset C minor for 1.6 s, F minor for 1.6 s, then
+//     G4 B flat4 C5 E flat5, 0.3 s each, and 1.2 s of tail.
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <algorithm>
 #include <vector>
 
 #include "../lib/freak_voice.h"
@@ -62,8 +67,76 @@ static double fundamental(const float *x, int n) {
     return 0;
 }
 
+// Every preset through the controller and three voices (see the header).
+static int presets(const char *path) {
+    static Launchkey lk;
+    static Voice v[3];
+    struct Ev { float t; bool on; int n; float vel; };
+    std::vector<Ev> phrase;
+    const int c1[3] = {48, 51, 55}, c2[3] = {53, 56, 60}, line[4] = {67, 70, 72, 75};
+    for (int i = 0; i < 3; i++) {
+        phrase.push_back({0.0f, true, c1[i], 0.75f});
+        phrase.push_back({1.6f, false, c1[i], 0});
+        phrase.push_back({1.6f, true, c2[i], 0.72f});
+        phrase.push_back({3.2f, false, c2[i], 0});
+    }
+    for (int i = 0; i < 4; i++) {
+        phrase.push_back({3.2f + 0.3f * i, true, line[i], 0.8f});
+        phrase.push_back({3.2f + 0.3f * i + 0.28f, false, line[i], 0});
+    }
+    std::stable_sort(phrase.begin(), phrase.end(), [](const Ev &a, const Ev &b) { return a.t < b.t || (a.t == b.t && !a.on && b.on); });
+    std::vector<float> y;
+    const long per = (long)(5.6f * kControlRate);
+    for (int p = 0; p < kNumPresets; p++) {
+        lk.init();
+        lk.apply_preset(p);
+        lk.tick();
+        int note[3] = {-1, -1, -1};
+        bool gate[3] = {false, false, false};
+        float vel[3] = {0, 0, 0};
+        long since[3] = {0, 0, 0};
+        for (int i = 0; i < 3; i++) v[i].init();
+        const size_t from = y.size();
+        size_t next = 0;
+        for (long b = 0; b < per; b++) {
+            const float t = (float)b / kControlRate;
+            for (; next < phrase.size() && phrase[next].t <= t; next++) {
+                const Ev &e = phrase[next];
+                if (e.on) {
+                    int k = -1;
+                    for (int i = 0; i < 3; i++) if (!gate[i] && (k < 0 || since[i] < since[k])) k = i;
+                    if (k < 0) { k = 0; for (int i = 1; i < 3; i++) if (since[i] < since[k]) k = i; }
+                    note[k] = e.n; gate[k] = true; vel[k] = e.vel; since[k] = b;
+                } else {
+                    for (int i = 0; i < 3; i++) if (gate[i] && note[i] == e.n) { gate[i] = false; since[i] = b; }
+                }
+            }
+            lk.tick();
+            float mix[kBlock] = {0}, out[kBlock];
+            for (int i = 0; i < 3; i++) {
+                v[i].render(note[i] < 0 ? 60.0f : (float)note[i], gate[i], vel[i], out);
+                for (int s = 0; s < kBlock; s++) mix[s] += out[s];
+            }
+            y.insert(y.end(), mix, mix + kBlock);
+        }
+        double s2 = 0;
+        float pk = 0;
+        int nan = 0;
+        for (size_t i = from; i < y.size(); i++) {
+            if (!std::isfinite(y[i])) { nan++; y[i] = 0; }
+            s2 += y[i] * y[i];
+            pk = std::fmax(pk, std::fabs(y[i]));
+        }
+        printf("preset %d %-17s peak %.3f rms %.3f NaN %d\n", p, kPresets[p].name, pk, std::sqrt(s2 / (y.size() - from)), nan);
+    }
+    write_wav(path, y);
+    printf("%s: %.1f s\n", path, y.size() / 48000.0);
+    return 0;
+}
+
 int main(int argc, char **argv) {
     const char *path = argc > 1 ? argv[1] : "freak.wav";
+    if (argc > 2 && !strcmp(argv[2], "presets")) return presets(path);
     Launchkey lk;
     lk.init();
     if (argc > 2) lk.shape = atoi(argv[2]);

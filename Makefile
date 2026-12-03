@@ -200,3 +200,18 @@ dexed_banks:
 	tools/make_dexed_banks.sh
 
 .PHONY: dexed_banks
+
+# Host renders of dexed's favourites, westcoast's and quartet's presets (dry),
+# and the sound demos in docs/audio/ (tools/make_demos.sh: ffmpeg, bc).
+render_dexed: tests/render_dexed
+tests/render_dexed: tests/render_dexed.cpp $(DEXED_DEPS)
+	$(CXX) $(CXXFLAGS) -o $@ $<
+render_west: tests/render_west
+tests/render_west: tests/render_west.cpp $(WEST_DEPS)
+	$(CXX) $(CXXFLAGS) -o $@ $<
+render_quartet_presets: tests/render_quartet_presets
+tests/render_quartet_presets: tests/render_quartet_presets.cpp $(QUARTET_DEPS)
+	$(CXX) $(CXXFLAGS) -o $@ $<
+demos:
+	tools/make_demos.sh
+.PHONY: render_dexed render_west render_quartet_presets demos

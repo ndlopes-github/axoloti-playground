@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# The sound demos in docs/audio/ (one per patch; groove has two): every
+# patch rendered on the host with the board's code (tests/render_*), the
+# presets joined in pad order, each file normalised to a -1 dBFS peak
+# (levels between presets kept) and encoded as MP3 (LAME VBR quality 4).
+# Needs ffmpeg (with libmp3lame) and bc.   make demos
+set -euo pipefail
+export LC_ALL=C
+R=$(cd "$(dirname "$0")/.." && pwd)
+S=$(mktemp -d)
+trap 'rm -rf "$S"' EXIT
+cd "$R"
+make -s render render_grains render_groove render_aeolian render_raw render_dexed render_west render_quartet_presets
+mkdir -p "$S/raw" "$S/grains" "$S/aeolian" docs/audio
+
+./tests/render_quartet_presets "$S/quartet.wav" > /dev/null
+./tests/render_raw "$S/raw" > /dev/null
+./tests/render_dexed "$S/dexed.wav" > /dev/null
+./tests/render_groove "$S/groove_demo.wav" objects/kit_bb 0 demo > /dev/null
+./tests/render_groove "$S/groove_tour.wav" objects/kit_bb 0 tour > /dev/null
+./tests/render_freak "$S/freak.wav" presets > /dev/null
+./tests/render_grains "$S/grains" > /dev/null
+./tests/render_aeolian "$S/aeolian" > /dev/null
+./tests/render_west "$S/westcoast.wav" > /dev/null
+
+join() {  # out.wav, seconds kept of each (0: all), files...
+    local out=$1 trim=$2; shift 2
+    local args=() filt="" n=0 i
+    for f in "$@"; do args+=(-i "$f"); n=$((n + 1)); done
+    for ((i = 0; i < n; i++)); do
+        if [ "$trim" != 0 ]; then
+            filt+="[$i:a]atrim=0:$trim,afade=t=out:st=$(echo "$trim - 0.8" | bc):d=0.8[a$i];"
+        else
+            filt+="[$i:a]anull[a$i];"
+        fi
+    done
+    for ((i = 0; i < n; i++)); do filt+="[a$i]"; done
+    ffmpeg -hide_banner -loglevel error -y "${args[@]}" -filter_complex "${filt}concat=n=$n:v=0:a=1[o]" -map "[o]" "$out"
+}
+encode() {  # in.wav, name
+    local mx gain
+    mx=$(ffmpeg -hide_banner -i "$1" -af volumedetect -f null - 2>&1 | sed -n 's/.*max_volume: \(-\{0,1\}[0-9.]*\) dB/\1/p')
+    gain=$(echo "-1 - ($mx)" | bc -l)
+    ffmpeg -hide_banner -loglevel error -y -i "$1" -af "volume=${gain}dB" -codec:a libmp3lame -q:a 4 -map_metadata -1 "docs/audio/$2.mp3"
+    printf "docs/audio/%-16s peak %6s dB, gain %+5.1f dB, %5.1f s\n" "$2.mp3" "$mx" "$gain" \
+        "$(ffprobe -v error -show_entries format=duration -of csv=p=0 "docs/audio/$2.mp3")"
+}
+join "$S/raw_all.wav" 0 "$S"/raw/raw_preset_{0..7}.wav
+join "$S/grains_all.wav" 0 "$S"/grains/grains_preset_{0..7}.wav
+join "$S/aeolian_all.wav" 12 "$S"/aeolian/aeolian_preset_{0..7}.wav
+encode "$S/quartet.wav" quartet
+encode "$S/raw_all.wav" raw
+encode "$S/dexed.wav" dexed
+encode "$S/groove_demo.wav" groove_demo
+encode "$S/groove_tour.wav" groove_tour
+encode "$S/freak.wav" freak
+encode "$S/grains_all.wav" grains
+encode "$S/aeolian_all.wav" aeolian
+encode "$S/westcoast.wav" westcoast

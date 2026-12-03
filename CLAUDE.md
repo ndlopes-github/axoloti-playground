@@ -41,6 +41,11 @@ measurements.
   `setsid ... &` were lost, 2026-12-02).
 - **Controller MIDI:** with `patches/dev/midi_monitor.axp` live, log the
   laptop side with `aseqdump -p "Axoloti Core"`.
+- **Sound demos** (README, `docs/audio/*.mp3`, Nuno asked 2026-12-03): host
+  renders of every patch's presets with the board's code, dry unless the
+  README says so, each file normalised to a -1 dBFS peak. After changing a
+  patch's sound or presets, `make demos` (tools/make_demos.sh; ffmpeg, bc)
+  and commit the MP3s with it.
 
 ## Rules learned the hard way
 

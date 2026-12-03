@@ -6,21 +6,26 @@ needed to play: the patches live on the SD card, and the Launchkey switches
 between them. Every control of the Launchkey is mapped, and all eight
 instruments share one layout.
 
-| Pad | Patch | What it is | Voices |
-|---|---|---|---|
-| 1 | **quartet** | four voices after the Roland Jupiter-4; filters the audio input; the startup patch | 4 |
-| 2 | **raw** | monosynth after the Korg MS-20; filters the audio input | mono |
-| 3 | **dexed** | DX7 FM (Dexed's engines): 136 voices of e-pianos, Rhodes, Prophets and FM basses | 6 |
-| 4 | **groove** | real-time looper: a drum-machine kit and a chord synth | 4 + drums |
-| 5 | **freak** | multi-engine digital synth: Braids (34 shapes), filter, two envelopes, LFO, delay, reverb | 3 |
-| 6 | **grains** | granular synth on samples from the SD card | mono, up to 20 grains |
-| 7 | **aeolian** | wind harp: eight strings driven by the wind | 8 strings |
-| 8 | **westcoast** | complex oscillators into low-pass gates, after Buchla | 4 |
+| Pad | Patch | What it is | Voices | Demo |
+|---|---|---|---|---|
+| 1 | **quartet** | four voices after the Roland Jupiter-4; filters the audio input; the startup patch | 4 | [listen](docs/audio/quartet.mp3) |
+| 2 | **raw** | monosynth after the Korg MS-20; filters the audio input | mono | [listen](docs/audio/raw.mp3) |
+| 3 | **dexed** | DX7 FM (Dexed's engines): 136 voices of e-pianos, Rhodes, Prophets and FM basses | 6 | [listen](docs/audio/dexed.mp3) |
+| 4 | **groove** | real-time looper: a drum-machine kit and a chord synth | 4 + drums | [listen](docs/audio/groove_demo.mp3) |
+| 5 | **freak** | multi-engine digital synth: Braids (34 shapes), filter, two envelopes, LFO, delay, reverb | 3 | [listen](docs/audio/freak.mp3) |
+| 6 | **grains** | granular synth on samples from the SD card | mono, up to 20 grains | [listen](docs/audio/grains.mp3) |
+| 7 | **aeolian** | wind harp: eight strings driven by the wind | 8 strings | [listen](docs/audio/aeolian.mp3) |
+| 8 | **westcoast** | complex oscillators into low-pass gates, after Buchla | 4 | [listen](docs/audio/westcoast.mp3) |
 
 The printed reference is [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf): a
 cover page with the shared layout, then two or three pages per instrument.
 [`docs/overlays.pdf`](docs/overlays.pdf) holds cut-out overlays that label
 the controls on the Launchkey itself.
+
+The demos (`docs/audio/`) are host renders of each patch's own code, not
+recordings of the board (`make demos`, `tools/make_demos.sh`): every preset in
+turn, in pad order, dry (no delay or reverb) unless said, each file normalised
+to a peak of -1 dBFS (the levels between presets as the patch plays them).
 
 **Contents**
 
@@ -212,6 +217,10 @@ the Ensemble (a stereo chorus), POLY or UNISON, portamento. No arpeggiator
 (the Launchkey has one) and no delay or reverb (an external pedal). Presets
 2–8 not tuned by ear.
 
+Listen: [`docs/audio/quartet.mp3`](docs/audio/quartet.mp3) (0:45): the eight
+presets, each C minor 7, F minor 7 and a four-note line, with the Ensemble
+where the preset has it.
+
 ### 2 raw
 
 `patches/raw/raw_v1.axp`. A monosynth after the Korg MS-20. VCO1 (triangle,
@@ -227,6 +236,9 @@ priority, legato and hold. Three knob pages (SOUND, MOD, FX); the pads are
 presets and gestures (scream, open, dive, S&H). The presets are eight round
 leads (2026-12-03), three of them with the LPF on the MG's sample and hold,
 all without reverb and with the delay off; not tuned by ear.
+
+Listen: [`docs/audio/raw.mp3`](docs/audio/raw.mp3) (1:04): the eight presets,
+each eight overlapping keys and a held one.
 
 ### 3 dexed
 
@@ -258,6 +270,9 @@ Dexed, with two engines to choose from (**fader button 1**, for new notes):
   that use amplitude modulation (AMS): each such operator costs about a
   voice's worth of processing, and six notes can overload the board.
 
+Listen: [`docs/audio/dexed.mp3`](docs/audio/dexed.mp3) (0:42): the eight
+favourites (top pads), each Fm9, Bb13 and a short line, on Mark I.
+
 ### 4 groove
 
 `patches/groove/groove_v1.axp`. A real-time looper for drums and chords. The
@@ -277,9 +292,8 @@ evolve, ghosts, accent, hat swing, kick and snare tune, hat decay) and the
 PERFORM pads (pad mode 2: busy, sparse, beat repeat, fill, kills, four
 scenes, variation).
 
-Listen: host renders of this code (`make render_groove`), the kit and the
-synth as on the board, delay and reverb on the chords only; not recordings of
-the board.
+Listen (the kit and the synth as on the board, with delay and reverb on the
+chords):
 
 - [`docs/audio/groove_demo.mp3`](docs/audio/groove_demo.mp3) (1:14): chords
   recorded over "broken beat" in the first loop, then one 4-bar loop per
@@ -301,6 +315,10 @@ waves and four targets, a delay and the Elements reverb. SOUND knobs: LFO
 rate, LFO amount, timbre, colour, spice (per-note variation), envelope
 amount, cutoff, resonance. Also stored in the board's flash.
 
+Listen: [`docs/audio/freak.mp3`](docs/audio/freak.mp3) (0:45): the eight
+presets, each two three-note chords and a line; dry, so the presets made for
+the delay and reverb (granular weather, chord stabs) sound thin here.
+
 ### 6 grains
 
 `patches/grains/grains_v1.axp`. A mono granular synth after the MicroFreak's
@@ -310,6 +328,9 @@ GRAIN knob page. Sources: a built-in one plus the WAV files in `/grains`. A
 starter bank of 8, rendered with freak's oscillators, is in
 `objects/grains_wav/` and goes to the card with the patch. Presets not
 tuned by ear.
+
+Listen: [`docs/audio/grains.mp3`](docs/audio/grains.mp3) (0:32): the eight
+presets on the starter bank, each C4 held with a short phrase over it.
 
 ### 7 aeolian
 
@@ -323,6 +344,9 @@ wake locks in and that harmonic sings. The wind is steady, gusty
 diameters, the pads are gusts, calm, storm, pluck and mute. Presets not
 tuned by ear.
 
+Listen: [`docs/audio/aeolian.mp3`](docs/audio/aeolian.mp3) (1:36): the eight
+presets, the first 12 s of each (the wind on its tuning, a new key at 8 s).
+
 ### 8 westcoast
 
 `patches/westcoast/westcoast_v1.axp`. Four voices after Buchla's west-coast
@@ -332,6 +356,9 @@ into a vactrol low-pass gate that pings on each key or follows a function
 generator (rise, fall; transient, sustain or cycle), with random values per
 note and a slow random drift. The faders play the timbre: ratio, FM, shape,
 fold, symmetry, rise, fall, gate decay. Presets not tuned by ear.
+
+Listen: [`docs/audio/westcoast.mp3`](docs/audio/westcoast.mp3) (0:34): the
+eight presets, each a five-note line and a held fifth.
 
 ### Retired: soliton
 
@@ -463,7 +490,7 @@ count CPU cycles with the DWT counter.
 | `docs/launchkey_custom_modes.md`, `docs/launchkey49mk3_map.md` | The Launchkey set-up all patches share (what to write in Components, the gestures, each patch on the common ground, the checks) and the MIDI map recorded from the unit. |
 | `docs/cheatsheets.tex`, `.pdf` | All the cheat sheets in one document (`make cheatsheet`): a cover page, then the instruments in the switcher's order. The per-patch sources are `docs/*cheatsheet.tex`; their PDFs are build steps, not tracked. |
 | `docs/overlays.tex`, `.pdf` | The cut-out overlays (`make overlays`). |
-| `docs/audio/` | Host renders to listen to (groove: the demo and the style tour), MP3. |
+| `docs/audio/`, `tools/make_demos.sh`, `tests/render_dexed.cpp`, `render_west.cpp`, `render_quartet_presets.cpp` | The sound demos, one per patch (groove: the demo and the style tour), MP3, and how they are made (`make demos`; ffmpeg, bc). |
 | `patches/bench_*` | Silent DSP-load benchmarks. |
 | `patches/dev/midi_monitor.axp`, `objects/dev/` | Forwards the USB-host controller's MIDI to the laptop, for mapping controllers. |
 | `tools/axo_dfu.c` | Puts the board into Rescue Mode (DFU) over USB, without pressing S1. |

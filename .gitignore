@@ -33,3 +33,6 @@ tests/run_west
 tests/run_dexed
 # per-patch cheat sheets: build steps of docs/cheatsheets.pdf (make cheatsheet)
 docs/*cheatsheet.pdf
+tests/render_dexed
+tests/render_west
+tests/render_quartet_presets
