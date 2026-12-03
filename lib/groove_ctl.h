@@ -121,8 +121,8 @@ struct SynthPreset {
     uint8_t chorus;
 };
 static const SynthPreset kSynthPresets[] = {
-    {"juno brass",    {98, 0, 0, 70, 45, 45, 52, 20},   OSC_SAW, 0,   70, 90, 70, true, true, 1},
-    {"prophet brass", {98, 0, 45, 75, 52, 50, 48, 25},  OSC_SAW, 0,   76, 95, 75, false, true, 0},
+    {"warm brass",    {98, 0, 0, 70, 45, 45, 52, 20},   OSC_SAW, 0,   70, 90, 70, true, true, 1},
+    {"poly brass",    {98, 0, 45, 75, 52, 50, 48, 25},  OSC_SAW, 0,   76, 95, 75, false, true, 0},
     {"soft pad",      {98, 0, 25, 25, 85, 85, 62, 12},  OSC_PULSE, 1, 95, 120, 110, false, false, 3},
     {"stab",          {98, 0, 35, 90, 0, 30, 42, 38},   OSC_SAW, 0,   48, 0, 0, false, true, 2},
     {"pwm strings",   {98, 0, 0, 20, 70, 75, 66, 8},    OSC_PULSE, 2, 85, 110, 105, true, false, 1},

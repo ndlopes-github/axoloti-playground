@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="quartet_voices" uuid="da9eba08-bda8-4c05-89fb-3d524552b75c">
-      <sDescription>The quartet patch's four voices, after the Roland Jupiter-4: VCO (triangle, square, pulse, PWM, saw) + sub-oscillator + noise + the external input (inlets inl, inr, from audio/in stereo, at the INPUT fader), 1-pole high-pass, 4-pole low-pass with diode-limited resonance to self-oscillation, VCA; one ADSR (or the gate) per voice; the shared LFO and S&amp;H; the Ensemble (stereo chorus, on fader button 8). Stereo out. Settings and notes come from the quartet_ctl bus, so it only works next to one. The code is lib/quartet_voice.h, shared with the host tests and renderer.</sDescription>
+      <sDescription>The quartet patch's four voices: VCO (triangle, square, pulse, PWM, saw) + sub-oscillator + noise + the external input (inlets inl, inr, from audio/in stereo, at the INPUT fader), 1-pole high-pass, 4-pole low-pass with diode-limited resonance to self-oscillation, VCA; one ADSR (or the gate) per voice; the shared LFO and S&amp;H; the Ensemble (stereo chorus, on fader button 8). Stereo out. Settings and notes come from the quartet_ctl bus, so it only works next to one. The code is lib/quartet_voice.h, shared with the host tests and renderer.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets>

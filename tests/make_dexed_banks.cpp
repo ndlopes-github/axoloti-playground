@@ -150,8 +150,8 @@ int main(int argc, char **argv) {
                 sounds.size());
 
     struct Cat { const char *file, *title; int key; };
-    const Cat cats[4] = {{"1_epiano.syx", "E-PIANOS", 60}, {"2_rhodes.syx", "RHODES", 60},
-                         {"3_proph.syx", "PROPHETS", 60}, {"4_bass.syx", "FM BASSES", 36}};
+    const Cat cats[4] = {{"1_epiano.syx", "E-PIANOS", 60}, {"2_rhodes.syx", "E-PIANOS 2", 60},
+                         {"3_proph.syx", "POLY BRASS", 60}, {"4_bass.syx", "FM BASSES", 36}};
     // A sound goes to the category with the most matching copies; ties go
     // in the order RHODES, E-PIANO, PROPHET, BASS.
     const int order[4] = {1, 0, 2, 3};

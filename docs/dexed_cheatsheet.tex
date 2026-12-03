@@ -67,7 +67,7 @@
 
 {\fontsize{16}{18}\selectfont\bfseries dexed}\hspace{3mm}%
 {\fontsize{9.5}{11}\selectfont Axoloti Core + Launchkey 49 MK3 (standalone mode) \textperiodcentered{}
-6 voices of DX7 FM (Dexed's engines: Mark I or Modern) \textperiodcentered{} \texttt{patches/dexed/dexed\_v1.axp}}\hfill
+6 voices of 6-operator FM (Dexed's engines: Mark I or Modern) \textperiodcentered{} \texttt{patches/dexed/dexed\_v1.axp}}\hfill
 {\fontsize{7}{8}\selectfont\color{black!55} v1 \textperiodcentered{} 2026-12-02 \textperiodcentered{} page 1 of 3 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}
 
 \vspace{1.5mm}
@@ -104,7 +104,7 @@
   \pad{0}{1}{1 E.PIANO 1} \pad{1}{1}{2 E.PIANO 2} \pad{2}{1}{3 E.PIANO 3} \pad{3}{1}{4 RHODES---}
   \pad{4}{1}{5 RHODES 8} \pad{5}{1}{6 F.RHODES 2} \pad{6}{1}{7 PROPHET-1 a} \pad{7}{1}{8 PROPHET-1 b}
   \pad{0}{0}{SUSTAIN\\while held} \pad{1}{0}{\textcolor{lfoc}{VIBRATO}\\pressure} \pad{2}{0}{\FX{THROW}\\delay} \pad{3}{0}{\FX{SWELL}\\reverb}
-  \pad{4}{0}{\textbf{E-PIANOS}\\\sm{cartridge 1}} \pad{5}{0}{\textbf{RHODES}\\\sm{cartridge 2}} \pad{6}{0}{\textbf{PROPHETS}\\\sm{cartridge 3}} \pad{7}{0}{\textbf{FM BASSES}\\\sm{cartridge 4}}
+  \pad{4}{0}{\textbf{E-PIANOS}\\\sm{cartridge 1}} \pad{5}{0}{\textbf{E-PIANOS 2}\\\sm{cartridge 2}} \pad{6}{0}{\textbf{POLY BRASS}\\\sm{cartridge 3}} \pad{7}{0}{\textbf{FM BASSES}\\\sm{cartridge 4}}
   \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,18) {PADS (Drum mode): top = VOICES 1--8 of the group (power-on: the favourites) \quad bottom: 1--4 while held, 5--8 a cartridge};
   \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,14) {\textbf{PATCH} mode (Shift + bottom pad 5): top = load patch 1--8 \quad bottom = voices 1--8 of the group \quad back: Shift + Drum};
   \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,34.2) rectangle ++(12,12);
@@ -146,10 +146,10 @@
 
 \vspace{1.2mm}
 \begin{minipage}[t]{92mm}\vspace{0pt}
-\begin{card}{SOUND page: the knobs edit the preset's DX7 voice}
+\begin{card}{SOUND page: the knobs edit the preset's voice}
 \fontsize{6.8}{8.1}\selectfont
 \begin{tabularx}{\linewidth}{@{}l L@{}}
-\textcolor{lfoc}{\textbf{LFO RATE}} & the voice's LFO speed, 0--99 (DX7 units); a preset sets the knob to its value. \\
+\textcolor{lfoc}{\textbf{LFO RATE}} & the voice's LFO speed, 0--99 (the voice's units); a preset sets the knob to its value. \\
 \textcolor{lfoc}{\textbf{LFO DEPTH}} & its pitch-modulation depth, 0--99. Vibrato also needs the voice's pitch-mod
 sensitivity: F.RHODES 2 has none, so neither LFO DEPTH nor the mod wheel moves its pitch. \\
 \EN{\textbf{BRIGHT}} & every modulator's output level, \(\pm\)24 steps (about 0.75 dB each) around the preset
@@ -162,7 +162,7 @@ with RESO at 0 it is bypassed: the voice as Dexed plays it (every preset starts 
 \end{tabularx}
 \end{card}
 \begin{card}{Faders: the envelopes (centre = the preset)}
-DX7 operators each have four rates and four levels. Faders 1--4 move the \textcolor{ampc}{\textbf{carriers'}}
+The operators each have four rates and four levels. Faders 1--4 move the \textcolor{ampc}{\textbf{carriers'}}
 (what you hear): \textbf{A} = rate 1, \textbf{D} = rates 2 and 3, \textbf{S} = level 3, \textbf{R} = rate 4;
 5--8 the same for the \textcolor{modc}{\textbf{modulators'}} (the timbre's motion). Up = longer (rates \(-\)40 steps at the top)
 or more sustain (level +40); down = shorter. Which operators are carriers follows the algorithm.
@@ -177,7 +177,7 @@ of six spreads over 1 ms.
 \end{card}
 \begin{card}{136 voices in groups of 8}
 The 8 favourites (the power-on group), then 4 cartridges of 32 from the SD card: \textbf{E-PIANOS},
-\textbf{RHODES}, \textbf{PROPHETS}, \textbf{FM BASSES}, 4 groups each (all listed on page 3).
+\textbf{E-PIANOS 2}, \textbf{POLY BRASS}, \textbf{FM BASSES}, 4 groups each (all listed on page 3).
 \textbf{Top pads} = voices 1--8 of the group. \textbf{GRP \(-\)/+} (buttons right of the pads) = the
 same pad in the previous / next group, through all 17. \textbf{Bottom pads 5--8} = the first voice of a
 cartridge. \textbf{Arm/Select} (fader button 9) = the next voice, through all 136. \textbf{RESET} (Undo) =
@@ -204,20 +204,20 @@ Bottom 5--8: a cartridge. \textbf{PATCH} pad mode (Shift + bottom pad 5): top ro
 row = voices 1--8 of the group; Shift + Drum returns.
 \end{card}
 \begin{card}{FX page (pot modes 2 and 3)}
-GLIDE (portamento time; button 5 turns it on), delay, Elements reverb, as on the freak card. A preset
+GLIDE (portamento time; button 5 turns it on), delay, reverb, as on the freak card. A preset
 change keeps the FX page: presets are voices.
 \end{card}
 \end{minipage}\hfill
 \begin{minipage}[t]{60mm}\vspace{0pt}
 \begin{card}{Signal path and load}
-6 \(\times\) DX7 voice (6 operators, 32 algorithms; Dexed's engines) \(\to\)
-DC blocker (5 Hz) \(\to\) low-pass \(\to\) delay \(\to\) Elements reverb \(\to\) VOL. DSP on the board: 33\,\% idle (the reverb 21\,\%),
+6 \(\times\) FM voice (6 operators, 32 algorithms; Dexed's engines) \(\to\)
+DC blocker (5 Hz) \(\to\) low-pass \(\to\) delay \(\to\) reverb \(\to\) VOL. DSP on the board: 33\,\% idle (the reverb 21\,\%),
 84.5\,\% with six keys held and the delay on (Mark I; Modern 82\,\%; \texttt{patches/bench\_dexed}); a note-on costs 5--7\,\% of one
 block. Patch RAM about 39 of 44 KB; the cartridges 53 KB of SDRAM.
 \end{card}
 \begin{card}{Two engines (fader button 1)}
 \textbf{Mark I} (power-on; Dexed's default, so the voices sound as in Dexed; GPL-3.0) or \textbf{Modern}
-(msfa, Apache-2.0): Mark I works in log-sine and exp tables, like the DX7's chips. The button switches the
+(msfa, Apache-2.0): Mark I works in log-sine and exp tables. The button switches the
 engine for new notes; sounding notes keep theirs. The log says which.
 \end{card}
 \end{minipage}
@@ -230,27 +230,27 @@ engine for new notes; sounding notes keep theirs. The log says which.
 
 \vspace{1.5mm}
 \begin{minipage}[t]{150mm}\vspace{0pt}
-\begin{card}{The favourites: the power-on group, top pads 1--8; RESET (Undo) = 1 \quad\textmd{\fontsize{6.5}{7}\selectfont (Nuno's choice: three classic e-pianos, three Rhodes, two Prophet-1)}}
+\begin{card}{The favourites: the power-on group, top pads 1--8; RESET (Undo) = 1 \quad\textmd{\fontsize{6.5}{7}\selectfont (Nuno's choice: three classic e-pianos, three more e-pianos, two poly brass voices)}}
 \fontsize{7.2}{8.7}\selectfont
 \begin{tabularx}{\linewidth}{@{}>{\bfseries}l l L@{}}
-1 E.PIANO 1 & algorithm 5 & Yamaha's DX7 factory voice (ROM1A 11): the classic DX e-piano. \\
-2 E.PIANO 2 & algorithm 12 & DX7 factory, ROM1B 3. \\
-3 E.PIANO 3 & algorithm 5 & DX7 factory, ROM1B 4. \\
-4 RHODES--- & algorithm 5 & the most widespread Rhodes voice in the library (\emph{Rhodes Classics} 1). \\
+1 E.PIANO 1 & algorithm 5 & a factory voice (ROM1A 11): the classic FM e-piano. \\
+2 E.PIANO 2 & algorithm 12 & factory voice, ROM1B 3. \\
+3 E.PIANO 3 & algorithm 5 & factory voice, ROM1B 4. \\
+4 RHODES--- & algorithm 5 & the most widespread electric-piano voice in the library (\emph{Rhodes Classics} 1). \\
 5 RHODES\ \ 8 & algorithm 7 & the next (\emph{Rhodes Classics} 2). \\
 6 F.RHODES 2 & algorithm 5 & the third (\emph{Rhodes Classics} 3); no vibrato (pitch-mod sensitivity 0). \\
-7 PROPHET-1 a & algorithm 15 & the most widespread voice named after the Prophet-1 (\emph{Prophet-1} bank 3); sounds an octave down (transpose \(-\)12), LFO in key sync. \\
+7 PROPHET-1 a & algorithm 15 & the most widespread voice of that name (bank 3); sounds an octave down (transpose \(-\)12), LFO in key sync. \\
 8 PROPHET-1 b & algorithm 22 & the other voice of that name (one copy, in a brass bank whose checksum fails: the bytes are in range but unverified); an octave down (transpose \(-\)12). Its four carriers are fixed at 1 Hz: their slow rotation against the modulators is the slow, LFO-like movement, with a slight detune. \\
 \end{tabularx}\\[0.3mm]
 In PATCH pad mode the bottom row recalls them too. A preset sets the voice, the SOUND page and faders 1--8;
-the FX page and the volume stay. Source: the CC0 Yamaha-DX7-patch-library (github.com/visualizersdotnl), the same
+the FX page and the volume stay. Source: a CC0 voice library (github.com/visualizersdotnl), the same
 bytes as Nuno's Dexed cartridges \emph{Rhodes Classics} and \emph{Prophet-1 (12 versions)} for 4--7.
 \end{card}
 
 \begin{card}{Sound design moves}
 \fontsize{7.4}{9.0}\selectfont
 \textbf{Bell tines}: E.PIANO 1, BRIGHT right, FEEDBACK up.\quad
-\textbf{Soft Rhodes}: RHODES---, BRIGHT left, VELOCITY right (dynamics in the timbre).\quad
+\textbf{Soft e-piano}: RHODES---, BRIGHT left, VELOCITY right (dynamics in the timbre).\quad
 \textbf{Pad from a piano}: carrier A and R up, modulator A up: the bark fades in.\quad
 \textbf{Chorus feel}: DETUNE right.\quad
 \textbf{Something else}: Track \(\blacktriangleright\) through the algorithms, then BRIGHT and FEEDBACK to taste; RESET to return.
@@ -264,7 +264,7 @@ bytes as Nuno's Dexed cartridges \emph{Rhodes Classics} and \emph{Prophet-1 (12 
  & 0 & 1/4 & 1/2 & 3/4 & full \\ \hline
 \textcolor{fltc}{\textbf{CUTOFF}} (Hz) & 20 & 115 & 658 & 3570 & 20480 \\
 \textcolor{fltc}{\textbf{RESO}} (Q) & 0.5 & 1.3 & 3.2 & 7.9 & 20 \\
-\textcolor{lfoc}{\textbf{LFO RATE}} (DX7 0--99) & 0 & 25 & 50 & 74 & 99 \\
+\textcolor{lfoc}{\textbf{LFO RATE}} (0--99) & 0 & 25 & 50 & 74 & 99 \\
 \EN{\textbf{BRIGHT}} (output-level steps) & \(-\)24 & \(-\)12 & 0 & +11 & +24 \\
 envelope faders (rate / level steps) & \(-\)40 & \(-\)20 & 0 & +19 & +40 \\
 \FX{\textbf{DLY TIME}} (s) & 0.010 & 0.035 & 0.125 & 0.42 & 1.5 \\
@@ -310,9 +310,9 @@ free: Quantise, Stop, Record, Loop & ch 16 CC 75, 116--118 \\
 \vspace{1.5mm}
 \begin{card}{Reaching them}
 \textbf{Bottom pad 5--8}: group 1, voice 1 of that cartridge. \textbf{GRP +} / \textbf{GRP \(-\)} (buttons right of
-the pads): the next / previous group, the same pad (favourites \(\to\) E-PIANOS 1--4 \(\to\) RHODES 1--4 \(\to\) PROPHETS 1--4
+the pads): the next / previous group, the same pad (favourites \(\to\) E-PIANOS 1--4 \(\to\) E-PIANOS 2 1--4 \(\to\) POLY BRASS 1--4
 \(\to\) FM BASSES 1--4 \(\to\) favourites). \textbf{Top pads}: the voice in the group. \textbf{Arm/Select}: the next voice.
-Built by \texttt{tools/make\_dexed\_banks.sh} from the CC0 Yamaha-DX7-patch-library: per category the 32 most widespread
+Built by \texttt{tools/make\_dexed\_banks.sh} from a CC0 voice library: per category the 32 most widespread
 distinct sounds under a matching name (banks with a valid checksum only), most copied first, each checked to play
 (a bare note at C4, basses C2, peaks above \(-\)20 dBFS) and to use no amplitude modulation (AMS: on the board it costs about a voice per operator, so 6 notes of such a voice reach 100\,\% DSP). A name can appear twice: two different sounds. Your own
 cartridges: any 32-voice \texttt{.syx} from Dexed in \texttt{/dexed} (8.3 names); up to 12 load, in name order, after these; avoid voices with AMS.

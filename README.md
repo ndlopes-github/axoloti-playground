@@ -8,14 +8,14 @@ instruments share one layout.
 
 | Pad | Patch | What it is | Voices | Demo |
 |---|---|---|---|---|
-| 1 | **quartet** | four voices after the Roland Jupiter-4; filters the audio input; the startup patch | 4 | [listen](docs/audio/quartet.mp3) |
-| 2 | **raw** | monosynth after the Korg MS-20; filters the audio input | mono | [listen](docs/audio/raw.mp3) |
-| 3 | **dexed** | DX7 FM (Dexed's engines): 136 voices of e-pianos, Rhodes, Prophets and FM basses | 6 | [listen](docs/audio/dexed.mp3) |
+| 1 | **quartet** | four-voice analog-style polysynth; filters the audio input; the startup patch | 4 | [listen](docs/audio/quartet.mp3) |
+| 2 | **raw** | two-oscillator monosynth with a high-pass and a low-pass that scream; filters the audio input | mono | [listen](docs/audio/raw.mp3) |
+| 3 | **dexed** | 6-operator FM on Dexed's engines: 136 voices of electric pianos, poly brass and FM basses | 6 | [listen](docs/audio/dexed.mp3) |
 | 4 | **groove** | real-time looper: a drum-machine kit and a chord synth | 4 + drums | [listen](docs/audio/groove_demo.mp3) |
-| 5 | **freak** | multi-engine digital synth: Braids (34 shapes), filter, two envelopes, LFO, delay, reverb | 3 | [listen](docs/audio/freak.mp3) |
+| 5 | **freak** | multi-engine digital synth: 34 oscillator shapes, filter, two envelopes, LFO, delay, reverb | 3 | [listen](docs/audio/freak.mp3) |
 | 6 | **grains** | granular synth on samples from the SD card | mono, up to 20 grains | [listen](docs/audio/grains.mp3) |
 | 7 | **aeolian** | wind harp: eight strings driven by the wind | 8 strings | [listen](docs/audio/aeolian.mp3) |
-| 8 | **westcoast** | complex oscillators into low-pass gates, after Buchla | 4 | [listen](docs/audio/westcoast.mp3) |
+| 8 | **westcoast** | complex oscillators into low-pass gates, west-coast style | 4 | [listen](docs/audio/westcoast.mp3) |
 
 The printed reference is [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf): a
 cover page with the shared layout, then two or three pages per instrument.
@@ -167,7 +167,7 @@ nearest one stands in (see its cheat sheet).
 
 The exceptions: groove is a looper (its transport runs the loop); aeolian's
 faders and buttons are its eight strings; westcoast plays its timbre on the
-faders; dexed's controls edit the DX7 voice.
+faders; dexed's controls edit the FM voice.
 
 **Pickup.** After a preset or page change, a knob or fader keeps the stored
 value until you move it past that value; then it follows. Nothing jumps.
@@ -206,8 +206,8 @@ Each instrument has a full map on its cheat-sheet pages. Presets marked
 
 ### 1 quartet
 
-`patches/quartet/quartet_v1.axp`, the startup patch. Four voices after the
-Roland Jupiter-4: a VCO (triangle at power-on, square, pulse in four widths,
+`patches/quartet/quartet_v1.axp`, the startup patch. A four-voice
+analog-style polysynth: a VCO (triangle at power-on, square, pulse in four widths,
 PWM, saw), a sub-oscillator in four levels, noise and the audio input (the
 INPUT fader: each held key filters the input through its voice), a 1-pole
 high-pass and a 4-pole low-pass that self-oscillates at the cutoff in tune.
@@ -223,11 +223,10 @@ where the preset has it.
 
 ### 2 raw
 
-`patches/raw/raw_v1.axp`. A monosynth after the Korg MS-20. VCO1 (triangle,
+`patches/raw/raw_v1.axp`. A two-oscillator monosynth. VCO1 (triangle,
 saw, pulse with width, noise) and VCO2 (saw, square, narrow pulse, ring)
 go through a resonant high-pass (6 dB/oct) and a resonant low-pass (12
-dB/oct), both the Korg-35 of the first MS-20s after T. E. Stinchcombe's
-study of the MS-20 filters: the diodes sit in the signal path, so loud input
+dB/oct), both a Sallen-Key circuit with diodes in its signal path, so loud input
 distorts and holds the resonance down; DRIVE sets how hard the mixer drives
 them; self-oscillating from 91 % of PEAK. Then the VCA. An MG, EG1 and EG2
 modulate pitch and both cutoffs. The audio input joins the mixer at the
@@ -242,15 +241,16 @@ each eight overlapping keys and a held one.
 
 ### 3 dexed
 
-`patches/dexed/dexed_v1.axp`. Six voices of DX7 FM on the engines of
+`patches/dexed/dexed_v1.axp`. Six voices of 6-operator FM on the engines of
 Dexed, with two engines to choose from (**fader button 1**, for new notes):
 **Mark I** (Dexed's default, at power-on) and **Modern** (msfa).
 
 - **136 voices in groups of 8.** Group 0 is eight favourites built in:
-  Yamaha's factory E.PIANO 1–3, three Rhodes and two PROPHET-1 voices. Then
-  four Dexed cartridges from the card (`/dexed`): **E-PIANOS**, **RHODES**,
-  **PROPHETS**, **FM BASSES**, 32 each (4 groups), the most widespread
-  distinct sounds of each kind in the public-domain Yamaha-DX7-patch-library.
+  three factory electric pianos (E.PIANO 1–3), three more electric pianos and
+  two poly brass voices. Then four cartridges from the card (`/dexed`):
+  **E-PIANOS**, **E-PIANOS 2**, **POLY BRASS**, **FM BASSES**, 32 each (4
+  groups), the most widespread distinct sounds of each kind in a public-domain
+  voice library (see the licence section).
   Page 10 of the cheat sheets lists them all.
 - **Choosing a voice:** top pads = voices 1–8 of the current group; the two
   buttons right of the pads = previous / next group; bottom pads 5–8
@@ -277,8 +277,7 @@ favourites (top pads), each Fm9, Bb13 and a short line, on Mark I.
 
 `patches/groove/groove_v1.axp`. A real-time looper for drums and chords. The
 pads play a kit of 16 dry drum-machine sounds (TR-808, 909, 707, 727; CC0,
-`objects/kit_bb/`); the keys play a 4-voice synth after the Juno and the
-Prophet (saw, triangle, pulse or sine on Track <, the LFO moving its shape on
+`objects/kit_bb/`); the keys play a 4-voice analog-style synth (saw, triangle, pulse or sine on Track <, the LFO moving its shape on
 Track >, LFO rate and depth on knobs 1-2, a lo-fi CRUSH on fader 8). The transport runs the loop (4 bars): record, overdub, capture,
 undo, quantise, click (40-180 BPM). Drums can also be written in 16
 broken-beat styles with variations (bruk, swung, percussion, half time, four
@@ -308,11 +307,11 @@ chords):
 
 ### 5 freak
 
-`patches/freak/freak_v1.axp`. Three voices, each a Braids digital
-oscillator (34 shapes, Track ◀ ▶) into a state-variable filter (low,
+`patches/freak/freak_v1.axp`. Three voices, each a digital
+oscillator with 34 shapes (Track ◀ ▶) into a state-variable filter (low,
 band or high pass) with an amplitude envelope (faders 1–4), a modulation
 envelope (faders 5–8, to cutoff and timbre) and glide. One LFO with five
-waves and four targets, a delay and the Elements reverb. SOUND knobs: LFO
+waves and four targets, a delay and a reverb. SOUND knobs: LFO
 rate, LFO amount, timbre, colour, spice (per-note variation), envelope
 amount, cutoff, resonance. Also stored in the board's flash.
 
@@ -322,8 +321,7 @@ the delay and reverb (granular weather, chord stabs) sound thin here.
 
 ### 6 grains
 
-`patches/grains/grains_v1.axp`. A mono granular synth after the MicroFreak's
-grain engines: up to 20 grains (SCAN, CLOUD or HIT) from a sample in SDRAM,
+`patches/grains/grains_v1.axp`. A mono granular synth: up to 20 grains (SCAN, CLOUD or HIT) from a sample in SDRAM,
 into a stereo filter and amp, with freak's envelopes, LFO and effects and a
 GRAIN knob page. Sources: a built-in one plus the WAV files in `/grains`. A
 starter bank of 8, rendered with freak's oscillators, is in
@@ -350,8 +348,8 @@ presets, the first 12 s of each (the wind on its tuning, a new key at 8 s).
 
 ### 8 westcoast
 
-`patches/westcoast/westcoast_v1.axp`. Four voices after Buchla's west-coast
-modules: a complex oscillator (a modulation oscillator morphing sine,
+`patches/westcoast/westcoast_v1.axp`. Four voices of west-coast style
+synthesis: a complex oscillator (a modulation oscillator morphing sine,
 triangle and square, through-zero FM of a sine, a wavefolder with symmetry)
 into a vactrol low-pass gate that pings on each key or follows a function
 generator (rise, fall; transient, sustain or cycle), with random values per
@@ -435,11 +433,11 @@ count CPU cycles with the DWT counter.
 | soliton field, one work item (cycles, worst of ~1300, interrupts included) | 4,600–12,900 cycles | |
 | 128-point real FFT / complex FFT (CMSIS radix 8, firmware bit reversal) | 5,700 / 9,300 cycles (radix 2 before: 14,000 / 22,000) | |
 | `aeolian_v1` (8 strings, stereo delay, reverb), constant | 75.5 % (104.5 % before the string loop was rewritten) | 20.8 KB |
-| `raw_v1` (mono voice at 96 kHz, mono delay, reverb), constant | 72–80 % (by preset; most with VCO2 on ring; Korg-35 filters, 2026-12-03; 70.5–79.5 % with the former filters) | 23.4 KB |
+| `raw_v1` (mono voice at 96 kHz, mono delay, reverb), constant | 72–80 % (by preset; most with VCO2 on ring; the diode filters, 2026-12-03; 70.5–79.5 % with the former filters) | 23.4 KB |
 | `quartet_v1`, idle / four voices / every source, full resonance, Ensemble | 11 % / 70 % / 73 % (2026-12-03, with the triangle, the input and the voice cards; 8.5 % / 64.5 % / 72 % before them) | 21.9 KB |
 | `westcoast_v1`, idle / four voices held (gate open) | 13 % / 74.5 % | 15.3 KB |
 | `dexed_v1`, idle (delay + reverb) / six voices held + delay (`bench_dexed/held8`, Mark I; `held8_modern`) | 34 % / 84.5 % Mark I, 82 % Modern (eight voices on Modern: 95.5 %; without the reverb, idle 12 %) | 39.0 KB |
-| DX7 voice, per 16-sample block / per note-on (`bench_dexed/cycles`) | Modern 2,400–5,900 / 2,700–3,900 cycles (before the msfa changes: 2,700–6,400 / 18,300–44,900, a double exp and log per operator at note-on); Mark I 3,800–5,900 (5,100–8,800 before its branch-free sine) | |
+| FM voice, per 16-sample block / per note-on (`bench_dexed/cycles`) | Modern 2,400–5,900 / 2,700–3,900 cycles (before the msfa changes: 2,700–6,400 / 18,300–44,900, a double exp and log per operator at note-on); Mark I 3,800–5,900 (5,100–8,800 before its branch-free sine) | |
 | dexed cartridges load from SD (4 files, background thread) | 32 ms | |
 | quartet low-pass, per sample (board) | 178 cycles (the full OTA model with saturating stages: 641; a voice 449 cycles) | |
 | aeolian string, per sample (board) | ~150 cycles (265 at first: a division, int/float conversions and member reloads per sample) | |
@@ -461,11 +459,11 @@ count CPU cycles with the DWT counter.
 | `objects/grains_*.axo`, `fx_delay_st.axo` | The grains objects (control hub, bank, voice) and a stereo delay. |
 | `tests/test_grains*.cpp`, `tests/render_grains.cpp`, `tests/render_bank.cpp` | Host tests for the engine, loader, controller and voice; a preset renderer; the starter-bank renderer (`make bank`). |
 | `lib/groove_seq.h` | The groove looper: 960-PPQ clock, the 4-bar loop (record, skip-once, undo/redo, capture), swing and drunk, and the 16 drum styles (funk, neo-soul, boom-bap, broken beat) with apc-chord's variation rules. |
-| `lib/groove_synth.h`, `lib/groove_drums.h`, `lib/groove_mix.h`, `lib/groove_ctl.h` | The 4-voice synth (PolyBLEP oscillators, zero-delay-feedback ladder, Juno chorus), the drum sampler and its kit, the mixer (delay, Elements reverb, click), and the Launchkey mapping. |
+| `lib/groove_synth.h`, `lib/groove_drums.h`, `lib/groove_mix.h`, `lib/groove_ctl.h` | The 4-voice synth (PolyBLEP oscillators, zero-delay-feedback ladder, a stereo chorus), the drum sampler and its kit, the mixer (delay, Elements reverb, click), and the Launchkey mapping. |
 | `lib/sd_files.h`, `lib/groove_kit_loader.h` | SD-card file helpers shared by the grains, groove and dexed loaders, and the kit loader (`/kit/NN_name.wav`). |
 | `objects/groove_*.axo`, `objects/kit_bb/` | The groove objects (hub, kit, drums, synth, mix) and the drum kit with its credits. |
 | `tools/make_kit.sh`, `tests/test_groove.cpp`, `tests/render_groove.cpp`, `patches/dev/groove_autoplay*.axp` | The kit builder (`make kit`, from pinned CC0 sources), the groove tests, a host render of a recorded broken-beat loop (`make render_groove`; mode `tour` plays every style for one lap), and the DSP-load benchmarks (`groove_ctl`'s autoplay attribute: beat, beat + chord, or both with the BEAT page at its costliest). |
-| `lib/msfa.h`, `third_party/msfa/`, `lib/msfa_mki.h`, `third_party/dexed_mki/` | The DX7 engines. msfa (Google's Music Synthesizer for Android as modified in Dexed, Apache-2.0) and Dexed's Mark I (GPL-3.0), vendored at a pinned Dexed commit and compiled in their own namespace with -fwrapv semantics. Every change (16-sample blocks, 12-TET only, osc_freq's tables, a 32-bit sine interpolation, an SMULL gain multiply, Mark I's tables without libm, a branch-free Mark I sine, amplitude ramps for level jumps) is listed in their READMEs with its exactness argument. |
+| `lib/msfa.h`, `third_party/msfa/`, `lib/msfa_mki.h`, `third_party/dexed_mki/` | The FM engines. msfa (Google's Music Synthesizer for Android as modified in Dexed, Apache-2.0) and Dexed's Mark I (GPL-3.0), vendored at a pinned Dexed commit and compiled in their own namespace with -fwrapv semantics. Every change (16-sample blocks, 12-TET only, osc_freq's tables, a 32-bit sine interpolation, an SMULL gain multiply, Mark I's tables without libm, a branch-free Mark I sine, amplitude ramps for level jumps) is listed in their READMEs with its exactness argument. |
 | `lib/dexed_presets.h`, `lib/dexed_ctl.h`, `lib/dexed_voices.h`, `objects/dexed_*.axo` | The dexed patch: the eight favourite voices (bytes and provenance) and the bulk-format unpacker; the Launchkey mapping, which edits the voice (the single source of truth for the dexed cheat sheet), voice allocation with sustain and HOLD; the six voices with note-on pacing, live re-voicing, the engine choice, the DC blocker and the output low-pass. |
 | `lib/dexed_library.h`, `lib/dexed_bank_loader.h`, `objects/dexed_bank.axo`, `objects/dexed_syx/` | The voice library: the favourites, then the cartridges in `/dexed` on the SD card, loaded into SDRAM by a thread (the four in `objects/dexed_syx` go to the card with the patch). |
 | `tools/make_dexed_banks.sh`, `tests/make_dexed_banks.cpp`, `tests/dexed_render.h`, `docs/dexed_banks.tex` | `make dexed_banks`: the four cartridges (and the voice lists for the cheat sheet) from the CC0 library at a pinned commit: per category the 32 most widespread distinct sounds under a matching name, from banks with a valid checksum, without amplitude modulation, each rendered to check it plays. |
@@ -477,7 +475,7 @@ count CPU cycles with the DWT counter.
 | `objects/dev/soliton_cycles*.axo`, `patches/bench_soliton/` | Cycle counts of the solver's pieces on the board (DWT counter) and the DSP-load benchmarks. |
 | `lib/aeolian_harp.h`, `lib/aeolian_ctl.h`, `objects/aeolian_*.axo` | The wind harp: waveguide strings tuned exactly (the loss filter's phase delay compensated), van der Pol wakes at the Strouhal frequency with lock-in, OU and Lorenz wind, sound box and level control; its Launchkey mapping (the single source of truth for the aeolian cheat sheet) and objects. |
 | `tests/test_aeolian.cpp`, `tests/render_aeolian.cpp`, `objects/dev/aeolian_cycles.axo` | Tests against exact results (tuning, ring time, the van der Pol limit cycle at the Strouhal frequency, lock-in and its hysteresis, the gusts' statistics, bounds, mapping), a preset renderer (`make render_aeolian`, with a `probe` mode), and cycle counts on the board. |
-| `lib/raw_voice.h`, `lib/raw_ctl.h`, `objects/raw_*.axo` | The raw monosynth: band-limited oscillators (PolyBLEP, PolyBLAMP), the Korg-35 filters after Stinchcombe (zero-delay feedback, the diode stage as a table of its exact curve, a scalar solve per sample, its uniqueness and stability arguments in the comments), the half-band decimator, the MS-20 envelopes; its Launchkey mapping (the single source of truth for the raw cheat sheet) and objects. |
+| `lib/raw_voice.h`, `lib/raw_ctl.h`, `objects/raw_*.axo` | The raw monosynth: band-limited oscillators (PolyBLEP, PolyBLAMP), the diode filters (zero-delay feedback, the diode stage as a table of its exact curve, a scalar solve per sample, its uniqueness and stability arguments in the comments), the half-band decimator, the envelopes; its Launchkey mapping (the single source of truth for the raw cheat sheet) and objects. |
 | `tests/test_raw.cpp`, `tests/render_raw.cpp`, `objects/dev/raw_cycles.axo`, `patches/bench_raw/` | Tests against exact results (the filters against the bilinear transform, the self-oscillation threshold and amplitude, the solve, the decimator's bands, aliasing, envelope timing, the mono key logic, the mapping), a preset renderer (`make render_raw`, with a `probe` mode), cycle counts on the board and the DSP-load benchmarks. |
 | `lib/quartet_voice.h`, `lib/quartet_ctl.h`, `objects/quartet_*.axo` | The quartet voices: 4-point BLEP oscillators and the flip-flop sub, the 4-pole low-pass (linear zero-delay stages, the diode-like limiter solved per sample with exactly one root, its stability argument; and the full OTA model with saturating stages kept as a host reference), ADSR and gate, LFO, S&H, the Ensemble; its Launchkey mapping (the single source of truth for the quartet cheat sheet), voice assignment, presets and objects. |
 | `tests/test_quartet.cpp`, `tests/render_quartet.cpp`, `objects/dev/quartet_cycles.axo`, `patches/bench_quartet/` | Tests against exact results (the low-pass against the bilinear ladder, the threshold k = 4, self-oscillation at the cutoff, the solve, the full model against a double-precision implicit solve, aliasing, envelope timing, the Ensemble, key assignment, presets, pickup), a scene renderer (`make render_quartet`), cycle counts on the board and the DSP-load benchmarks. |
@@ -575,13 +573,13 @@ Firmware → Flash (Rescue)*.
 The code in this repository is under the MIT licence (`LICENSE`).
 
 - `third_party/braids/` is © Emilie Gillet, MIT, with its notices kept.
-- `third_party/msfa/` (the DX7 engine of Dexed: Google, Pascal Gauthier and
+- `third_party/msfa/` (the FM engine of Dexed: Google, Pascal Gauthier and
   others) and `third_party/cmsis_fft/` (Arm) are Apache-2.0. Their licence
   headers are kept; the full text is in `third_party/msfa/LICENSE`.
 - `third_party/dexed_mki/` (Dexed's Mark I engine, © Pascal Gauthier) is
   GPL-3.0, with its licence text. The dexed patch compiles it in, so a built
   **dexed patch is a GPL-3.0 work**; the rest of the repository stays MIT.
-- The DX7 voices in `lib/dexed_presets.h` and `objects/dexed_syx/` come from
+- The voices in `lib/dexed_presets.h` and `objects/dexed_syx/` come from
   the Yamaha-DX7-patch-library, labelled CC0 (see those files).
 - The drum kit in `objects/kit_bb/` is CC0 (credits in that folder).
 - The patches depend on the Ksoloti firmware and objects (GPL), which are not

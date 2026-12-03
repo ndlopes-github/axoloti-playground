@@ -64,7 +64,7 @@
 
 {\fontsize{16}{18}\selectfont\bfseries quartet}\hspace{3mm}%
 {\fontsize{9.5}{11}\selectfont Axoloti Core + Launchkey 49 MK3 (standalone mode) \textperiodcentered{}
-four voices after the Roland Jupiter-4 \textperiodcentered{} \texttt{patches/quartet/quartet\_v1.axp}}\hfill
+a four-voice analog-style polysynth \textperiodcentered{} \texttt{patches/quartet/quartet\_v1.axp}}\hfill
 {\fontsize{7}{8}\selectfont\color{black!55} v1.1 \textperiodcentered{} 2026-12-01 \textperiodcentered{} page 1 of 2}
 
 \vspace{1.5mm}
@@ -146,7 +146,7 @@ four voices after the Roland Jupiter-4 \textperiodcentered{} \texttt{patches/qua
 
 \vspace{1.2mm}
 \begin{minipage}[t]{72mm}\vspace{0pt}
-\begin{card}{Signal path (as on the Jupiter-4's panel)}
+\begin{card}{Signal path (in panel order)}
 \VC{VCO} (triangle, square, pulse, PWM, saw, off) + \VC{SUB} (a square an octave down; off, low, mid, high) +
 \VC{NOISE} + \VC{INPUT} (the audio input) \(\to\) \FL{HPF} \(\to\) \FL{LPF} \(\to\) VCA \(\to\) \EN{Ensemble} \(\to\) VOL, stereo out.
 One \EG{ADSR} per voice moves the cutoff (ENV>VCF, either polarity) and the VCA; \textbf{VCA GATE}
@@ -154,14 +154,14 @@ gives the VCA the key instead. One LFO (sine, square, saw, inverted saw) for all
 \FL{S\&H} samples noise at the trigger rate and steps the cutoff.
 \end{card}
 \begin{card}{The filters}
-\FL{LPF}: 4-pole (24 dB/oct), resonance limited as the Jupiter-4's diodes do; past \textbf{87\,\%}
+\FL{LPF}: 4-pole (24 dB/oct), resonance limited by diodes; past \textbf{87\,\%}
 (RES knob at 111) it \textbf{self-oscillates}, a sine at the cutoff. More resonance thins the bass, as on
 the original. \FL{KYBD} follow: the cutoff follows the keys by 10, 40, 70 or 100\,\%; at 100\,\% a
 self-oscillating filter plays in tune. \FL{HPF}: 1-pole, no resonance; off at the bottom.
 \end{card}
 \end{minipage}\hfill
 \begin{minipage}[t]{70mm}\vspace{0pt}
-\begin{card}{Voices (bottom pads 4--7: the JP-4's four assign modes)}
+\begin{card}{Voices (bottom pads 4--7: four assign modes)}
 \textbf{POLY 1}: a new key takes the voice released longest ago, or the oldest note. \textbf{POLY 2}: voices
 fill from the first; a key tapped again keeps its voice (for portamento). \textbf{UNISON 2}: one key all four
 voices, two keys two each, three or four one each.
@@ -169,7 +169,7 @@ voices, two keys two each, three or four one each.
 \(\pm\)20 cents); a lower key takes over, releasing it slides back. PORTAMENTO (fader button 5;
 its time on fader 8) glides each voice
 from its own last note. Each voice drifts a little in pitch (\(\pm\)3 cents), as analog ones do, and,
-like the JP-4's voice cards, has its own envelope speed (up to 35\,\% slower) and a cutoff slightly off (\(\pm\)0.8\,\%).
+as on an old polysynth, has its own envelope speed (up to 35\,\% slower) and a cutoff slightly off (\(\pm\)0.8\,\%).
 \end{card}
 \begin{card}{Oscillator (fader buttons 1, 2, Track)}
 \fontsize{6.8}{8.1}\selectfont

@@ -60,7 +60,7 @@
 
 {\fontsize{16}{18}\selectfont\bfseries freak}\hspace{3mm}%
 {\fontsize{9.5}{11}\selectfont Axoloti Core + Launchkey 49 MK3 (standalone mode) \textperiodcentered{}
-3-voice Braids synth \textperiodcentered{} patch \texttt{patches/freak/freak\_v1.axp}}\hfill
+3-voice digital synth \textperiodcentered{} patch \texttt{patches/freak/freak\_v1.axp}}\hfill
 {\fontsize{7}{8}\selectfont\color{black!55} v1.3 \textperiodcentered{} 2026-12-01 \textperiodcentered{} page 1 of 2 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}
 
 \vspace{1.5mm}
@@ -143,14 +143,14 @@
 \begin{tabularx}{\linewidth}{@{}l L@{}}
 \textbf{\textcolor{lfoc}{LFO RATE}} & 0.05 -- 20 Hz (or tap tempo) \\
 \textbf{\textcolor{lfoc}{LFO AMT}} & 0 -- 1, plus the mod wheel \\
-\textbf{TIMBRE / COLOR} & the two Braids parameters (meaning depends on the shape) \\
+\textbf{TIMBRE / COLOR} & the shape's two parameters (meaning depends on the shape) \\
 \textbf{SPICE} & per-note randomness: each note gets its own pitch (\(\pm\)0.5 st), timbre, color (\(\pm\)0.3) and cutoff (\(\pm\)1.5 oct) offset; 0 = every note alike \\
 \textbf{\textcolor{modc}{ENV AMT}} & mod env \(\to\) cutoff, \(\pm\)5 octaves, 0 at centre \\
 \textbf{\textcolor{fltc}{CUTOFF}} & 20 Hz \(\cdot 2^{10k}\): 20 Hz -- 20 kHz \\
 \textbf{\textcolor{fltc}{RESO}} & Q = 0.5 -- 20 (exponential) \\[0.6mm]
 \FX{GLIDE} & 0 -- 1 s (quadratic), with GLIDE on \\
 \FX{DLY TIME / FDBK / MIX} & 10 ms -- 1.5 s; 0 -- 0.95; 0 -- 1 \\
-\FX{REV AMT/TIME/DIFF/LP} & Elements reverb, 0 -- 1 each \\
+\FX{REV AMT/TIME/DIFF/LP} & the reverb, 0 -- 1 each \\
 \end{tabularx}
 \vspace{0.6mm}
 \textbf{Page = the pot mode}: Shift + top pad 5 = SOUND, 6 or 7 = FX, so the page is always
@@ -215,8 +215,8 @@ minor/major pentatonic.\\
 {\color{black!55} Not yet tested with freak.}
 \end{card}
 \begin{card}{Signal path and load}
-3 \(\times\) (Braids \(\to\) SVF \(\to\) amp env \(\times\) velocity) \(\to\) delay \(\to\)
-Elements reverb \(\to\) VOL. Velocity: soft notes keep \(\frac14\) of the level.
+3 \(\times\) (oscillator \(\to\) SVF \(\to\) amp env \(\times\) velocity) \(\to\) delay \(\to\)
+reverb \(\to\) VOL. Velocity: soft notes keep \(\frac14\) of the level.
 DSP 58.5\,\%, patch RAM 42 of 44 KB (Axoloti Core, Ksoloti 1.1.0).
 \end{card}
 \begin{card}{Standalone: no laptop}
@@ -239,7 +239,7 @@ skips the startup patch (S2 is inside the box).
 \vspace{1.5mm}
 \newcommand{\sh}[5]{#1 & \textbf{#3} & #4 & #5 \\}
 \begin{minipage}[t]{166mm}\vspace{0pt}
-\begin{card}{The 34 shapes: what TIMBRE (knob 3) and COLOR (knob 4) do \quad\textmd{\fontsize{6.5}{7}\selectfont (after the Braids manual)}}
+\begin{card}{The 34 shapes: what TIMBRE (knob 3) and COLOR (knob 4) do}
 \fontsize{6.9}{8.3}\selectfont
 \setlength{\tabcolsep}{2.4pt}
 \begin{tabular}[t]{@{}r l l l@{}}
@@ -284,7 +284,7 @@ skips the startup patch (S2 is inside the box).
 \end{tabular}\\[0.6mm]
 Select with Track \(\blacktriangleleft\)\,/\,\(\blacktriangleright\) (one step per press, wrapping).
 Plucked, bowed, bell, drum, kick, cymbal and snare are struck on each new key: S and R shape the tail only.
-Time constants inside Braids that do not follow pitch (grain rates, built-in decays) run at half the original speed.
+Time constants inside the oscillator that do not follow pitch (grain rates, built-in decays) run at half the original speed.
 \end{card}
 
 \begin{card}{Presets: top pads 1--8 = presets 0--7; NEXT PRESET (fader button 9) steps 0\(\to\)7\(\to\)0; RESET (Undo) = 0 \quad\textmd{\fontsize{6.5}{7}\selectfont (chosen from the parameter meanings, not yet tuned by ear)}}

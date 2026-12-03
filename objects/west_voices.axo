@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="west_voices" uuid="6e392c98-d27f-47c9-8915-c70aee14524c">
-      <sDescription>The westcoast patch's four voices: a complex oscillator (modulation oscillator, through-zero FM of a sine, wavefolder) into a vactrol low-pass gate, with a function generator and uncertainty, after Buchla's 259, 292, 281 and 266; all at 96 kHz, summed and decimated to 48 kHz. Mono out. Settings and notes come from the west_ctl bus, so it only works next to one. The code is lib/west_voice.h.</sDescription>
+      <sDescription>The westcoast patch's four voices: a complex oscillator (modulation oscillator, through-zero FM of a sine, wavefolder) into a vactrol low-pass gate, with a function generator and uncertainty, west-coast style; all at 96 kHz, summed and decimated to 48 kHz. Mono out. Settings and notes come from the west_ctl bus, so it only works next to one. The code is lib/west_voice.h.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>

@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="groove_synth" uuid="ce2d49c8-2cb6-4fe9-bb94-8a37590c0073">
-      <sDescription>Chord synth of the groove patch, after the Juno and the Prophet: 4 voices of two band-limited oscillators (saw to pulse, PWM, detune) and a sub, a 4-pole resonant low-pass with its own envelope, an amp envelope, and a Juno-style stereo chorus (I, II, I+II). Notes and settings come from the groove bus (keys and the loop).</sDescription>
+      <sDescription>Chord synth of the groove patch: 4 voices of two band-limited oscillators (saw, triangle, pulse or sine, the LFO moving its shape; detune) and a sub, a 4-pole resonant low-pass with its own envelope and the LFO, an amp envelope, a crusher and a stereo chorus (I, II, I+II). Notes and settings come from the groove bus (keys and the loop).</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>

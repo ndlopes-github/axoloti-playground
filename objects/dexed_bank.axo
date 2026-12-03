@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="dexed_bank" uuid="6a8bc418-e013-4af6-93e3-b0da4f09fc4e">
-      <sDescription>The dexed patch's voice library: every DX7 cartridge (.syx, 32 voices) in /dexed on the SD card, in name order, up to 12, loaded into SDRAM (53 KB) by a background thread while the patch already plays. The four in objects/dexed_syx (1 e-pianos, 2 Rhodes, 3 Prophets, 4 FM basses) go to /dexed when the patch is uploaded to the SD card or goes live with a card inserted. Without them the 8 built-in presets remain. dexed_ctl reads the library (lib/dexed_library.h). Use one per patch.</sDescription>
+      <sDescription>The dexed patch's voice library: every 32-voice cartridge (.syx, the format Dexed saves) in /dexed on the SD card, in name order, up to 12, loaded into SDRAM (53 KB) by a background thread while the patch already plays. The four in objects/dexed_syx (1 e-pianos, 2 e-pianos, 3 poly brass, 4 FM basses) go to /dexed when the patch is uploaded to the SD card or goes live with a card inserted. Without them the 8 built-in presets remain. dexed_ctl reads the library (lib/dexed_library.h). Use one per patch.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>

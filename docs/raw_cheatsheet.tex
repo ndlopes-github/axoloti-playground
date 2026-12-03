@@ -65,7 +65,7 @@
 
 {\fontsize{16}{18}\selectfont\bfseries raw}\hspace{3mm}%
 {\fontsize{9.5}{11}\selectfont Axoloti Core + Launchkey 49 MK3 (standalone mode) \textperiodcentered{}
-a monosynth after the Korg MS-20 \textperiodcentered{} \texttt{patches/raw/raw\_v1.axp}}\hfill
+a two-oscillator monosynth \textperiodcentered{} \texttt{patches/raw/raw\_v1.axp}}\hfill
 {\fontsize{7}{8}\selectfont\color{black!55} v1.2 \textperiodcentered{} 2026-12-01 \textperiodcentered{} page 1 of 2}
 
 \vspace{1.5mm}
@@ -147,14 +147,14 @@ a monosynth after the Korg MS-20 \textperiodcentered{} \texttt{patches/raw/raw\_
 
 \vspace{1.2mm}
 \begin{minipage}[t]{72mm}\vspace{0pt}
-\begin{card}{Signal path (as on the MS-20's panel)}
+\begin{card}{Signal path (in panel order)}
 \VC{VCO1} (triangle, saw, pulse, noise) + \VC{VCO2} (saw, square, narrow pulse, ring) + noise + \VC{INPUT} \(\to\)
 \FL{HPF} \(\to\) \FL{LPF} \(\to\) VCA (\EG{EG2}) \(\to\) delay \(\to\) reverb \(\to\) VOL.
 \MD{MG} (ramp down -- triangle -- ramp up, or S\&H), \EG{EG1} and \EG{EG2} modulate pitch and the two cutoffs.
 \textbf{Mono}: the last key sounds; releasing it returns to the key still held.
 \end{card}
 \begin{card}{The filters}
-Both are the Korg-35 of the first MS-20s: LPF 12 dB/oct, HPF \textbf{6 dB/oct} (the same circuit fed at
+Both are one diode Sallen--Key circuit: LPF 12 dB/oct, HPF \textbf{6 dB/oct} (the same circuit fed at
 the other capacitor). Its diodes sit in the signal path: loud input (VCO levels, DRIVE, INPUT)
 distorts at every pitch and holds the resonance down. PEAK past \textbf{91\,\%} (knob 116): the
 filter \textbf{self-oscillates}, a sine at the cutoff. HPF then LPF: two peaks make a band-pass. \FL{KEY TRACK}: both cutoffs follow the keys an octave per
@@ -175,7 +175,7 @@ octave, so a self-oscillating filter plays in tune.
 \begin{card}{Envelopes}
 \EG{EG1}: rises in ATTACK, stays up while the key is held, falls in RELEASE (no delay: fader 6 is INPUT).
 PITCH<EG1: the pitch starts that far off (right of centre: above, a zap; left: below, a scoop) and
-reaches the note as EG1 rises, so held notes stay in tune (the MS-20 adds EG1 to the pitch instead). \EG{EG2}: attack, decay, sustain, release; HOLD
+reaches the note as EG1 rises, so held notes stay in tune. \EG{EG2}: attack, decay, sustain, release; HOLD
 keeps it going that long after the key is up. It drives the VCA and the filters' EG2 amounts.
 \textbf{LEGATO}: keys played over a held key do not restart the envelopes.
 \end{card}
@@ -202,7 +202,7 @@ DICE rolls waves, scales and the SOUND and MOD pages (envelopes, FX, volume stay
 \begin{minipage}[t]{68mm}\vspace{0pt}
 \begin{card}{Inside}
 \fontsize{6.6}{7.8}\selectfont
-Filters: the Korg-35 after Stinchcombe (2006), a Sallen--Key with \(R_1 = R_2/3\), \(C_1 = 3C_2\):
+Filters: a Sallen--Key with \(R_1 = R_2/3\), \(C_1 = 3C_2\):
 \(H_{LP} = 1/(S^2 + (\frac73 - K)S + 1)\), \(H_{HP} = (S^2 + \frac43 S)/(\ldots)\), \(S = s/\omega\); the 1N4148 gain
 stage in the forward path, a table of its exact curve. Zero-delay feedback (trapezoidal): each
 sample solves one scalar equation with exactly one root (measured error \(< 6\cdot10^{-5}\)).
@@ -212,13 +212,13 @@ Code: \texttt{lib/raw\_voice.h}.
 \end{card}
 \begin{card}{Audio input (fader 6)}
 \VC{INPUT}: the Axoloti's audio input (line level, left + right summed) joins the mixer, so it goes through both
-filters (DRIVE: how hard) and the VCA, as the MS-20's external signal processor feeds its filters: a key opens it (EG2), KEY TRACK and the
+filters (DRIVE: how hard) and the VCA, as an external signal processor would: a key opens it (EG2), KEY TRACK and the
 EG2 amounts move its cutoffs, HOLD (Play) keeps it open. Upsampled to 96\,kHz by linear interpolation (\(-1\)\,dB at
 10\,kHz). Not part of a preset; 0 at power-on.
 \end{card}
 \begin{card}{Load}
 DSP 72--80\,\% (constant: the voice costs the same with or without a note; most for the ring; measured
-2026-12-03 with the Korg-35 filters), patch RAM 23.4 of 44 KB.
+2026-12-03 with the diode filters), patch RAM 23.4 of 44 KB.
 \end{card}
 \end{minipage}
 

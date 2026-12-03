@@ -231,7 +231,7 @@ Fourier pseudo-spectral, 128 points, 42 modes (2/3 rule); the linear part exact,
 its decay is heard), band-limited for its pitch. Details: \texttt{lib/soliton\_field.h}.
 \end{card}
 \begin{card}{Signal path and load}
-3 \(\times\) (field \(\to\) SVF \(\to\) amp env \(\times\) velocity) \(\to\) delay \(\to\) Elements reverb \(\to\) VOL.
+3 \(\times\) (field \(\to\) SVF \(\to\) amp env \(\times\) velocity) \(\to\) delay \(\to\) reverb \(\to\) VOL.
 Each field takes 125 steps/s. DSP 38\,\% idle, 61.5--68.5\,\% with 3 notes (\texttt{patches/bench\_soliton}); patch RAM 36 of 44 KB.
 \end{card}
 \end{minipage}

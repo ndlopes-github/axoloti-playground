@@ -218,7 +218,7 @@ The recording itself never changes: knobs off or centred play it as recorded.
 \sect[gvc]{3 \quad GROOVE \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 7: tempo, feel and effects}}
 \begin{ctl}
 TEMPO & 40 -- 180 BPM (a style sets it). \\
-SWING & as on an MPC: the first 16th of each pair takes 50 -- 75 \% of it. \\
+SWING & the first 16th of each pair takes 50 -- 75 \% of it. \\
 DRUNK & grid hits land late by a random amount, new every bar, up to a third of a 16th; never the kicks. \\
 DLY TIME & a delay in beats: 1/16, 1/8, dotted 1/8, 1/4, dotted 1/4, 1/2. \\
 DLY FDBK, DLY LEVEL & the delay's repeats and level. \\
@@ -243,7 +243,7 @@ KICK, SNARE TUNE & \(\pm\)1 octave. \quad \textbf{HAT DECAY} full: as recorded; 
 \head{drums: styles, the loop, performing}{3}
 \body
 \begin{minipage}[t]{146mm}\vspace{0pt}
-\sect[trc]{The 16 styles \quad\textmd{\fontsize{8}{9}\selectfont hold STYLE + pad (swing as MPC \%, drunk 0 -- 1)}}
+\sect[trc]{The 16 styles \quad\textmd{\fontsize{8}{9}\selectfont hold STYLE + pad (swing: the first 16th's share in \%, drunk 0 -- 1)}}
 {\fontsize{8.2}{10}\selectfont
 \setlength{\tabcolsep}{2.4pt}
 \begin{tabular}[t]{@{}r l r r r l@{}}
@@ -324,8 +324,8 @@ Chords & kept exactly as played, held notes and all; the sustain pedal holds the
 \begin{minipage}[t]{88mm}\vspace{0pt}
 \sect[chc]{Synth presets \quad\textmd{\fontsize{8}{9}\selectfont NEXT PRESET, or PATCH mode's bottom row}}
 \begin{ctl}
-0 juno brass & saw + sub, a filter swell, chorus I \\
-1 prophet brass & two detuned saws, a slower swell \\
+0 warm brass & saw + sub, a filter swell, chorus I \\
+1 poly brass & two detuned saws, a slower swell \\
 2 soft pad & pulse, shape 1, slow, chorus I+II \\
 3 stab & short and resonant, chorus II \\
 4 pwm strings & pulse, shape 2, sub, chorus I \\
@@ -352,7 +352,7 @@ Lost & UNDO, or ERASE + RECORD to start again. \\
 \begin{minipage}[t]{134mm}\vspace{0pt}
 \sect[black!60]{Mix and effects}
 Faders 1--5 set the levels; faders 6 and 7 send the drums and the chords into a delay (in beats: GROOVE page) and on
-into the Elements reverb. At power-on the drum send is 0, so the drums are dry. The chords pass the synth's
+into the reverb. At power-on the drum send is 0, so the drums are dry. The chords pass the synth's
 soft clip, then \CH{CRUSH} (fader 8: each sample held for up to 23 samples, rounded to as few as 16 levels), then the
 chorus. Signal path: pads, loop \(\to\) 16 drum voices; keys, loop \(\to\) 4 synth voices \(\to\) crush \(\to\) chorus
 \(\to\) mix (sends \(\to\) delay \(\to\) reverb) \(\to\) VOL. The loop holds up to 768 events.

@@ -38,11 +38,11 @@
 \renewcommand{\arraystretch}{1.25}
 \begin{tabularx}{\linewidth}{@{}c>{\bfseries}lLr@{}}
 pad & patch & & page \\
-1 & \sheet{sh:quartet}{quartet} & four voices after the Jupiter-4; filters the audio input; the startup patch & \pageref{sh:quartet} \\
-2 & \sheet{sh:raw}{raw} & monosynth after the MS-20; filters the audio input & \pageref{sh:raw} \\
-3 & \sheet{sh:dexed}{dexed} & DX7 FM, 6 voices (msfa, the engine of Dexed): 136 sounds, e-pianos, Rhodes, Prophets, FM basses & \pageref{sh:dexed} \\
+1 & \sheet{sh:quartet}{quartet} & four-voice analog-style polysynth; filters the audio input; the startup patch & \pageref{sh:quartet} \\
+2 & \sheet{sh:raw}{raw} & two-oscillator monosynth; filters the audio input & \pageref{sh:raw} \\
+3 & \sheet{sh:dexed}{dexed} & 6-operator FM, 6 voices (Dexed's engines): 136 sounds, electric pianos, poly brass, FM basses & \pageref{sh:dexed} \\
 4 & \sheet{sh:groove}{groove} & real-time looper: drums and a 4-voice chord synth & \pageref{sh:groove} \\
-5 & \sheet{sh:freak}{freak} & 3-voice Braids synth, 34 shapes; in flash too & \pageref{sh:freak} \\
+5 & \sheet{sh:freak}{freak} & 3-voice digital synth, 34 shapes; in flash too & \pageref{sh:freak} \\
 6 & \sheet{sh:grains}{grains} & mono granular synth, samples on the card & \pageref{sh:grains} \\
 7 & \sheet{sh:aeolian}{aeolian} & wind harp: eight strings driven by the wind & \pageref{sh:aeolian} \\
 8 & \sheet{sh:westcoast}{westcoast} & four complex oscillators into low-pass gates & \pageref{sh:westcoast} \\
@@ -55,7 +55,7 @@ the pads} and tap a top pad. A patch that is not on the card is ignored. With no
 \end{card}
 \begin{card}{Not yet tried on the Launchkey (2026-12-03)}
 groove's BEAT page and PERFORM pads (Shift + top pad 8, bottom pad 6: assumed), quartet's POLY 2, UNISON 2 and
-voice cards, raw's Korg-35 filters and presets; all measured on the board. New pad order (2026-12-03): upload every
+voice cards, raw's new filters and presets; all measured on the board. New pad order (2026-12-03): upload every
 patch again.
 \end{card}
 \end{minipage}\hfill
@@ -108,7 +108,7 @@ Play, Quantise, Loop & HOLD, freeze, cycling envelope \\
 \end{tabularx}\\[1mm]
 Where an instrument has no such control, the nearest one stands in: raw's MG, aeolian's gusts, brightness and
 ring, westcoast's drift and LPG bias. groove (a looper), aeolian's strings on the faders and buttons, and
-westcoast's timbre faders are the exceptions. dexed's knobs and faders edit the DX7 voice (centre = the preset):
+westcoast's timbre faders are the exceptions. dexed's knobs and faders edit the FM voice (centre = the preset):
 its brightness and feedback stand in for timbre, its operator envelopes for the ADSR.
 \end{card}
 \end{minipage}

@@ -9,6 +9,16 @@ drums, since other gear covers them (freak's brief; dexed, below, plays
 e-pianos and Rhodes at Nuno's request). The README has the setup and
 measurements.
 
+**User-facing texts name no known synth** (Nuno, 2026-12-03: "the patches
+are inspired but not really imitations"): the README, cheat sheets,
+overlays, guides and the objects' descriptions say "four-voice analog-style
+polysynth", not "after the Jupiter-4"; no MS-20, Juno, Prophet, Buchla,
+MicroFreak, MPC. What stays: code credits where a licence or honesty needs
+them (Braids, Elements, Dexed/msfa in the licence and developer sections),
+the dexed voices' own names (data: RHODES 8, PROPHET-1) and the source
+library's name, the drum kit's sample names. Code comments and this file
+keep the engineering sources (service notes, papers) as they are.
+
 ## Toolchain (identical layout on both machines)
 
 - Ksoloti Patcher 1.1.0 at `~/.local/opt/ksoloti-1.1.0/ksoloti-1.1.0`, set to
