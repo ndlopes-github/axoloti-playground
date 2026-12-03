@@ -264,14 +264,32 @@ Dexed, with two engines to choose from (**fader button 1**, for new notes):
 pads play a kit of 16 dry drum-machine sounds (TR-808, 909, 707, 727; CC0,
 `objects/kit_bb/`); the keys play a 4-voice synth after the Juno and the
 Prophet. The transport runs the loop (4 bars): record, overdub, capture,
-undo, quantise, click. Drums can also be written in 16 broken-beat
-styles with variations (after the West London scene: bruk, swung, percussion,
-half time, four to the floor); a style sets tempo, swing and drunk too. The
-faders are the mix: drum groups, chords, effect sends (the drums start dry).
-Two more Launchkey custom modes (`docs/launchkey_custom_modes.md`): the BEAT
-knob page (pot mode 4: density, evolve, ghosts, accent, hat swing, kick and
-snare tune, hat decay) and the PERFORM pads (pad mode 2: busy, sparse, beat
-repeat, fill, kills, four scenes, variation).
+undo, quantise, click (40-180 BPM). Drums can also be written in 16
+broken-beat styles with variations (bruk, swung, percussion, half time, four
+to the floor): a 4-bar loop, its last bar with a fill; a style sets tempo,
+swing and drunk too. The faders are the mix: drum groups, chords, effect
+sends (the drums start dry). Knob pages: SYNTH (pot mode 1), CHORDS (pot
+mode 2: how the recorded chords play: rhythm, arp, length, transpose,
+octave, variation, velocity, lay back; the recording stays as it is),
+GROOVE (pot mode 3). Two more Launchkey custom modes
+(`docs/launchkey_custom_modes.md`): the BEAT knob page (pot mode 4: density,
+evolve, ghosts, accent, hat swing, kick and snare tune, hat decay) and the
+PERFORM pads (pad mode 2: busy, sparse, beat repeat, fill, kills, four
+scenes, variation).
+
+Listen: host renders of this code (`make render_groove`), the kit and the
+synth as on the board, delay and reverb on the chords only; not recordings of
+the board.
+
+- [`docs/audio/groove_demo.mp3`](docs/audio/groove_demo.mp3) (1:14): chords
+  recorded over "broken beat" in the first loop, then one 4-bar loop per
+  setting: 0:08 as written, 0:16 SPARSE, 0:24 BUSY, 0:32 EVOLVE, 0:40 a
+  variation, 0:48 CHORDS rhythm with a short length, 0:56 arp up an octave,
+  1:04 transpose, chord variation and lay back.
+  (`./tests/render_groove out.wav objects/kit_bb 0 demo`)
+- [`docs/audio/groove_tour.mp3`](docs/audio/groove_tour.mp3) (2:15): the 16
+  styles in pad order, one loop each, drums only.
+  (`./tests/render_groove out.wav objects/kit_bb 0 tour`)
 
 ### 5 freak
 
@@ -445,6 +463,7 @@ count CPU cycles with the DWT counter.
 | `docs/launchkey_custom_modes.md`, `docs/launchkey49mk3_map.md` | The Launchkey set-up all patches share (what to write in Components, the gestures, each patch on the common ground, the checks) and the MIDI map recorded from the unit. |
 | `docs/cheatsheets.tex`, `.pdf` | All the cheat sheets in one document (`make cheatsheet`): a cover page, then the instruments in the switcher's order. The per-patch sources are `docs/*cheatsheet.tex`; their PDFs are build steps, not tracked. |
 | `docs/overlays.tex`, `.pdf` | The cut-out overlays (`make overlays`). |
+| `docs/audio/` | Host renders to listen to (groove: the demo and the style tour), MP3. |
 | `patches/bench_*` | Silent DSP-load benchmarks. |
 | `patches/dev/midi_monitor.axp`, `objects/dev/` | Forwards the USB-host controller's MIDI to the laptop, for mapping controllers. |
 | `tools/axo_dfu.c` | Puts the board into Rescue Mode (DFU) over USB, without pressing S1. |

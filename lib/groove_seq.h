@@ -13,9 +13,11 @@
 //    small queue of pending events schedules them.
 //  - Generator: 16 broken-beat drum styles, in apc-chord's notation and
 //    variation rules (src/grooves.c), each with its own pads, tempo, swing
-//    and drunk. The strokes it writes carry what they are (EVF_*), so the
-//    BEAT page (density, ghosts, accent, hat swing) acts on them as the loop
-//    plays.
+//    and drunk; a 4-bar loop (bar 3 a little changed, bar 4 with a fill).
+//    Every stroke it writes has a rank (see loop_bar), so the BEAT page
+//    (density, evolve, ghosts, accent, hat swing) acts on the playing loop.
+//  - Chords: the loop's notes play through the CHORDS page (rhythm, arp,
+//    length, transpose, variation, velocity, lay back; see chords()).
 //  - Performance: beat repeat (a window of the lap over and over), four
 //    scenes (stored loops, recalled on the next bar line).
 //
@@ -37,7 +39,7 @@ const int kBarTicks = kStepTicks * kStepsPerBar;   // 3840
 const int kMaxBars = 4;                            // loop at most 15360 ticks: fits uint16
 const int kNumPads = 16;
 const int kMaxEvents = 768;                        // 4.6 KB, plus as much for undo
-const int kPending = 48;
+const int kPending = 64;
 const int kHistory = 512;                          // played events kept for Capture
 
 // apc-chord's eng_hash32: a 32-bit mix of two words.
@@ -91,16 +93,16 @@ struct Clock {
 
 enum { EV_DRUM, EV_ON, EV_OFF };
 // EVF_GRID: on the 16th grid (swing, drunk apply); EVF_SKIP: do not play in
-// this lap. A generated drum stroke also carries what it is, so the BEAT
-// page can act on it while the loop plays: EVF_OPT an optional stroke the
-// draw kept, EVF_CAND one the draw left out (silent at DENSITY's centre),
-// EVF_GHOST a ghost, EVF_ACC an accent. Recorded hits carry none of these.
-enum { EVF_GRID = 1, EVF_SKIP = 2, EVF_OPT = 4, EVF_CAND = 8, EVF_GHOST = 16, EVF_ACC = 32 };
+// this lap. EVF_GEN: a generated drum stroke; its vel byte holds its rank
+// (1..255, see Groove::plays), and its velocity follows from its pad and
+// class (stroke_vel): EVF_GHOST a ghost, EVF_ACC an accent, else a hit.
+// Recorded hits carry none of these and keep their velocity.
+enum { EVF_GRID = 1, EVF_SKIP = 2, EVF_GEN = 4, EVF_GHOST = 16, EVF_ACC = 32 };
 struct Ev {
     uint16_t tick;   // within the loop
     uint8_t type;    // EV_*
     uint8_t a;       // pad, or MIDI note
-    uint8_t vel;
+    uint8_t vel;     // velocity; the rank of an EVF_GEN stroke
     uint8_t flags;   // EVF_*
 };
 
@@ -293,6 +295,160 @@ inline uint8_t stroke_vel(int pad, uint8_t v) {
     return v == 2 ? kVelAccent : v == 3 ? kVelGhost : kVelHit;
 }
 
+// ---- ranks (2026-12-03, after Nuno found DENSITY, EVOLVE, BUSY, SPARSE
+// and the variations inaudible: they acted on the few optional strokes
+// only, 0-12 of 66-129 per lap, and EVOLVE on none at DENSITY's centre).
+//
+// Every stroke a generated loop may play has a rank r, 1..255. It plays
+// when r reaches DENSITY's threshold (Groove::threshold: 255 at 0, 128 at
+// the centre, 1 at 1), after EVOLVE has moved it (every rank below 255, by
+// a new draw each lap). So, with EVOLVE at 0, the strokes playing at one
+// DENSITY are among those playing at any higher one, and rank 255, the
+// skeleton (the kick on a bar's first step, the accented backbeats), plays
+// at every setting. The style's written strokes rank 128 or more, so bars 1
+// and 2 of a new style play as written at the centre; the candidates rank
+// below 128: the optional and added strokes the draw left out, then those
+// the generator proposes (hats on the empty 16ths of the style's main hat
+// part, ghost snares, syncopated kicks, the style's percussion on empty
+// steps). The ranks of a class are spread by a draw per generation, so the
+// order in which strokes come and go differs from loop to loop.
+enum { R_KICK, R_BACK, R_GHOST, R_HAT, R_PERC };
+inline int pad_role(int pad) {
+    switch (pad) {
+    case P_KICK: case P_KICK2: return R_KICK;
+    case P_SNARE: case P_CLAP: case P_SNR2: case P_SNAP: case P_RIM8: return R_BACK;
+    case P_GHOST: return R_GHOST;
+    case P_CHAT: case P_OHAT: case P_CHAT9: case P_RIDE: case P_SHAKE: return R_HAT;
+    default: return R_PERC;  // rim, conga, tom
+    }
+}
+// A written stroke (cls 1 hit, 2 accent, 3 ghost) at step st: how long it
+// survives as DENSITY falls (kicks, then the backbeat's plain hits, hat
+// accents, eighths, percussion, sixteenths, ghosts).
+inline int fixed_rank(int pad, uint8_t cls, int st) {
+    switch (pad_role(pad)) {
+    case R_KICK: return st == 0 ? 255 : 224;
+    case R_BACK: return cls == 2 ? 255 : cls == 3 ? 150 : 208;
+    case R_GHOST: return 150;
+    case R_HAT: return cls == 2 ? 192 : cls == 3 ? 144 : (st & 1) ? 160 : 176;
+    default: return cls == 3 ? 140 : 168;
+    }
+}
+// Uniform in [-span, span], from (h, k).
+inline int rank_jitter(uint32_t h, uint32_t k, int span) {
+    return (int)(hash32(h, k) % (uint32_t)(2 * span + 1)) - span;
+}
+inline uint8_t rank_clamp(int r) { return (uint8_t)(r < 1 ? 1 : r > 254 ? 254 : r); }
+
+// Bar b (0..3) of a loop in style g into rank[pad][step] (0: no stroke)
+// and cls[pad][step]. hv: the variation's draw (vary), the same for every
+// repeat of a phrase bar; hb: this loop's draw (rank spread, bars 3-4).
+//  - bars 1-2: the phrase (a 1-bar phrase: bar 2 is bar 1 with small changes);
+//  - bar 3: bar 1 with small changes (ranks moved by up to 36: a few
+//    strokes in or out at the centre);
+//  - bar 4: bar 2 with small changes and a fill in its last beat (a ghost
+//    roll, toms, a kick-snare answer, or a gap with an open hat).
+// A variation (vary): the optional strokes drawn anew (apc-chord's rule),
+// every rank but the skeleton's moved by up to 40, and each written kick
+// but the first moved a 16th with p 1/3.
+inline void loop_bar(int g, int b, bool vary, uint32_t hv, uint32_t hb,
+                     uint8_t rank[kNumPads][kStepsPerBar], uint8_t cls[kNumPads][kStepsPerBar]) {
+    static uint8_t drawn[kNumPads][kStepsPerBar], all[kNumPads][kStepsPerBar], fixed[kNumPads][kStepsPerBar];
+    const GrooveStyle &s = kStyles[g];
+    const int pb = b % s.bars;
+    style_bar_mode(g, b, SB_DRAW, vary, hv, drawn);
+    style_bar_mode(g, b, SB_ALL, false, 0, all);
+    style_bar_mode(g, b, SB_FIXED, false, 0, fixed);
+    memset(rank, 0, kNumPads * kStepsPerBar);
+    memset(cls, 0, kNumPads * kStepsPerBar);
+    int hat = -1, perc = -1, back = P_SNARE, most = 0;
+    for (int i = kMaxParts - 1; i >= 0; i--) {  // backwards: the first back and perc parts win
+        if (!s.part[i].steps) continue;
+        const int p = s.part[i].pad, role = pad_role(p);
+        if (role == R_BACK) back = p;
+        if (role == R_PERC) perc = p;
+    }
+    for (int p = 0; p < kNumPads; p++) {
+        int n = 0;
+        for (int st = 0; st < kStepsPerBar; st++) {
+            const uint8_t v = all[p][st];
+            if (!v) continue;
+            n++;
+            cls[p][st] = drawn[p][st] ? drawn[p][st] : v;
+            rank[p][st] = (uint8_t)(fixed[p][st] ? fixed_rank(p, fixed[p][st], st) : drawn[p][st] ? 136 : 108);
+        }
+        if (pad_role(p) == R_HAT && n > most) { most = n; hat = p; }
+    }
+    const int kick = s.part[0].pad;
+    bool bk[kStepsPerBar];  // a backbeat stroke at the step
+    for (int st = 0; st < kStepsPerBar; st++) {
+        bk[st] = false;
+        for (int p = 0; p < kNumPads; p++) bk[st] = bk[st] || (rank[p][st] && pad_role(p) == R_BACK);
+    }
+    // the candidates, where the pad is free
+    for (int st = 0; st < kStepsPerBar; st++) {
+        const bool odd = st & 1;
+        if (hat >= 0 && !rank[hat][st]) { rank[hat][st] = odd ? 76 : 100; cls[hat][st] = odd ? 3 : 1; }
+        if (!bk[st] && (st & 3) && !rank[P_GHOST][st]) {
+            const bool near = (st > 0 && bk[st - 1]) || (st < kStepsPerBar - 1 && bk[st + 1]);
+            rank[P_GHOST][st] = odd ? (near ? 96 : 64) : 52;
+            cls[P_GHOST][st] = 3;
+        }
+        if ((st & 3) >= 2 && !bk[st] && !rank[kick][st] && rank[kick][st - 1] < 128) { rank[kick][st] = 56; cls[kick][st] = 1; }
+        if (perc >= 0 && (st & 3) && !rank[perc][st]) { rank[perc][st] = odd ? 44 : 60; cls[perc][st] = odd ? 3 : 1; }
+    }
+    // the spread: written strokes stay at 128 or more, candidates below
+    for (int p = 0; p < kNumPads; p++)
+        for (int st = 0; st < kStepsPerBar; st++) {
+            const int r = rank[p][st];
+            if (!r || r == 255) continue;
+            const int q = r + rank_jitter(hb, (uint32_t)((b * kNumPads + p) * kStepsPerBar + st), r >= 128 ? 8 : 16);
+            rank[p][st] = (uint8_t)(r >= 128 ? (q < 128 ? 128 : q) : (q > 127 ? 127 : q));
+        }
+    if (vary) {
+        for (int p = 0; p < kNumPads; p++)
+            for (int st = 0; st < kStepsPerBar; st++)
+                if (rank[p][st] && rank[p][st] < 255)
+                    rank[p][st] = rank_clamp(rank[p][st] + rank_jitter(hv, (uint32_t)((pb * kNumPads + p) * kStepsPerBar + st), 40));
+        bool moved[kStepsPerBar] = {false};
+        for (int st = 1; st < kStepsPerBar; st++) {
+            if (moved[st] || rank[kick][st] < 128 || rank[kick][st] == 255) continue;
+            const uint32_t h = hash32(hv ^ 0x6B6D6F76u, (uint32_t)(pb * kStepsPerBar + st));
+            const int ns = st + ((h >> 8) & 1u ? 1 : -1);
+            if (h % 3u || ns < 1 || ns >= kStepsPerBar || bk[ns] || rank[kick][ns] >= 128) continue;
+            rank[kick][ns] = 200; cls[kick][ns] = 1; moved[ns] = true;
+            rank[kick][st] = 100;
+        }
+    }
+    if (b >= 2 || (b == 1 && s.bars == 1)) {
+        for (int p = 0; p < kNumPads; p++)
+            for (int st = 0; st < kStepsPerBar; st++)
+                if (rank[p][st] && rank[p][st] < 255)
+                    rank[p][st] = rank_clamp(rank[p][st] + rank_jitter(hb ^ (uint32_t)b, (uint32_t)(p * kStepsPerBar + st), 36));
+    }
+    if (b == 3) {  // the fill: raised to 200 (it plays down to DENSITY 0.21)
+        uint8_t fp[3] = {P_GHOST, P_GHOST, (uint8_t)back}, fc[3] = {3, 3, 1};
+        int f0 = 13;
+        switch (hash32(hb, 0x66696C6Cu) % 4u) {
+        case 0: break;                                                                     // ghost roll
+        case 1: fp[0] = fp[1] = fp[2] = P_TOM; fc[0] = fc[1] = 1; fc[2] = 2; f0 = 13; break;  // toms
+        case 2: fp[0] = (uint8_t)kick; fp[1] = (uint8_t)back; fc[0] = fc[1] = 1; break;      // kick, snare, ghost
+        default:  // a gap: the kicks and hats leave the last beat but for an open hat on its "and"
+            for (int p = 0; p < kNumPads; p++)
+                if (pad_role(p) == R_KICK || pad_role(p) == R_HAT)
+                    for (int st = 12; st < kStepsPerBar; st++)
+                        if (rank[p][st] > 100 && rank[p][st] < 255) rank[p][st] = 100;
+            fp[0] = P_OHAT; fc[0] = 1; fc[1] = fc[2] = 0; f0 = 14;  // cls 0: no stroke
+        }
+        for (int i = 0; i < 3; i++) {
+            const int st = f0 + i;
+            if (!fc[i] || st >= kStepsPerBar || rank[fp[i]][st] >= 200) continue;
+            rank[fp[i]][st] = 200;
+            cls[fp[i]][st] = fc[i];
+        }
+    }
+}
+
 // ------------------------------------------------------------------ loop
 
 struct Loop {
@@ -371,7 +527,23 @@ static Scene g_scenes[kScenes];
 
 // ------------------------------------------------------------------ engine
 
+// The CHORDS page's RHYTHM: the 16ths of each bar on which the loop's held
+// notes are struck again (on the swung grid). Written for this patch.
+static const char *const kRhythms[] = {
+    "x...x...x...x...",  // quarters
+    "x.x.x.x.x.x.x.x.",  // eighths
+    "..x...x...x...x.",  // off-beats
+    "x..x..x...x..x..",  // 3-3-2, 3-3
+    "x.....x..x...x..",  // broken
+    "...x..x....x..x.",  // pushes
+    "x.xx.x.xx.x.x.xx",  // a 16th figure
+};
+const int kNumRhythms = sizeof(kRhythms) / sizeof(kRhythms[0]);
+
 struct Pending { uint32_t at; uint8_t type, a, vel; };
+// EVOLVE at 1 moves a rank by up to this much each lap (written strokes from
+// 128 to 254 and candidates from 1 to 127 overlap by it).
+const float kEvolveSpan = 80.0f;
 struct HistEv { uint32_t at; uint8_t type, a, vel; };
 
 struct Groove {
@@ -393,14 +565,34 @@ struct Groove {
     // The BEAT page (pot mode 4) and the PERFORM pads (pad mode 2)
     float density;        // 0..1; 1/2 plays the strokes as drawn (see plays)
     float density_hold;   // BUSY (1) or SPARSE (0) while held; -1 none
-    float evolve;         // 0..1: the chance, at each new lap, of a new draw
+    float evolve;         // 0..1: how far each lap moves the ranks (see plays)
     float ghosts, accent; // -1..1; 0 = as written
     float hat_swing;      // 0..1: more swing for the hats and percussion
-    uint32_t lap_seed;    // the draw of EVF_OPT and EVF_CAND strokes
+    uint32_t lap_seed;    // EVOLVE's draw, new each lap while EVOLVE > 0
     uint32_t laps;        // laps begun
     uint32_t rep_len;     // beat repeat: window length in ticks, 0 = off
     uint32_t rep_ws, rep_anchor;  // the window's start in the lap, and in absolute ticks
     int pending_scene;    // a scene to recall at the next bar line, -1 none
+    // The CHORDS page (pot mode 2): how the loop's notes play. At the
+    // power-on settings (all off or centred) they play as recorded.
+    int c_rhythm;         // 0 off, else kRhythms[c_rhythm - 1]: strike the held notes on its 16ths
+    int c_arp;            // 0 off, 1 up, 2 down, 3 up and down, 4 random: one held note per strike
+    uint32_t c_len;       // ticks a strike lasts (LENGTH), 0: as recorded
+    int c_transpose;      // semitones (TRANSPOSE and OCTAVE)
+    float c_var;          // 0..1: per lap, a note drops with p 0.3 c_var, moves an octave with p 0.3 c_var
+    float c_vel;          // -1..1: softer (x 1/4 at -1) .. louder (127 at 1); 0 as recorded
+    uint32_t c_lay;       // ticks late (LAY BACK), < 256
+    // its state: per loop note (the note as recorded)
+    uint8_t c_held[128];  // held in the loop: its velocity; 0 not held (or dropped this lap)
+    uint8_t c_out[128];   // the synth note its strike sounds, 0xFF none
+    int8_t c_sh[128];     // VARIATION's octave move for this hold
+    uint8_t c_dl[128];    // LAY BACK when struck (its release goes as late)
+    uint32_t c_t[128];    // when struck (absolute ticks)
+    uint8_t c_act[32];    // the notes held or sounding
+    int c_nact;
+    uint32_t c_step;      // the last lap 16th the rhythm took
+    int c_arp_last, c_arp_dir, c_arp_was;
+    uint32_t c_seed;      // VARIATION's draw, new each lap while VARIATION > 0
 
     void init() {
         clock.init();
@@ -428,6 +620,22 @@ struct Groove {
         laps = 0;
         rep_len = rep_ws = rep_anchor = 0;
         pending_scene = -1;
+        c_rhythm = c_arp = 0;
+        c_len = c_lay = 0;
+        c_transpose = 0;
+        c_var = c_vel = 0.0f;
+        c_seed = 0xC40D5EEDu;
+        chord_reset();
+    }
+    void chord_reset() {
+        memset(c_held, 0, sizeof c_held);
+        memset(c_out, 0xFF, sizeof c_out);
+        memset(c_sh, 0, sizeof c_sh);
+        c_nact = 0;
+        c_step = 0xFFFFFFFFu;
+        c_arp_last = -1;
+        c_arp_dir = 1;
+        c_arp_was = 0;
     }
 
     uint32_t now() const { return clock.now(); }
@@ -443,6 +651,7 @@ struct Groove {
         for (int k = 0; k < 128; k++)
             for (; sounding[k] > 0; sounding[k]--) out.note(EV_OFF, k, 0);
         npend = 0;
+        chord_reset();
     }
 
     // ---- transport
@@ -558,40 +767,27 @@ struct Groove {
         return true;
     }
 
-    // Drums from style g over the whole loop: the style's phrase repeated,
-    // the last bar a variation (a turnaround). vary (the style's pad pressed
-    // again): the repeated phrase is a variation as well, drawn anew and the
-    // same in every repeat, so the loop still repeats. The drum part of the
-    // loop is replaced (Undo brings it back). A new style (vary false) also
-    // sets the tempo, swing and drunk; a variation keeps them as they are.
+    // Drums from style g over the whole loop (loop_bar: the phrase, bar 3 a
+    // little changed, bar 4 with a fill), each stroke with its rank. vary
+    // (the style's pad again, or VARIATION): a variation of the phrase, the
+    // same in every repeat. The drum part of the loop is replaced (Undo
+    // brings it back). A new style (vary false) also sets the tempo, swing
+    // and drunk; a variation keeps them as they are.
     void generate(int g, bool vary) {
         if (g < 0 || g >= kNumStyles) return;
         loop.snapshot();
         loop.erase(EV_DRUM, -1);
-        const uint32_t h_main = hash32(seed ^ 0x67726F76u, ++gen_count);
-        const uint32_t h_last = hash32(seed ^ 0x67726F76u, ++gen_count);
-        // The drawn strokes, as before, plus what DENSITY works on: the
-        // optional strokes the draw kept (EVF_OPT: not among the fixed ones)
-        // and the candidates it left out (EVF_CAND: written, silent at the
-        // centre). Static: the DSP thread's stack is small, and this is the
-        // only caller.
-        static uint8_t drawn[kNumPads][kStepsPerBar], all[kNumPads][kStepsPerBar], fixed[kNumPads][kStepsPerBar];
+        const uint32_t hv = hash32(seed ^ 0x67726F76u, ++gen_count);
+        const uint32_t hb = hash32(seed ^ 0x67726F76u, ++gen_count);
+        static uint8_t rank[kNumPads][kStepsPerBar], cls[kNumPads][kStepsPerBar];  // static: the DSP thread's stack is small
         for (int b = 0; b < loop.bars; b++) {
-            const bool last = b == loop.bars - 1;
-            style_bar(g, b, vary || last, last ? h_last : h_main, drawn);
-            style_bar_mode(g, b, SB_ALL, false, 0, all);
-            style_bar_mode(g, b, SB_FIXED, false, 0, fixed);
+            loop_bar(g, b, vary, hv, hb, rank, cls);
             for (int pad = 0; pad < kNumPads; pad++)
                 for (int st = 0; st < kStepsPerBar; st++) {
-                    const uint8_t v = drawn[pad][st] ? drawn[pad][st] : all[pad][st];
-                    if (!v) continue;
-                    uint8_t fl = EVF_GRID;
-                    if (!drawn[pad][st]) fl |= EVF_CAND;
-                    else if (!fixed[pad][st]) fl |= EVF_OPT;
-                    if (v == 3) fl |= EVF_GHOST;
-                    else if (v == 2) fl |= EVF_ACC;
-                    const Ev e = {(uint16_t)((b * kStepsPerBar + st) * kStepTicks), EV_DRUM, (uint8_t)pad,
-                                  stroke_vel(pad, v), fl};
+                    if (!rank[pad][st]) continue;
+                    const uint8_t c = cls[pad][st];
+                    const uint8_t fl = (uint8_t)(EVF_GRID | EVF_GEN | (c == 3 ? EVF_GHOST : c == 2 ? EVF_ACC : 0));
+                    const Ev e = {(uint16_t)((b * kStepsPerBar + st) * kStepTicks), EV_DRUM, (uint8_t)pad, rank[pad][st], fl};
                     loop.insert(e);
                 }
         }
@@ -610,32 +806,158 @@ struct Groove {
         if (type == EV_ON) { out.note(EV_ON, a, vel); if (sounding[a] < 255) sounding[a]++; return; }
         if (sounding[a] > 0) { sounding[a]--; out.note(EV_OFF, a, 0); }
     }
+    // The pending events stay sorted by time, equal times in the order queued
+    // (a note's release and its next strike at one time must not swap).
     void queue(uint32_t at, uint8_t type, uint8_t a, uint8_t vel, BlockOut &out) {
-        if (npend < kPending) {
-            Pending &q = pend[npend++];
-            q.at = at; q.type = type; q.a = a; q.vel = vel;
-        } else {
-            emit(type, a, vel, out);  // queue full: play it now rather than lose it
+        if (npend >= kPending) { emit(type, a, vel, out); return; }  // full: play it now rather than lose it
+        int i = npend++;
+        for (; i > 0 && (int32_t)(pend[i - 1].at - at) > 0; i--) pend[i] = pend[i - 1];
+        Pending &q = pend[i];
+        q.at = at; q.type = type; q.a = a; q.vel = vel;
+    }
+
+    // ---- the loop's chords, through the CHORDS page
+    uint8_t c_velocity(int k) const {
+        const float v = (float)c_held[k];
+        const float w = c_vel < 0.0f ? v * (1.0f + 0.75f * c_vel) : v + (127.0f - v) * c_vel;
+        return (uint8_t)clampf(w + 0.5f, 1.0f, 127.0f);
+    }
+    void c_emit(uint32_t at, uint8_t type, uint8_t n, uint8_t v, uint32_t dl, BlockOut &out) {
+        if (dl == 0) emit(type, n, v, out);
+        else queue(at + dl, type, n, v, out);
+    }
+    void c_activate(int k) {
+        for (int i = 0; i < c_nact; i++) if (c_act[i] == k) return;
+        if (c_nact < 32) c_act[c_nact++] = (uint8_t)k;
+    }
+    void c_release(int k, uint32_t at, BlockOut &out) {
+        if (c_out[k] == 0xFF) return;
+        c_emit(at, EV_OFF, c_out[k], 0, c_dl[k], out);
+        c_out[k] = 0xFF;
+    }
+    void c_strike(int k, uint32_t at, BlockOut &out) {
+        c_release(k, at, out);
+        const int n = k + c_transpose + c_sh[k];
+        c_out[k] = (uint8_t)(n < 0 ? 0 : n > 127 ? 127 : n);
+        c_t[k] = at;
+        c_dl[k] = (uint8_t)(c_lay < 255u ? c_lay : 255u);
+        c_emit(at, EV_ON, c_out[k], c_velocity(k), c_dl[k], out);
+        c_activate(k);
+    }
+    // A loop note on or off at absolute tick at.
+    void chord_event(const Ev &e, uint32_t at, BlockOut &out) {
+        const int k = e.a;
+        if (e.type == EV_ON) {
+            const uint32_t h = hash32(c_seed, (uint32_t)e.tick * 128u + (uint32_t)k);
+            const float u = (float)(h >> 8) * (1.0f / 16777216.0f);
+            if (u < 0.3f * c_var) return;  // VARIATION: dropped in this lap
+            c_sh[k] = (int8_t)(u < 0.6f * c_var ? ((h & 1u) ? 12 : -12) : 0);
+            c_held[k] = e.vel ? e.vel : 1;
+            c_activate(k);
+            // a strike of the rhythm just before: this onset is already sounding
+            const bool fresh = c_out[k] != 0xFF && c_rhythm && at - c_t[k] < (uint32_t)kStepTicks / 2;
+            if (!c_arp && !fresh) c_strike(k, at, out);
+        } else if (c_held[k]) {
+            c_held[k] = 0;
+            c_release(k, at, out);
         }
     }
-    // Whether a generated stroke plays in this lap (EVF_*): fixed strokes
-    // and recorded hits always; an optional stroke the draw kept unless
-    // DENSITY d < 1/2 drops it (p = 1 - 2d); one the draw left out when
-    // d > 1/2 adds it (p = 2d - 1). At d = 1/2 exactly the drawn pattern
-    // plays, as before the BEAT page. The draw is a hash of (lap seed, tick,
-    // pad): with EVOLVE at 0 every lap plays the same strokes.
-    bool plays(const Ev &e) const {
-        if (!(e.flags & (EVF_OPT | EVF_CAND))) return true;
+    // ARP: the next held note (by pitch as recorded), released the last.
+    void c_arp_strike(uint32_t at, BlockOut &out) {
+        int n = 0, lo = 128, hi = -1, up = 128, dn = -1;
+        for (int i = 0; i < c_nact; i++) {
+            const int k = c_act[i];
+            if (!c_held[k]) continue;
+            n++;
+            if (k < lo) lo = k;
+            if (k > hi) hi = k;
+            if (k > c_arp_last && k < up) up = k;
+            if (k < c_arp_last && k > dn) dn = k;
+        }
+        if (!n) return;
+        int next;
+        if (c_arp == 1) next = up < 128 ? up : lo;
+        else if (c_arp == 2) next = dn >= 0 ? dn : hi;
+        else if (c_arp == 3) {
+            if (c_arp_dir > 0 && up >= 128) c_arp_dir = -1;
+            else if (c_arp_dir < 0 && dn < 0) c_arp_dir = 1;
+            next = c_arp_dir > 0 ? (up < 128 ? up : lo) : (dn >= 0 ? dn : hi);
+        } else {
+            int j = (int)(hash32(c_seed ^ 0x61727070u, at) % (uint32_t)n);
+            next = lo;
+            for (int i = 0; i < c_nact; i++)
+                if (c_held[c_act[i]] && j-- == 0) { next = c_act[i]; break; }
+        }
+        if (c_arp_last >= 0) c_release(c_arp_last, at, out);
+        c_strike(next, at, out);
+        c_arp_last = next;
+    }
+    // Once per block, after the loop's events: LENGTH ends strikes; RHYTHM
+    // and ARP strike on their swung 16ths.
+    void chords(uint32_t t1, BlockOut &out) {
+        if (c_len)
+            for (int i = 0; i < c_nact; i++) {
+                const int k = c_act[i];
+                if (c_out[k] != 0xFF && t1 - c_t[k] > c_len) c_release(k, c_t[k] + c_len, out);
+            }
+        if (c_arp != c_arp_was) {  // ARP on: the chord gives way to it; off: the held notes sound again
+            for (int i = 0; i < c_nact; i++) {
+                const int k = c_act[i];
+                if (c_arp) c_release(k, t1, out);
+                else if (c_held[k] && c_out[k] == 0xFF) c_strike(k, t1, out);
+            }
+            c_arp_was = c_arp;
+            c_arp_last = -1;
+        }
+        if (c_rhythm || c_arp) {
+            const uint32_t s = (t1 - lap_start) / kStepTicks, at = lap_start + s * kStepTicks + swing_delay(s, swing);
+            if (s != c_step && (int32_t)(t1 - at) > 0) {  // > : as play_until, which plays the ticks before t1
+                c_step = s;
+                if (!c_rhythm || kRhythms[c_rhythm - 1][s % kStepsPerBar] == 'x') {
+                    if (c_arp) c_arp_strike(at, out);
+                    else
+                        for (int i = 0; i < c_nact; i++) {
+                            const int k = c_act[i];
+                            if (c_held[k] && (c_out[k] == 0xFF || at - c_t[k] >= (uint32_t)kStepTicks / 2)) c_strike(k, at, out);
+                        }
+                }
+            }
+        }
+        int j = 0;  // keep the notes still held or sounding
+        for (int i = 0; i < c_nact; i++)
+            if (c_held[c_act[i]] || c_out[c_act[i]] != 0xFF) c_act[j++] = c_act[i];
+        c_nact = j;
+    }
+    // DENSITY d's threshold on the ranks: 255 at d = 0 (the skeleton only),
+    // 128 at 1/2 (the loop as written), 1 at 1 (every stroke); linear on
+    // each half. BUSY and SPARSE hold d while held.
+    float threshold() const {
         const float d = density_hold >= 0.0f ? density_hold : density;
-        const float u = (float)(hash32(lap_seed, (uint32_t)e.tick * kNumPads + e.a) >> 8) * (1.0f / 16777216.0f);
-        if (e.flags & EVF_OPT) return u >= 1.0f - 2.0f * d;
-        return u < 2.0f * d - 1.0f;
+        return d <= 0.5f ? 128.0f + 254.0f * (0.5f - d) : 128.0f - 254.0f * (d - 0.5f);
+    }
+    // Whether a stroke plays in this lap: recorded hits and the skeleton
+    // always; a generated stroke when its rank, moved by EVOLVE (by up to
+    // kEvolveSpan * evolve, a hash of the lap's seed, tick and pad), reaches
+    // the threshold. With EVOLVE at 0 every lap plays the same strokes.
+    bool plays(const Ev &e) const {
+        if (!(e.flags & EVF_GEN) || e.vel == 255) return true;
+        float r = (float)e.vel;
+        if (evolve > 0.0f) {
+            const float u = (float)(hash32(lap_seed, (uint32_t)e.tick * kNumPads + e.a) >> 8) * (1.0f / 16777216.0f);
+            r += kEvolveSpan * evolve * (2.0f * u - 1.0f);
+        }
+        return r >= threshold();
+    }
+    // A stroke's velocity: as recorded, or a generated one's from its pad and class.
+    static uint8_t ev_vel(const Ev &e) {
+        if (!(e.flags & EVF_GEN)) return e.vel;
+        return stroke_vel(e.a, (e.flags & EVF_ACC) ? 2 : (e.flags & EVF_GHOST) ? 3 : 1);
     }
     // GHOSTS scales a ghost's velocity by 1 + ghosts (silent at -1, double at
     // +1); ACCENT puts an accent at 124 + 24 accent (a plain hit's 100 at
     // -1). 0: nothing to play.
     uint8_t shaped_vel(const Ev &e) const {
-        float v = (float)e.vel;
+        float v = (float)ev_vel(e);
         if (e.flags & EVF_GHOST) v *= 1.0f + ghosts;
         else if (e.flags & EVF_ACC) v = (float)kVelAccent + 24.0f * accent;
         return (uint8_t)clampf(v + 0.5f, 0.0f, 127.0f);
@@ -654,14 +976,11 @@ struct Groove {
         while (cursor < loop.n && loop.ev[cursor].tick < upto) {
             Ev &e = loop.ev[cursor++];
             if (e.flags & EVF_SKIP) { e.flags &= (uint8_t)~EVF_SKIP; continue; }
-            uint8_t vel = e.vel;
-            uint32_t delay = 0;
-            if (e.type == EV_DRUM) {
-                if (rep_len || !plays(e)) continue;
-                vel = shaped_vel(e);
-                if (!vel) continue;
-                if (e.flags & EVF_GRID) delay = grid_delay(e, lap_start + e.tick);
-            }
+            if (e.type != EV_DRUM) { chord_event(e, lap_start + e.tick, out); continue; }
+            if (rep_len || !plays(e)) continue;
+            const uint8_t vel = shaped_vel(e);
+            if (!vel) continue;
+            const uint32_t delay = (e.flags & EVF_GRID) ? grid_delay(e, lap_start + e.tick) : 0u;
             if (delay == 0) emit(e.type, e.a, vel, out);
             else queue(lap_start + e.tick + delay, e.type, e.a, vel, out);
         }
@@ -742,10 +1061,9 @@ struct Groove {
             done = 0;
             cursor = 0;
             laps++;
-            // EVOLVE: a new draw for the optional strokes with its chance
-            if (evolve > 0.0f &&
-                (float)(hash32(seed ^ 0x65766F6Cu, laps) >> 8) * (1.0f / 16777216.0f) < evolve)
-                lap_seed = hash32(lap_seed, laps);
+            // EVOLVE and the chords' VARIATION: a new draw for each lap
+            if (evolve > 0.0f) lap_seed = hash32(lap_seed, laps);
+            if (c_var > 0.0f) c_seed = hash32(c_seed, laps);
         }
         if (pending_scene >= 0) {  // a bar line in [done, now]: play up to it, then swap
             const uint32_t line = ((t1 - lap_start) / kBarTicks) * kBarTicks;
@@ -755,14 +1073,13 @@ struct Groove {
             }
         }
         play_until(t1 - lap_start, out);
+        chords(t1, out);
         if (rep_len) repeat_play(t0, t1, out);
-        for (int i = 0; i < npend;) {
-            if ((int32_t)(t1 - pend[i].at) >= 0) {
-                emit(pend[i].type, pend[i].a, pend[i].vel, out);
-                pend[i] = pend[--npend];
-            } else {
-                i++;
-            }
+        int k = 0;  // the pending events now due, in order
+        for (; k < npend && (int32_t)(t1 - pend[k].at) >= 0; k++) emit(pend[k].type, pend[k].a, pend[k].vel, out);
+        if (k) {
+            npend -= k;
+            memmove(pend, pend + k, (size_t)npend * sizeof(Pending));
         }
     }
 };

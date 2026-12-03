@@ -18,6 +18,7 @@
 \definecolor{snd}{RGB}{20,20,20}       % SYNTH page
 \definecolor{gvc}{RGB}{30,90,170}      % GROOVE page
 \definecolor{bkc}{RGB}{0,120,60}       % BEAT page (pot mode 4)
+\definecolor{ckc}{RGB}{165,105,0}      % CHORDS page (pot mode 2)
 \definecolor{drc}{RGB}{200,90,20}      % drums
 \definecolor{chc}{RGB}{120,60,170}     % chords / synth
 \definecolor{fltc}{RGB}{215,60,50}     % filter
@@ -30,15 +31,18 @@
 \newcommand{\CH}[1]{\textcolor{chc}{#1}}
 \newcommand{\TR}[1]{\textcolor{trc}{#1}}
 \newcommand{\BK}[1]{\textcolor{bkc}{#1}}
+\newcommand{\CK}[1]{\textcolor{ckc}{#1}}
 \newcommand{\cc}[1]{\textcolor{black!45}{\fontsize{4.6}{5}\selectfont #1}}
 \newcommand{\st}[1]{\\[-0.5mm]{\fontsize{4.4}{5}\selectfont\color{black!50}#1}}
 
-\newcommand{\knob}[4]{%
+% \knob{x}{SYNTH (pot mode 1)}{CHORDS (2)}{GROOVE (3)}{BEAT (4)}: modes 1-2 above, 3-4 below
+\newcommand{\knob}[5]{%
   \draw[fill=black!8, draw=black!60, line width=0.4pt] (#1,62) circle (3.6);
   \draw[black!60, line width=0.5pt] (#1,62) -- ++(110:3.1);
-  \node[font=\fontsize{5.6}{6.2}\selectfont\bfseries, text=snd, align=center] at (#1,69.4) {#2};
-  \node[font=\fontsize{5.6}{6.2}\selectfont, text=gvc, align=center] at (#1,54.4) {#3};
-  \node[font=\fontsize{5}{5.6}\selectfont, text=bkc, align=center] at (#1,50.3) {#4};}
+  \node[font=\fontsize{5.6}{6.2}\selectfont\bfseries, text=snd, align=center] at (#1,71.6) {#2};
+  \node[font=\fontsize{5}{5.6}\selectfont, text=ckc, align=center] at (#1,68) {#3};
+  \node[font=\fontsize{5.6}{6.2}\selectfont, text=gvc, align=center] at (#1,54.4) {#4};
+  \node[font=\fontsize{5}{5.6}\selectfont, text=bkc, align=center] at (#1,50.3) {#5};}
 \newcommand{\pad}[3]{%
   \draw[rounded corners=0.8mm, fill=padc!35!white, draw=padc!80!black, line width=0.4pt]
     (36+#1*13.2, 21+#2*13.2) rectangle ++(12,12);
@@ -65,7 +69,7 @@
 {\fontsize{16}{18}\selectfont\bfseries groove}\hspace{3mm}%
 {\fontsize{9.5}{11}\selectfont Axoloti Core + Launchkey 49 MK3 (standalone mode) \textperiodcentered{}
 real-time looper: sampled drums + 4-voice chords \textperiodcentered{} \texttt{patches/groove/groove\_v1.axp}}\hfill
-{\fontsize{7}{8}\selectfont\color{black!55} v1.1 \textperiodcentered{} 2026-12-01 \textperiodcentered{} page 1 of 2}
+{\fontsize{7}{8}\selectfont\color{black!55} v1.2 \textperiodcentered{} 2026-12-03 \textperiodcentered{} page 1 of 2}
 
 \vspace{1.5mm}
 \begin{tikzpicture}[x=1mm,y=1mm]
@@ -82,15 +86,15 @@ real-time looper: sampled drums + 4-voice chords \textperiodcentered{} \texttt{p
   \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center, text=chc] at (23.5,4.2) {MOD\\[-0.6mm]vibrato};
 
   \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,75) {KNOBS = pot modes (Shift + top pad 5 / 6 / 7 / 8) \quad
-     \textbf{\textcolor{snd}{1 SYNTH page}} above \quad \GV{2 and 3 GROOVE page} below \quad \BK{4 BEAT page} under it};
-  \knob{42}{\CH{WAVE}}{\GV{TEMPO}}{DENSITY}
-  \knob{55.2}{\CH{PWM}}{\GV{DLY TIME}}{EVOLVE}
-  \knob{68.4}{\CH{DETUNE}}{\GV{DLY FDBK}}{GHOSTS}
-  \knob{81.6}{\textcolor{fltc}{ENV AMT}}{\GV{DLY LEVEL}}{ACCENT}
-  \knob{94.8}{\CH{ATTACK}}{\GV{REV LEVEL}}{HAT SWING}
-  \knob{108}{\CH{RELEASE}}{\GV{REV TIME}}{KICK TUNE}
-  \knob{121.2}{\textcolor{fltc}{CUTOFF}}{\GV{SWING}}{SNARE TUNE}
-  \knob{134.4}{\textcolor{fltc}{RESO}}{\GV{DRUNK}}{HAT DECAY}
+     \textbf{\textcolor{snd}{1 SYNTH}} and \CK{2 CHORDS} above \quad \GV{3 GROOVE} and \BK{4 BEAT} below};
+  \knob{42}{\CH{WAVE}}{RHYTHM}{\GV{TEMPO}}{DENSITY}
+  \knob{55.2}{\CH{PWM}}{ARP}{\GV{DLY TIME}}{EVOLVE}
+  \knob{68.4}{\CH{DETUNE}}{LENGTH}{\GV{DLY FDBK}}{GHOSTS}
+  \knob{81.6}{\textcolor{fltc}{ENV AMT}}{TRANSPOSE}{\GV{DLY LEVEL}}{ACCENT}
+  \knob{94.8}{\CH{ATTACK}}{OCTAVE}{\GV{REV LEVEL}}{HAT SWING}
+  \knob{108}{\CH{RELEASE}}{VARIATION}{\GV{REV TIME}}{KICK TUNE}
+  \knob{121.2}{\textcolor{fltc}{CUTOFF}}{VELOCITY}{\GV{SWING}}{SNARE TUNE}
+  \knob{134.4}{\textcolor{fltc}{RESO}}{LAY BACK}{\GV{DRUNK}}{HAT DECAY}
   \btn{148}{65.5}{\textcolor{freec}{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
   \btn{148}{58.5}{\textcolor{freec}{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
   \node[font=\fontsize{4.4}{5}\selectfont, text=black!50, align=center] at (148,52.5) {pages: Shift +\\top pad 5 / 6 / 7 / 8};
@@ -143,7 +147,7 @@ real-time looper: sampled drums + 4-voice chords \textperiodcentered{} \texttt{p
 \begin{minipage}[t]{72mm}\vspace{0pt}
 \begin{card}{The looper}
 \textbf{Start}: hold \TR{STYLE} and tap a pad: drums written in that style for the whole loop
-and its tempo, swing and drunk (bars 1--3 the style, bar 4 a variation). \TR{PLAY}. Tap the same pad again (STYLE held) for a new variation.\\[0.4mm]
+and its tempo, swing and drunk (bars 1--2 the style, bar 3 a little changed, bar 4 with a fill). \TR{PLAY}. Tap the same pad again (STYLE held) for a new variation.\\[0.4mm]
 \textbf{Record}: \TR{RECORD} records what you play, on top of the loop (from stopped it starts the loop
 at bar 1). Press again to stop recording; the loop plays on.\\[0.4mm]
 \textbf{Drums} you play land on the 16th grid when \TR{QUANTISE} is on (power-on), with the swing.
@@ -156,7 +160,7 @@ loop-length you played into the loop.\\[0.4mm]
 \end{minipage}\hfill
 \begin{minipage}[t]{70mm}\vspace{0pt}
 \begin{card}{Groove}
-\GV{\textbf{TEMPO}} 70 -- 140 BPM. \GV{\textbf{SWING}} as on an MPC: the first 16th of each pair takes
+\GV{\textbf{TEMPO}} 40 -- 180 BPM. \GV{\textbf{SWING}} as on an MPC: the first 16th of each pair takes
 50 -- 75\,\% of it. \GV{\textbf{DRUNK}}: grid hits land late by a random amount, new every bar, up to a third
 of a 16th; never the kicks. A style sets all three (page 2); a variation keeps them. After a style,
 a knob takes over when turned through its value.
@@ -183,11 +187,17 @@ pressure's velocity, swung, and is recorded when recording.
 \end{card}
 \end{minipage}\hfill
 \begin{minipage}[t]{63mm}\vspace{0pt}
-\begin{card}{Its own SD card}
-grains and groove each live on their own card; freak in flash when there is none.
-\textbf{Install}: open \texttt{groove\_v1.axp}, \emph{Upload to SD Card as Startup}: it also copies the kit to
-\texttt{/kit}. \textbf{Your own kit}: \texttt{/kit/NN\_name.wav}, NN = 01 -- 16 is the pad (any WAV:
-16/24/32-bit, float, any rate, stereo mixed to mono). Without files the pads play built-in stand-ins.
+\begin{card}{CHORDS page (pot mode 2, Shift + top pad 6)}
+Changes how the recorded chords play, not the recording (off or centred: as recorded).
+\CK{\textbf{RHYTHM}}: off, quarters, eighths, off-beats, 3-3-2, broken, pushes, a 16th figure: the held chord
+struck again on those (swung) 16ths. \CK{\textbf{ARP}}: off, up, down, up-down, random: one held note a strike
+(on RHYTHM's 16ths, or every 16th). \CK{\textbf{LENGTH}}: full as recorded; lower, each strike ends after a bar
+down to 1/64. \CK{\textbf{TRANSPOSE}} \(\pm\)12 semitones, \CK{\textbf{OCTAVE}} \(-\)2 -- +2. \CK{\textbf{VARIATION}}: each
+lap a note may drop or jump an octave (up to 3 in 10 each). \CK{\textbf{VELOCITY}} softer -- louder.
+\CK{\textbf{LAY BACK}}: the chords up to a 16th late.
+\end{card}
+\begin{card}{The kit}
+\texttt{/kit/NN\_name.wav} on the card, NN = 01 -- 16 the pad (any WAV); Upload to SD Card copies it.
 \end{card}
 \begin{card}{Signal path}
 pads, loop \(\to\) 16 drum voices; keys, loop \(\to\) 4 synth voices \(\to\) chorus \(\to\) mix
@@ -199,7 +209,7 @@ pads, loop \(\to\) 16 drum voices; keys, loop \(\to\) 4 synth voices \(\to\) cho
 \newpage
 {\fontsize{16}{18}\selectfont\bfseries groove}\hspace{3mm}%
 {\fontsize{9.5}{11}\selectfont styles, kit, presets, dial values, troubleshooting}\hfill
-{\fontsize{7}{8}\selectfont\color{black!55} v1.1 \textperiodcentered{} page 2 of 2}
+{\fontsize{7}{8}\selectfont\color{black!55} v1.2 \textperiodcentered{} page 2 of 2}
 
 \vspace{1.5mm}
 \begin{minipage}[t]{150mm}\vspace{0pt}
@@ -228,19 +238,19 @@ pad & style & BPM & swing & drunk & bars & sounds \\ \hline
 15 & broken 3-3-2 & 118 & 58 & 0.24 & 1 & hats 3+3+3+3+2+2 \\
 16 & broken swing & 112 & 60 & 0.24 & 2 & 808 kick, clap, shaker \\
 \end{tabular}\\[0.6mm]
-After the West London broken beat Nuno named (4hero, Bugz in the Attic, Mark de Clive-Lowe, Domu, Seiji, Dego,
-Kaidi Tatham): a kick that skips through the bar, the second backbeat moved off beat 4, ghost snares and rims,
-conga, shaker and ride layers, two-bar phrases. Written from those habits, not copied from records. A style's
-parts are fixed strokes, optional ones (a variation keeps each half the time) and possible ones (a variation adds
-each a third of the time). Snare ghosts play the \DR{GHOST} pad. The 4-bar loop is the phrase repeated, bar 4 a
-variation; tapping the pad again draws a new variation for bars 1--3 (the same in each) and a new bar 4.
+What they share: a kick that skips through the bar, the second backbeat moved off beat 4, ghost snares and rims,
+conga, shaker and ride layers, two-bar phrases. Written for this patch, not copied from records. Snare ghosts play
+the \DR{GHOST} pad. The 4-bar loop: the phrase (bars 1--2), bar 3 a little changed, bar 4 with a fill in its last beat
+(a ghost roll, toms, kick and snare, or a gap with an open hat). A variation (the pad again, or VARIATION): the optional
+strokes drawn anew, kicks moved a 16th, other strokes in or out; the same in each repeat of the phrase.
 \end{card}
 
 \begin{card}{BEAT page (pot mode 4, Shift + top pad 8) \quad\textmd{\fontsize{6.5}{7}\selectfont (the centre of DENSITY, GHOSTS, ACCENT and the tunes = the loop as written)}}
 \fontsize{7}{8.4}\selectfont
-\BK{\textbf{DENSITY}}: left of centre drops optional strokes (none at 0: the fixed ones only), right of it adds the
-possible ones (all at full); it acts on the playing loop. \BK{\textbf{EVOLVE}}: the chance, each lap, of a new draw of
-those strokes (0: every lap the same). \BK{\textbf{GHOSTS}}: ghost level, silent to double. \BK{\textbf{ACCENT}}: accents
+\BK{\textbf{DENSITY}}: every stroke has a rank. Left of centre the lowest go first (ghosts, 16th hats, percussion, eighths,
+then kicks; at 0 only the kick on each 1 and the backbeats), right of it extra strokes come in (16th hats, ghost
+snares, kicks, percussion; all at full); it acts on the playing loop. \BK{\textbf{EVOLVE}}: each lap moves every rank by a
+new random amount, so strokes near the edge come and go (0: every lap the same; full: about a third change). \BK{\textbf{GHOSTS}}: ghost level, silent to double. \BK{\textbf{ACCENT}}: accents
 from plain hits to full. \BK{\textbf{HAT SWING}}: more swing for hats and percussion (kick and snares keep SWING).
 \BK{\textbf{KICK TUNE}}, \BK{\textbf{SNARE TUNE}}: \(\pm\)1 octave. \BK{\textbf{HAT DECAY}}: full = the hats as recorded;
 lower, they die away in 1.3 s down to 20 ms. Recorded hits keep their own velocity.
@@ -253,7 +263,7 @@ lower, they die away in 1.3 s down to 20 ms. Recorded hits keep their own veloci
 top & BUSY & SPARSE & REPEAT 1/4 & 1/8 & 1/16 & FILL & KILL KICK & KILL SNARE \\
 bottom & SCENE 1 & 2 & 3 & 4 & VARIATION & KILL HATS & KILL PERC & KILL CHORDS \\
 \end{tabular}\\[0.4mm]
-BUSY / SPARSE: every stroke / the fixed ones only. REPEAT: the drums of the 1/4, 1/8 or 1/16 being played, over and
+BUSY / SPARSE: DENSITY 0.8 (nearly every stroke) / 0.2 (kicks and backbeats). REPEAT: the drums of the 1/4, 1/8 or 1/16 being played, over and
 over; the loop keeps time underneath, the chords play on. FILL: a rising snare roll with a tom. SCENES: hold STYLE and
 tap a scene to store the loop; tap it to have it back at the next bar line (UNDO returns). VARIATION: a new draw of
 the style, as STYLE + its pad. Kills: the group silent while held (the fader buttons latch).
@@ -285,7 +295,7 @@ Bottom row: \DR{KICK}, \DR{SNARE}, \DR{GHOST} (a softer 909 snare), \DR{RIM} (90
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}l r r r r@{}}
  & 1/4 & 1/2 & 3/4 & full \\ \hline
-\GV{\textbf{TEMPO}} (BPM) & 87.5 & 105 & 122.5 & 140 \\
+\GV{\textbf{TEMPO}} (BPM) & 75 & 110 & 145 & 180 \\
 \GV{\textbf{SWING}} (MPC \%) & 56 & 62.5 & 69 & 75 \\
 \GV{\textbf{DRUNK}} (most lateness, of a 16th) & 1/12 & 1/6 & 1/4 & 1/3 \\
 \textcolor{fltc}{\textbf{CUTOFF}} (at middle C) & 113 Hz & 640 Hz & 3.6 kHz & 20 kHz \\
@@ -304,7 +314,7 @@ Bottom row: \DR{KICK}, \DR{SNARE}, \DR{GHOST} (a softer 909 snare), \DR{RIM} (90
 \textbf{Recorded hits off the grid}: QUANTISE was off (it applies to drums only).\\[0.3mm]
 \textbf{Capture did nothing}: it needs the loop running and something played since the last capture.\\[0.3mm]
 \textbf{Lost}: UNDO; or hold ERASE and press RECORD to clear the loop (undoable too).\\[0.3mm]
-\textbf{Knobs on the wrong page}: the page is the pot mode, Shift + top pad 5 SYNTH, 6 or 7 GROOVE, 8 BEAT (modes 2--4, the PATCH and PERFORM pads need the set-up in \texttt{docs/launchkey\_custom\_modes.md}).\\[0.3mm]
+\textbf{Knobs on the wrong page}: the page is the pot mode, Shift + top pad 5 SYNTH, 6 CHORDS, 7 GROOVE, 8 BEAT (modes 2--4, the PATCH and PERFORM pads need the set-up in \texttt{docs/launchkey\_custom\_modes.md}).\\[0.3mm]
 \textbf{Another patch} (on the SD card): PATCH pad mode (Shift + bottom pad 5) and a top pad, or hold both buttons left of the pads and tap a top pad: 1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast.
 \end{card}
 
@@ -313,7 +323,7 @@ Bottom row: \DR{KICK}, \DR{SNARE}, \DR{GHOST} (a softer 909 snare), \DR{RIM} (90
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}l l@{}}
 keys, bend, mod, pedal & ch 1: notes, pitch bend, CC 1, CC 64 \\
-knobs: SYNTH (pot mode 1) / GROOVE (2, 3) & ch 1 CC 21--28 / 41--48, 51--58 \\
+knobs: SYNTH / CHORDS / GROOVE (pot modes 1, 2, 3) & ch 1 CC 21--28 / 41--48 / 51--58 \\
 knobs: BEAT (pot mode 4) & ch 1 CC 81--88 \\
 PERFORM pads: top / bottom & ch 13 / ch 12 notes 60--72, white keys \\
 faders / fader buttons & ch 1 CC 71--79 / 11--19 \\

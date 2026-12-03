@@ -40,6 +40,7 @@
 \definecolor{fltc}{RGB}{215,60,50}     % filter
 \definecolor{freec}{RGB}{160,160,160}  % unassigned
 \definecolor{engc}{RGB}{190,40,110}    % FM / engine parameters
+\definecolor{ckc}{RGB}{165,105,0}      % groove: the CHORDS page
 \definecolor{win}{RGB}{222,222,222}    % windows: cut out
 
 \tikzset{
@@ -54,6 +55,10 @@
 \newcommand{\GR}[1]{\textcolor{grc}{#1}}
 \newcommand{\PF}[1]{{\fontsize{5.6}{6.3}\selectfont\textcolor{engc}{#1}}}  % groove: the PERFORM pads
 \def\Ptopy{0.62}\def\Ptoplead{}  % the top pads' labels: centre y (P), a font switch (leading)
+% groove has four knob pages: the first one's labels go above the knobs
+% (\Pknobsup), with the pot-mode line moved up to \Ppotsy to make room.
+\def\Pknobsup{}\def\Ppotsy{1.80}
+\newcommand{\CKo}[1]{\textcolor{ckc}{#1}}
 \newcommand{\free}{\textcolor{freec}{--}}
 
 % Clearances: each window is the control's size + 0.8 mm a side; each knob
@@ -123,8 +128,13 @@
   \foreach \y in {1.662,1.145}
     \draw[hole, rounded corners=0.4mm] ({8-\smw},{\y-\smh}) rectangle ({8+\smw},{\y+\smh});
   % the pot modes, above the knobs
-  \node[lab, font=\fontsize{6.2}{7.4}\selectfont, text width=\keyA mm] at (3.5,1.80) {\Ppots};
-  % knob labels, then (below a dotted line) the top pads' labels
+  \node[lab, font=\fontsize{6.2}{7.4}\selectfont, text width=\keyA mm] at (3.5,\Ppotsy) {\Ppots};
+  % knob labels (groove: the first page's above the knobs), then (below a
+  % dotted line) the top pads' labels
+  \ifx\Pknobsup\empty\else
+    \foreach \t [count=\i from 0] in \Pknobsup
+      \node[lab, text width=\cellA mm] at (\i,1.74) {\t};
+  \fi
   \foreach \t [count=\i from 0] in \Pknobs
     \node[lab, text width=\cellA mm] at (\i,0.97) {\t};
   \draw[black!40, line width=0.3pt, dash pattern=on 0.4mm off 0.8mm] (-0.45,0.795) -- (7.45,0.795);
@@ -296,12 +306,14 @@
 
 %======================================================================== groove
 \def\Pname{groove}
-\def\Ppots{KNOBS by pot mode (Shift + top pad 5--8): \quad black = SYNTH (pot 1) \quad \FX{blue = GROOVE (pot 2, 3)} \quad \GR{green = BEAT (pot 4)} \qquad PADS: \textcolor{engc}{pink = PERFORM (Shift + bottom pad 6), while held}}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5--8): \quad black = SYNTH (1) \quad \CKo{gold = CHORDS (2)} \quad \FX{blue = GROOVE (3)} \quad \GR{green = BEAT (4)} \qquad PADS: \textcolor{engc}{pink = PERFORM (Shift + bottom pad 6)}}
+\def\Ppotsy{1.875}
+\def\Pknobsup{WAVE, PWM, DETUNE, \textcolor{fltc}{ENV AMT}, ATTACK, RELEASE, \textcolor{fltc}{CUTOFF}, \textcolor{fltc}{RESO}}
 \def\Pknobs{%
-  {WAVE\\\FX{TEMPO}\\\GR{DENSITY}}, {PWM\\\FX{DLY TIME}\\\GR{EVOLVE}}, {DETUNE\\\FX{DLY FDBK}\\\GR{GHOSTS}},
-  {\textcolor{fltc}{ENV AMT}\\\FX{DLY LEVEL}\\\GR{ACCENT}},
-  {ATTACK\\\FX{REV LEVEL}\\\GR{HAT SWING}}, {RELEASE\\\FX{REV TIME}\\\GR{KICK TUNE}},
-  {\textcolor{fltc}{CUTOFF}\\\FX{SWING}\\\GR{SNARE TUNE}}, {\textcolor{fltc}{RESO}\\\FX{DRUNK}\\\GR{HAT DECAY}}}
+  {\CKo{RHYTHM}\\\FX{TEMPO}\\\GR{DENSITY}}, {\CKo{ARP}\\\FX{DLY TIME}\\\GR{EVOLVE}},
+  {\CKo{LENGTH}\\\FX{DLY FDBK}\\\GR{GHOSTS}}, {\CKo{TRANSPOSE}\\\FX{DLY LEVEL}\\\GR{ACCENT}},
+  {\CKo{OCTAVE}\\\FX{REV LEVEL}\\\GR{HAT SWING}}, {\CKo{VARIATION}\\\FX{REV TIME}\\\GR{KICK TUNE}},
+  {\CKo{VELOCITY}\\\FX{SWING}\\\GR{SNARE TUNE}}, {\CKo{LAY BACK}\\\FX{DRUNK}\\\GR{HAT DECAY}}}
 \def\Ptop{%
   {808 KICK\\\sm{broken ride}\\[-0.4mm]\PF{BUSY}}, {707 SNARE\\\sm{broken congas}\\[-0.4mm]\PF{SPARSE}}, {SNAP\\\sm{broken half time}\\[-0.4mm]\PF{REPEAT 1/4}},
   {808 RIM\\\sm{broken house}\\[-0.4mm]\PF{REPEAT 1/8}}, {909 HAT\\\sm{\textbf{broken beat}}\\[-0.4mm]\PF{REPEAT 1/16}}, {CONGA\\\sm{broken clap}\\[-0.4mm]\PF{FILL}},
@@ -328,7 +340,7 @@
   {SUB}, {\textcolor{fltc}{VELO}\\\sm{\(\to\)cutoff}}, {CHORUS\\\sm{0/I/II/I+II}}, {NEXT\\\sm{preset}}}
 \def\Ptransport{{\GR{CAPTURE}}{\GR{QUANTISE}}{\GR{CLICK}}{\GR{UNDO}/redo}{\GR{PLAY}}{\GR{STOP}}{\GR{RECORD}}{\free}}
 \pages
-\def\Ptopy{0.62}\def\Ptoplead{}
+\def\Ptopy{0.62}\def\Ptoplead{}\def\Pknobsup{}\def\Ppotsy{1.80}
 %======================================================================== freak
 \def\Pname{freak}
 \def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \FX{blue = FX (pot 2, 3)}}

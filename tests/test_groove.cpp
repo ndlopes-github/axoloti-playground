@@ -80,7 +80,8 @@ static void test_generator() {
     bool ok = true;
     for (int s = 0; s < kNumStyles; s++) {
         const GrooveStyle &st = kStyles[s];
-        ok = ok && (st.bars == 1 || st.bars == 2) && st.bpm >= 70 && st.bpm <= 140 && st.swing <= 127 && st.drunk <= 127;
+        ok = ok && (st.bars == 1 || st.bars == 2) && st.bpm >= kTempoMin && st.bpm <= kTempoMin + kTempoSpan && st.swing <= 127 &&
+             st.drunk <= 127;
         int parts = 0;
         for (int i = 0; i < kMaxParts; i++) {
             const char *p = st.part[i].steps;
@@ -129,49 +130,98 @@ static void test_generator() {
     CHECK(std::fabs(pg - 1.0 / 3) < 0.03, "ghost added with p %.3f, want 1/3", pg);
     std::printf("info: bruk variations: optional kept %.3f, hit added %.3f, ghost added %.3f\n", po, pa, pg);
 
-    // The 4-bar loop: the phrase repeats, the last bar is a variation; a
-    // variation keeps the repeats identical; a new style sets the tempo,
-    // swing and drunk, a variation keeps them.
+    // The 4-bar loop at the centre (DENSITY 1/2, EVOLVE 0), every style:
+    // the phrase's bars play as written; bars 3-4 differ from bars 1-2; the
+    // skeleton (the kick on a bar's first step, the accented backbeats)
+    // ranks 255 in every bar; bar 4 has a fill (a stroke ranked 200 in its
+    // last beat).
     static Groove g;
     g.init();
     CHECK(g.loop.bars == 4, "the loop is 4 bars");
-    auto bar_of = [&](int b, uint8_t out[kNumPads][kStepsPerBar]) {
+    auto bar_of = [&](int b, uint8_t out[kNumPads][kStepsPerBar]) {  // what plays, as velocities
         std::memset(out, 0, kNumPads * kStepsPerBar);
         for (int i = 0; i < g.loop.n; i++) {
             const Ev &e = g.loop.ev[i];
-            if (e.type == EV_DRUM && !(e.flags & EVF_CAND) && e.tick / kBarTicks == (uint32_t)b)  // what plays at the centre
-                out[e.a][(e.tick % kBarTicks) / kStepTicks] = e.vel;
+            if (e.type == EV_DRUM && g.plays(e) && e.tick / kBarTicks == (uint32_t)b)
+                out[e.a][(e.tick % kBarTicks) / kStepTicks] = Groove::ev_vel(e);
         }
     };
-    uint8_t b0[kNumPads][kStepsPerBar], b1[kNumPads][kStepsPerBar], b2[kNumPads][kStepsPerBar],
-        b3[kNumPads][kStepsPerBar];
-    const int kOneBar = 6;  // broken triplet: a 1-bar phrase
+    auto written = [&](int s, int b, uint8_t out[kNumPads][kStepsPerBar]) {
+        uint8_t w[kNumPads][kStepsPerBar];
+        style_bar(s, b, false, 0, w);
+        for (int p = 0; p < kNumPads; p++)
+            for (int st = 0; st < kStepsPerBar; st++) out[p][st] = w[p][st] ? stroke_vel(p, w[p][st]) : 0;
+    };
+    auto ndiff = [](const uint8_t x[kNumPads][kStepsPerBar], const uint8_t y[kNumPads][kStepsPerBar]) {
+        int n = 0;
+        for (int p = 0; p < kNumPads; p++)
+            for (int st = 0; st < kStepsPerBar; st++) n += (x[p][st] != 0) != (y[p][st] != 0);
+        return n;
+    };
+    auto rank_at = [&](int b, int p, int st) {
+        for (int i = 0; i < g.loop.n; i++) {
+            const Ev &e = g.loop.ev[i];
+            if (e.type == EV_DRUM && e.a == p && e.tick == (uint32_t)((b * kStepsPerBar + st) * kStepTicks)) return (int)e.vel;
+        }
+        return 0;
+    };
+    uint8_t x[kNumPads][kStepsPerBar], y[kNumPads][kStepsPerBar], w[kNumPads][kStepsPerBar];
+    bool as_written = true, skeleton = true;
+    int min34 = 1 << 30, fills = 0;
+    for (int s = 0; s < kNumStyles; s++) {
+        g.generate(s, false);
+        for (int b = 0; b < kStyles[s].bars; b++) {
+            bar_of(b, x);
+            written(s, b, w);
+            if (std::memcmp(x, w, sizeof x)) { as_written = false; std::printf("info: style %d bar %d not as written\n", s, b + 1); }
+        }
+        int d = 0;
+        for (int b = 0; b < 2; b++) { bar_of(b, x); bar_of(b + 2, y); d += ndiff(x, y); }
+        min34 = d < min34 ? d : min34;
+        uint8_t ws[kNumPads][kStepsPerBar];
+        for (int b = 0; b < 4; b++) {
+            style_bar(s, b, false, 0, ws);
+            for (int p = 0; p < kNumPads; p++)
+                for (int st = 0; st < kStepsPerBar; st++) {
+                    const bool skel = (pad_role(p) == R_KICK && st == 0 && ws[p][st]) || (pad_role(p) == R_BACK && ws[p][st] == 2);
+                    if (skel && rank_at(b, p, st) != 255) { skeleton = false; std::printf("info: style %d bar %d pad %d step %d\n", s, b + 1, p, st + 1); }
+                }
+        }
+        bool fill = false;
+        for (int p = 0; p < kNumPads; p++)
+            for (int st = 12; st < kStepsPerBar; st++) fill = fill || rank_at(3, p, st) == 200;
+        fills += fill;
+    }
+    CHECK(as_written, "a new style's phrase plays as written at the centre");
+    CHECK(min34 >= 3, "bars 3-4 differ from bars 1-2 by at least %d strokes, want 3", min34);
+    CHECK(skeleton, "the skeleton ranks 255 in every bar");
+    CHECK(fills == kNumStyles, "a fill in bar 4 in %d of %d styles", fills, kNumStyles);
+    std::printf("info: bars 3-4 differ from bars 1-2 by %d strokes at least (centre)\n", min34);
+    // Variations (the 1-bar broken triplet): bar 1 differs from the written
+    // bar in every draw, by several strokes; the skeleton stays; a new
+    // style sets the tempo, swing and drunk, a variation keeps them.
+    const int kOneBar = 6;
     g.generate(kOneBar, false);
-    bar_of(0, b0); bar_of(1, b1); bar_of(2, b2); bar_of(3, b3);
-    CHECK(!std::memcmp(b0, b1, sizeof b0) && !std::memcmp(b0, b2, sizeof b0), "1-bar style: bars 1-3 as written");
-    CHECK(b3[P_KICK][0] == kVelAccent && b3[P_SNARE][4] == kVelAccent, "bar 4 keeps the fixed strokes");
     CHECK(std::fabs(g.clock.bpm - 120.0f) < 1e-3f && std::fabs(g.swing - 82 / 127.0f) < 1e-6f &&
               std::fabs(g.drunk - 30 / 127.0f) < 1e-6f,
           "broken triplet sets 120 BPM, swing 82, drunk 30 (%g %g %g)", g.clock.bpm, g.swing, g.drunk);
     g.clock.set_bpm(97.0f);
     g.swing = 0.3f;
-    int differs = 0;
+    int differs = 0, changed = 0;
     for (int k = 0; k < 20; k++) {
         g.generate(kOneBar, true);
-        bar_of(0, b0); bar_of(1, b1); bar_of(2, b2);
-        CHECK(!std::memcmp(b0, b1, sizeof b0) && !std::memcmp(b0, b2, sizeof b0), "variation: bars 1-3 the same");
-        uint8_t w[kNumPads][kStepsPerBar];
-        style_bar(kOneBar, 0, false, 0, w);
-        bool same = true;
-        for (int p = 0; p < kNumPads; p++)
-            for (int s = 0; s < kStepsPerBar; s++) same = same && ((b0[p][s] != 0) == (w[p][s] != 0));
-        differs += !same;
+        bar_of(0, x);
+        written(kOneBar, 0, w);
+        const int d = ndiff(x, w);
+        differs += d > 0;
+        changed += d;
+        skeleton = skeleton && rank_at(0, P_KICK, 0) == 255 && rank_at(0, P_SNARE, 4) == 255;
     }
-    CHECK(differs >= 15, "variations differ from the written bar (%d of 20)", differs);
+    CHECK(differs == 20 && changed >= 20 * 4, "variations: %d of 20 differ, %.1f strokes a bar", differs, changed / 20.0);
+    CHECK(skeleton, "a variation keeps the skeleton");
+    std::printf("info: a variation of broken triplet changes %.1f strokes of bar 1\n", changed / 20.0);
     CHECK(std::fabs(g.clock.bpm - 97.0f) < 1e-3f && std::fabs(g.swing - 0.3f) < 1e-6f, "a variation keeps tempo and swing");
     g.generate(kStyleBrokenBeat, false);
-    bar_of(0, b0); bar_of(2, b2); bar_of(1, b1);
-    CHECK(!std::memcmp(b0, b2, sizeof b0) && std::memcmp(b0, b1, sizeof b0), "2-bar phrase: bar 3 = bar 1 != bar 2");
     CHECK(std::fabs(g.clock.bpm - 120.0f) < 1e-3f, "broken beat at 120 BPM");
 }
 
@@ -408,17 +458,32 @@ static void test_drums() {
 static void test_beat() {
     static Groove g;
     g.init();
-    g.generate(0, false);  // bruk: fixed, optional (o) and added (* +) strokes
+    g.generate(0, false);  // bruk
     g.swing = 0.0f;
     g.drunk = 0.0f;
-    int fixed = 0, opt = 0, cand = 0, ghost_drawn = 0;
+    // the ranks: the skeleton (255), the written loop (128 and more), every stroke
+    int skel = 0, centre = 0, all = 0, ghost_centre = 0;
     for (int i = 0; i < g.loop.n; i++) {
         const Ev &e = g.loop.ev[i];
         if (e.type != EV_DRUM) continue;
-        if (e.flags & EVF_CAND) cand++;
-        else if (e.flags & EVF_OPT) opt++;
-        else fixed++;
-        if (!(e.flags & EVF_CAND) && (e.flags & EVF_GHOST)) ghost_drawn++;
+        CHECK((e.flags & EVF_GEN) && e.vel >= 1, "a generated stroke without a rank");
+        all++;
+        skel += e.vel == 255;
+        centre += e.vel >= 128;
+        ghost_centre += e.vel >= 128 && (e.flags & EVF_GHOST);
+    }
+    // DENSITY: what plays at one setting plays at every higher one (EVOLVE 0)
+    {
+        bool nested = true;
+        for (int k = 0; k < 20; k++) {
+            for (int i = 0; i < g.loop.n; i++) {
+                g.density = k / 20.0f;
+                const bool lo = g.plays(g.loop.ev[i]);
+                g.density = (k + 1) / 20.0f;
+                nested = nested && (!lo || g.plays(g.loop.ev[i]));
+            }
+        }
+        CHECK(nested, "DENSITY: a stroke that plays stops playing at a higher setting");
     }
     const uint32_t len = g.loop.len();
     BlockOut out;
@@ -433,12 +498,12 @@ static void test_beat() {
     g.density = 0.5f; lap(h); const int n5 = drums(h);
     g.density = 1.0f; lap(h); const int n1 = drums(h);
     g.density = 0.75f; lap(h); const int n75 = drums(h);
-    std::printf("info: bruk, one lap: %d fixed, %d optional, %d candidates; DENSITY 0/0.5/0.75/1: %d %d %d %d hits\n",
-                fixed, opt, cand, n0, n5, n75, n1);
-    CHECK(opt + cand > 0, "the style has optional strokes");
-    CHECK(n0 == fixed && n5 == fixed + opt && n1 == fixed + opt + cand, "DENSITY 0, 1/2, 1: %d %d %d", n0, n5, n1);
-    CHECK(n75 >= n5 && n75 <= n1, "DENSITY 3/4 between: %d", n75);
-    // EVOLVE: two laps at DENSITY 3/4
+    std::printf("info: bruk, one lap: %d skeleton, %d at the centre, %d in all; DENSITY 0/0.5/0.75/1: %d %d %d %d hits\n",
+                skel, centre, all, n0, n5, n75, n1);
+    CHECK(n0 == skel && n5 == centre && n1 == all, "DENSITY 0, 1/2, 1: %d %d %d", n0, n5, n1);
+    CHECK(n75 > n5 + 20 && n75 < n1 && n0 < n5 - 40, "DENSITY 3/4 well above the centre (%d), 0 well below", n75);
+    // EVOLVE at the centre (where it did nothing before 2026-12-03): two laps
+    g.density = 0.5f;
     auto two_laps = [&](float ev, std::vector<Hit> &a, std::vector<Hit> &b) {  // one run, split by lap
         g.evolve = ev;
         g.stop(out);
@@ -462,13 +527,13 @@ static void test_beat() {
     two_laps(0.0f, a, b);
     CHECK(pattern(a) == pattern(b), "EVOLVE 0: the laps are the same");
     int differ = 0;
-    for (int k = 0; k < 4; k++) { two_laps(1.0f, a, b); differ += pattern(a) != pattern(b); }
-    CHECK(differ >= 3, "EVOLVE 1: laps redrawn (%d of 4 differ)", differ);
+    for (int k = 0; k < 4; k++) { two_laps(0.5f, a, b); differ += pattern(a) != pattern(b); }
+    CHECK(differ == 4, "EVOLVE 1/2 at the centre: %d of 4 lap pairs differ", differ);
     g.evolve = 0.0f;
     // GHOSTS, ACCENT
     g.density = 0.5f;
     g.ghosts = -1.0f; lap(h);
-    CHECK(drums(h) == fixed + opt - ghost_drawn, "GHOSTS -1: %d hits, want %d", drums(h), fixed + opt - ghost_drawn);
+    CHECK(drums(h) == centre - ghost_centre, "GHOSTS -1: %d hits, want %d", drums(h), centre - ghost_centre);
     g.ghosts = 0.0f;
     for (float acc : {-1.0f, 0.0f, 1.0f}) {
         g.accent = acc;
@@ -627,7 +692,7 @@ static void test_perform_ctl() {
     CHECK(c.page == GV_BEAT && c.g.density == 1.0f, "pot mode 4 knob 1 = DENSITY (%g)", c.g.density);
     c.midi(0x9C, 60, 100);  // top pad 1: BUSY
     c.tick();
-    CHECK(c.g.density_hold == 1.0f, "BUSY held");
+    CHECK(c.g.density_hold == kBusy, "BUSY held");
     c.midi(0x8C, 60, 0);
     c.tick();
     CHECK(c.g.density_hold < 0.0f, "BUSY released");
@@ -686,6 +751,109 @@ static void test_perform_ctl() {
     CHECK(snares >= 2 && rising, "FILL: %d rising snare strokes", snares);
 }
 
+// The CHORDS page on a loop holding C E G (60 64 67) from 0 to the middle
+// of the loop: as recorded by default; TRANSPOSE (the release follows the
+// note struck); RHYTHM; LENGTH; ARP; VARIATION; VELOCITY; LAY BACK. In
+// every case each strike gets its release (no stuck notes).
+static void test_chords() {
+    static Groove g;
+    const int notes[3] = {60, 64, 67};
+    auto setup = [&](int bars) {
+        g.init();
+        g.loop.init(bars);
+        g.swing = 0.0f;
+        for (int n : notes) {
+            g.loop.insert({0, EV_ON, (uint8_t)n, 100, 0});
+            g.loop.insert({(uint16_t)(bars * kBarTicks / 2), EV_OFF, (uint8_t)n, 0, 0});
+        }
+    };
+    auto ons = [](const std::vector<Hit> &h, int n) { int c = 0; for (const Hit &x : h) c += x.type == EV_ON && x.a == n; return c; };
+    auto balanced = [](const std::vector<Hit> &h) {  // per note: never two ons in a row, every on released
+        int on[128] = {0};
+        for (const Hit &x : h) {
+            if (x.type == EV_ON) { if (on[x.a]) return false; on[x.a] = 1; }
+            if (x.type == EV_OFF) on[x.a] = 0;
+        }
+        for (int k = 0; k < 128; k++) if (on[k]) return false;
+        return true;
+    };
+    const uint32_t blk = 2;  // ticks: an event lands within the block after its time (0.64 ticks a block at 120 BPM)
+    // as recorded
+    setup(4);
+    g.play();
+    std::vector<Hit> h = run(g, blocks_for_ticks(g, 4 * kBarTicks - 10));
+    CHECK(ons(h, 60) == 1 && ons(h, 64) == 1 && ons(h, 67) == 1 && balanced(h), "as recorded: one strike a note");
+    // TRANSPOSE +5, OCTAVE +1: 77 81 84; TRANSPOSE back to 0 while held: the releases still go to 77 81 84
+    setup(4);
+    g.c_transpose = 17;
+    g.play();
+    h = run(g, blocks_for_ticks(g, kBarTicks));
+    g.c_transpose = 0;
+    std::vector<Hit> h2 = run(g, blocks_for_ticks(g, 2 * kBarTicks));
+    h.insert(h.end(), h2.begin(), h2.end());
+    CHECK(ons(h, 77) == 1 && ons(h, 81) == 1 && ons(h, 84) == 1 && ons(h, 60) == 0 && balanced(h), "TRANSPOSE 17");
+    // RHYTHM quarters: bars 1-2 struck on steps 1, 5, 9, 13: 8 strikes a note, on the beat
+    setup(4);
+    g.c_rhythm = 1;
+    g.play();
+    h = run(g, blocks_for_ticks(g, 4 * kBarTicks - 10));
+    bool on_beat = true;
+    for (const Hit &x : h) if (x.type == EV_ON) on_beat = on_beat && x.at % kPPQ <= blk;
+    CHECK(ons(h, 60) == 8 && ons(h, 67) == 8 && on_beat && balanced(h), "RHYTHM quarters: %d strikes", ons(h, 60));
+    // LENGTH 120 ticks, RHYTHM eighths: each strike released 120 ticks on
+    setup(4);
+    g.c_rhythm = 2;
+    g.c_len = 120;
+    g.play();
+    h = run(g, blocks_for_ticks(g, 4 * kBarTicks - 10));
+    bool len_ok = true;
+    uint32_t t_on = 0;
+    for (const Hit &x : h) {
+        if (x.a != 64) continue;
+        if (x.type == EV_ON) t_on = x.at;
+        else len_ok = len_ok && x.at - t_on >= 120 && x.at - t_on <= 120 + blk;
+    }
+    CHECK(ons(h, 64) == 16 && len_ok && balanced(h), "LENGTH 120 with eighths: %d strikes", ons(h, 64));
+    // ARP up, then up and down, every 16th: one note at a time
+    for (int mode : {1, 3}) {
+        setup(4);
+        g.c_arp = mode;
+        g.play();
+        h = run(g, blocks_for_ticks(g, 8 * kStepTicks - 10));
+        std::vector<int> seq;
+        for (const Hit &x : h) if (x.type == EV_ON) seq.push_back(x.a);
+        const std::vector<int> want = mode == 1 ? std::vector<int>{60, 64, 67, 60, 64, 67, 60, 64}
+                                                : std::vector<int>{60, 64, 67, 64, 60, 64, 67, 64};
+        CHECK(seq == want, "ARP %d: %zu strikes", mode, seq.size());
+        int sounding = 0, most = 0;
+        for (const Hit &x : h) { sounding += x.type == EV_ON ? 1 : x.type == EV_OFF ? -1 : 0; most = sounding > most ? sounding : most; }
+        CHECK(most == 1, "ARP %d: %d notes at once", mode, most);
+    }
+    // VARIATION 1 over 40 one-bar laps: a note drops with p 0.3, moves an octave with p 0.3
+    setup(1);
+    g.c_var = 1.0f;
+    g.play();
+    h = run(g, blocks_for_ticks(g, 40.0 * kBarTicks - 10));
+    int kept = 0, moved = 0;
+    for (int n : notes) { kept += ons(h, n); moved += ons(h, n + 12) + ons(h, n - 12); }
+    const double pd = 1.0 - (kept + moved) / 120.0, pm = moved / 120.0;
+    CHECK(std::fabs(pd - 0.3) < 0.13 && std::fabs(pm - 0.3) < 0.13 && balanced(h), "VARIATION 1: dropped %.2f, moved %.2f", pd, pm);
+    std::printf("info: chords VARIATION 1, 120 notes: dropped %.2f, moved an octave %.2f (want 0.3, 0.3)\n", pd, pm);
+    // VELOCITY -1: 25; +1: 127. LAY BACK 120 ticks: struck at 120
+    for (float v : {-1.0f, 1.0f}) {
+        setup(4);
+        g.c_vel = v;
+        g.play();
+        h = run(g, 20);
+        CHECK(!h.empty() && h[0].vel == (v < 0 ? 25 : 127), "VELOCITY %g: %d", v, h.empty() ? -1 : h[0].vel);
+    }
+    setup(4);
+    g.c_lay = 120;
+    g.play();
+    h = run(g, blocks_for_ticks(g, 4 * kBarTicks - 10));
+    CHECK(!h.empty() && h[0].at >= 120 && h[0].at <= 120 + blk && balanced(h), "LAY BACK 120: struck at %u", h.empty() ? 0 : h[0].at);
+}
+
 static void test_ctl() {
     static GrooveCtl c;
     c.init();
@@ -701,7 +869,7 @@ static void test_ctl() {
     c.midi(0xBF, 104, 0);
     c.tick();
     CHECK(c.g.style == kStyleBrokenBeat && c.g.loop.n > 80, "style 13 written (%d events)", c.g.loop.n);
-    CHECK(c.knob[GV_GROOVE][GK_TEMPO] == 91 && c.knob[GV_GROOVE][GK_SWING] == 20 && c.knob[GV_GROOVE][GK_DRUNK] == 20,
+    CHECK(c.knob[GV_GROOVE][GK_TEMPO] == 73 && c.knob[GV_GROOVE][GK_SWING] == 20 && c.knob[GV_GROOVE][GK_DRUNK] == 20,
           "tempo/swing/drunk knobs %d %d %d", c.knob[GV_GROOVE][GK_TEMPO], c.knob[GV_GROOVE][GK_SWING],
           c.knob[GV_GROOVE][GK_DRUNK]);
     CHECK(std::fabs(c.g.clock.bpm - 120.0f) < 1e-3f, "broken beat at %g BPM", c.g.clock.bpm);
@@ -745,19 +913,20 @@ static void test_ctl() {
     offs = 0;
     for (int i = 0; i < b.out.nn; i++) offs += b.out.ntype[i] == EV_OFF;
     CHECK(offs == 1, "pedal up releases (%d)", offs);
-    // Tempo knob: 70 .. 140 BPM.
-    CHECK(std::fabs(groove_tempo(0) - 70.0f) < 1e-4f && std::fabs(groove_tempo(127) - 140.0f) < 1e-3f, "tempo range");
-    CHECK(std::fabs(groove_tempo(91) - 120.2f) < 0.1f, "init tempo %g", groove_tempo(91));
+    // Tempo knob: 40 .. 180 BPM.
+    CHECK(std::fabs(groove_tempo(0) - 40.0f) < 1e-4f && std::fabs(groove_tempo(127) - 180.0f) < 1e-3f, "tempo range");
+    CHECK(std::fabs(groove_tempo(kGrooveKnobInit[GK_TEMPO]) - 120.5f) < 0.1f, "init tempo %g", groove_tempo(kGrooveKnobInit[GK_TEMPO]));
     CHECK(delay_beats(0) == 0.25f && delay_beats(127) == 2.0f && delay_beats(64) == 1.0f, "delay divisions");
-    // Pot modes: 1 SYNTH (knobs 7-8 cutoff and resonance), 2 and 3 GROOVE
-    // (knob 1 tempo, 7 swing); the old page buttons do nothing.
+    // Pot modes: 1 SYNTH (knobs 7-8 cutoff and resonance), 2 CHORDS, 3
+    // GROOVE (knob 1 tempo, 7 swing); the old page buttons do nothing.
     for (int v : {0, 127}) { c.midi(0xB0, 27, (uint8_t)v); c.midi(0xB0, 28, (uint8_t)v); }
     c.tick();
     CHECK(c.page == GV_SYNTH && b.synth.cutoff_oct == 10.0f && b.synth.reso == 1.0f, "SYNTH knobs 7, 8");
     c.midi(0xB0, 57, 127); c.tick();
     CHECK(c.page == GV_GROOVE, "pot mode 3 = GROOVE");
     c.midi(0xB0, 21, 64); c.midi(0xB0, 47, 64); c.tick();
-    CHECK(c.page == GV_GROOVE, "pot mode 2 = GROOVE");
+    CHECK(c.page == GV_CHORDS, "pot mode 2 = CHORDS");
+    c.midi(0xB0, 57, 127); c.tick();
     c.midi(0xBF, 51, 127); c.midi(0xBF, 106, 127); c.midi(0xBF, 106, 0);
     c.tick();
     CHECK(c.page == GV_GROOVE, "an old page button changed the page");
@@ -786,6 +955,7 @@ int main() {
     test_repeat_scenes();
     test_drum_tune();
     test_perform_ctl();
+    test_chords();
     if (failures) {
         std::printf("%d check(s) failed\n", failures);
         return 1;

@@ -9,6 +9,9 @@
 //   3. the loop plays on: drums and the recorded chords
 //   make render_groove && ./tests/render_groove out.wav [kit dir] [preset] [drums|chords|tour]
 // "tour": instead, each of the 16 styles for one lap, drums only, with its levels.
+// "demo": the chords recorded over broken beat in lap 1, then one lap per
+// setting: as written, SPARSE, BUSY, EVOLVE, a variation, and the CHORDS
+// page (rhythm, arp, transpose + variation + lay back).
 #include <cmath>
 #include <cstdio>
 #include <algorithm>
@@ -180,9 +183,32 @@ int main(int argc, char **argv) {
         }
     const uint32_t len = 4 * kBarTicks;
     midi.push_back({len, 0xBF, 117, 127});      // Record off
-    midi.push_back({3 * len, 0xBF, 116, 127});  // Stop
+    const bool demo = !strcmp(solo, "demo");
+    midi.push_back({(demo ? 9u : 3u) * len, 0xBF, 116, 127});  // Stop
     std::sort(midi.begin(), midi.end(), [](const Midi &a, const Midi &b) { return a.at < b.at; });
 
+    // demo: the settings of each lap, as knob values (or a PERFORM pad)
+    auto demo_lap = [&](uint32_t lap) {
+        for (int k = 0; k < 8; k++) c.knob[GV_CHORDS][k] = kChordsKnobInit[k];
+        c.knob[GV_BEAT][BK_DENSITY] = 64;
+        c.knob[GV_BEAT][BK_EVOLVE] = 0;
+        const char *what = "";
+        switch (lap) {
+        case 1: what = "as written, chords as recorded"; break;
+        case 2: c.knob[GV_BEAT][BK_DENSITY] = 25; what = "DENSITY 0.2 (SPARSE)"; break;
+        case 3: c.knob[GV_BEAT][BK_DENSITY] = 102; what = "DENSITY 0.8 (BUSY)"; break;
+        case 4: c.knob[GV_BEAT][BK_EVOLVE] = 76; what = "EVOLVE 0.6"; break;
+        case 5: c.midi(0x9B, 67, 100); c.midi(0x8B, 67, 0); what = "a VARIATION"; break;
+        case 6: c.knob[GV_CHORDS][CK_RHYTHM] = 85; c.knob[GV_CHORDS][CK_LENGTH] = 40; what = "CHORDS: RHYTHM broken, LENGTH short"; break;
+        case 7: c.knob[GV_CHORDS][CK_ARP] = 30; c.knob[GV_CHORDS][CK_RHYTHM] = 120; c.knob[GV_CHORDS][CK_LENGTH] = 40;
+                c.knob[GV_CHORDS][CK_OCTAVE] = 90; what = "CHORDS: ARP up on the 16th figure, OCTAVE +1"; break;
+        case 8: c.knob[GV_CHORDS][CK_TRANSPOSE] = 90; c.knob[GV_CHORDS][CK_VARIATION] = 100; c.knob[GV_CHORDS][CK_LAYBACK] = 64;
+                what = "CHORDS: TRANSPOSE +5, VARIATION 0.8, LAY BACK 1/32"; break;
+        default: return;
+        }
+        printf("lap %u at %.1f s: %s\n", lap + 1, L.size() / kSampleRate, what);
+    };
+    uint32_t seen_laps = 0;
     size_t next = 0;
     const long tail = (long)(1.5f * kControlRate);
     long after_stop = -1;
@@ -191,6 +217,7 @@ int main(int argc, char **argv) {
             c.midi(midi[next].s, midi[next].d1, midi[next].d2);
             next++;
         }
+        if (demo && c.g.laps != seen_laps) { seen_laps = c.g.laps; demo_lap(seen_laps); }
         block();
         if (!c.g.clock.running && next >= midi.size()) after_stop++;
         if (blk > 20 * 60 * (long)kControlRate) break;  // safety

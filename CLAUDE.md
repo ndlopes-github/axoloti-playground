@@ -150,17 +150,39 @@ measurements.
   pads 13-16), the drum send 0 at power-on (no reverb or delay on the drums
   by default), and features on the free custom modes: BEAT page (pot mode
   4, CC 81-88, not 61-68: CC 64 is the pedal) and PERFORM pads (pad mode 2,
-  ch 13/12). Generated strokes carry flags (EVF_OPT, EVF_CAND, EVF_GHOST,
-  EVF_ACC), so DENSITY, GHOSTS and ACCENT act on the playing loop; their
-  centre reproduces the old playback exactly (the old tests pass
-  unchanged). Beat repeat, scenes (4 x 4.6 KB, bss) and the fill live in
+  ch 13/12). Beat repeat, scenes (4 x 4.6 KB, bss) and the fill live in
   the sequencer and controller; drum voices tune and decay (16.16 read with
-  interpolation; the plain copy path at rate 1). Board 2026-12-03 (one
+  interpolation; the plain copy path at rate 1). Board, first version (one
   1 s reading each): idle 46 %, beat + 4-voice chord 82 % (80.5 % before),
-  the same with the BEAT page at its costliest 85 %
-  (`patches/dev/groove_autoplay_beat.axp`: density and ghosts full, kick
-  and snare tuned, hats damped); SRAM1 37.3 KB, CCM 42.6 of 50 KB, atexit
-  0. Not yet tried on the Launchkey. The loop is always 4 bars: Nuno asked
+  BEAT page at its costliest 85 % (`patches/dev/groove_autoplay_beat.axp`).
+  - Later on 2026-12-03 Nuno played it: "the evolve and density are not
+    working, the busy and sparse also. The drum loop seems to have only two
+    bars. the pattern variations are not working". Measured: they acted on
+    the style's few optional strokes only (per 4-bar lap of 66-129
+    strokes, DENSITY 0 / 1 changed 0-12 / 2-9, a variation 0-12, bars 3-4
+    vs 1-2 0-2), and EVOLVE did nothing at DENSITY's centre (a bug: the lap
+    draw was never consulted there). **Lesson: measure how much a
+    "variation" control changes before shipping it.**
+  - Rewritten as ranks (`loop_bar`, `Groove::plays`): every stroke 1..255
+    (skeleton 255; written strokes 128+, so bars 1-2 of a new style still
+    play exactly as written at the centre, tested; generated candidates
+    below 128: hats, ghost snares, kicks, percussion). The rank sits in the
+    event's vel byte (EVF_GEN; velocity from pad and class), so the event
+    arrays did not grow: CCM had 7 KB left. DENSITY is a threshold (255,
+    128, 1 at 0, 1/2, 1: nested sets); EVOLVE moves ranks by up to
+    80 x evolve, a new draw each lap; bar 3 re-ranked +-36, bar 4 too plus
+    a fill; a variation re-ranks +-40 and moves kicks. Per lap now: DENSITY
+    0 -52..-110, BUSY (0.8) +42..+104, EVOLVE 1/2 8-20 changes, a variation
+    14-31, bars 3-4 vs 1-2 4-15.
+  - CHORDS page (pot mode 2; GROOVE on mode 3 only; Nuno asked for "a synth
+    loop modifier or variation after a recording"): rhythm (7 patterns of
+    16ths), arp, length, transpose, octave, variation, velocity, lay back,
+    acting on playback only (the `c_*` per-note state in Groove). The
+    pending queue is ordered now (a release and the next strike at one
+    tick must not swap). Tempo 40-180 BPM (Nuno). Offline ARM build: SRAM1
+    41.0 KB (91 %), CCM 44.4 KB, atexit 0. DSP not yet measured (the
+    patcher held the board); not yet tried on the Launchkey.
+  The loop is always 4 bars: Nuno asked
   (a length button with no display is guesswork). The hub drains
   MIDI from a ring in `tick()`, so the looper state has one writer. The
   sequencer and controller are at -Os; per-sample code stays at -O3.
