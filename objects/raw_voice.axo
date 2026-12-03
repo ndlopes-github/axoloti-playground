@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="raw_voice" uuid="fb4ecfbd-004f-4d24-8bff-b4afff74703f">
-      <sDescription>The raw monosynth's voice, after the Korg MS-20: two band-limited VCOs (VCO1 triangle/saw/pulse/noise, VCO2 saw/square/narrow pulse/ring) and noise and the external input (inlets inl, inr from audio/in stereo, at the INPUT fader), a drive stage, a resonant high-pass and low-pass after the Korg-35 (zero-delay feedback, clipping in the feedback path, self-oscillating), the VCA, all at 96 kHz and decimated to 48 kHz; MG, EG1 and EG2. Mono out. Settings come from the raw_ctl bus, so it only works next to one. The code is lib/raw_voice.h, shared with the host tests and renderer.</sDescription>
+      <sDescription>The raw monosynth's voice, after the Korg MS-20: two band-limited VCOs (VCO1 triangle/saw/pulse/noise, VCO2 saw/square/narrow pulse/ring) and noise and the external input (inlets inl, inr from audio/in stereo, at the INPUT fader), a resonant high-pass (6 dB/oct) and low-pass (12 dB/oct), both the MS-20 rev 1 Korg-35 after Stinchcombe's study (loaded Sallen-Key, zero-delay feedback, the 1N4148 diode gain stage in the forward path as a table of its exact curve, DRIVE = how hard the mixer drives it, self-oscillating), the VCA, all at 96 kHz and decimated to 48 kHz; MG, EG1 and EG2. Mono out. Settings come from the raw_ctl bus, so it only works next to one. The code is lib/raw_voice.h, shared with the host tests and renderer.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets>

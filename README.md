@@ -276,13 +276,15 @@ tuned by ear.
 
 `patches/raw/raw_v1.axp`. A monosynth after the Korg MS-20. VCO1 (triangle,
 saw, pulse with width, noise) and VCO2 (saw, square, narrow pulse, ring)
-go through a drive stage into a resonant high-pass and a resonant low-pass
-(after the Korg-35, self-oscillating from 91 % of PEAK), then the VCA. An
-MG, EG1 and EG2 modulate pitch and both cutoffs. The audio input joins the
-mixer at the INPUT fader (6), so it goes through the drive and both
-filters. Mono keys with last-note priority, legato and hold. Three knob
-pages (SOUND, MOD, FX); the pads are presets and gestures (scream, open,
-dive, S&H). Presets not tuned by ear.
+go through a resonant high-pass (6 dB/oct) and a resonant low-pass (12
+dB/oct), both the Korg-35 of the first MS-20s after T. E. Stinchcombe's
+study of the MS-20 filters: the diodes sit in the signal path, so loud input
+distorts and holds the resonance down; DRIVE sets how hard the mixer drives
+them; self-oscillating from 91 % of PEAK. Then the VCA. An MG, EG1 and EG2
+modulate pitch and both cutoffs. The audio input joins the mixer at the
+INPUT fader (6), so it goes through both filters. Mono keys with last-note
+priority, legato and hold. Three knob pages (SOUND, MOD, FX); the pads are
+presets and gestures (scream, open, dive, S&H). Presets not tuned by ear.
 
 ### 7 quartet
 
@@ -381,7 +383,7 @@ count CPU cycles with the DWT counter.
 | soliton field, one work item (cycles, worst of ~1300, interrupts included) | 4,600–12,900 cycles | |
 | 128-point real FFT / complex FFT (CMSIS radix 8, firmware bit reversal) | 5,700 / 9,300 cycles (radix 2 before: 14,000 / 22,000) | |
 | `aeolian_v1` (8 strings, stereo delay, reverb), constant | 75.5 % (104.5 % before the string loop was rewritten) | 20.8 KB |
-| `raw_v1` (mono voice at 96 kHz, mono delay, reverb), constant | 70.5–79.5 % (by oscillator wave; most with VCO2 on ring; before the input, not re-measured) | 22 KB (23.2 KB with the input, 2026-12-01) |
+| `raw_v1` (mono voice at 96 kHz, mono delay, reverb), constant | 72–80 % (by preset; most with VCO2 on ring; Korg-35 filters, 2026-12-03; 70.5–79.5 % with the former filters) | 23.4 KB |
 | `quartet_v1`, idle / four voices / every source, full resonance, Ensemble | 8.5 % / 64.5 % / 72 % (before the triangle and the input; not re-measured) | 18.7 KB (20.0 KB with them, 2026-12-01) |
 | `westcoast_v1`, idle / four voices held (gate open) | 13 % / 74.5 % | 15.3 KB |
 | `dexed_v1`, idle (delay + reverb) / six voices held + delay (`bench_dexed/held8`, Mark I; `held8_modern`) | 34 % / 84.5 % Mark I, 82 % Modern (eight voices on Modern: 95.5 %; without the reverb, idle 12 %) | 39.0 KB |
@@ -423,7 +425,7 @@ count CPU cycles with the DWT counter.
 | `objects/dev/soliton_cycles*.axo`, `patches/bench_soliton/` | Cycle counts of the solver's pieces on the board (DWT counter) and the DSP-load benchmarks. |
 | `lib/aeolian_harp.h`, `lib/aeolian_ctl.h`, `objects/aeolian_*.axo` | The wind harp: waveguide strings tuned exactly (the loss filter's phase delay compensated), van der Pol wakes at the Strouhal frequency with lock-in, OU and Lorenz wind, sound box and level control; its Launchkey mapping (the single source of truth for the aeolian cheat sheet) and objects. |
 | `tests/test_aeolian.cpp`, `tests/render_aeolian.cpp`, `objects/dev/aeolian_cycles.axo` | Tests against exact results (tuning, ring time, the van der Pol limit cycle at the Strouhal frequency, lock-in and its hysteresis, the gusts' statistics, bounds, mapping), a preset renderer (`make render_aeolian`, with a `probe` mode), and cycle counts on the board. |
-| `lib/raw_voice.h`, `lib/raw_ctl.h`, `objects/raw_*.axo` | The raw monosynth: band-limited oscillators (PolyBLEP, PolyBLAMP), the Korg-35-style filters (zero-delay feedback, a scalar Newton solve per sample, its error bound and stability argument in the comments), the half-band decimator, the MS-20 envelopes; its Launchkey mapping (the single source of truth for the raw cheat sheet) and objects. |
+| `lib/raw_voice.h`, `lib/raw_ctl.h`, `objects/raw_*.axo` | The raw monosynth: band-limited oscillators (PolyBLEP, PolyBLAMP), the Korg-35 filters after Stinchcombe (zero-delay feedback, the diode stage as a table of its exact curve, a scalar solve per sample, its uniqueness and stability arguments in the comments), the half-band decimator, the MS-20 envelopes; its Launchkey mapping (the single source of truth for the raw cheat sheet) and objects. |
 | `tests/test_raw.cpp`, `tests/render_raw.cpp`, `objects/dev/raw_cycles.axo`, `patches/bench_raw/` | Tests against exact results (the filters against the bilinear transform, the self-oscillation threshold and amplitude, the solve, the decimator's bands, aliasing, envelope timing, the mono key logic, the mapping), a preset renderer (`make render_raw`, with a `probe` mode), cycle counts on the board and the DSP-load benchmarks. |
 | `lib/quartet_voice.h`, `lib/quartet_ctl.h`, `objects/quartet_*.axo` | The quartet voices: 4-point BLEP oscillators and the flip-flop sub, the 4-pole low-pass (linear zero-delay stages, the diode-like limiter solved per sample with exactly one root, its stability argument; and the full OTA model with saturating stages kept as a host reference), ADSR and gate, LFO, S&H, the Ensemble; its Launchkey mapping (the single source of truth for the quartet cheat sheet), voice assignment, presets and objects. |
 | `tests/test_quartet.cpp`, `tests/render_quartet.cpp`, `objects/dev/quartet_cycles.axo`, `patches/bench_quartet/` | Tests against exact results (the low-pass against the bilinear ladder, the threshold k = 4, self-oscillation at the cutoff, the solve, the full model against a double-precision implicit solve, aliasing, envelope timing, the Ensemble, key assignment, presets, pickup), a scene renderer (`make render_quartet`), cycle counts on the board and the DSP-load benchmarks. |

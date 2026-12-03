@@ -197,11 +197,11 @@ measurements.
     board runs diverge. They then match to the digit.
 
 - raw (sixth patch, 2026-11-13; on the card): a monosynth after the MS-20,
-  Nuno's request ("raw monosynth, like a Korg MS-20"). HPF + LPF after the
-  Korg-35 (ZDF Sallen-Key, cubic clip in the feedback, one scalar Newton
-  solve per sample; uniqueness and BIBO arguments in `lib/raw_voice.h`), the
+  Nuno's request ("raw monosynth, like a Korg MS-20"). HPF + LPF: the
+  Korg-35 (since 2026-12-03, below; ZDF, one scalar solve per sample;
+  uniqueness and BIBO arguments in `lib/raw_voice.h`), the
   voice at 96 kHz with a 55-tap half-band decimator. 2026-12-01 (Nuno):
-  the audio input joins the mixer (before the drive and both filters) at
+  the audio input joins the mixer (before both filters) at
   the INPUT fader (6, as in quartet; Nuno chose to give up EG1 DELAY,
   0 in every preset, now fixed at 0), upsampled 48 -> 96 kHz by linear
   interpolation (passband cos^2(pi f / 96 kHz): -1 dB at 10 kHz; images
@@ -223,6 +223,31 @@ measurements.
   - `./tests/render_raw <dir> probe` and `patches/bench_raw/probe_c3.axp`
     print identical RMS and peak (zero crossings differ by one: the probe
     starts its count against 0).
+  - 2026-12-03 (Nuno asked to bring raw closer to the MS-20): the filters
+    follow T. E. Stinchcombe, "A Study of the Korg MS10 & MS20 Filters"
+    (2006, free PDF; not in the repo). The Korg-35 has its 1N4148 diodes
+    in the FORWARD path (the later OTA filter has them in the feedback,
+    which is what raw had modelled); loaded Sallen-Key, R1 = R2/3,
+    C1 = 3 C2: oscillation from K = 7/3; the HPF is 6 dB/oct (the input
+    on C2). The diode stage is a 1024-segment table of its exact curve
+    (built at init, 8 KB CCM). Assumed, to tune by ear: the gain staging
+    (kRawStage 2: one VCO at full reaches the knee) and kPeakMax = 1.1 x
+    7/3. DRIVE is now the filters' input level (the cubic drive stage is
+    gone). Not modelled: the transistor resistors' own non-linearity
+    (asymmetric resonance, sec. 4), the cutoff converter's top end.
+  - **On the M4, float compares cost a VMRS stall each**: the first table
+    lookup (range test, sign, three compares and branches) made a filter
+    sample 258 cycles and the patch 90.5 % DSP. Integer compare on the
+    float's bits, the sign copied as a bit, {m, b} pairs, one lookup less:
+    190 cycles (the cubic model was 165), patch 72-80 % (was 70.5-79.5 %).
+    Read the .lst of a cycles bench before guessing.
+  - Interpolating the filter coefficients 1/D, 1/a per sub-block (to save
+    a division) broke their consistency with g at S&H cutoff jumps: the
+    random-settings voice test's peak rose from 0.96 to 1.44. Coefficients
+    are exact per sample, from the interpolated g.
+  - Newton from the previous sample's tangent: 1e-2 to 0.27 local error at
+    saw edges; two fixed-point steps from V = A, then two Newton steps:
+    3e-5. Host and board probe still agree.
 
 - quartet (seventh patch, 2026-11-13/14; on the card, the startup patch):
   four voices after the Roland Jupiter-4, which Nuno owns ("very
@@ -406,9 +431,11 @@ measurements.
 - soliton: presets are set from the parameter meanings, not tuned by ear.
 - soliton: Nuno (2026-11-12): "the 4 engines sound similar but ok".
 - aeolian: presets not tuned by ear.
-- raw: presets not tuned by ear (Nuno played it live 2026-11-13). Check by ear the Korg-35
-  scream, PITCH<EG1 (sweeps into the note), and the level balance across
-  presets (rms 0.04-0.31 in the host render).
+- raw: presets not tuned by ear (Nuno played it live 2026-11-13). Check by ear
+  the new Korg-35 filters (2026-12-03: scream lead changed most; the gain
+  staging and the PEAK top are assumptions), PITCH<EG1 (sweeps into the
+  note), and the level balance across presets (rms 0.038-0.236 in the host
+  render, 0.047-0.308 before). raw must be re-uploaded to the card.
 - quartet: presets 2-8 not tuned by ear; the Ensemble rate and depth are
   guesses (0.6 Hz, 4 +- 2.2 ms) to tune against Nuno's Jupiter-4; its
   self-oscillation and filter drive were not compared with the real unit.

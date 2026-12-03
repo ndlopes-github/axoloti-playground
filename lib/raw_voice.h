@@ -107,7 +107,14 @@
 // full-scale input and check the bounds. The solve (K35::solve) takes two
 // fixed-point steps from V = A, then kNewton = 2 Newton steps; its local
 // error against a converged solve, measured over a swept naive saw at 1, 4
-// and 16 times full scale with PEAK rising to the top: at most 3e-5.
+// and 16 times full scale with PEAK rising to the top: at most 3e-5 in V3,
+// 6e-5 in the output.
+// Cost on the board (patches/bench_raw, 2026-12-03): a filter sample 190
+// cycles with its coefficients (the cubic model: 165 without them); the
+// voice 23,982 cycles per block (22,606); DSP 72-80 % for the bench
+// presets (70.5-79.5 % before). The table lookup is branch-free: with
+// float compares and branches the filter took 258 cycles and the patch up
+// to 90.5 %.
 // (Before 2026-12-03: an unloaded 2-pole with a cubic clip in the feedback
 // path, the 12 dB/oct high-pass of the usual descriptions, and a cubic
 // drive stage before the filters. Stinchcombe places that structure in
@@ -238,9 +245,10 @@ inline float raw_tri(float p, float dt, float idt) {
 }
 
 // The Korg-35's gain stage, normalised (see the header): a piecewise-linear
-// table of phi on [0, kDiU], segment j = [j h, (j+1) h], phi(u) = m[j] u + b[j]
-// there; index kDiN is the last segment extended beyond kDiU. Odd:
-// phi(-u) = -phi(u). Built once, at init (bss, so CCM on the board: 8 KB).
+// table of phi on [0, kDiU], segment j = [j h, (j+1) h], phi(u) = m u + b
+// there (s[j]); index kDiN is the last segment extended beyond kDiU. Odd:
+// phi(-u) = -phi(u); b >= 0 (phi concave on u >= 0, phi(0) = 0). Built once,
+// at init (bss, so CCM on the board: 8 KB).
 const float kDiRf = 270e3f, kDiRg = 4.7e3f;         // the op amp's feedback and ground resistors
 const float kDiIs = 2.52e-9f, kDiNVt = 1.752f * 0.025852f;  // 1N4148 (SPICE): Is, n VT at 27 C
 const float kDiVk = 0.2f;                           // volts at the output per normalised unit
@@ -248,8 +256,11 @@ const int kDiN = 1024;
 const float kDiInvH = 32.0f;                        // 1/h
 const float kDiU = kDiN / kDiInvH;                  // 32
 
+struct RawSeg {
+    float m, b;
+};
 struct RawDiode {
-    float m[kDiN + 1], b[kDiN + 1];
+    RawSeg s[kDiN + 1];
     bool built;
 };
 static RawDiode g_raw_diode;
@@ -295,42 +306,61 @@ inline void raw_diode_build() {
         }
         const float phi = u / g0 + r * t;
         const float m = (phi - phi0) * kDiInvH;
-        d.m[i - 1] = m;
-        d.b[i - 1] = phi0 - m * ((float)(i - 1) / kDiInvH);
+        d.s[i - 1].m = m;
+        d.s[i - 1].b = phi0 - m * ((float)(i - 1) / kDiInvH);
         phi0 = phi;
     }
-    d.m[kDiN] = d.m[kDiN - 1];
-    d.b[kDiN] = d.b[kDiN - 1];
+    d.s[kDiN] = d.s[kDiN - 1];
     d.built = true;
 }
 
-// The segment of V: phi(V) = m V + bs there (bs carries V's sign).
-inline void raw_seg(float V, float &m, float &bs) {
-    const float a = V < 0.0f ? -V : V;
-    const float t = a * kDiInvH;
-    const int j = t < (float)kDiN ? (int)t : kDiN;  // NaN and inf: the tail
-    m = g_raw_diode.m[j];
-    bs = V < 0.0f ? -g_raw_diode.b[j] : g_raw_diode.b[j];
+inline uint32_t raw_fbits(float x) {
+    uint32_t u;
+    __builtin_memcpy(&u, &x, 4);
+    return u;
 }
+inline float raw_bitsf(uint32_t u) {
+    float x;
+    __builtin_memcpy(&x, &u, 4);
+    return x;
+}
+
+// The segment of V: phi(V) = m V + bs there (bs = b with V's sign). Branch
+// free: a positive float's bits order like the float, so the range test is
+// an integer compare (NaN, inf and anything past kDiU take the tail; the
+// conversion runs only below kDiN), and the sign is copied as a bit (b >= 0).
+// (With float compares and branches it cost 3 VMRS stalls per lookup.)
+inline void raw_seg(float V, float &m, float &bs) {
+    const uint32_t vb = raw_fbits(V);
+    const float t = __builtin_fabsf(V) * kDiInvH;  // VABS, no round trip through a core register
+    const uint32_t tb = raw_fbits(t);
+    const int j = tb < 0x44800000u ? (int)t : kDiN;  // 0x44800000 = 1024.0f
+    const RawSeg &s = g_raw_diode.s[j];
+    m = s.m;
+    bs = raw_bitsf(raw_fbits(s.b) | (vb & 0x80000000u));
+}
+static_assert(kDiN == 1024, "raw_seg's range test is the bit pattern of 1024.0f");
 inline float raw_phi(float V) {
     float m, bs;
     raw_seg(V, m, bs);
     return m * V + bs;
 }
 
-// Per-sample coefficients of one filter, from g = tan(pi fc/fs).
+// A filter's coefficients from g = tan(pi fc/fs): g, 1/D, 1/a (g/3, a and
+// B = g/D follow in lp, hp). Per sample, from the interpolated g, so that
+// they are exact for it: interpolating 1/D and 1/a too saved a division,
+// but a cutoff jump inside a sub-block (S&H: up to 3 octaves) made them 9 %
+// inconsistent with g, and the voice test's peak rose from 0.96 to 1.44.
 struct K35Coef {
-    float g, g3, a, invD, inva, B;
+    float g, invD, inva;
 };
 inline void k35_coef(K35Coef &c, float g) {
     c.g = g;
-    c.g3 = g * (1.0f / 3.0f);
-    c.a = 1.0f + g * (4.0f / 3.0f);
+    const float a = 1.0f + g * (4.0f / 3.0f);
     const float D = 1.0f + g * (7.0f / 3.0f + g);
-    const float inv = 1.0f / (c.a * D);  // one division for 1/D and 1/a
-    c.invD = c.a * inv;
+    const float inv = 1.0f / (a * D);  // one division for 1/D and 1/a
+    c.invD = a * inv;
     c.inva = D * inv;
-    c.B = g * c.invD;
 }
 
 // The Korg-35, low- or high-pass (see the header). K in [0, kPeakMax].
@@ -340,41 +370,47 @@ struct K35 {
 
     void init() { s1 = s2 = v = 0.0f; }
 
-    // Solve V = A + beta phi(V), beta in [0, 0.593]; returns phi(V), keeps V
-    // in v. Two fixed-point steps from V = A (no division; the map is a
+    // Solve V = A + beta phi(V), beta in [0, 0.593]; returns y, keeps V in v.
+    // Two fixed-point steps from V = A (no division; the map is a
     // contraction, factor beta phi' <= 0.593, and a strong one where phi
     // saturates, which is where the saw's edges land), then kNewton Newton
     // steps on the piecewise-linear phi (divisor 1 - beta m >= 0.407).
-    // Measured against the previous sample's tangent as the start: local
-    // error 3e-5 instead of 1e-2 to 0.27 at full-scale saw edges (the tests).
+    // y = m V + bs on the last Newton step's segment, so V = A + beta y holds
+    // exactly (the filter's equations are met, with phi replaced by that
+    // segment's line, which is phi itself unless the step crossed a node).
+    // Measured local error 3e-5 in V and 6e-5 in y (the tests); from the
+    // previous sample's tangent instead it was 1e-2 to 0.27 at saw edges.
     float solve(float A, float beta) {
-        float V = A + beta * raw_phi(A);
-        V = A + beta * raw_phi(V);
         float m, bs;
+        raw_seg(A, m, bs);
+        float V = A + beta * (m * A + bs);
+        raw_seg(V, m, bs);
+        V = A + beta * (m * V + bs);
         for (int i = 0; i < kNewton; i++) {
             raw_seg(V, m, bs);
             V = (A + beta * bs) / (1.0f - beta * m);
         }
-        raw_seg(V, m, bs);
         v = V;
         return m * V + bs;
     }
 
     float lp(float x, const K35Coef &c, float K) {
-        const float A = c.invD * (c.g * (c.g * x + s1) + c.a * s2);
-        const float y = solve(A, K * c.B);
+        const float g = c.g, a = 1.0f + g * (4.0f / 3.0f);
+        const float A = c.invD * (g * (g * x + s1) + a * s2);
+        const float y = solve(A, K * g * c.invD);
         const float w = K * y;
-        const float V2 = c.inva * (c.g * x + c.g3 * v + s1 + w);
+        const float V2 = c.inva * (g * x + g * (1.0f / 3.0f) * v + s1 + w);
         s1 = 2.0f * (V2 - w) - s1;
         s2 = 2.0f * v - s2;
         return y;
     }
 
     float hp(float x, const K35Coef &c, float K) {
-        const float A = c.invD * (c.g * s1 + c.a * (s2 + x));
-        const float y = solve(A, K * c.B);
+        const float g = c.g, a = 1.0f + g * (4.0f / 3.0f);
+        const float A = c.invD * (g * s1 + a * (s2 + x));
+        const float y = solve(A, K * g * c.invD);
         const float w = K * y;
-        const float V2 = c.inva * (c.g3 * v + s1 + w);
+        const float V2 = c.inva * (g * (1.0f / 3.0f) * v + s1 + w);
         s1 = 2.0f * (V2 - w) - s1;
         s2 = 2.0f * (v - x) - s2;
         return y;
@@ -720,7 +756,7 @@ struct RawVoice {
                     if (p2 >= 1.0f) p2 -= 1.0f;
                     float x = l1 * v1 + l2 * v2 + lin * xi[o];
                     if (ln > 0.0f) x += ln * rng.uni();
-                    K35Coef ch, cl;
+                    K35Coef ch, cl;  // exact for the interpolated g (one division each)
                     k35_coef(ch, ghp);
                     k35_coef(cl, glp);
                     x = hpf.hp(stage * x, ch, khp);

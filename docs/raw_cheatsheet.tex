@@ -150,15 +150,15 @@ a monosynth after the Korg MS-20 \textperiodcentered{} \texttt{patches/raw/raw\_
 \begin{minipage}[t]{72mm}\vspace{0pt}
 \begin{card}{Signal path (as on the MS-20's panel)}
 \VC{VCO1} (triangle, saw, pulse, noise) + \VC{VCO2} (saw, square, narrow pulse, ring) + noise + \VC{INPUT} \(\to\)
-DRIVE \(\to\) \FL{HPF} \(\to\) \FL{LPF} \(\to\) VCA (\EG{EG2}) \(\to\) delay \(\to\) reverb \(\to\) VOL.
+\FL{HPF} \(\to\) \FL{LPF} \(\to\) VCA (\EG{EG2}) \(\to\) delay \(\to\) reverb \(\to\) VOL.
 \MD{MG} (ramp down -- triangle -- ramp up, or S\&H), \EG{EG1} and \EG{EG2} modulate pitch and the two cutoffs.
 \textbf{Mono}: the last key sounds; releasing it returns to the key still held.
 \end{card}
 \begin{card}{The filters}
-Both are 2-pole (12 dB/oct) with clipping in the feedback loop, as the MS-20's Korg-35. PEAK
-past \textbf{91\,\%} (knob 116): the filter \textbf{self-oscillates}, a sine at the cutoff that the
-clipping keeps in bounds; louder input pushes against it (the scream). HPF then LPF: two peaks
-make a band-pass with two resonances. \FL{KEY TRACK}: both cutoffs follow the keys an octave per
+Both are the Korg-35 of the first MS-20s: LPF 12 dB/oct, HPF \textbf{6 dB/oct} (the same circuit fed at
+the other capacitor). Its diodes sit in the signal path: loud input (VCO levels, DRIVE, INPUT)
+distorts at every pitch and holds the resonance down. PEAK past \textbf{91\,\%} (knob 116): the
+filter \textbf{self-oscillates}, a sine at the cutoff. HPF then LPF: two peaks make a band-pass. \FL{KEY TRACK}: both cutoffs follow the keys an octave per
 octave, so a self-oscillating filter plays in tune.
 \end{card}
 \end{minipage}\hfill
@@ -203,22 +203,23 @@ DICE rolls waves, scales and the SOUND and MOD pages (envelopes, FX, volume stay
 \begin{minipage}[t]{68mm}\vspace{0pt}
 \begin{card}{Inside}
 \fontsize{6.6}{7.8}\selectfont
-Filters: Sallen--Key 2-pole, \(H_{LP} = \omega^2/(s^2 + (2-k)\omega s + \omega^2)\), zero-delay feedback
-(trapezoidal), a cubic clip in the feedback; each sample solves one scalar equation, which has
-exactly one root, by 2 Newton steps (measured error \(< 6\cdot10^{-5}\)). Self-oscillation from \(k = 2\).
-The voice runs at 96 kHz (band-limited oscillators, drive and filters) and a half-band filter
+Filters: the Korg-35 after Stinchcombe (2006), a Sallen--Key with \(R_1 = R_2/3\), \(C_1 = 3C_2\):
+\(H_{LP} = 1/(S^2 + (\frac73 - K)S + 1)\), \(H_{HP} = (S^2 + \frac43 S)/(\ldots)\), \(S = s/\omega\); the 1N4148 gain
+stage in the forward path, a table of its exact curve. Zero-delay feedback (trapezoidal): each
+sample solves one scalar equation with exactly one root (measured error \(< 6\cdot10^{-5}\)).
+Self-oscillation from \(K = 7/3\). The voice runs at 96 kHz (band-limited oscillators and filters) and a half-band filter
 (\(-79\) dB) brings it to 48 kHz. Envelopes per sample; pitch and cutoffs at 12 kHz.
 Code: \texttt{lib/raw\_voice.h}.
 \end{card}
 \begin{card}{Audio input (fader 6)}
-\VC{INPUT}: the Axoloti's audio input (line level, left + right summed) joins the mixer, so it goes through DRIVE, both
-filters and the VCA, as the MS-20's external signal processor feeds its filters: a key opens it (EG2), KEY TRACK and the
+\VC{INPUT}: the Axoloti's audio input (line level, left + right summed) joins the mixer, so it goes through both
+filters (DRIVE: how hard) and the VCA, as the MS-20's external signal processor feeds its filters: a key opens it (EG2), KEY TRACK and the
 EG2 amounts move its cutoffs, HOLD (Play) keeps it open. Upsampled to 96\,kHz by linear interpolation (\(-1\)\,dB at
 10\,kHz). Not part of a preset; 0 at power-on.
 \end{card}
 \begin{card}{Load}
-DSP 70.5--79.5\,\% (constant: the voice costs the same with or without a note; most for the ring; measured before
-the input, not yet re-measured), patch RAM 23 of 44 KB.
+DSP 72--80\,\% (constant: the voice costs the same with or without a note; most for the ring; measured
+2026-12-03 with the Korg-35 filters), patch RAM 23.4 of 44 KB.
 \end{card}
 \end{minipage}
 
@@ -263,7 +264,7 @@ resonance.\quad
 \begin{tabular}{@{}l r r r r r@{}}
  & 0 & 1/4 & 1/2 & 3/4 & full \\ \hline
 \FL{\textbf{HPF / LPF CUT}} (Hz) & 20 & 115 & 660 & 3600 & 20000 \\
-\FL{\textbf{PEAK}} (Q) & 0.5 & 0.7 & 1.1 & 2.8 & self-osc. \\
+\FL{\textbf{PEAK}} (Q) & 0.43 & 0.59 & 0.95 & 2.4 & self-osc. \\
 \VC{\textbf{VCO2 PITCH}} (st) & \(-12\) & \(-3.1\) & 0 & \(+2.9\) & \(+12\) \\
 \VC{\textbf{PW}} & 50\,\% & 39\,\% & 27\,\% & 16\,\% & 5\,\% \\
 \MD{\textbf{MG RATE}} (Hz) & 0.1 & 0.48 & 2.3 & 11 & 51 \\
@@ -288,7 +289,7 @@ short decay, or VOL down.\quad
 \textbf{Out of tune}: VCO2 PITCH off centre, or PITCH<EG1 off centre with a long EG1 ATTACK (the note arrives late).\quad
 \textbf{Knobs on the wrong page}: the page is the pot mode, Shift + top pad 5 SOUND, 6 MOD, 7 FX (modes 2, 3 and the PATCH pads need the set-up in \texttt{docs/launchkey\_custom\_modes.md}).\quad
 \textbf{Lost}: RESET (Undo).\quad
-\textbf{Another patch} (on the SD card): PATCH pad mode (Shift + bottom pad 5) and a top pad, or hold both buttons left of the pads and tap a top pad: 1 freak, 2 grains, 3 groove, 4 soliton, 5 aeolian, 6 raw, 7 quartet, 8 westcoast.
+\textbf{Another patch} (on the SD card): PATCH pad mode (Shift + bottom pad 5) and a top pad, or hold both buttons left of the pads and tap a top pad: 1 freak, 2 grains, 3 groove, 4 dexed, 5 aeolian, 6 raw, 7 quartet, 8 westcoast.
 \end{card}
 \end{minipage}
 

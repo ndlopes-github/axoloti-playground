@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="raw_cycles" uuid="2c7d1e64-9a3b-4f58-b0e2-6d4c8a1f3e95">
-      <sDescription>Development aid: CPU cycles (DWT cycle counter, minimum over 1000 blocks) of the raw voice's pieces for one 16-sample block: the whole render, one filter (32 samples at 96 kHz), one oscillator, the decimator, the per-sub-block coefficients, the envelopes. One line to the patcher log, for -runTest.</sDescription>
+      <sDescription>Development aid: CPU cycles (DWT cycle counter, minimum over 1000 blocks) of the raw voice's pieces for one 16-sample block: the whole render, one Korg-35 filter with its per-sample coefficients (32 samples at 96 kHz), one oscillator, the decimator, the per-sub-block coefficients, the envelopes. One line to the patcher log, for -runTest.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>
@@ -13,7 +13,7 @@
       </includes>
       <code.declaration><![CDATA[freak::RawCtl rc;
 freak::RawVoice rv;
-freak::Sk35 flt;
+freak::K35 flt;
 freak::Halfband hb;
 freak::RawEnv e1, e2;
 float buf[16];
@@ -39,13 +39,15 @@ if (blocks < 1000) {
    MINC(c_render, rv.render(freak::rawbus(), buf));
    float acc = 0.0f, x = 0.3f, p = 0.0f;
    const float dt = 0.0027f, idt = 1.0f / dt;
-   MINC(c_lp, for (int i = 0; i < 32; i++) { acc += flt.lp(x, 0.2f, 2.0f); x = -x; });
-   MINC(c_hp, for (int i = 0; i < 32; i++) { acc += flt.hp(x, 0.2f, 2.0f); x = -x; });
+   // a filter sample as the voice runs it: its coefficients (one division), then the solve; input 0.6 = kRawStage x 0.3
+   x = 0.6f;
+   MINC(c_lp, for (int i = 0; i < 32; i++) { freak::K35Coef c; freak::k35_coef(c, 0.25f + 1e-4f * i); acc += flt.lp(x, c, 2.0f); x = -x; });
+   MINC(c_hp, for (int i = 0; i < 32; i++) { freak::K35Coef c; freak::k35_coef(c, 0.25f + 1e-4f * i); acc += flt.hp(x, c, 2.0f); x = -x; });
    MINC(c_saw, for (int i = 0; i < 32; i++) { acc += freak::raw_saw(p, dt, idt); p += dt; if (p >= 1.0f) p -= 1.0f; });
    MINC(c_pulse, for (int i = 0; i < 32; i++) { acc += freak::raw_pulse(p, 0.3f, dt, idt); p += dt; if (p >= 1.0f) p -= 1.0f; });
    MINC(c_tri, for (int i = 0; i < 32; i++) { acc += freak::raw_tri(p, dt, idt); p += dt; if (p >= 1.0f) p -= 1.0f; });
    MINC(c_dec, for (int i = 0; i < 16; i++) { acc += hb.process(rv.hc, x, -x); x *= 0.999f; });
-   MINC(c_coef, for (int i = 0; i < 4; i++) { acc += freak::raw_G(300.0f * (i + 1)) + freak::raw_G(900.0f * (i + 1)) + freak::RawVoice::note_dt(48.0f + i) + freak::RawVoice::note_dt(55.0f + i); });
+   MINC(c_coef, for (int i = 0; i < 4; i++) { acc += freak::raw_g(300.0f * (i + 1)) + freak::raw_g(900.0f * (i + 1)) + freak::RawVoice::note_dt(48.0f + i) + freak::RawVoice::note_dt(55.0f + i); });
    freak::EnvCoefs k1, k2;
    freak::env_coefs(k1, 0.0f, 0.01f, 0.0f, 1.0f, 0.1f);
    freak::env_coefs(k2, 0.0f, 0.01f, 0.2f, 0.5f, 0.1f);

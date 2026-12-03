@@ -14,7 +14,7 @@
 //   FX (pot mode 3):
 //     GLIDE, DELAY TIME, DELAY FB, DELAY MIX, REVERB, REVERB TIME, DRIVE, NOISE
 // Faders 1-8: EG2 ATTACK, DECAY, SUSTAIN, RELEASE, HOLD; INPUT (the audio
-// input into the mixer, so through the drive, both filters and the VCA:
+// input into the mixer, so through both filters and the VCA:
 // the keys gate it, as the MS-20's external signal processor feeds its
 // filters; not part of a preset); EG1 ATTACK, RELEASE; fader 9: volume.
 // (EG1 has no delay control since INPUT took its fader: it stays at 0.)
@@ -113,7 +113,7 @@ inline float raw_bipolar(uint8_t v) { return clampf(((float)v - 64.0f) / 63.0f, 
 inline float raw_pitch2(uint8_t v) { const float u = raw_bipolar(v); return 12.0f * u * absf(u); }      // +-12 st, fine near 0
 inline float raw_pw(uint8_t v) { return 0.5f - 0.45f * unit(v); }                                        // 0.5 .. 0.05
 inline float raw_cut(uint8_t v) { return 10.0f * unit(v); }                                              // 20 Hz .. 20 kHz
-inline float raw_peak(uint8_t v) { return kPeakMax * unit(v); }                                          // k 0 .. 2.2, self-oscillates from 116
+inline float raw_peak(uint8_t v) { return kPeakMax * unit(v); }                                          // K 0 .. 2.57, self-oscillates (K = 7/3) from 116
 inline float raw_mg_hz(uint8_t v) { return 0.1f * fast_exp2(9.0f * unit(v)); }                           // 0.1 .. 51 Hz
 inline float raw_pmg(uint8_t v) { return 12.0f * unit(v) * unit(v); }                                    // 0 .. 12 st
 inline float raw_peg1(uint8_t v) { const float u = raw_bipolar(v); return 24.0f * u * absf(u); }        // +-24 st

@@ -74,16 +74,17 @@ static double phi_exact(double u) {
 static void test_diode_table() {
     raw_diode_build();
     double node = 0, mid = 0, mmax = 0, mmin = 1;
-    int nonconcave = 0;
+    int nonconcave = 0, negb = 0;
     for (int j = 0; j < kDiN; j++) {
         const double u0 = j / 32.0, u1 = (j + 1) / 32.0;
-        const double m = g_raw_diode.m[j], b = g_raw_diode.b[j];
+        const double m = g_raw_diode.s[j].m, b = g_raw_diode.s[j].b;
+        if (b < 0) negb++;
         node = std::fmax(node, std::fabs(m * u0 + b - phi_exact(u0)));
         node = std::fmax(node, std::fabs(m * u1 + b - phi_exact(u1)));
         mid = std::fmax(mid, std::fabs(raw_phi((float)(0.5 * (u0 + u1))) - phi_exact(0.5 * (u0 + u1))));
         mmax = std::fmax(mmax, m);
         mmin = std::fmin(mmin, m);
-        if (j && m > g_raw_diode.m[j - 1]) nonconcave++;
+        if (j && m > g_raw_diode.s[j - 1].m) nonconcave++;
     }
     std::printf("diode table: nodes within %.1e of the exact curve, segment midpoints %.1e; slopes %.4f .. %.6f "
                 "(%d increase, float noise); phi(1) %.4f phi(2) %.4f phi(32) %.4f phi(64) %.4f (exact %.4f)\n",
@@ -91,7 +92,18 @@ static void test_diode_table() {
     CHECK(node < 2e-5, "diode table nodes off by %.2e", node);
     CHECK(mid < 1.2e-4, "diode table interpolation error %.2e", mid);
     CHECK(mmin > 0 && mmax <= 1, "diode slopes %.6f .. %.6f outside (0, 1]", mmin, mmax);
+    CHECK(negb == 0, "%d segments with b < 0 (raw_seg copies the sign bit into b)", negb);
     CHECK(raw_phi(-1.5f) == -raw_phi(1.5f) && raw_phi(0.0f) == 0.0f, "phi odd");
+    // the tail: past kDiU, inf and NaN take the extended last segment
+    float m, bs;
+    raw_seg(1e30f, m, bs);
+    CHECK(m == g_raw_diode.s[kDiN].m && bs == g_raw_diode.s[kDiN].b, "tail for 1e30");
+    raw_seg(-kDiU, m, bs);
+    CHECK(m == g_raw_diode.s[kDiN].m && bs == -g_raw_diode.s[kDiN].b, "tail at -kDiU");
+    raw_seg(std::nanf(""), m, bs);
+    CHECK(m == g_raw_diode.s[kDiN].m, "NaN takes the tail");
+    raw_seg(kDiU - 1e-5f, m, bs);
+    CHECK(m == g_raw_diode.s[kDiN - 1].m, "the last regular segment");
 }
 
 // raw_G against the exact g/(1+g), raw_g against g = tan(pi fc/fs): the
@@ -118,7 +130,7 @@ static float k35_run(K35 &s, bool hp, float x, float g, float K) {
 // against the bilinear transform: V3 sees the loop gain K m0, y = m0 V3.
 static void test_filter_linear() {
     raw_diode_build();
-    const double fs = kRawRate, m0 = g_raw_diode.m[0];
+    const double fs = kRawRate, m0 = g_raw_diode.s[0].m;
     const double fcs[3] = {200, 2000, 12000};
     const double ks[3] = {0.0, 1.0, 2.1};
     const double fr[5] = {0.25, 0.7, 1.0, 1.4, 4.0};
@@ -266,10 +278,11 @@ static float solve_conv(float A, float beta) {
 }
 struct K35Conv : K35 {
     float lp_conv(float x, const K35Coef &c, float K) {
-        const float A = c.invD * (c.g * (c.g * x + s1) + c.a * s2);
-        v = solve_conv(A, K * c.B);
+        const float a = 1.0f + c.g * (4.0f / 3.0f);
+        const float A = c.invD * (c.g * (c.g * x + s1) + a * s2);
+        v = solve_conv(A, K * c.g * c.invD);
         const float y = raw_phi(v), w = K * y;
-        const float V2 = c.inva * (c.g * x + c.g3 * v + s1 + w);
+        const float V2 = c.inva * (c.g * x + c.g * (1.0f / 3.0f) * v + s1 + w);
         s1 = 2.0f * (V2 - w) - s1;
         s2 = 2.0f * v - s2;
         return y;
@@ -291,7 +304,8 @@ static void solve_sweep(float kmax, float amp, double *local, double *resid, dou
         if (p >= 1) p -= 1;
         const float x = amp * (2 * p - 1);  // naive saw: steps every period
         // local: the solve that b.lp is about to do, and a converged one
-        const float A = c.invD * (c.g * (c.g * x + b.s1) + c.a * b.s2), beta = k * c.B;
+        const float a = 1.0f + c.g * (4.0f / 3.0f);
+        const float A = c.invD * (c.g * (c.g * x + b.s1) + a * b.s2), beta = k * c.g * c.invD;
         K35 trial = b;
         trial.solve(A, beta);
         const float Vc = solve_conv(A, beta);
