@@ -155,12 +155,15 @@ measurements.
   centre reproduces the old playback exactly (the old tests pass
   unchanged). Beat repeat, scenes (4 x 4.6 KB, bss) and the fill live in
   the sequencer and controller; drum voices tune and decay (16.16 read with
-  interpolation; the plain copy path at rate 1). Not yet measured on the
-  board (DSP, SRAM1, CCM) nor tried on the Launchkey. The loop is always 4 bars: Nuno asked
+  interpolation; the plain copy path at rate 1). Board 2026-12-03 (one
+  1 s reading each): idle 46 %, beat + 4-voice chord 82 % (80.5 % before),
+  the same with the BEAT page at its costliest 85 %
+  (`patches/dev/groove_autoplay_beat.axp`: density and ghosts full, kick
+  and snare tuned, hats damped); SRAM1 37.3 KB, CCM 42.6 of 50 KB, atexit
+  0. Not yet tried on the Launchkey. The loop is always 4 bars: Nuno asked
   (a length button with no display is guesswork). The hub drains
   MIDI from a ring in `tick()`, so the looper state has one writer. The
-  sequencer and controller are at -Os (SRAM1 32 KB); per-sample code stays
-  at -O3. DSP on the board: 46.5 % idle, 80.5 % with beat + 4-voice chord.
+  sequencer and controller are at -Os; per-sample code stays at -O3.
   `make render_groove` with mode `tour` renders every style for one lap.
 
 - soliton (fourth patch 2026-11-12 to 2026-12-02, when dexed took switcher
@@ -285,17 +288,22 @@ measurements.
     out[] force member reloads), as in aeolian.
   - A -80 dB noise floor at the filter input lets self-oscillation start
     with every source off.
-  - DSP: idle 8.5 %, four voices 64.5 %, worst + Ensemble 72 %.
+  - DSP: idle 8.5 %, four voices 64.5 %, worst + Ensemble 72 %. With the
+    triangle, the input path and the voice cards (2026-12-03, one 1 s
+    reading each): 11 %, 70 %, 73 %; SRAM1 21.9 KB, atexit 0. The benches
+    have no `audio/in` object (the input path runs on silence).
   - 2026-12-01 (Nuno): a triangle as the power-on wave (4-point BLAMP, the
     BLEP's integral: -89/-78/-76 dB aliasing at C4/C6/C7, naive -69/-50/-42);
     WAVE (button 1) cycles TRI, SQUARE, PULSE 40/30/20/10 %, PWM, SAW, OFF
     (Nuno chose widths then PWM; the PW knob is gone); the audio input
     (`audio/in stereo` -> quartet_voices inl/inr, L + R) into every
     sounding voice's filters at the INPUT fader (6), not part of a
-    preset. SRAM1 18.7 -> 20.0 KB; DSP not re-measured (estimate < +1 %).
+    preset. SRAM1 18.7 -> 20.0 KB. DSP estimate < +1 %; measured
+    (2026-12-03, with the voice cards) +5.5 % with four voices: the
+    estimate was low.
     Patches with room for the input through a filter: raw (done, below),
     westcoast (through the LPGs), grains, soliton; freak only just (SRAM1
-    92 %), groove hardly (80.5 % DSP), aeolian has no filter.
+    92 %), groove hardly (82-85 % DSP), aeolian has no filter.
   - 2026-12-03, the JP-4 against its sources (owner's manual, archive.org
     `synthmanual-roland-jp-4-owners-manual`; Service Notes 2nd ed. 1981,
     archive.org `roland_JP-4_SERVICE_NOTES`; Roland's spec page, Wayback):
@@ -489,8 +497,7 @@ measurements.
 - dexed: played by Nuno (2026-12-02: works; Mark I clicked at note
   starts, fixed in change 5, to confirm by ear); presets are the DX7 voices as Dexed has them
   (only the output gain kDxGain 0.5 is ours). Check by ear the macros
-  (BRIGHT, the envelope faders) and the level against the other patches. Measure
-  quartet's and raw's DSP with the input (and quartet's triangle).
+  (BRIGHT, the envelope faders) and the level against the other patches.
 - Patch switcher: works on the Launchkey (Nuno, 2026-11-12; new gesture
   2026-11-13). The eight patches are on the card (/<name>_v1/patch.bin;
   quartet is /start.bin), all with slots 1-8 (Nuno, 2026-11-25);

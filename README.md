@@ -382,7 +382,7 @@ count CPU cycles with the DWT counter.
 | `freak_v1` (3 voices with filter and envelopes + delay + reverb) | 58.5 % | 42.9 KB (95 %, Braids at -Os) |
 | `grains_v1`, idle / all 20 grains (stereo delay + reverb) | 41 % / 75.5 % | 28.2 KB (controller at -Os) |
 | grain engine, per live grain | 1.76 % | |
-| `groove_v1`, idle / beat + 4-voice chord (delay, reverb, chorus) | 46.5 % / 80.5 % | 32.1 KB (controller and sequencer at -Os) |
+| `groove_v1`, idle / beat + 4-voice chord (delay, reverb, chorus) / the same with the BEAT page at its costliest (`dev/groove_autoplay_beat`) | 46 % / 82 % / 85 % (2026-12-03; 46.5 % / 80.5 % before the BEAT page and PERFORM pads) | 37.3 KB (controller and sequencer at -Os); CCM 42.6 of 50 KB (the four scenes take 18.5 KB) |
 | groove kit load from SD (16 files, 946 KB, background thread) | 0.45 s (2.1 MB/s) | |
 | `soliton_v1`, idle (delay + reverb) | 37.5–38 % | 36.4 KB |
 | 3 soliton voices + delay + reverb, all sounding (`bench_soliton`) | 61.5–68.5 % (89–90.5 % before the voices took turns) | 35.9 KB |
@@ -390,7 +390,7 @@ count CPU cycles with the DWT counter.
 | 128-point real FFT / complex FFT (CMSIS radix 8, firmware bit reversal) | 5,700 / 9,300 cycles (radix 2 before: 14,000 / 22,000) | |
 | `aeolian_v1` (8 strings, stereo delay, reverb), constant | 75.5 % (104.5 % before the string loop was rewritten) | 20.8 KB |
 | `raw_v1` (mono voice at 96 kHz, mono delay, reverb), constant | 72–80 % (by preset; most with VCO2 on ring; Korg-35 filters, 2026-12-03; 70.5–79.5 % with the former filters) | 23.4 KB |
-| `quartet_v1`, idle / four voices / every source, full resonance, Ensemble | 8.5 % / 64.5 % / 72 % (before the triangle and the input; not re-measured) | 18.7 KB (20.0 KB with them, 2026-12-01) |
+| `quartet_v1`, idle / four voices / every source, full resonance, Ensemble | 11 % / 70 % / 73 % (2026-12-03, with the triangle, the input and the voice cards; 8.5 % / 64.5 % / 72 % before them) | 21.9 KB |
 | `westcoast_v1`, idle / four voices held (gate open) | 13 % / 74.5 % | 15.3 KB |
 | `dexed_v1`, idle (delay + reverb) / six voices held + delay (`bench_dexed/held8`, Mark I; `held8_modern`) | 34 % / 84.5 % Mark I, 82 % Modern (eight voices on Modern: 95.5 %; without the reverb, idle 12 %) | 39.0 KB |
 | DX7 voice, per 16-sample block / per note-on (`bench_dexed/cycles`) | Modern 2,400–5,900 / 2,700–3,900 cycles (before the msfa changes: 2,700–6,400 / 18,300–44,900, a double exp and log per operator at note-on); Mark I 3,800–5,900 (5,100–8,800 before its branch-free sine) | |
@@ -418,7 +418,7 @@ count CPU cycles with the DWT counter.
 | `lib/groove_synth.h`, `lib/groove_drums.h`, `lib/groove_mix.h`, `lib/groove_ctl.h` | The 4-voice synth (PolyBLEP oscillators, zero-delay-feedback ladder, Juno chorus), the drum sampler and its kit, the mixer (delay, Elements reverb, click), and the Launchkey mapping. |
 | `lib/sd_files.h`, `lib/groove_kit_loader.h` | SD-card file helpers shared by the grains, groove and dexed loaders, and the kit loader (`/kit/NN_name.wav`). |
 | `objects/groove_*.axo`, `objects/kit_bb/` | The groove objects (hub, kit, drums, synth, mix) and the drum kit with its credits. |
-| `tools/make_kit.sh`, `tests/test_groove.cpp`, `tests/render_groove.cpp` | The kit builder (`make kit`, from pinned CC0 sources), the groove tests, and a host render of a recorded broken-beat loop (`make render_groove`). |
+| `tools/make_kit.sh`, `tests/test_groove.cpp`, `tests/render_groove.cpp`, `patches/dev/groove_autoplay*.axp` | The kit builder (`make kit`, from pinned CC0 sources), the groove tests, a host render of a recorded broken-beat loop (`make render_groove`; mode `tour` plays every style for one lap), and the DSP-load benchmarks (`groove_ctl`'s autoplay attribute: beat, beat + chord, or both with the BEAT page at its costliest). |
 | `lib/msfa.h`, `third_party/msfa/`, `lib/msfa_mki.h`, `third_party/dexed_mki/` | The DX7 engines. msfa (Google's Music Synthesizer for Android as modified in Dexed, Apache-2.0) and Dexed's Mark I (GPL-3.0), vendored at a pinned Dexed commit and compiled in their own namespace with -fwrapv semantics. Every change (16-sample blocks, 12-TET only, osc_freq's tables, a 32-bit sine interpolation, an SMULL gain multiply, Mark I's tables without libm, a branch-free Mark I sine, amplitude ramps for level jumps) is listed in their READMEs with its exactness argument. |
 | `lib/dexed_presets.h`, `lib/dexed_ctl.h`, `lib/dexed_voices.h`, `objects/dexed_*.axo` | The dexed patch: the eight favourite voices (bytes and provenance) and the bulk-format unpacker; the Launchkey mapping, which edits the voice (the single source of truth for the dexed cheat sheet), voice allocation with sustain and HOLD; the six voices with note-on pacing, live re-voicing, the engine choice, the DC blocker and the output low-pass. |
 | `lib/dexed_library.h`, `lib/dexed_bank_loader.h`, `objects/dexed_bank.axo`, `objects/dexed_syx/` | The voice library: the favourites, then the cartridges in `/dexed` on the SD card, loaded into SDRAM by a thread (the four in `objects/dexed_syx` go to the card with the patch). |

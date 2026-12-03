@@ -13,11 +13,13 @@
                <string>off</string>
                <string>beat</string>
                <string>beat + chord</string>
+               <string>beat + chord, BEAT worst case</string>
             </MenuEntries>
             <CEntries>
                <string>0</string>
                <string>1</string>
                <string>2</string>
+               <string>3</string>
             </CEntries>
          </combo>
       </attribs>
@@ -27,11 +29,18 @@
       <code.declaration><![CDATA[freak::GrooveCtl gc;]]></code.declaration>
       <code.init><![CDATA[gc.init();
 if (attr_autoplay) {  // test aids for -runTest probes: a broken-beat loop running,
-   gc.g.generate(freak::kStyleBrokenBeat, false);
+   gc.g.generate(attr_autoplay == 3 ? 0 : freak::kStyleBrokenBeat, false);
    gc.style_knobs();
    gc.g.play();
-   if (attr_autoplay == 2) {  // and a held chord (Fm9)
+   if (attr_autoplay >= 2) {  // and a held chord (Fm9)
       gc.midi(0x90, 56, 90); gc.midi(0x90, 60, 90); gc.midi(0x90, 63, 90); gc.midi(0x90, 67, 90);
+   }
+   if (attr_autoplay == 3) {  // the BEAT page at its costliest: every stroke, all drums tuned or damped
+      gc.knob[freak::GV_BEAT][freak::BK_DENSITY] = 127;
+      gc.knob[freak::GV_BEAT][freak::BK_GHOSTS] = 127;
+      gc.knob[freak::GV_BEAT][freak::BK_KICKTUNE] = 100;
+      gc.knob[freak::GV_BEAT][freak::BK_SNARETUNE] = 30;
+      gc.knob[freak::GV_BEAT][freak::BK_HATDECAY] = 40;
    }
 }]]></code.init>
       <code.krate><![CDATA[gc.tick();
