@@ -494,7 +494,7 @@ static void test_library() {
     c.init();
     c.midi(0x99, 42, 100);  // top pad 3
     CHECK(c.preset == 2, "top pad 3 in the favourites: %d", c.preset);
-    c.midi(0xBF, 105, 127);  // round button, lower: next group
+    c.midi(0xBF, 105, 127);  // button right of the pads, lower: next group
     CHECK(c.preset == 10, "next group: %d", c.preset);
     c.midi(0xBF, 104, 127); c.midi(0xBF, 104, 127);  // previous group, twice: wraps
     CHECK(c.preset == 130, "previous group wraps to the last: %d", c.preset);

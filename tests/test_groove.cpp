@@ -369,7 +369,7 @@ static void test_loop_insert() {
 
 static void test_synth() {
     SynthParams sp = {};
-    sp.wave = 0.0f; sp.detune = 0.0f; sp.cutoff_oct = 10.0f; sp.reso = 0.0f; sp.env_amt = 0.0f;
+    sp.osc = OSC_SAW; sp.mod = 0.0f; sp.detune = 0.0f; sp.cutoff_oct = 10.0f; sp.reso = 0.0f; sp.env_amt = 0.0f;
     sp.a_a = sp.f_a = 0.001f; sp.a_d = sp.f_d = 0.1f; sp.a_s = sp.f_s = 1.0f; sp.a_r = sp.f_r = 0.05f;
     static Synth s;
     s.init();
@@ -410,6 +410,118 @@ static void test_synth() {
         for (float v : out) { finite = finite && std::isfinite(v); if (b < 3000) rpeak = std::fmax(rpeak, std::fabs(v)); else if (b > 4000) CHECK(std::fabs(v) < 1e-4f, "not silent after release"); }
     }
     CHECK(finite && rpeak < 2.0, "resonant chord peak %g", rpeak);
+}
+
+// The waves (2026-12-03): each in tune, without DC, bounded; the triangle's
+// BLAMP corners alias less than a naive triangle's; each shape level changes
+// the wave; LFO DEPTH moves the cutoff; CRUSH holds and rounds.
+// Power outside the harmonics of f0 (alias power over total, dB), for x
+// of n = 4800 samples (10 Hz bins) with f0 a multiple of 10 Hz, to 20 kHz.
+static double alias_db(const std::vector<float> &x, double f0) {
+    const int n = (int)x.size();
+    double total = 0, alias = 0;
+    for (int k = 1; k <= 2000; k++) {
+        double re = 0, im = 0;
+        const double w = 2.0 * M_PI * k / n;
+        for (int i = 0; i < n; i++) { re += x[i] * std::cos(w * i); im -= x[i] * std::sin(w * i); }
+        const double pw = re * re + im * im, f = 10.0 * k, h = f / f0;
+        total += pw;
+        if (std::fabs(h - std::round(h)) * f0 > 15.0) alias += pw;
+    }
+    return 10.0 * std::log10(alias / total + 1e-30);
+}
+static std::vector<float> wave(int osc, float mod, float lfo, double f0, int n) {
+    SynthParams sp = {};
+    sp.osc = osc; sp.mod = mod; sp.lfo = lfo;
+    const float dt = (float)(f0 / kSampleRate);
+    const OscShape s = osc_shape(sp, dt);
+    std::vector<float> y;
+    float p = 0.0f, x[kBlock];
+    while ((int)y.size() < n) { osc_block(s, p, dt, 1.0f / dt, x); y.insert(y.end(), x, x + kBlock); }
+    y.resize(n);
+    return y;
+}
+static void test_waves() {
+    for (int osc = 0; osc < NUM_OSC; osc++)
+        for (float mod : {0.0f, 1.0f}) {
+            const std::vector<float> y = wave(osc, mod, 0.3f, 440.0, 48000);
+            int zc = 0;
+            double mean = 0, peak = 0;
+            for (int i = 0; i + 1 < 48000; i++) {
+                zc += y[i] <= 0 && y[i + 1] > 0;
+                mean += y[i];
+                peak = std::fmax(peak, std::fabs(y[i]));
+            }
+            mean /= 48000;
+            // a phase-modulated sine and the shifted saws cross zero more than once a cycle: in tune is checked at mod 0
+            if (mod == 0.0f) CHECK(std::abs(zc - 440) <= 1, "%s: %d rising zero crossings in 1 s, want 440", kOscNames[osc], zc);
+            // a narrow zero-mean pulse sits at 2w - 2 and 2w: down to -1.84 at w = 0.08 (as before 2026-12-03)
+            const double most = osc == OSC_PULSE ? 1.9 : 1.1;
+            CHECK(std::fabs(mean) < 0.01 && peak < most && peak > 0.5, "%s mod %g: mean %.4f, peak %.3f", kOscNames[osc], mod, mean, peak);
+        }
+    // the triangle's corners (symmetric and skewed) against a naive triangle, at 2090 Hz
+    for (float lfo : {0.0f, -0.71f}) {  // mod 1: peak at 0.5, and at 0.5 - 0.42 * 0.71 = 0.2
+        const std::vector<float> y = wave(OSC_TRI, 1.0f, lfo, 2090.0, 4800);
+        SynthParams sp = {};
+        sp.osc = OSC_TRI; sp.mod = 1.0f; sp.lfo = lfo;
+        const OscShape s = osc_shape(sp, 2090.0f / kSampleRate);
+        std::vector<float> nv(4800);
+        for (int i = 0; i < 4800; i++) {
+            const double q = std::fmod(i * 2090.0 / kSampleRate, 1.0);
+            nv[i] = (float)(q < s.w ? -1.0 + 2.0 * q / s.w : 1.0 - 2.0 * (q - s.w) / (1.0 - s.w));
+        }
+        const double a = alias_db(y, 2090.0), b = alias_db(nv, 2090.0);
+        std::printf("info: triangle peak at %.2f, 2090 Hz: aliasing %.1f dB (naive %.1f dB)\n", s.w, a, b);
+        CHECK(a < b - 15.0, "triangle corners: %.1f dB, naive %.1f dB", a, b);
+    }
+    // each wave's shape level changes it (LFO at the top)
+    for (int osc = 0; osc < NUM_OSC; osc++) {
+        const std::vector<float> y0 = wave(osc, 0.0f, 1.0f, 220.0, 4800), y1 = wave(osc, 1.0f, 1.0f, 220.0, 4800);
+        double d = 0;
+        for (int i = 0; i < 4800; i++) d += (y1[i] - y0[i]) * (y1[i] - y0[i]);
+        CHECK(std::sqrt(d / 4800) > 0.2, "%s: the shape level changes the wave by rms %.3f only", kOscNames[osc], std::sqrt(d / 4800));
+    }
+    // LFO DEPTH: the LFO at -1 and +1 moves a 640 Hz cutoff three octaves either way
+    double rms[2];
+    for (int k = 0; k < 2; k++) {
+        SynthParams sp = {};
+        sp.osc = OSC_SAW; sp.cutoff_oct = 5.0f; sp.lfo_cut = 3.0f; sp.lfo = k ? 1.0f : -1.0f;
+        sp.a_a = sp.f_a = 0.001f; sp.a_d = sp.f_d = 0.1f; sp.a_s = sp.f_s = 1.0f; sp.a_r = sp.f_r = 0.05f;
+        static Synth s;
+        s.init();
+        s.note_on(60, 100);
+        double e = 0;
+        for (int b = 0; b < 600; b++) {
+            float out[kBlock];
+            s.render(sp, out);
+            if (b >= 300) for (float v : out) e += v * v;
+        }
+        rms[k] = std::sqrt(e / (300.0 * kBlock));
+    }
+    CHECK(rms[1] > 2.0 * rms[0], "LFO DEPTH: rms %.4f at the LFO's top, %.4f at its bottom", rms[1], rms[0]);
+    // CRUSH: 0 leaves the signal; 1 holds each value for 22-23 samples (2^4.5),
+    // on a 1/16 grid. Noise, so that the held values differ: then every
+    // change comes a hold or more after the last one.
+    static Synth s;
+    s.init();
+    std::vector<float> x(4800), z;
+    uint32_t r = 12345;
+    for (int i = 0; i < 4800; i++) { r = r * 1664525u + 1013904223u; x[i] = 1.2f * ((float)(r >> 8) / 16777216.0f - 0.5f); }
+    z = x;
+    for (int i = 0; i < 4800; i += kBlock) s.crush(0.0f, &z[i]);
+    CHECK(z == x, "CRUSH 0 changed the signal");
+    for (int i = 0; i < 4800; i += kBlock) s.crush(1.0f, &z[i]);
+    int changes = 0, last = -1, closest = 1 << 30;
+    bool grid = true;
+    for (int i = 1; i < 4800; i++) {
+        grid = grid && std::fabs(z[i] * 16.0f - std::round(z[i] * 16.0f)) < 1e-4f;
+        if (z[i] == z[i - 1]) continue;
+        if (last >= 0) closest = std::min(closest, i - last);
+        last = i;
+        changes++;
+    }
+    CHECK(grid && closest >= 22 && changes > 4800 / 26, "CRUSH 1: on the 1/16 grid %d, %d changes, closest %d samples apart", grid,
+          changes, closest);
 }
 
 static void test_drums() {
@@ -677,7 +789,7 @@ static void test_drum_tune() {
 }
 
 // The controller: pot mode 4 is the BEAT page; the PERFORM pads (ch 13 top,
-// ch 12 bottom) act while held, scenes store with the upper round button.
+// ch 12 bottom) act while held, scenes store with the upper button right of the pads.
 static void test_perform_ctl() {
     static GrooveCtl c;
     c.init();
@@ -721,7 +833,7 @@ static void test_perform_ctl() {
     c.midi(0x8C, 64, 0);
     c.tick();
     CHECK(c.g.rep_len == 0, "REPEAT off");
-    c.midi(0xBF, 104, 127);  // upper round button + bottom pad 2: store scene 2
+    c.midi(0xBF, 104, 127);  // upper button right of the pads + bottom pad 2: store scene 2
     c.midi(0x9B, 62, 100);
     c.midi(0xBF, 104, 0);
     c.tick();
@@ -862,7 +974,7 @@ static void test_ctl() {
     c.midi(0x99, 40, 90);   // top-left pad: kit pad 9
     c.tick();
     CHECK(b.out.nd == 2 && b.out.dpad[0] == P_KICK && b.out.dpad[1] == P_KICK2, "pads -> drums: %d", b.out.nd);
-    // Upper round button held + pad 13 (broken beat): drums written; tempo,
+    // Upper button right of the pads held + pad 13 (broken beat): drums written; tempo,
     // swing and drunk and their knobs follow.
     c.midi(0xBF, 104, 127);
     c.midi(0x99, 48, 100);  // top row, 5th pad (note 48)
@@ -881,7 +993,7 @@ static void test_ctl() {
     c.midi(0xBF, 104, 127); c.midi(0x99, 36, 100); c.midi(0xBF, 104, 0);
     c.tick();
     CHECK(c.g.style == 0 && std::fabs(c.g.clock.bpm - 126.0f) < 1e-3f, "pad 1: bruk at %g BPM", c.g.clock.bpm);
-    // Lower round button + kick pad: the kicks erased.
+    // Lower button right of the pads + kick pad: the kicks erased.
     c.midi(0xBF, 105, 127); c.midi(0x99, 36, 100); c.midi(0xBF, 105, 0);
     c.tick();
     bool kick = false;
@@ -938,6 +1050,22 @@ static void test_ctl() {
     // PATCH pad mode bottom row: synth presets.
     c.midi(0x9D, patch_pad_note(4), 100); c.tick();
     CHECK(c.preset == 4, "PATCH bottom pad 5 = synth preset 5 (%d)", c.preset);
+    CHECK(c.osc == OSC_PULSE && c.mod == 2 && b.synth.osc == OSC_PULSE, "pwm strings: pulse, shape 2");
+    // Track <: the wave, saw -> triangle -> pulse -> sine -> saw; Track >: its shape level, 0..3
+    c.apply_preset(0);
+    int seq[5];
+    for (int k = 0; k < 5; k++) { seq[k] = c.osc; c.midi(0xBF, 102, 127); c.midi(0xBF, 102, 0); c.tick(); }
+    CHECK(seq[0] == OSC_SAW && seq[1] == OSC_TRI && seq[2] == OSC_PULSE && seq[3] == OSC_SINE && seq[4] == OSC_SAW,
+          "Track < cycles the wave: %d %d %d %d %d", seq[0], seq[1], seq[2], seq[3], seq[4]);
+    for (int k = 0; k < 5; k++) { seq[k] = c.mod; c.midi(0xBF, 103, 127); c.tick(); }
+    CHECK(seq[0] == 0 && seq[1] == 1 && seq[3] == 3 && seq[4] == 0 && c.preset == 0, "Track > cycles the shape, not the preset");
+    // SYNTH knobs 1-2: LFO rate and depth; fader 8: CRUSH
+    c.midi(0xB0, 21, 0); c.midi(0xB0, 21, 127); c.midi(0xB0, 22, 0); c.midi(0xB0, 22, 127);
+    c.midi(0xB0, 78, 0); c.midi(0xB0, 78, 127);
+    c.tick();
+    CHECK(std::fabs(c.lfo_hz - 20.0f) < 0.05f && std::fabs(b.synth.lfo_cut - kLfoCutOct) < 1e-5f, "LFO rate %g Hz, depth %g oct",
+          c.lfo_hz, b.synth.lfo_cut);
+    CHECK(b.crush == 1.0f, "fader 8 = CRUSH (%g)", b.crush);
 }
 
 int main() {
@@ -949,6 +1077,7 @@ int main() {
     test_notes_and_capture();
     test_loop_insert();
     test_synth();
+    test_waves();
     test_drums();
     test_ctl();
     test_beat();

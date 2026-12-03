@@ -90,7 +90,7 @@ Per patch (pot mode 1 = SOUND knobs 1-8; "same" = the common ground):
 |---|---|---|---|---|---|
 | freak | LFO rate, LFO amount, timbre, color, spice, env amt, cutoff, resonance | FX | FX: glide, delay time, fb, mix, reverb, time, diffusion, lowpass | amp ADSR, mod ADSR | filter mode, LFO target, LFO wave, mod > timbre, glide, key track, velocity > cutoff, delay, next preset |
 | grains | LFO rate, LFO amount, position, size, spice, env amt, cutoff, resonance | GRAIN | FX (as freak) | amp ADSR, mod ADSR | as freak (4 = mod > position) |
-| groove | wave, PWM, detune, env amt, attack, release, cutoff, resonance | CHORDS: rhythm, arp, length, transpose, octave, variation, velocity, lay back | GROOVE: tempo, delay time, fb, level, reverb level, time, swing, drunk | drum and chord levels, sends, synth decay | mutes, sub, velocity > cutoff, chorus, next synth preset |
+| groove | LFO rate, LFO depth, detune, env amt, attack, release, cutoff, resonance | CHORDS: rhythm, arp, length, transpose, octave, variation, velocity, lay back | GROOVE: tempo, delay time, fb, level, reverb level, time, swing, drunk | drum and chord levels, sends, crush | mutes, sub, velocity > cutoff, chorus, next synth preset |
 | dexed | LFO rate, LFO depth, brightness, feedback, detune, velocity, cutoff, resonance (they edit the DX7 voice) | FX | FX (as freak) | carriers' A D S R, modulators' A D S R (centre = the preset) | -, -, LFO wave, -, glide, -, velocity, delay, next preset |
 | aeolian | gust rate, gusts, wind, coupling, air, body, bright, ring | FX | FX (as freak) | string diameters | strings on/off, next preset |
 | raw | MG rate, LPF<MG, VCO2 pitch, VCO2 level, HPF cutoff, HPF peak, LPF cutoff, LPF peak | MOD: MG shape, pitch<MG, VCO1 level, PW, HPF<MG, HPF<EG2, pitch<EG1, LPF<EG2 | FX: glide, delay time, fb, mix, reverb, time, drive, noise | EG2 A D S R, EG2 hold, INPUT, EG1 attack, release | VCO1 scale, VCO2 wave, MG S&H, VCO2 scale, legato, key track, velocity, delay, next preset |
@@ -98,8 +98,7 @@ Per patch (pot mode 1 = SOUND knobs 1-8; "same" = the common ground):
 | westcoast | drift rate, drift > timbre, func > timbre, func > FM, uncertainty, glide, LPG bias, bend range (one page) | same page | same page | ratio, FM index, mod shape, timbre, symmetry, rise, fall, LPG decay | LPG mode, ratio snap, func mode, func response, -, MO track, ping, -, next preset |
 
 Where a patch departs from the common ground, it is because the instrument
-has no such control: groove's synth has no LFO knobs (a fixed 5 Hz LFO for
-PWM and vibrato), aeolian's faders and buttons are its eight strings, and
+has no such control: aeolian's faders and buttons are its eight strings, and
 westcoast plays its timbre on the faders, as a west-coast panel does. The
 LFO-like controls stand in where there is no LFO: aeolian's gusts, raw's MG,
 westcoast's drift; aeolian's brightness and ring, and westcoast's LPG bias,
@@ -121,7 +120,7 @@ Components:
 4. A fader button sends exactly one message per press, alternately 127 and
    0 (CC 11: 127, 0, 127 for three presses). Arm/Select (fader button 9):
    CC 19.
-5. The round buttons right of the pads: CC 104 (upper) and 105 (lower) on ch
+5. The buttons right of the pads: CC 104 (upper) and 105 (lower) on ch
    16, 127 on press and 0 on release. Sustain pedal: CC 64, 127 / 0.
 6. Power-on: the pads came up in Drum mode; the pots came up in the pot
    mode last used (mode 2 after a session left there, mode 1 after one left

@@ -100,10 +100,10 @@
   \pad{4}{0}{\FX{THROW}\\delay} \pad{5}{0}{\FX{SWELL}\\reverb}  \pad{6}{0}{TIMBRE\\push} \pad{7}{0}{COLOR\\push}
   \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,19) {PADS (Drum mode): top = PRESETS 0--7 \quad bottom = PERFORMANCE, only while held, harder = more};
   \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,15) {\textbf{PATCH} mode (Shift + bottom pad 5): top = load patch 1--8 \quad bottom = presets 0--7 \quad back: Shift + Drum};
-  \draw[fill=padc!30!white, draw=padc!80!black] (147,40.2) circle (3.1);
-  \draw[fill=padc!30!white, draw=padc!80!black] (147,27.8) circle (3.1);
-  \node[font=\fontsize{4.9}{5.4}\selectfont, align=center, text=freec!80!black] at (147,40.2) {free};
-  \node[font=\fontsize{4.9}{5.4}\selectfont, align=center, text=freec!80!black] at (147,27.8) {free};
+  \draw[fill=padc!30!white, draw=padc!80!black, rounded corners=0.8mm] (141.6,35.2) rectangle ++(12,12);
+  \draw[fill=padc!30!white, draw=padc!80!black, rounded corners=0.8mm] (141.6,22) rectangle ++(12,12);
+  \node[font=\fontsize{4.9}{5.4}\selectfont, align=center, text=freec!80!black] at (147.6,41.2) {free};
+  \node[font=\fontsize{4.9}{5.4}\selectfont, align=center, text=freec!80!black] at (147.6,28) {free};
 
   % ---- faders
   \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (160,74) {FADERS \quad
@@ -364,7 +364,7 @@ pads, Drum mode & ch 10 notes 36--51 + poly pressure \\
 pads, PATCH mode, top / bottom row & ch 15 / ch 14 notes 60--72, white keys \\
 track \(\blacktriangleleft\)/\(\blacktriangleright\) & ch 16 CC 102/103 \\
 buttons left of the pads (patch switch) & ch 16 CC 106/107 \\
-free: Device Select / Lock, round buttons & ch 16 CC 51/52, 104/105 \\
+free: Device Select / Lock, buttons right of the pads & ch 16 CC 51/52, 104/105 \\
 Capture, Click, Undo, Loop & ch 16 CC 74, 76, 77, 118 \\
 \end{tabular}\\[0.4mm]
 Factory controls recorded from this unit (\texttt{docs/launchkey49mk3\_map.md}). Pot modes 2 and 3 and the PATCH

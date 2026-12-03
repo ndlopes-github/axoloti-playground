@@ -59,6 +59,7 @@ if ((gc.ticks & 63) == 0) {
       case freak::GEV_CAPTURE: LogTextMessage("groove: capture %s", e.a ? "done" : "(nothing: play over the running loop)"); break;
       case freak::GEV_CLEAR: LogTextMessage("groove: cleared %s", e.a == 0 ? "the loop" : e.a == 1 ? "the chords" : "a pad"); break;
       case freak::GEV_SYNTHPRESET: LogTextMessage("groove: synth %s", freak::kSynthPresets[e.a % freak::kNumSynthPresets].name); break;
+      case freak::GEV_OSC: LogTextMessage("groove: wave %s, shape %d", freak::kOscNames[e.a % freak::NUM_OSC], e.b); break;
       case freak::GEV_QUANT: LogTextMessage("groove: quantise %s", e.a ? "on" : "off"); break;
       case freak::GEV_CLICK: LogTextMessage("groove: click %s", e.a ? "on" : "off"); break;
       case freak::GEV_CHORUS: LogTextMessage("groove: chorus %s", e.a == 0 ? "off" : e.a == 1 ? "I" : e.a == 2 ? "II" : "I+II"); break;

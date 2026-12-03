@@ -97,18 +97,17 @@ mono granular synth, the SD-card patch \textperiodcentered{} \texttt{patches/gra
   \btn{148}{65.5}{\textcolor{freec}{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
   \btn{148}{58.5}{\textcolor{freec}{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
 
-  % ---- pads + round buttons
+  % ---- pads + buttons right of the pads
   \pad{0}{1}{0 init\\cloud} \pad{1}{1}{1 time\\stretch} \pad{2}{1}{2 frozen\\choir} \pad{3}{1}{3 glass\\hits}
   \pad{4}{1}{4 reverse\\swarm} \pad{5}{1}{5 particle\\rain} \pad{6}{1}{6 octave\\shimmer} \pad{7}{1}{7 scrub\\drone}
   \pad{0}{0}{\GR{FREEZE}} \pad{1}{0}{\GR{REVERSE}} \pad{2}{0}{\GR{SCRUB}\\pressure\\= position} \pad{3}{0}{\GR{DENSITY}\\\(\times\)4}
   \pad{4}{0}{\GR{SPRAY}\\+0.3 s} \pad{5}{0}{OCTAVE\\up} \pad{6}{0}{\FX{THROW}\\delay} \pad{7}{0}{\FX{SWELL}\\reverb}
   \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,18) {PADS (Drum mode): top = PRESETS 0--7 \quad bottom = PERFORMANCE, only while held, harder = more};
   \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,14) {\textbf{PATCH} mode (Shift + bottom pad 5): top = load patch 1--8 \quad bottom = presets 0--7 \quad back: Shift + Drum};
-  \draw[fill=black!5, draw=black!40] (147,39.2) circle (3.3);
-  \draw[fill=black!5, draw=black!40] (147,26.8) circle (3.3);
-  \node[font=\fontsize{4.6}{5}\selectfont, align=center, text=freec] at (147,39.2) {--};
-  \node[font=\fontsize{4.6}{5}\selectfont, align=center, text=freec] at (147,26.8) {--};
-  \node[font=\fontsize{4.2}{5}\selectfont, text=black!45] at (147,33) {104 / 105};
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,34.2) rectangle ++(12,12);
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,21) rectangle ++(12,12);
+  \node[font=\fontsize{4.6}{5}\selectfont, align=center, text=freec] at (147.6,40.2) {--\\[-0.5mm]{\fontsize{4.2}{5}\selectfont\color{black!45}CC 104}};
+  \node[font=\fontsize{4.6}{5}\selectfont, align=center, text=freec] at (147.6,27) {--\\[-0.5mm]{\fontsize{4.2}{5}\selectfont\color{black!45}CC 105}};
 
   % ---- faders
   \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (160,75) {FADERS \quad
@@ -329,7 +328,7 @@ next grain mode (Stop) & ch 16 CC 116 \\
 FREEZE latch (Quantise) & ch 16 CC 75 \\
 SOURCE \(-\) / + (track \(\blacktriangleleft\)/\(\blacktriangleright\)) & ch 16 CC 102 / 103 \\
 sustain pedal (= HOLD while down) & ch 1 CC 64 \\
-free: round buttons, Record & ch 16 CC 104 / 105, 117 \\
+free: buttons right of the pads, Record & ch 16 CC 104 / 105, 117 \\
 \end{tabular}
 \end{card}
 \end{minipage}

@@ -33,7 +33,7 @@
 //   Voices (lib/dexed_library.h): the 8 built-in presets, then 32 per
 //     cartridge on the SD card (1 e-pianos, 2 Rhodes, 3 Prophets, 4 FM
 //     basses), in groups of 8. Top pads: voice 1-8 of the current group;
-//     the round buttons right of the pads: previous / next group; bottom
+//     the buttons right of the pads: previous / next group; bottom
 //     pads 5-8: the first voice of cartridge 1-4.
 //   Pads (Drum mode): top row voices; bottom row SUSTAIN (while held),
 //     VIBRATO (pressure), THROW (delay), SWELL (reverb), then the four
@@ -314,7 +314,7 @@ struct DexedCtl {
     void next_preset() { apply_preset((preset + 1) % dx_num_voices(dxlib())); }
     // The voice on pad p (0..7) of the current group.
     void pad_voice(int p) { apply_preset((preset & ~7) + p); }
-    // The round buttons: the same pad in the previous / next group.
+    // The buttons right of the pads: the same pad in the previous / next group.
     void step_group(int dir) {
         const int n = dx_num_voices(dxlib());
         apply_preset(((preset + 8 * dir) % n + n) % n);
@@ -501,8 +501,8 @@ struct DexedCtl {
             case 74: dice(); break;               // Capture MIDI
             case 76: on_tap(); break;             // Click
             case 77: reset_sound(); break;        // Undo
-            case 104: step_group(-1); break;      // round button, upper
-            case 105: step_group(+1); break;      // round button, lower
+            case 104: step_group(-1); break;      // button right of the pads, upper
+            case 105: step_group(+1); break;      // button right of the pads, lower
             case 51: case 52: case 106: case 107:  // free (106 + 107: the patch switch)
             case 75: case 116: case 117: case 118: break;
             default: unmapped(ch, d1, d2);

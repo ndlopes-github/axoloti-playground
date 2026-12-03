@@ -45,7 +45,9 @@ measurements.
   renders of every patch's presets with the board's code, dry unless the
   README says so, each file normalised to a -1 dBFS peak. After changing a
   patch's sound or presets, `make demos` (tools/make_demos.sh; ffmpeg, bc)
-  and commit the MP3s with it.
+  and commit the MP3s with it. freak seeds each voice's noise from its
+  address (`lib/freak_voice.h`), so its host render runs with address
+  randomisation off (`setarch -R`), or every run differs.
 
 ## Rules learned the hard way
 
@@ -78,8 +80,8 @@ measurements.
   - Knob pages are the pot Custom Modes (Shift + top pad 5/6/7): CC 21-28
     SOUND, 41-48 MOD, 51-58 FX, ch 1 (`pot_cc`). A two-page patch puts its
     second page on modes 2 and 3. No button selects a page any more:
-    Device Select/Lock and the round buttons are free (groove keeps its
-    held round buttons), the two left of the pads only switch patches.
+    Device Select/Lock and the buttons right of the pads are free (groove keeps its
+    held buttons right of the pads), the two left of the pads only switch patches.
   - SOUND knobs 1-2 = LFO rate/depth, 7-8 = cutoff/resonance; FX knobs 1-6
     = glide, delay time/fb/mix, reverb, reverb time; faders 1-4 the amp
     envelope, 9 volume; buttons 3 LFO wave, 5 glide, 6 key track,
@@ -187,6 +189,21 @@ measurements.
     tick must not swap). Tempo 40-180 BPM (Nuno). Offline ARM build: SRAM1
     41.0 KB (91 %), CCM 44.4 KB, atexit 0. DSP not yet measured (the
     patcher held the board); not yet tried on the Launchkey.
+  - The synth (Nuno, 2026-12-03): SYNTH knobs 1-2 are LFO rate and depth
+    (the common ground; depth = +-3 octaves on the cutoff); Track < steps
+    the wave (saw, triangle, pulse, sine), Track > the shape level 0-3 (how
+    far the LFO moves pulse width, triangle symmetry, a second saw's phase,
+    the sine's self-PM); presets moved to NEXT PRESET and the PATCH pads.
+    Fader 8 is CRUSH (sample hold + rounding on the chords; was DECAY, now
+    the preset's). The oscillator fills a block buffer with one plain loop
+    per wave: a switch inside the voice loop would be unswitched by -O3
+    into four copies of it. Triangle: quartet's 4-point BLAMP at both
+    corners (-76 / -72 dB aliasing at 2090 Hz symmetric / skewed, naive
+    -42 / -39). Offline ARM build: **SRAM1 43.4 of 44 KB (96.4 %)**: the
+    next groove code must go to SRAM3. DSP not yet measured.
+  - The cheat sheet is now a 4-page manual (Nuno: "more concise but
+    readable ... more like a manual"); the other patches' sheets are still
+    the dense 2-page style.
   The loop is always 4 bars: Nuno asked
   (a length button with no display is guesswork). The hub drains
   MIDI from a ring in `tick()`, so the looper state has one writer. The
@@ -406,7 +423,7 @@ measurements.
     library commit): per category the 32 most widespread distinct sounds
     counting only copies under a matching name (any-name matching pulled
     in "E.BASS B" as a Rhodes), valid-checksum banks only, each rendered
-    (bare peak 0.1-1.0). Top pads = group voices, round buttons (CC
+    (bare peak 0.1-1.0). Top pads = group voices, buttons right of the pads (CC
     104/105) = group -/+, bottom pads 5-8 = cartridge 1-4, Arm/Select
     (fader button 9, CC 19) = next voice. Loader compiled and linked with
     the patcher's makefile (offline, GUI open); not yet run on the board.
@@ -518,7 +535,7 @@ measurements.
   (2026-12-02, aseqdump with the Launchkey on the laptop; results in
   docs/launchkey_custom_modes.md): Shift + pad sends nothing, pot modes
   1/2/3 send 21-28/41-48/51-58, PATCH pads ch 15/14 white keys 60-72, one
-  message per fader-button press, Arm/Select CC 19, round buttons CC
+  message per fader-button press, Arm/Select CC 19, buttons right of the pads CC
   104/105 (press and release), pedal CC 64; the pots power up in the mode
   last used. Nuno played dexed on the board ("everything is working").
   Nuno re-uploaded all eight (2026-12-02). raw's patch.bin went up at the

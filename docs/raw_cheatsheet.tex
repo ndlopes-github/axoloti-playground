@@ -106,11 +106,10 @@ a monosynth after the Korg MS-20 \textperiodcentered{} \texttt{patches/raw/raw\_
   \pad{6}{0}{\FX{THROW}\\delay} \pad{7}{0}{\FX{DRIVE}\\up to \(\times\)4}
   \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,16) {PADS (Drum mode): top = PRESETS 0--7 \quad bottom = only while held, harder = more};
   \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,12) {PATCH pad mode (Shift + bottom pad 5): top = load patch 1--8 \quad bottom = presets 0--7};
-  \draw[fill=black!5, draw=black!40] (147,37.2) circle (3.3);
-  \draw[fill=black!5, draw=black!40] (147,24.8) circle (3.3);
-  \node[font=\fontsize{4.6}{5}\selectfont, text=freec] at (147,37.2) {--};
-  \node[font=\fontsize{4.6}{5}\selectfont, text=freec] at (147,24.8) {--};
-  \node[font=\fontsize{4.2}{5}\selectfont, text=black!45] at (147,31) {104 / 105};
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,32.2) rectangle ++(12,12);
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,19) rectangle ++(12,12);
+  \node[font=\fontsize{4.6}{5}\selectfont, text=freec, align=center] at (147.6,38.2) {--\\[-0.5mm]{\fontsize{4.2}{5}\selectfont\color{black!45}CC 104}};
+  \node[font=\fontsize{4.6}{5}\selectfont, text=freec, align=center] at (147.6,25) {--\\[-0.5mm]{\fontsize{4.2}{5}\selectfont\color{black!45}CC 105}};
 
   % ---- faders: EG2, EG1
   \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (160,75.5) {FADERS 1--8 \quad

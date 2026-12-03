@@ -105,11 +105,10 @@ four voices after the Roland Jupiter-4 \textperiodcentered{} \texttt{patches/qua
   \pad{5}{0}{\textbf{POLY 1}\\4 voices} \pad{6}{0}{\textbf{UNISON 1}\\4 on one\\key} \pad{7}{0}{\FL{\textbf{S\&H}}\\on / off}
   \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,16) {PADS (Drum pad mode): top = PRESETS 1--8 \quad bottom = voice mode, S\&H switch};
   \node[font=\fontsize{4.6}{5}\selectfont, text=black!50, anchor=west] at (36,12.2) {PATCH pad mode (Shift + bottom pad 5): top row = patches 1--8, bottom row = presets 1--8};
-  \draw[fill=black!5, draw=black!40] (147,37.2) circle (3.3);
-  \draw[fill=black!5, draw=black!40] (147,24.8) circle (3.3);
-  \node[font=\fontsize{4.6}{5}\selectfont, text=freec] at (147,37.2) {--};
-  \node[font=\fontsize{4.6}{5}\selectfont, text=freec] at (147,24.8) {--};
-  \node[font=\fontsize{4.2}{5}\selectfont, text=black!45] at (147,31) {104 / 105};
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,32.2) rectangle ++(12,12);
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,19) rectangle ++(12,12);
+  \node[font=\fontsize{4.6}{5}\selectfont, text=freec, align=center] at (147.6,38.2) {--\\[-0.5mm]{\fontsize{4.2}{5}\selectfont\color{black!45}CC 104}};
+  \node[font=\fontsize{4.6}{5}\selectfont, text=freec, align=center] at (147.6,25) {--\\[-0.5mm]{\fontsize{4.2}{5}\selectfont\color{black!45}CC 105}};
 
   % ---- faders: ADSR, filters, volume
   \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (160,75.5) {FADERS 1--8 \quad

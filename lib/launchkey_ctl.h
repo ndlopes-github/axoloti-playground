@@ -11,7 +11,7 @@
 //   ch 14 notes 60 62 64 65 67 69 71 72 pads, PATCH mode bottom row: presets 1-8
 //   ch 15 the same notes, PATCH mode top row: patches 1-8 (patch_switch.h, patch_pads.h)
 //   ch 16 CC 51/52 Device Select / Device Lock (right of the knobs; observed),
-//         102/103 track < >, 104/105 round buttons right of the pads, 106/107 left of the pads,
+//         102/103 track < >, 104/105 buttons right of the pads, 106/107 left of the pads,
 //         74-77 and 115-118 the two transport rows
 //
 // freak's layout, the common ground of every patch:

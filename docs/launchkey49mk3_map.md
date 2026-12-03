@@ -25,7 +25,7 @@ Channels are 1-based.
 | Transport, bottom row | ch 16 CC 115 116 117 118 (127/0) | likely Play, Stop, Record, Loop (from memory) |
 | Track ◄ ► | ch 16 CC 102 / 103 | |
 | Buttons left of the pads (upper ▲, lower ▼) | ch 16 CC 106 / 107 | 107 observed. The Programmer's Reference figure (p. 5) puts 107 on the lower ▼ button, against the conjecture in CLAUDE.md that it is the upper one (not settled by a log). Since 2026-12-01 they only switch patches (hold both + top pad). |
-| Round buttons right of pads (upper, lower) | ch 16 CC 104 / 105 | not observed |
+| Buttons right of the pads (upper, lower) | ch 16 CC 104 / 105 | not observed |
 | Device Select / Device Lock (right of the knobs) | ch 16 CC 51 / 52 | observed 2026-11-04 as the page buttons (freak log: "knob page ... (CC 51/52)"); the MK3 reference image shows 51/52 right of the pots. Free since 2026-12-01: the pot modes are the pages. |
 | ? | ch 1 program change, incrementing 1 → 66 | some button, not yet identified |
 

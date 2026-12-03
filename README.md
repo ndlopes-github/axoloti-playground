@@ -253,7 +253,7 @@ Dexed, with two engines to choose from (**fader button 1**, for new notes):
   distinct sounds of each kind in the public-domain Yamaha-DX7-patch-library.
   Page 10 of the cheat sheets lists them all.
 - **Choosing a voice:** top pads = voices 1–8 of the current group; the two
-  round buttons right of the pads = previous / next group; bottom pads 5–8
+  buttons right of the pads = previous / next group; bottom pads 5–8
   = the first voice of each cartridge; Arm/Select = the next voice, through
   all 136; Undo = favourite 1.
 - **Editing the voice** (a new voice undoes the edits): SOUND knobs LFO
@@ -278,7 +278,8 @@ favourites (top pads), each Fm9, Bb13 and a short line, on Mark I.
 `patches/groove/groove_v1.axp`. A real-time looper for drums and chords. The
 pads play a kit of 16 dry drum-machine sounds (TR-808, 909, 707, 727; CC0,
 `objects/kit_bb/`); the keys play a 4-voice synth after the Juno and the
-Prophet. The transport runs the loop (4 bars): record, overdub, capture,
+Prophet (saw, triangle, pulse or sine on Track <, the LFO moving its shape on
+Track >, LFO rate and depth on knobs 1-2, a lo-fi CRUSH on fader 8). The transport runs the loop (4 bars): record, overdub, capture,
 undo, quantise, click (40-180 BPM). Drums can also be written in 16
 broken-beat styles with variations (bruk, swung, percussion, half time, four
 to the floor): a 4-bar loop, its last bar with a fill; a style sets tempo,

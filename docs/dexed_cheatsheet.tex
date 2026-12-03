@@ -100,18 +100,17 @@
   \btn{148}{65.5}{\FR{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
   \btn{148}{58.5}{\FR{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
 
-  % ---- pads + round buttons
+  % ---- pads + buttons right of the pads
   \pad{0}{1}{1 E.PIANO 1} \pad{1}{1}{2 E.PIANO 2} \pad{2}{1}{3 E.PIANO 3} \pad{3}{1}{4 RHODES---}
   \pad{4}{1}{5 RHODES 8} \pad{5}{1}{6 F.RHODES 2} \pad{6}{1}{7 PROPHET-1 a} \pad{7}{1}{8 PROPHET-1 b}
   \pad{0}{0}{SUSTAIN\\while held} \pad{1}{0}{\textcolor{lfoc}{VIBRATO}\\pressure} \pad{2}{0}{\FX{THROW}\\delay} \pad{3}{0}{\FX{SWELL}\\reverb}
   \pad{4}{0}{\textbf{E-PIANOS}\\\sm{cartridge 1}} \pad{5}{0}{\textbf{RHODES}\\\sm{cartridge 2}} \pad{6}{0}{\textbf{PROPHETS}\\\sm{cartridge 3}} \pad{7}{0}{\textbf{FM BASSES}\\\sm{cartridge 4}}
   \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,18) {PADS (Drum mode): top = VOICES 1--8 of the group (power-on: the favourites) \quad bottom: 1--4 while held, 5--8 a cartridge};
   \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,14) {\textbf{PATCH} mode (Shift + bottom pad 5): top = load patch 1--8 \quad bottom = voices 1--8 of the group \quad back: Shift + Drum};
-  \draw[fill=black!5, draw=black!40] (147,39.2) circle (3.3);
-  \draw[fill=black!5, draw=black!40] (147,26.8) circle (3.3);
-  \node[font=\fontsize{4.6}{5}\selectfont, align=center] at (147,39.2) {\textbf{GRP}\\[-0.6mm]\(-\)};
-  \node[font=\fontsize{4.6}{5}\selectfont, align=center] at (147,26.8) {\textbf{GRP}\\[-0.6mm]+};
-  \node[font=\fontsize{4.2}{5}\selectfont, text=black!45] at (147,33) {104 / 105};
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,34.2) rectangle ++(12,12);
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,21) rectangle ++(12,12);
+  \node[font=\fontsize{4.6}{5}\selectfont, align=center] at (147.6,40.2) {\textbf{GRP}\\\(-\)\\[-0.5mm]{\fontsize{4.2}{5}\selectfont\color{black!45}CC 104}};
+  \node[font=\fontsize{4.6}{5}\selectfont, align=center] at (147.6,27) {\textbf{GRP}\\+\\[-0.5mm]{\fontsize{4.2}{5}\selectfont\color{black!45}CC 105}};
 
   % ---- faders
   \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (160,75) {FADERS \quad
@@ -179,7 +178,7 @@ of six spreads over 1 ms.
 \begin{card}{136 voices in groups of 8}
 The 8 favourites (the power-on group), then 4 cartridges of 32 from the SD card: \textbf{E-PIANOS},
 \textbf{RHODES}, \textbf{PROPHETS}, \textbf{FM BASSES}, 4 groups each (all listed on page 3).
-\textbf{Top pads} = voices 1--8 of the group. \textbf{GRP \(-\)/+} (round buttons right of the pads) = the
+\textbf{Top pads} = voices 1--8 of the group. \textbf{GRP \(-\)/+} (buttons right of the pads) = the
 same pad in the previous / next group, through all 17. \textbf{Bottom pads 5--8} = the first voice of a
 cartridge. \textbf{Arm/Select} (fader button 9) = the next voice, through all 136. \textbf{RESET} (Undo) =
 favourite 1.
@@ -295,7 +294,7 @@ FX page (knobs, pot modes 2 and 3) & ch 1 CC 41--48, 51--58 \\
 ALGORITHM \(-\) / + (track \(\blacktriangleleft\)/\(\blacktriangleright\)) & ch 16 CC 102 / 103 \\
 HOLD (Play) & ch 16 CC 115 \\
 PATCH pads: top (patch) / bottom (voice) & ch 15 / ch 14 notes 60--72, white keys \\
-GRP \(-\) / + (round buttons right of the pads) & ch 16 CC 104 / 105 \\
+GRP \(-\) / + (buttons right of the pads) & ch 16 CC 104 / 105 \\
 NEXT VOICE (Arm/Select, fader button 9) & ch 1 CC 19 \\
 free: Quantise, Stop, Record, Loop & ch 16 CC 75, 116--118 \\
 \end{tabular}
@@ -310,7 +309,7 @@ free: Quantise, Stop, Record, Loop & ch 16 CC 75, 116--118 \\
 
 \vspace{1.5mm}
 \begin{card}{Reaching them}
-\textbf{Bottom pad 5--8}: group 1, voice 1 of that cartridge. \textbf{GRP +} / \textbf{GRP \(-\)} (round buttons right of
+\textbf{Bottom pad 5--8}: group 1, voice 1 of that cartridge. \textbf{GRP +} / \textbf{GRP \(-\)} (buttons right of
 the pads): the next / previous group, the same pad (favourites \(\to\) E-PIANOS 1--4 \(\to\) RHODES 1--4 \(\to\) PROPHETS 1--4
 \(\to\) FM BASSES 1--4 \(\to\) favourites). \textbf{Top pads}: the voice in the group. \textbf{Arm/Select}: the next voice.
 Built by \texttt{tools/make\_dexed\_banks.sh} from the CC0 Yamaha-DX7-patch-library: per category the 32 most widespread

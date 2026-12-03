@@ -1,7 +1,7 @@
 // Host render of the groove patch: the same controller, looper, drums, synth
 // and mixer code as the board (lib/groove_*.h, with the Elements reverb from
 // the firmware tree), driven by MIDI as the Launchkey would send it:
-//   1. upper round button + pad 13: broken-beat drums for the 4-bar loop
+//   1. upper button right of the pads + pad 13: broken-beat drums for the 4-bar loop
 //      (120 BPM, the style's tempo)
 //   2. Record (starts the loop), play a pushed ii-V-iii-vi in E flat
 //      (Fm9, Bb13, Gm9, Cm9, 3 + 5 beats each pair, as apc-chord's broken

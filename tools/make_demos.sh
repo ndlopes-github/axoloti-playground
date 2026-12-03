@@ -18,7 +18,9 @@ mkdir -p "$S/raw" "$S/grains" "$S/aeolian" docs/audio
 ./tests/render_dexed "$S/dexed.wav" > /dev/null
 ./tests/render_groove "$S/groove_demo.wav" objects/kit_bb 0 demo > /dev/null
 ./tests/render_groove "$S/groove_tour.wav" objects/kit_bb 0 tour > /dev/null
-./tests/render_freak "$S/freak.wav" presets > /dev/null
+# freak seeds each voice's noise from its address (lib/freak_voice.h): fixed on
+# the board, random per run here unless address randomisation is off.
+setarch "$(uname -m)" -R ./tests/render_freak "$S/freak.wav" presets > /dev/null
 ./tests/render_grains "$S/grains" > /dev/null
 ./tests/render_aeolian "$S/aeolian" > /dev/null
 ./tests/render_west "$S/westcoast.wav" > /dev/null

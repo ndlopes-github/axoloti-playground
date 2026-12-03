@@ -7,11 +7,11 @@
 //                 sustain pedal (CC 64) holds notes
 //   pads          the 16 drums, velocity; pressing harder rolls the pad in
 //                 16ths. Bottom row = kit pads 1-8, top row = 9-16.
-//                 Hold the upper round button (CC 104) + pad: write drums in
+//                 Hold the upper button right of the pads (CC 104) + pad: write drums in
 //                 style 1-16 (all broken beat since 2026-12-03: 1-4 bruk,
 //                 5-8 swung, 9-12 percussion, half time, four to the floor,
 //                 13-16 the first set; it sets tempo, swing and drunk too;
-//                 the same pad again: a variation). Hold the lower round button
+//                 the same pad again: a variation). Hold the lower button right of the pads
 //                 (CC 105) + pad: erase that pad's hits;
 //                 + Record: clear the whole loop; + a key: clear the chords.
 //   transport     Play, Stop, Record (overdub; first take starts the loop),
@@ -20,8 +20,9 @@
 //                 (metronome), Undo (and redo). The loop is always 4 bars;
 //                 Loop is unused.
 //   knobs         the pot modes, as in every patch. SYNTH page (pot mode
-//                 1): wave, PWM, detune, env amount, attack, release,
-//                 cutoff, resonance. CHORDS page (pot mode 2, 2026-12-03:
+//                 1): LFO rate, LFO depth (on the cutoff), detune, env
+//                 amount, attack, release, cutoff, resonance (2026-12-03:
+//                 knobs 1-2 were wave and PWM). CHORDS page (pot mode 2, 2026-12-03:
 //                 how the loop's chords play): rhythm, arp, length,
 //                 transpose, octave, variation, velocity, lay back (off
 //                 or centred: as recorded). GROOVE page (pot mode 3):
@@ -32,14 +33,17 @@
 //                 tune, hat decay (the centre plays the loop as written).
 //   PERFORM pads  pad mode 2 (top ch 13, bottom ch 12): busy, sparse,
 //                 repeat 1/4 1/8 1/16, fill, kill kick, kill snare; scenes
-//                 1-4 (upper round button held: store), variation, kill
+//                 1-4 (upper button right of the pads held: store), variation, kill
 //                 hats, perc, chords.
 //   faders        kick, snare, hats, percussion, chords, drum send (0 at
-//                 power-on: drums dry), chord send, synth decay, master
+//                 power-on: drums dry), chord send, crush (the chords
+//                 lo-fi; was the synth decay, now the preset's), master
 //   fader buttons (each press acts) mute kick, snare, hats, percussion,
 //                 chords; sub oscillator; velocity -> cutoff; chorus (off,
 //                 I, II, I+II); next synth preset
-//   track < >     synth preset (also the PATCH pad mode's bottom row: 1-8)
+//   track < >     <: the wave (saw, triangle, pulse, sine); >: how far the
+//                 LFO moves its shape (0-3). Synth presets: NEXT PRESET and
+//                 the PATCH pad mode's bottom row.
 //   mod wheel     vibrato; pitch bend +-2 semitones
 //
 // Header-only, C++11, no allocation; every type is a POD.
@@ -67,6 +71,7 @@ struct GrooveBus {
     float drum_dk[NUM_DRUM_GROUPS];    // BEAT page: decay factor per sample (1 = none)
     float delay_t, delay_fb, delay_level;  // s; 0..0.9; 0..1
     float rev_level, rev_time;    // 0..1
+    float crush;                  // the chords lo-fi (fader 8), 0..1
     float master;
 };
 static GrooveBus g_groove_bus;
@@ -77,7 +82,9 @@ enum { GV_SYNTH, GV_GROOVE, GV_BEAT, GV_CHORDS, NUM_GVPAGES };
 // SYNTH knobs 7-8 cutoff and resonance; GROOVE knobs 2-6 delay and reverb,
 // in the FX page's places. (The synth has no LFO knobs: its LFO is a fixed
 // 5 Hz triangle for PWM and vibrato.)
-enum { SK_WAVE, SK_PWM, SK_DETUNE, SK_ENVAMT, SK_ATTACK, SK_RELEASE, SK_CUTOFF, SK_RESO };
+enum { SK_LFORATE, SK_LFODEPTH, SK_DETUNE, SK_ENVAMT, SK_ATTACK, SK_RELEASE, SK_CUTOFF, SK_RESO };
+// LFO DEPTH: octaves the LFO moves the cutoff either way at full
+const float kLfoCutOct = 3.0f;
 enum { GK_TEMPO, GK_DTIME, GK_DFB, GK_DLEVEL, GK_RLEVEL, GK_RTIME, GK_SWING, GK_DRUNK };
 // BEAT page (pot mode 4, CC 81-88: Nuno set it up in Components; see
 // docs/launchkey_custom_modes.md). The centre (64) of DENSITY, GHOSTS,
@@ -93,28 +100,35 @@ const uint8_t kBeatCC0 = 81;
 // TRANSPOSE +-12 semitones; OCTAVE -2..+2; VARIATION: per lap, notes drop
 // or move an octave; VELOCITY softer .. louder; LAY BACK: up to a 16th late.
 enum { CK_RHYTHM, CK_ARP, CK_LENGTH, CK_TRANSPOSE, CK_OCTAVE, CK_VARIATION, CK_VELOCITY, CK_LAYBACK };
-enum { GF_KICK, GF_SNARE, GF_HATS, GF_PERC, GF_CHORDS, GF_DSEND, GF_CSEND, GF_DECAY, GF_MASTER, NUM_GFADERS };
+enum { GF_KICK, GF_SNARE, GF_HATS, GF_PERC, GF_CHORDS, GF_DSEND, GF_CSEND, GF_CRUSH, GF_MASTER, NUM_GFADERS };
 enum { GB_MKICK, GB_MSNARE, GB_MHATS, GB_MPERC, GB_MCHORDS, GB_SUB, GB_VELCUT, GB_CHORUS, GB_PRESET };
 
-// Synth presets: the SYNTH knob page, the decay fader, sustain levels and
-// switches. Chosen from the parameter meanings, not tuned by ear.
+// Synth presets: the SYNTH knob page, the wave and its shape level, the
+// envelopes' decay (no control of its own since 2026-12-03), sustain levels
+// and switches. Chosen from the parameter meanings, not tuned by ear. Knob 1
+// at 98 is a 5.1 Hz LFO (the fixed LFO before); 2026-12-03 the wave/PWM
+// knobs became a wave and a shape level: saw 0 for the saw presets, pulse 1
+// (soft pad, was PWM 0.47) and 2 (pwm strings, 0.67); dark keys moved to the
+// triangle (it was a 31 % saw-pulse mix), reso sweep got a slow LFO on the
+// cutoff (0.4 Hz, 0.7 octave).
 struct SynthPreset {
     const char *name;
-    uint8_t knob[8];   // wave, pwm, detune, env amt, attack, release, cutoff, reso
-    uint8_t decay;     // fader 8
+    uint8_t knob[8];   // LFO rate, LFO depth, detune, env amt, attack, release, cutoff, reso
+    uint8_t osc, mod;  // OSC_*, shape level 0..3
+    uint8_t decay;     // both envelopes' decay (decay_time)
     uint8_t amp_s, flt_s;  // sustain levels, 0..127
     bool sub, velcut;
     uint8_t chorus;
 };
 static const SynthPreset kSynthPresets[] = {
-    {"juno brass",    {0, 0, 0, 70, 45, 45, 52, 20},   70, 90, 70, true, true, 1},
-    {"prophet brass", {0, 0, 45, 75, 52, 50, 48, 25},  76, 95, 75, false, true, 0},
-    {"soft pad",      {70, 60, 25, 25, 85, 85, 62, 12}, 95, 120, 110, false, false, 3},
-    {"stab",          {0, 0, 35, 90, 0, 30, 42, 38},   48, 0, 0, false, true, 2},
-    {"pwm strings",   {127, 85, 0, 20, 70, 75, 66, 8}, 85, 110, 105, true, false, 1},
-    {"dark keys",     {40, 20, 20, 60, 10, 55, 36, 30}, 70, 40, 35, false, true, 2},
-    {"bright brass",  {0, 0, 60, 65, 40, 40, 60, 18},  62, 100, 85, false, true, 1},
-    {"reso sweep",    {0, 0, 40, 85, 75, 65, 34, 75},  88, 60, 50, false, false, 0},
+    {"juno brass",    {98, 0, 0, 70, 45, 45, 52, 20},   OSC_SAW, 0,   70, 90, 70, true, true, 1},
+    {"prophet brass", {98, 0, 45, 75, 52, 50, 48, 25},  OSC_SAW, 0,   76, 95, 75, false, true, 0},
+    {"soft pad",      {98, 0, 25, 25, 85, 85, 62, 12},  OSC_PULSE, 1, 95, 120, 110, false, false, 3},
+    {"stab",          {98, 0, 35, 90, 0, 30, 42, 38},   OSC_SAW, 0,   48, 0, 0, false, true, 2},
+    {"pwm strings",   {98, 0, 0, 20, 70, 75, 66, 8},    OSC_PULSE, 2, 85, 110, 105, true, false, 1},
+    {"dark keys",     {98, 0, 20, 60, 10, 55, 36, 30},  OSC_TRI, 0,   70, 40, 35, false, true, 2},
+    {"bright brass",  {98, 0, 60, 65, 40, 40, 60, 18},  OSC_SAW, 0,   62, 100, 85, false, true, 1},
+    {"reso sweep",    {45, 30, 40, 85, 75, 65, 34, 75}, OSC_SAW, 0,   88, 60, 50, false, false, 0},
 };
 const int kNumSynthPresets = sizeof(kSynthPresets) / sizeof(kSynthPresets[0]);
 
@@ -123,7 +137,7 @@ static const uint8_t kChordsKnobInit[8] = {0, 0, 127, 64, 64, 0, 64, 0};  // as 
 static const uint8_t kBeatKnobInit[8] = {64, 0, 64, 64, 0, 64, 64, 127};  // as written; hats undamped
 // The drum send starts at 0 (Nuno, 2026-12-03: no reverb or delay on the
 // drums by default); the chords keep theirs.
-static const uint8_t kGFaderInit[NUM_GFADERS] = {110, 105, 95, 95, 100, 0, 40, 70, 120};
+static const uint8_t kGFaderInit[NUM_GFADERS] = {110, 105, 95, 95, 100, 0, 40, 0, 120};  // crush 0
 
 // Value maps
 // 40 .. 180 BPM (Nuno, 2026-12-03; 70 .. 140 before), 1.1 BPM a step (73 -> 120.5)
@@ -165,7 +179,7 @@ const int kMidiRing = 64;
 struct MidiMsg { uint8_t s, d1, d2, pad_; };
 
 enum { GEV_STYLE = 32, GEV_REC, GEV_TRANSPORT, GEV_UNDO, GEV_CAPTURE, GEV_CLEAR, GEV_SYNTHPRESET, GEV_QUANT, GEV_CLICK, GEV_CHORUS,
-       GEV_LOOP, GEV_SCENE };  // GEV_LOOP: never sent (the loop is always 4 bars); kept so a patcher holding the
+       GEV_LOOP, GEV_SCENE, GEV_OSC };  // GEV_LOOP: never sent (the loop is always 4 bars); kept so a patcher holding the
                     // old groove_ctl.axo in its object cache still compiles
 
 // The controller runs per block and per MIDI event: compiled for size (see
@@ -192,7 +206,9 @@ struct GrooveCtl {
     bool sub, velcut;
     int chorus;
     uint8_t amp_s, flt_s;
-    bool mod_style, mod_erase;   // round buttons held
+    uint8_t decay;               // the preset's envelope decay
+    int osc, mod;                // the wave and its shape level (Track < >)
+    bool mod_style, mod_erase;   // buttons right of the pads held
     bool perf_top[8], perf_bot[8];  // PERFORM pads held
     uint32_t fill_n, fill_last;  // FILL: strokes so far, the last step
     bool keys_held[128];         // keys down (for Capture)
@@ -227,7 +243,9 @@ struct GrooveCtl {
         const SynthPreset &p = kSynthPresets[i];
         preset = i;
         for (int k = 0; k < 8; k++) knob[GV_SYNTH][k] = p.knob[k];
-        fader[GF_DECAY] = p.decay;
+        decay = p.decay;
+        osc = p.osc % NUM_OSC;
+        mod = p.mod % 4;
         amp_s = p.amp_s; flt_s = p.flt_s;
         sub = p.sub; velcut = p.velcut; chorus = p.chorus;
     }
@@ -248,7 +266,6 @@ struct GrooveCtl {
     void apply_preset(int i) {
         load_preset(i);
         if (page == GV_SYNTH) reanchor_knobs(GV_SYNTH);
-        reanchor_fader(GF_DECAY);
         push_event(GEV_SYNTHPRESET, (uint8_t)i, 0, 0);
     }
 
@@ -378,7 +395,7 @@ struct GrooveCtl {
         }
         perf_bot[i] = down;
         if (!down) return;
-        if (i <= PB_SCENE4) {  // with the upper round button held: store
+        if (i <= PB_SCENE4) {  // with the upper button right of the pads held: store
             if (mod_style) { g.scene_store(i); push_event(GEV_SCENE, (uint8_t)i, 1, 0); }
             else push_event(GEV_SCENE, (uint8_t)i, g.scene_recall(i, out) ? 0 : 2, 0);
         } else if (i == PB_VARIATION && g.style >= 0) {
@@ -414,7 +431,7 @@ struct GrooveCtl {
     }
 
     void key_on(uint8_t n, uint8_t v, BlockOut &out) {
-        if (mod_erase) {  // lower round button + a key: clear the chords
+        if (mod_erase) {  // lower button right of the pads + a key: clear the chords
             g.loop.snapshot();
             g.loop.erase(EV_ON, -1);
             g.resync();
@@ -511,8 +528,8 @@ struct GrooveCtl {
             if (d1 == 105) { mod_erase = d2 > 0; return; }
             if (d2 == 0) return;
             switch (d1) {
-            case 102: apply_preset((preset + kNumSynthPresets - 1) % kNumSynthPresets); break;
-            case 103: apply_preset((preset + 1) % kNumSynthPresets); break;
+            case 102: osc = (osc + 1) % NUM_OSC; push_event(GEV_OSC, (uint8_t)osc, (uint8_t)mod, 0); break;  // <: the wave
+            case 103: mod = (mod + 1) % 4; push_event(GEV_OSC, (uint8_t)osc, (uint8_t)mod, 0); break;        // >: its shape
             default: transport(d1, out);
             }
         }
@@ -544,14 +561,16 @@ struct GrooveCtl {
 
         const uint8_t *s = knob[GV_SYNTH], *x = knob[GV_GROOVE];
         SynthParams &sp = b.synth;
-        sp.wave = unit(s[SK_WAVE]);
-        sp.pwm = unit(s[SK_PWM]);
+        sp.osc = osc;
+        sp.mod = (float)mod * (1.0f / 3.0f);
+        sp.lfo_cut = kLfoCutOct * unit(s[SK_LFODEPTH]);
+        lfo_hz = Launchkey::lfo_rate(s[SK_LFORATE]);
         sp.detune = unit(s[SK_DETUNE]);
         sp.cutoff_oct = 10.0f * unit(s[SK_CUTOFF]);
         sp.reso = unit(s[SK_RESO]);
         sp.env_amt = 6.0f * unit(s[SK_ENVAMT]);
         sp.f_a = sp.a_a = attack_time(s[SK_ATTACK]);
-        sp.f_d = sp.a_d = decay_time(fader[GF_DECAY]);
+        sp.f_d = sp.a_d = decay_time(decay);
         sp.f_r = sp.a_r = release_time(s[SK_RELEASE]);
         sp.a_s = unit(amp_s);
         sp.f_s = unit(flt_s);
@@ -559,8 +578,9 @@ struct GrooveCtl {
         sp.velcut = velcut;
         sp.bend = 2.0f * bend;
         sp.vib = 0.4f * modwheel;
-        sp.lfo = lfo.tick(lfo_hz, 1);  // triangle, for PWM and vibrato
+        sp.lfo = lfo.tick(lfo_hz, 1);  // triangle: the wave's shape, the cutoff, vibrato
         b.chorus = chorus;
+        b.crush = unit(fader[GF_CRUSH]);
         // the BEAT page
         const uint8_t *bt = knob[GV_BEAT];
         g.density = 0.5f + 0.5f * beat_bip(bt[BK_DENSITY]);
@@ -623,7 +643,10 @@ inline void groove_synth_block(Synth &s, Chorus &ch, const GrooveBus &b, float *
     }
     s.render(b.synth, mono);
     // Four loud voices can sum past 1: the soft clip bounds them by 2/3.
-    for (int i = 0; i < kBlock; i++) mono[i] = b.chords_gain * soft_clip(mono[i]);
+    // CRUSH works on the full-scale sum, before the chords' level.
+    for (int i = 0; i < kBlock; i++) mono[i] = soft_clip(mono[i]);
+    s.crush(b.crush, mono);
+    for (int i = 0; i < kBlock; i++) mono[i] *= b.chords_gain;
     ch.process(b.chorus, mono, l, r);
     for (int i = 0; i < kBlock; i++) { sl[i] = b.chord_send * l[i]; sr[i] = b.chord_send * r[i]; }
 }
