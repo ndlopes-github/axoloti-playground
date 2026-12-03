@@ -2,8 +2,8 @@
 % cut out (outline and grey windows) and lay over the controller.
 %   block 1: the knobs, the 16 pads and the buttons on either side of them;
 %   block 2: the nine faders and their buttons, with the transport legend.
-% Pages 1-2 freak, 3-4 grains, 5-6 groove, 7-8 dexed, 9-10 aeolian,
-% 11-12 raw, 13-14 quartet, 15-16 westcoast. Build: make overlays.
+% Pages 1-2 quartet, 3-4 raw, 5-6 dexed, 7-8 groove, 9-10 freak, 11-12 grains, 13-14 aeolian, 15-16 westcoast
+% (the switcher's order). Build: make overlays.
 % Labels come from lib/launchkey_ctl.h (freak), lib/grains_ctl.h,
 % lib/groove_ctl.h, lib/dexed_ctl.h, lib/aeolian_ctl.h, lib/raw_ctl.h,
 % lib/quartet_ctl.h and lib/west_ctl.h, as on the cheat sheets (presets
@@ -202,6 +202,133 @@
 \newpage}
 
 \begin{document}
+%======================================================================== quartet
+\def\Pname{quartet}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \GR{green = MOD (pot 2, 3)}}
+\def\Pknobs{%
+  {\textcolor{lfoc}{LFO RATE}\\\GR{TRIG RATE}}, {\textcolor{lfoc}{VCF<LFO}\\\GR{S\&H DEPTH}}, {VCO<LFO\\\textcolor{freec}{--}}, {VCA<LFO\\\textcolor{freec}{--}},
+  {LFO DELAY\\\GR{BEND>VCO}}, {\textcolor{fltc}{ENV>VCF}\\\GR{BEND>VCF}}, {\textcolor{fltc}{LPF CUTOFF}\\\GR{BEND>VCA}}, {\textcolor{fltc}{RESONANCE}\\\GR{VIBRATO}}}
+\def\Ptop{{\sm{1}\\power-on chord}, {\sm{2}\\sweep pad}, {\sm{3}\\pwm strings}, {\sm{4}\\unison lead}, {\sm{5}\\s\&h burble},
+  {\sm{6}\\pluck bass}, {\sm{7}\\resonance keys}, {\sm{8}\\gate stabs}}
+\def\Pbottom{%
+  {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {POLY 2\\\sm{from A}}, {UNISON 2\\\sm{shared}},
+  {POLY 1\\\sm{4 voices}}, {UNISON 1\\\sm{4 on one key}}, {\textcolor{fltc}{S\&H}\\\sm{on / off}}}
+\def\Ptopcap{presets}
+\def\Pbotcap{voice mode, the S\&H switch}
+\def\Ppatchrow{presets}
+\def\Pupper{\free}
+\def\Plower{\free}
+\def\Ptrack{range}
+\def\Pbend{bend}
+\def\Pmodw{vibrato}
+\def\Pfaders{%
+  \textcolor{ampc}{ATK}, \textcolor{ampc}{DEC}, \textcolor{ampc}{SUS}, \textcolor{ampc}{REL},
+  \textcolor{fltc}{HPF}, INPUT, DETUNE, PORTA, VOL}
+\def\Pfadercap{\textcolor{ampc}{ADSR (cutoff and VCA)}; \textcolor{fltc}{HPF}; INPUT: the audio input, through the filters; PORTA: time; volume}
+\def\Pbuttons{%
+  {WAVE\\\sm{tri, sq, pulse\,1--4,}\\\sm{PWM, saw, off}}, {SUB\\\sm{off/low/mid/high}}, {\textcolor{lfoc}{LFO}\\\sm{wave}}, {NOISE},
+  {PORTA\\\sm{on/off}}, {\textcolor{fltc}{KYBD}\\\sm{follow}}, {\textcolor{fltc}{ENV}\\\sm{polarity}}, {\FX{ENSEMBLE}}, {NEXT\\\sm{preset}}}
+\def\Ptransport{{\free}{\free}{\GR{TAP S\&H}}{RESET}{HOLD}{VCA GATE}{\free}{\free}}
+\pages
+
+%======================================================================== raw
+\def\Pname{raw}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \GR{green = MOD (pot 2)} \quad \FX{blue = FX (pot 3)}}
+\def\Pknobs{%
+  {\textcolor{lfoc}{MG RATE}\\\GR{MG SHAPE}\\\FX{GLIDE}}, {\textcolor{lfoc}{LPF<MG}\\\GR{PITCH<MG}\\\FX{DLY TIME}}, {VCO2 PITCH\\\GR{VCO1 LVL}\\\FX{DLY FDBK}},
+  {VCO2 LVL\\\GR{PW}\\\FX{DLY MIX}}, {\textcolor{fltc}{HPF CUT}\\\GR{HPF<MG}\\\FX{REVERB}},
+  {\textcolor{fltc}{HPF PEAK}\\\GR{HPF<EG2}\\\FX{REV TIME}}, {\textcolor{fltc}{LPF CUT}\\\GR{PITCH<EG1}\\\FX{DRIVE}},
+  {\textcolor{fltc}{LPF PEAK}\\\GR{LPF<EG2}\\\FX{NOISE}}}
+\def\Ptop{{\sm{0}\\round lead}, {\sm{1}\\soft triangle}, {\sm{2}\\hollow square}, {\sm{3}\\s\&h bubbles}, {\sm{4}\\fifth lead}, {\sm{5}\\s\&h drift},
+  {\sm{6}\\sub lead}, {\sm{7}\\s\&h sparkle}}
+\def\Pbottom{%
+  {\textcolor{fltc}{SCREAM}\\\sm{peaks up}}, {\textcolor{fltc}{OPEN}\\\sm{LPF +4 oct}}, {DIVE\\\sm{\(-\)1 oct}}, {VIBRATO},
+  {OCTAVE\\\sm{up}}, {\textcolor{fltc}{S\&H}\\\sm{LPF steps}}, {\FX{THROW}\\\sm{delay}}, {\FX{DRIVE}\\\sm{\(\times\)4}}}
+\def\Ptopcap{presets}
+\def\Pbotcap{performance, while held (pressure = amount)}
+\def\Ppatchrow{presets}
+\def\Pupper{\free}
+\def\Plower{\free}
+\def\Ptrack{VCO1 wave}
+\def\Pbend{bend \(\pm\)2 st}
+\def\Pmodw{vibrato}
+\def\Pfaders{%
+  \textcolor{ampc}{ATK}, \textcolor{ampc}{DEC}, \textcolor{ampc}{SUS}, \textcolor{ampc}{REL}, \textcolor{ampc}{HOLD},
+  INPUT, \textcolor{modc}{ATK}, \textcolor{modc}{REL}, VOL}
+\def\Pfadercap{\textcolor{ampc}{EG2 (and the VCA)}; INPUT: the audio input, through the filters; \textcolor{modc}{EG1}; volume}
+\def\Pbuttons{%
+  {VCO1\\\sm{scale}}, {VCO2\\\sm{wave}}, {\textcolor{lfoc}{MG}\\\sm{S\&H}}, {VCO2\\\sm{scale}}, {LEGATO},
+  {\textcolor{fltc}{KEY}\\\sm{track}}, {VELO}, {\FX{DELAY}}, {NEXT\\\sm{preset}}}
+\def\Ptransport{{\textcolor{lfoc}{DICE}}{\free}{\textcolor{lfoc}{TAP MG}}{RESET}{HOLD}{\free}{\free}{\free}}
+\pages
+
+%======================================================================== dexed
+\def\Pname{dexed}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \FX{blue = FX (pot 2, 3)}}
+\def\Pknobs{%
+  {\textcolor{lfoc}{LFO RATE}\\\FX{GLIDE}}, {\textcolor{lfoc}{LFO DEPTH}\\\FX{DLY TIME}}, {\textcolor{engc}{BRIGHT}\\\FX{DLY FDBK}},
+  {\textcolor{engc}{FEEDBACK}\\\FX{DLY MIX}}, {\textcolor{engc}{DETUNE}\\\FX{REV AMT}},
+  {VELOCITY\\\FX{REV TIME}}, {\textcolor{fltc}{CUTOFF}\\\FX{REV DIFF}},
+  {\textcolor{fltc}{RESO}\\\FX{REV LP}}}
+\def\Ptop{{\sm{1}\\E.PIANO 1}, {\sm{2}\\E.PIANO 2}, {\sm{3}\\E.PIANO 3}, {\sm{4}\\RHODES---}, {\sm{5}\\RHODES 8}, {\sm{6}\\F.RHODES 2},
+  {\sm{7}\\PROPHET-1 a}, {\sm{8}\\PROPHET-1 b}}
+\def\Pbottom{%
+  {SUSTAIN\\\sm{while held}}, {\textcolor{lfoc}{VIBRATO}\\\sm{pressure}}, {\FX{THROW}\\\sm{delay}}, {\FX{SWELL}\\\sm{reverb}},
+  {\textbf{E-PIANOS}\\\sm{cartridge 1}}, {\textbf{RHODES}\\\sm{cartridge 2}}, {\textbf{PROPHETS}\\\sm{cartridge 3}}, {\textbf{FM BASSES}\\\sm{cartridge 4}}}
+\def\Ptopcap{voices 1--8 of the group}
+\def\Pbotcap{1--4 held; 5--8 cartridges}
+\def\Ppatchrow{group voices}
+\def\Pupper{GRP \(-\)\\\sm{prev.~group}}
+\def\Plower{GRP +\\\sm{next group}}
+\def\Ptrack{\textcolor{engc}{algorithm}}
+\def\Pbend{bend \(\pm\)2 st}
+\def\Pmodw{vibrato}
+\def\Pfaders{%
+  \textcolor{ampc}{A}, \textcolor{ampc}{D}, \textcolor{ampc}{S}, \textcolor{ampc}{R},
+  \textcolor{modc}{A}, \textcolor{modc}{D}, \textcolor{modc}{S}, \textcolor{modc}{R}, VOL}
+\def\Pfadercap{\textcolor{ampc}{carriers' envelope}, \textcolor{modc}{modulators' envelope} (centre = preset), volume}
+\def\Pbuttons{%
+  {\textcolor{engc}{ENGINE}\\\sm{Mark I/Modern}}, {\free}, {\textcolor{lfoc}{LFO}\\\sm{wave}},
+  {\free}, {GLIDE}, {\free}, {VELO\\\sm{on/off}},
+  {\FX{DELAY}}, {NEXT\\\sm{voice}}}
+\def\Ptransport{{\textcolor{engc}{DICE}}{\free}{\FX{TAP DELAY}}{RESET}{HOLD}{\free}{\free}{\free}}
+\pages
+
+%======================================================================== groove
+\def\Pname{groove}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5--8): \quad black = SYNTH (pot 1) \quad \FX{blue = GROOVE (pot 2, 3)} \quad \GR{green = BEAT (pot 4)} \qquad PADS: \textcolor{engc}{pink = PERFORM (Shift + bottom pad 6), while held}}
+\def\Pknobs{%
+  {WAVE\\\FX{TEMPO}\\\GR{DENSITY}}, {PWM\\\FX{DLY TIME}\\\GR{EVOLVE}}, {DETUNE\\\FX{DLY FDBK}\\\GR{GHOSTS}},
+  {\textcolor{fltc}{ENV AMT}\\\FX{DLY LEVEL}\\\GR{ACCENT}},
+  {ATTACK\\\FX{REV LEVEL}\\\GR{HAT SWING}}, {RELEASE\\\FX{REV TIME}\\\GR{KICK TUNE}},
+  {\textcolor{fltc}{CUTOFF}\\\FX{SWING}\\\GR{SNARE TUNE}}, {\textcolor{fltc}{RESO}\\\FX{DRUNK}\\\GR{HAT DECAY}}}
+\def\Ptop{%
+  {808 KICK\\\sm{broken ride}\\[-0.4mm]\PF{BUSY}}, {707 SNARE\\\sm{broken congas}\\[-0.4mm]\PF{SPARSE}}, {SNAP\\\sm{broken half time}\\[-0.4mm]\PF{REPEAT 1/4}},
+  {808 RIM\\\sm{broken house}\\[-0.4mm]\PF{REPEAT 1/8}}, {909 HAT\\\sm{\textbf{broken beat}}\\[-0.4mm]\PF{REPEAT 1/16}}, {CONGA\\\sm{broken clap}\\[-0.4mm]\PF{FILL}},
+  {TOM\\\sm{broken 3-3-2}\\[-0.4mm]\PF{KILL KICK}}, {RIDE\\\sm{broken swing}\\[-0.4mm]\PF{KILL SNARE}}}
+\def\Pbottom{%
+  {KICK\\\sm{bruk}\\\PF{SCENE 1}}, {SNARE\\\sm{bruk rim}\\\PF{SCENE 2}}, {GHOST\\\sm{bruk stepper}\\\PF{SCENE 3}}, {CLAP\\\sm{bruk toms}\\\PF{SCENE 4}},
+  {HAT\\\sm{broken shuffle}\\\PF{VARIATION}}, {OPEN HAT\\\sm{broken drag}\\\PF{KILL HATS}}, {RIM\\\sm{broken triplet}\\\PF{KILL PERC}}, {SHAKER\\\sm{broken dusty}\\\PF{KILL CHORDS}}}
+\def\Ptopcap{drums 9--16}
+\def\Pbotcap{drums 1--8 (press hard: 16th rolls); small type: the style, with STYLE held}
+\def\Ppatchrow{synth presets}
+\def\Pupper{\GR{STYLE}\\\sm{hold}\\\PF{+ SCENE: store}}
+\def\Ptopy{0.631}  % three lines: centred between the dotted line and the pads,
+\def\Ptoplead{\fontsize{6.6}{6.8}\selectfont}  % with a tighter leading
+\def\Plower{\textcolor{modc}{ERASE}\\\sm{hold}}
+\def\Ptrack{synth preset}
+\def\Pbend{bend \(\pm\)2 st}
+\def\Pmodw{vibrato}
+\def\Pfaders{%
+  \textcolor{modc}{KICK}, \textcolor{modc}{SNARE}, \textcolor{modc}{HATS}, \textcolor{modc}{PERC},
+  \textcolor{lfoc}{CHORDS}, \FX{D.SEND}, \FX{C.SEND}, \textcolor{lfoc}{DECAY}, VOL}
+\def\Pfadercap{\textcolor{modc}{drum groups}, \textcolor{lfoc}{chords}, \FX{effect sends}, volume}
+\def\Pbuttons{%
+  {mute\\\sm{kick}}, {mute\\\sm{snare}}, {mute\\\sm{hats}}, {mute\\\sm{perc}}, {mute\\\sm{chords}},
+  {SUB}, {\textcolor{fltc}{VELO}\\\sm{\(\to\)cutoff}}, {CHORUS\\\sm{0/I/II/I+II}}, {NEXT\\\sm{preset}}}
+\def\Ptransport{{\GR{CAPTURE}}{\GR{QUANTISE}}{\GR{CLICK}}{\GR{UNDO}/redo}{\GR{PLAY}}{\GR{STOP}}{\GR{RECORD}}{\free}}
+\pages
+\def\Ptopy{0.62}\def\Ptoplead{}
 %======================================================================== freak
 \def\Pname{freak}
 \def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \FX{blue = FX (pot 2, 3)}}
@@ -264,73 +391,6 @@
 \def\Ptransport{{\textcolor{lfoc}{DICE}}{\GR{FREEZE}}{\textcolor{lfoc}{TAP LFO}}{RESET}{HOLD}{\GR{GRAIN MODE}}{\free}{\textcolor{modc}{CYCLE}}}
 \pages
 
-%======================================================================== groove
-\def\Pname{groove}
-\def\Ppots{KNOBS by pot mode (Shift + top pad 5--8): \quad black = SYNTH (pot 1) \quad \FX{blue = GROOVE (pot 2, 3)} \quad \GR{green = BEAT (pot 4)} \qquad PADS: \textcolor{engc}{pink = PERFORM (Shift + bottom pad 6), while held}}
-\def\Pknobs{%
-  {WAVE\\\FX{TEMPO}\\\GR{DENSITY}}, {PWM\\\FX{DLY TIME}\\\GR{EVOLVE}}, {DETUNE\\\FX{DLY FDBK}\\\GR{GHOSTS}},
-  {\textcolor{fltc}{ENV AMT}\\\FX{DLY LEVEL}\\\GR{ACCENT}},
-  {ATTACK\\\FX{REV LEVEL}\\\GR{HAT SWING}}, {RELEASE\\\FX{REV TIME}\\\GR{KICK TUNE}},
-  {\textcolor{fltc}{CUTOFF}\\\FX{SWING}\\\GR{SNARE TUNE}}, {\textcolor{fltc}{RESO}\\\FX{DRUNK}\\\GR{HAT DECAY}}}
-\def\Ptop{%
-  {808 KICK\\\sm{broken ride}\\[-0.4mm]\PF{BUSY}}, {707 SNARE\\\sm{broken congas}\\[-0.4mm]\PF{SPARSE}}, {SNAP\\\sm{broken half time}\\[-0.4mm]\PF{REPEAT 1/4}},
-  {808 RIM\\\sm{broken house}\\[-0.4mm]\PF{REPEAT 1/8}}, {909 HAT\\\sm{\textbf{broken beat}}\\[-0.4mm]\PF{REPEAT 1/16}}, {CONGA\\\sm{broken clap}\\[-0.4mm]\PF{FILL}},
-  {TOM\\\sm{broken 3-3-2}\\[-0.4mm]\PF{KILL KICK}}, {RIDE\\\sm{broken swing}\\[-0.4mm]\PF{KILL SNARE}}}
-\def\Pbottom{%
-  {KICK\\\sm{bruk}\\\PF{SCENE 1}}, {SNARE\\\sm{bruk rim}\\\PF{SCENE 2}}, {GHOST\\\sm{bruk stepper}\\\PF{SCENE 3}}, {CLAP\\\sm{bruk toms}\\\PF{SCENE 4}},
-  {HAT\\\sm{broken shuffle}\\\PF{VARIATION}}, {OPEN HAT\\\sm{broken drag}\\\PF{KILL HATS}}, {RIM\\\sm{broken triplet}\\\PF{KILL PERC}}, {SHAKER\\\sm{broken dusty}\\\PF{KILL CHORDS}}}
-\def\Ptopcap{drums 9--16}
-\def\Pbotcap{drums 1--8 (press hard: 16th rolls); small type: the style, with STYLE held}
-\def\Ppatchrow{synth presets}
-\def\Pupper{\GR{STYLE}\\\sm{hold}\\\PF{+ SCENE: store}}
-\def\Ptopy{0.631}  % three lines: centred between the dotted line and the pads,
-\def\Ptoplead{\fontsize{6.6}{6.8}\selectfont}  % with a tighter leading
-\def\Plower{\textcolor{modc}{ERASE}\\\sm{hold}}
-\def\Ptrack{synth preset}
-\def\Pbend{bend \(\pm\)2 st}
-\def\Pmodw{vibrato}
-\def\Pfaders{%
-  \textcolor{modc}{KICK}, \textcolor{modc}{SNARE}, \textcolor{modc}{HATS}, \textcolor{modc}{PERC},
-  \textcolor{lfoc}{CHORDS}, \FX{D.SEND}, \FX{C.SEND}, \textcolor{lfoc}{DECAY}, VOL}
-\def\Pfadercap{\textcolor{modc}{drum groups}, \textcolor{lfoc}{chords}, \FX{effect sends}, volume}
-\def\Pbuttons{%
-  {mute\\\sm{kick}}, {mute\\\sm{snare}}, {mute\\\sm{hats}}, {mute\\\sm{perc}}, {mute\\\sm{chords}},
-  {SUB}, {\textcolor{fltc}{VELO}\\\sm{\(\to\)cutoff}}, {CHORUS\\\sm{0/I/II/I+II}}, {NEXT\\\sm{preset}}}
-\def\Ptransport{{\GR{CAPTURE}}{\GR{QUANTISE}}{\GR{CLICK}}{\GR{UNDO}/redo}{\GR{PLAY}}{\GR{STOP}}{\GR{RECORD}}{\free}}
-\pages
-\def\Ptopy{0.62}\def\Ptoplead{}
-%======================================================================== dexed
-\def\Pname{dexed}
-\def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \FX{blue = FX (pot 2, 3)}}
-\def\Pknobs{%
-  {\textcolor{lfoc}{LFO RATE}\\\FX{GLIDE}}, {\textcolor{lfoc}{LFO DEPTH}\\\FX{DLY TIME}}, {\textcolor{engc}{BRIGHT}\\\FX{DLY FDBK}},
-  {\textcolor{engc}{FEEDBACK}\\\FX{DLY MIX}}, {\textcolor{engc}{DETUNE}\\\FX{REV AMT}},
-  {VELOCITY\\\FX{REV TIME}}, {\textcolor{fltc}{CUTOFF}\\\FX{REV DIFF}},
-  {\textcolor{fltc}{RESO}\\\FX{REV LP}}}
-\def\Ptop{{\sm{1}\\E.PIANO 1}, {\sm{2}\\E.PIANO 2}, {\sm{3}\\E.PIANO 3}, {\sm{4}\\RHODES---}, {\sm{5}\\RHODES 8}, {\sm{6}\\F.RHODES 2},
-  {\sm{7}\\PROPHET-1 a}, {\sm{8}\\PROPHET-1 b}}
-\def\Pbottom{%
-  {SUSTAIN\\\sm{while held}}, {\textcolor{lfoc}{VIBRATO}\\\sm{pressure}}, {\FX{THROW}\\\sm{delay}}, {\FX{SWELL}\\\sm{reverb}},
-  {\textbf{E-PIANOS}\\\sm{cartridge 1}}, {\textbf{RHODES}\\\sm{cartridge 2}}, {\textbf{PROPHETS}\\\sm{cartridge 3}}, {\textbf{FM BASSES}\\\sm{cartridge 4}}}
-\def\Ptopcap{voices 1--8 of the group}
-\def\Pbotcap{1--4 held; 5--8 cartridges}
-\def\Ppatchrow{group voices}
-\def\Pupper{GRP \(-\)\\\sm{prev.~group}}
-\def\Plower{GRP +\\\sm{next group}}
-\def\Ptrack{\textcolor{engc}{algorithm}}
-\def\Pbend{bend \(\pm\)2 st}
-\def\Pmodw{vibrato}
-\def\Pfaders{%
-  \textcolor{ampc}{A}, \textcolor{ampc}{D}, \textcolor{ampc}{S}, \textcolor{ampc}{R},
-  \textcolor{modc}{A}, \textcolor{modc}{D}, \textcolor{modc}{S}, \textcolor{modc}{R}, VOL}
-\def\Pfadercap{\textcolor{ampc}{carriers' envelope}, \textcolor{modc}{modulators' envelope} (centre = preset), volume}
-\def\Pbuttons{%
-  {\textcolor{engc}{ENGINE}\\\sm{Mark I/Modern}}, {\free}, {\textcolor{lfoc}{LFO}\\\sm{wave}},
-  {\free}, {GLIDE}, {\free}, {VELO\\\sm{on/off}},
-  {\FX{DELAY}}, {NEXT\\\sm{voice}}}
-\def\Ptransport{{\textcolor{engc}{DICE}}{\free}{\FX{TAP DELAY}}{RESET}{HOLD}{\free}{\free}{\free}}
-\pages
-
 %======================================================================== aeolian
 \def\Pname{aeolian}
 \def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \FX{blue = FX (pot 2, 3)}}
@@ -358,66 +418,6 @@
   {on/off\\\sm{string 1}}, {on/off\\\sm{string 2}}, {on/off\\\sm{string 3}}, {on/off\\\sm{string 4}}, {on/off\\\sm{string 5}},
   {on/off\\\sm{string 6}}, {on/off\\\sm{string 7}}, {on/off\\\sm{string 8}}, {NEXT\\\sm{preset}}}
 \def\Ptransport{{\textcolor{lfoc}{DICE}}{\GR{HOLD WIND}}{\textcolor{modc}{PLUCK ALL}}{RESET}{\textcolor{lfoc}{STEADY}}{\textcolor{lfoc}{GUSTY}}{\textcolor{lfoc}{LORENZ}}{\free}}
-\pages
-
-%======================================================================== raw
-\def\Pname{raw}
-\def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \GR{green = MOD (pot 2)} \quad \FX{blue = FX (pot 3)}}
-\def\Pknobs{%
-  {\textcolor{lfoc}{MG RATE}\\\GR{MG SHAPE}\\\FX{GLIDE}}, {\textcolor{lfoc}{LPF<MG}\\\GR{PITCH<MG}\\\FX{DLY TIME}}, {VCO2 PITCH\\\GR{VCO1 LVL}\\\FX{DLY FDBK}},
-  {VCO2 LVL\\\GR{PW}\\\FX{DLY MIX}}, {\textcolor{fltc}{HPF CUT}\\\GR{HPF<MG}\\\FX{REVERB}},
-  {\textcolor{fltc}{HPF PEAK}\\\GR{HPF<EG2}\\\FX{REV TIME}}, {\textcolor{fltc}{LPF CUT}\\\GR{PITCH<EG1}\\\FX{DRIVE}},
-  {\textcolor{fltc}{LPF PEAK}\\\GR{LPF<EG2}\\\FX{NOISE}}}
-\def\Ptop{{\sm{0}\\round lead}, {\sm{1}\\soft triangle}, {\sm{2}\\hollow square}, {\sm{3}\\s\&h bubbles}, {\sm{4}\\fifth lead}, {\sm{5}\\s\&h drift},
-  {\sm{6}\\sub lead}, {\sm{7}\\s\&h sparkle}}
-\def\Pbottom{%
-  {\textcolor{fltc}{SCREAM}\\\sm{peaks up}}, {\textcolor{fltc}{OPEN}\\\sm{LPF +4 oct}}, {DIVE\\\sm{\(-\)1 oct}}, {VIBRATO},
-  {OCTAVE\\\sm{up}}, {\textcolor{fltc}{S\&H}\\\sm{LPF steps}}, {\FX{THROW}\\\sm{delay}}, {\FX{DRIVE}\\\sm{\(\times\)4}}}
-\def\Ptopcap{presets}
-\def\Pbotcap{performance, while held (pressure = amount)}
-\def\Ppatchrow{presets}
-\def\Pupper{\free}
-\def\Plower{\free}
-\def\Ptrack{VCO1 wave}
-\def\Pbend{bend \(\pm\)2 st}
-\def\Pmodw{vibrato}
-\def\Pfaders{%
-  \textcolor{ampc}{ATK}, \textcolor{ampc}{DEC}, \textcolor{ampc}{SUS}, \textcolor{ampc}{REL}, \textcolor{ampc}{HOLD},
-  INPUT, \textcolor{modc}{ATK}, \textcolor{modc}{REL}, VOL}
-\def\Pfadercap{\textcolor{ampc}{EG2 (and the VCA)}; INPUT: the audio input, through the filters; \textcolor{modc}{EG1}; volume}
-\def\Pbuttons{%
-  {VCO1\\\sm{scale}}, {VCO2\\\sm{wave}}, {\textcolor{lfoc}{MG}\\\sm{S\&H}}, {VCO2\\\sm{scale}}, {LEGATO},
-  {\textcolor{fltc}{KEY}\\\sm{track}}, {VELO}, {\FX{DELAY}}, {NEXT\\\sm{preset}}}
-\def\Ptransport{{\textcolor{lfoc}{DICE}}{\free}{\textcolor{lfoc}{TAP MG}}{RESET}{HOLD}{\free}{\free}{\free}}
-\pages
-
-%======================================================================== quartet
-\def\Pname{quartet}
-\def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \GR{green = MOD (pot 2, 3)}}
-\def\Pknobs{%
-  {\textcolor{lfoc}{LFO RATE}\\\GR{TRIG RATE}}, {\textcolor{lfoc}{VCF<LFO}\\\GR{S\&H DEPTH}}, {VCO<LFO\\\textcolor{freec}{--}}, {VCA<LFO\\\textcolor{freec}{--}},
-  {LFO DELAY\\\GR{BEND>VCO}}, {\textcolor{fltc}{ENV>VCF}\\\GR{BEND>VCF}}, {\textcolor{fltc}{LPF CUTOFF}\\\GR{BEND>VCA}}, {\textcolor{fltc}{RESONANCE}\\\GR{VIBRATO}}}
-\def\Ptop{{\sm{1}\\power-on chord}, {\sm{2}\\sweep pad}, {\sm{3}\\pwm strings}, {\sm{4}\\unison lead}, {\sm{5}\\s\&h burble},
-  {\sm{6}\\pluck bass}, {\sm{7}\\resonance keys}, {\sm{8}\\gate stabs}}
-\def\Pbottom{%
-  {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {POLY 2\\\sm{from A}}, {UNISON 2\\\sm{shared}},
-  {POLY 1\\\sm{4 voices}}, {UNISON 1\\\sm{4 on one key}}, {\textcolor{fltc}{S\&H}\\\sm{on / off}}}
-\def\Ptopcap{presets}
-\def\Pbotcap{voice mode, the S\&H switch}
-\def\Ppatchrow{presets}
-\def\Pupper{\free}
-\def\Plower{\free}
-\def\Ptrack{range}
-\def\Pbend{bend}
-\def\Pmodw{vibrato}
-\def\Pfaders{%
-  \textcolor{ampc}{ATK}, \textcolor{ampc}{DEC}, \textcolor{ampc}{SUS}, \textcolor{ampc}{REL},
-  \textcolor{fltc}{HPF}, INPUT, DETUNE, PORTA, VOL}
-\def\Pfadercap{\textcolor{ampc}{ADSR (cutoff and VCA)}; \textcolor{fltc}{HPF}; INPUT: the audio input, through the filters; PORTA: time; volume}
-\def\Pbuttons{%
-  {WAVE\\\sm{tri, sq, pulse\,1--4,}\\\sm{PWM, saw, off}}, {SUB\\\sm{off/low/mid/high}}, {\textcolor{lfoc}{LFO}\\\sm{wave}}, {NOISE},
-  {PORTA\\\sm{on/off}}, {\textcolor{fltc}{KYBD}\\\sm{follow}}, {\textcolor{fltc}{ENV}\\\sm{polarity}}, {\FX{ENSEMBLE}}, {NEXT\\\sm{preset}}}
-\def\Ptransport{{\free}{\free}{\GR{TAP S\&H}}{RESET}{HOLD}{VCA GATE}{\free}{\free}}
 \pages
 
 %======================================================================== westcoast

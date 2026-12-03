@@ -8,13 +8,13 @@ instruments share one layout.
 
 | Pad | Patch | What it is | Voices |
 |---|---|---|---|
-| 1 | **freak** | multi-engine digital synth: Braids (34 shapes), filter, two envelopes, LFO, delay, reverb | 3 |
-| 2 | **grains** | granular synth on samples from the SD card | mono, up to 20 grains |
-| 3 | **groove** | real-time looper: a drum-machine kit and a chord synth | 4 + drums |
-| 4 | **dexed** | DX7 FM (Dexed's engines): 136 voices of e-pianos, Rhodes, Prophets and FM basses | 6 |
-| 5 | **aeolian** | wind harp: eight strings driven by the wind | 8 strings |
-| 6 | **raw** | monosynth after the Korg MS-20; filters the audio input | mono |
-| 7 | **quartet** | four voices after the Roland Jupiter-4; filters the audio input; the startup patch | 4 |
+| 1 | **quartet** | four voices after the Roland Jupiter-4; filters the audio input; the startup patch | 4 |
+| 2 | **raw** | monosynth after the Korg MS-20; filters the audio input | mono |
+| 3 | **dexed** | DX7 FM (Dexed's engines): 136 voices of e-pianos, Rhodes, Prophets and FM basses | 6 |
+| 4 | **groove** | real-time looper: a drum-machine kit and a chord synth | 4 + drums |
+| 5 | **freak** | multi-engine digital synth: Braids (34 shapes), filter, two envelopes, LFO, delay, reverb | 3 |
+| 6 | **grains** | granular synth on samples from the SD card | mono, up to 20 grains |
+| 7 | **aeolian** | wind harp: eight strings driven by the wind | 8 strings |
 | 8 | **westcoast** | complex oscillators into low-pass gates, after Buchla | 4 |
 
 The printed reference is [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf): a
@@ -113,7 +113,7 @@ writes:
 
 Then use **Upload to SD Card as Startup** on quartet (`/start.bin`): that is
 the patch the board starts when the card is in. Upload quartet both ways,
-since its pad (7) loads `/quartet_v1/patch.bin`, not `/start.bin`.
+since its pad (1) loads `/quartet_v1/patch.bin`, not `/start.bin`.
 
 Every patch carries the patch switcher with the list of all eight slots. If
 a patch is changed in a way that affects the switcher or the pads, upload
@@ -199,42 +199,36 @@ dexed voice and engine, a CC that has no function. The log is rate-limited
 Each instrument has a full map on its cheat-sheet pages. Presets marked
 "not tuned by ear" were set from the parameter meanings.
 
-### 1 freak
+### 1 quartet
 
-`patches/freak/freak_v1.axp`. Three voices, each a Braids digital
-oscillator (34 shapes, Track ◀ ▶) into a state-variable filter (low,
-band or high pass) with an amplitude envelope (faders 1–4), a modulation
-envelope (faders 5–8, to cutoff and timbre) and glide. One LFO with five
-waves and four targets, a delay and the Elements reverb. SOUND knobs: LFO
-rate, LFO amount, timbre, colour, spice (per-note variation), envelope
-amount, cutoff, resonance. Also stored in the board's flash.
+`patches/quartet/quartet_v1.axp`, the startup patch. Four voices after the
+Roland Jupiter-4: a VCO (triangle at power-on, square, pulse in four widths,
+PWM, saw), a sub-oscillator in four levels, noise and the audio input (the
+INPUT fader: each held key filters the input through its voice), a 1-pole
+high-pass and a 4-pole low-pass that self-oscillates at the cutoff in tune.
+One ADSR per voice drives the cutoff (either polarity) and the VCA, or the
+VCA follows the gate. One LFO with a delay, a sample-and-hold on the cutoff,
+the Ensemble (a stereo chorus), POLY or UNISON, portamento. No arpeggiator
+(the Launchkey has one) and no delay or reverb (an external pedal). Presets
+2–8 not tuned by ear.
 
-### 2 grains
+### 2 raw
 
-`patches/grains/grains_v1.axp`. A mono granular synth after the MicroFreak's
-grain engines: up to 20 grains (SCAN, CLOUD or HIT) from a sample in SDRAM,
-into a stereo filter and amp, with freak's envelopes, LFO and effects and a
-GRAIN knob page. Sources: a built-in one plus the WAV files in `/grains`. A
-starter bank of 8, rendered with freak's oscillators, is in
-`objects/grains_wav/` and goes to the card with the patch. Presets not
-tuned by ear.
+`patches/raw/raw_v1.axp`. A monosynth after the Korg MS-20. VCO1 (triangle,
+saw, pulse with width, noise) and VCO2 (saw, square, narrow pulse, ring)
+go through a resonant high-pass (6 dB/oct) and a resonant low-pass (12
+dB/oct), both the Korg-35 of the first MS-20s after T. E. Stinchcombe's
+study of the MS-20 filters: the diodes sit in the signal path, so loud input
+distorts and holds the resonance down; DRIVE sets how hard the mixer drives
+them; self-oscillating from 91 % of PEAK. Then the VCA. An MG, EG1 and EG2
+modulate pitch and both cutoffs. The audio input joins the mixer at the
+INPUT fader (6), so it goes through both filters. Mono keys with last-note
+priority, legato and hold. Three knob pages (SOUND, MOD, FX); the pads are
+presets and gestures (scream, open, dive, S&H). The presets are eight round
+leads (2026-12-03), three of them with the LPF on the MG's sample and hold,
+all without reverb and with the delay off; not tuned by ear.
 
-### 3 groove
-
-`patches/groove/groove_v1.axp`. A real-time looper for drums and chords. The
-pads play a kit of 16 dry drum-machine sounds (TR-808, 909, 707, 727; CC0,
-`objects/kit_bb/`); the keys play a 4-voice synth after the Juno and the
-Prophet. The transport runs the loop (4 bars): record, overdub, capture,
-undo, quantise, click. Drums can also be written in 16 broken-beat
-styles with variations (after the West London scene: bruk, swung, percussion,
-half time, four to the floor); a style sets tempo, swing and drunk too. The
-faders are the mix: drum groups, chords, effect sends (the drums start dry).
-Two more Launchkey custom modes (`docs/launchkey_custom_modes.md`): the BEAT
-knob page (pot mode 4: density, evolve, ghosts, accent, hat swing, kick and
-snare tune, hat decay) and the PERFORM pads (pad mode 2: busy, sparse, beat
-repeat, fill, kills, four scenes, variation).
-
-### 4 dexed
+### 3 dexed
 
 `patches/dexed/dexed_v1.axp`. Six voices of DX7 FM on the engines of
 Dexed, with two engines to choose from (**fader button 1**, for new notes):
@@ -264,7 +258,42 @@ Dexed, with two engines to choose from (**fader button 1**, for new notes):
   that use amplitude modulation (AMS): each such operator costs about a
   voice's worth of processing, and six notes can overload the board.
 
-### 5 aeolian
+### 4 groove
+
+`patches/groove/groove_v1.axp`. A real-time looper for drums and chords. The
+pads play a kit of 16 dry drum-machine sounds (TR-808, 909, 707, 727; CC0,
+`objects/kit_bb/`); the keys play a 4-voice synth after the Juno and the
+Prophet. The transport runs the loop (4 bars): record, overdub, capture,
+undo, quantise, click. Drums can also be written in 16 broken-beat
+styles with variations (after the West London scene: bruk, swung, percussion,
+half time, four to the floor); a style sets tempo, swing and drunk too. The
+faders are the mix: drum groups, chords, effect sends (the drums start dry).
+Two more Launchkey custom modes (`docs/launchkey_custom_modes.md`): the BEAT
+knob page (pot mode 4: density, evolve, ghosts, accent, hat swing, kick and
+snare tune, hat decay) and the PERFORM pads (pad mode 2: busy, sparse, beat
+repeat, fill, kills, four scenes, variation).
+
+### 5 freak
+
+`patches/freak/freak_v1.axp`. Three voices, each a Braids digital
+oscillator (34 shapes, Track ◀ ▶) into a state-variable filter (low,
+band or high pass) with an amplitude envelope (faders 1–4), a modulation
+envelope (faders 5–8, to cutoff and timbre) and glide. One LFO with five
+waves and four targets, a delay and the Elements reverb. SOUND knobs: LFO
+rate, LFO amount, timbre, colour, spice (per-note variation), envelope
+amount, cutoff, resonance. Also stored in the board's flash.
+
+### 6 grains
+
+`patches/grains/grains_v1.axp`. A mono granular synth after the MicroFreak's
+grain engines: up to 20 grains (SCAN, CLOUD or HIT) from a sample in SDRAM,
+into a stereo filter and amp, with freak's envelopes, LFO and effects and a
+GRAIN knob page. Sources: a built-in one plus the WAV files in `/grains`. A
+starter bank of 8, rendered with freak's oscillators, is in
+`objects/grains_wav/` and goes to the card with the patch. Presets not
+tuned by ear.
+
+### 7 aeolian
 
 `patches/aeolian/aeolian_v1.axp`. A wind harp. Eight waveguide strings are
 never played directly: a wind blows across them. Each string sheds vortices
@@ -275,35 +304,6 @@ wake locks in and that harmonic sings. The wind is steady, gusty
 (unison, harmonic series, fifths, chord), the faders set the eight string
 diameters, the pads are gusts, calm, storm, pluck and mute. Presets not
 tuned by ear.
-
-### 6 raw
-
-`patches/raw/raw_v1.axp`. A monosynth after the Korg MS-20. VCO1 (triangle,
-saw, pulse with width, noise) and VCO2 (saw, square, narrow pulse, ring)
-go through a resonant high-pass (6 dB/oct) and a resonant low-pass (12
-dB/oct), both the Korg-35 of the first MS-20s after T. E. Stinchcombe's
-study of the MS-20 filters: the diodes sit in the signal path, so loud input
-distorts and holds the resonance down; DRIVE sets how hard the mixer drives
-them; self-oscillating from 91 % of PEAK. Then the VCA. An MG, EG1 and EG2
-modulate pitch and both cutoffs. The audio input joins the mixer at the
-INPUT fader (6), so it goes through both filters. Mono keys with last-note
-priority, legato and hold. Three knob pages (SOUND, MOD, FX); the pads are
-presets and gestures (scream, open, dive, S&H). The presets are eight round
-leads (2026-12-03), three of them with the LPF on the MG's sample and hold,
-all without reverb and with the delay off; not tuned by ear.
-
-### 7 quartet
-
-`patches/quartet/quartet_v1.axp`, the startup patch. Four voices after the
-Roland Jupiter-4: a VCO (triangle at power-on, square, pulse in four widths,
-PWM, saw), a sub-oscillator in four levels, noise and the audio input (the
-INPUT fader: each held key filters the input through its voice), a 1-pole
-high-pass and a 4-pole low-pass that self-oscillates at the cutoff in tune.
-One ADSR per voice drives the cutoff (either polarity) and the VCA, or the
-VCA follows the gate. One LFO with a delay, a sample-and-hold on the cutoff,
-the Ensemble (a stereo chorus), POLY or UNISON, portamento. No arpeggiator
-(the Launchkey has one) and no delay or reverb (an external pedal). Presets
-2–8 not tuned by ear.
 
 ### 8 westcoast
 

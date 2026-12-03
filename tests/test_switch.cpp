@@ -1,5 +1,6 @@
 // Host tests for the patch switcher's gesture (lib/patch_switch.h). make test
 #include <cstdio>
+#include <cstring>
 
 #include "../lib/patch_switch.h"
 
@@ -22,21 +23,32 @@ static int pad(uint8_t note, uint8_t v = 100) { return ps.midi(0x99, note, v); }
 static void wait_ms(int ms) { for (int i = 0; i < ms * 3; i++) ps.tick(); }
 
 int main() {
+    // The slots, top pads 1-8 (Nuno's order, 2026-12-03); the docs list them so
+    {
+        static const char *const want[] = {"quartet", "raw", "dexed", "groove",
+                                           "freak", "grains", "aeolian", "westcoast"};
+        CHECK(kNumSwitchSlots == 8, "%d slots", kNumSwitchSlots);
+        for (int i = 0; i < 8 && i < kNumSwitchSlots; i++) {
+            char path[40];
+            std::snprintf(path, sizeof path, "/%s_v1/patch.bin", want[i]);
+            CHECK(std::strcmp(kSwitchSlots[i], path) == 0, "slot %d is %s, not %s", i + 1, kSwitchSlots[i], path);
+        }
+    }
     ps.init();
     wait_ms(1000);
-    // hold the button, tap pad 2 (note 41): slot 1, grains
+    // hold the button, tap pad 2 (note 41): slot 1, raw
     cc16(107, 127);
     wait_ms(300);
     CHECK(pad(41) == 1, "held + pad 2 should load slot 1");
     CHECK(pad(41) == -1, "one load per hold");
     cc16(107, 0);
 
-    // pad 6 (note 49) = slot 5, raw; pad 5 (note 48) = slot 4, aeolian
+    // pad 6 (note 49) = slot 5, grains; pad 5 (note 48) = slot 4, freak
     cc16(107, 127);
-    CHECK(pad(49) == 5, "pad 6 = raw");
+    CHECK(pad(49) == 5, "pad 6 = grains");
     cc16(107, 0);
     cc16(107, 127);
-    CHECK(pad(48) == 4, "pad 5 = aeolian");
+    CHECK(pad(48) == 4, "pad 5 = freak");
     cc16(107, 0);
 
     // a page change (press and release), then a preset pad: no load
@@ -53,15 +65,15 @@ int main() {
     cc16(107, 0);
 
     // while held: bottom pads and pad releases
-    // do nothing, and the hold stays for a top pad; pads 7, 8 are quartet, westcoast
+    // do nothing, and the hold stays for a top pad; pads 7, 8 are aeolian, westcoast
     cc16(107, 127);
     CHECK(pad(36) == -1, "bottom pad loaded a patch");
     CHECK(pad(40, 0) == -1, "a pad release loaded a patch");
     CHECK(pad(51) == 7, "pad 8 = westcoast");
     cc16(107, 127);
-    CHECK(pad(50) == 6, "pad 7 = quartet");
+    CHECK(pad(50) == 6, "pad 7 = aeolian");
     cc16(107, 127);
-    CHECK(pad(40) == 0, "then pad 1 = freak");
+    CHECK(pad(40) == 0, "then pad 1 = quartet");
     cc16(107, 0);
 
     // the other buttons, and the old gesture, do nothing

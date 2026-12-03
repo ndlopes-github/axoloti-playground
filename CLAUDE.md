@@ -341,7 +341,7 @@ measurements.
     vactrol to 0.59). The strike now drives it to the key's velocity, and
     `tests/test_west.cpp` renders every preset and fails below -20 dBFS.
 
-- dexed (fourth patch, switcher slot 4, 2026-12-02; Nuno: "replace the
+- dexed (fourth patch, switcher slot 4, slot 3 since 2026-12-03; 2026-12-02; Nuno: "replace the
   soliton patch by a Dexed version", presets three classic e-pianos, three
   Rhodes, two Prophet-1): six DX7 voices, msfa (Dexed's Apache-2.0
   engine, `third_party/msfa`, its README lists every change and its
@@ -433,9 +433,15 @@ measurements.
     are read fresh). Reopen the patch or restart the patcher.
 
 - patch switcher (2026-11-12, Nuno's request; gesture changed 2026-11-13,
-  Nuno asked for another): `objects/patch_switch.axo` in all seven patches;
-  hold both buttons left of the pads and tap top pad 1-7 (freak, grains,
-  groove, soliton, aeolian, raw, quartet; Nuno: works, holding one alone did not;
+  Nuno asked for another): `objects/patch_switch.axo` in every patch.
+  **Order since 2026-12-03 (Nuno): 1 quartet, 2 raw, 3 dexed, 4 groove,
+  5 freak, 6 grains, 7 aeolian, 8 westcoast** (`kSwitchSlots`;
+  `tests/test_switch.cpp` checks it; the cheat-sheet binder, the overlays
+  and the README's instruments follow it). The table is compiled into each
+  patch, so a new order means uploading all eight again. The gesture:
+  hold both buttons left of the pads and tap a top pad (first tried with
+  7 slots: freak, grains, groove, soliton, aeolian, raw, quartet; Nuno:
+  works, holding one alone did not;
   the code arms on CC 107) loads `/<name>_v1/patch.bin`
   with the firmware's `LoadPatch` ("Upload to SD Card" writes exactly
   that path, per the patcher's source in Ksoloti.jar `main/java`).
@@ -491,9 +497,10 @@ measurements.
   Nuno re-uploaded all eight (2026-12-02). raw's patch.bin went up at the
   second try ("Core did not acknowledge chunk receipt", chunk 1); its .axp
   backup failed twice (harmless: the patch is patch.bin). quartet went up
-  as Startup only, so /quartet_v1/patch.bin (pad 7) is the old build until
-  a plain Upload to SD Card. To do: that, then try the PATCH pads and the
-  pot pages in each patch.
+  as Startup only, so /quartet_v1/patch.bin (then pad 7) was the old build
+  until a plain Upload to SD Card. 2026-12-03: new pad order (above): all
+  eight must be uploaded again (quartet both ways). To do: that, then try
+  the PATCH pads and the pot pages in each patch.
 - dexed: played by Nuno (2026-12-02: works; Mark I clicked at note
   starts, fixed in change 5, to confirm by ear); presets are the DX7 voices as Dexed has them
   (only the output gain kDxGain 0.5 is ours). Check by ear the macros

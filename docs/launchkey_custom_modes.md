@@ -56,8 +56,8 @@ the bottom pads 5-8 the pad custom modes); not yet checked on the keyboard.
 
 So there are no page buttons and no held two-button chords left for pages,
 and the pot mode the Launchkey shows is the page. Patches, top row in PATCH
-mode (and the two-button gesture): 1 freak, 2 grains, 3 groove, 4 dexed,
-5 aeolian, 6 raw, 7 quartet, 8 westcoast.
+mode (and the two-button gesture): 1 quartet, 2 raw, 3 dexed, 4 groove,
+5 freak, 6 grains, 7 aeolian, 8 westcoast.
 
 Without this set-up the patches still play: pot mode 1 (factory) reaches
 the SOUND page, the Drum pads, faders and buttons work, and the two-button

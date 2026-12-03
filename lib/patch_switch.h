@@ -3,8 +3,10 @@
 // one objects/patch_switch.axo.
 //
 // Gesture: hold both buttons left of the pads and tap a top pad: pad n
-// loads slot n (works on the Launchkey, Nuno, 2026-11-13): 1 freak, 2 grains,
-// 3 groove, 4 dexed (soliton until 2026-12-02), 5 aeolian, 6 raw, 7 quartet, 8 westcoast. The code arms
+// loads slot n (works on the Launchkey, Nuno, 2026-11-13): 1 quartet, 2 raw,
+// 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast (Nuno's order,
+// 2026-12-03; before: freak, grains, groove, dexed, aeolian, raw, quartet,
+// westcoast; dexed replaced soliton on 2026-12-02). The code arms
 // on CC 107 held; holding both buttons makes sure it is. Holding one of
 // them alone did not switch for Nuno, so the button that sends 107 may be
 // the upper one, not the lower one as docs/launchkey49mk3_map.md has it
@@ -54,9 +56,9 @@ namespace freak {
 
 // Slots, top pads left to right.
 static const char *const kSwitchSlots[] = {
-    "/freak_v1/patch.bin", "/grains_v1/patch.bin", "/groove_v1/patch.bin",
-    "/dexed_v1/patch.bin", "/aeolian_v1/patch.bin", "/raw_v1/patch.bin",  // 4: dexed replaced soliton (2026-12-02)
-    "/quartet_v1/patch.bin", "/westcoast_v1/patch.bin",
+    "/quartet_v1/patch.bin", "/raw_v1/patch.bin", "/dexed_v1/patch.bin",
+    "/groove_v1/patch.bin", "/freak_v1/patch.bin", "/grains_v1/patch.bin",
+    "/aeolian_v1/patch.bin", "/westcoast_v1/patch.bin",
 };
 const int kNumSwitchSlots = sizeof(kSwitchSlots) / sizeof(kSwitchSlots[0]);
 const uint8_t kSwitchButton = 107;  // a button left of the pads (ch 16); see above
