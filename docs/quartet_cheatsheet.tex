@@ -100,8 +100,9 @@ four voices after the Roland Jupiter-4 \textperiodcentered{} \texttt{patches/qua
   % ---- pads
   \pad{0}{1}{1 power-on\\chord} \pad{1}{1}{2 sweep\\pad} \pad{2}{1}{3 pwm\\strings} \pad{3}{1}{4 unison\\lead}
   \pad{4}{1}{5 s\&h\\burble} \pad{5}{1}{6 pluck\\bass} \pad{6}{1}{7 resonance\\keys} \pad{7}{1}{8 gate\\stabs}
-  \pad{0}{0}{\FR{--}} \pad{1}{0}{\FR{--}} \pad{2}{0}{\FR{--}} \pad{3}{0}{\FR{--}} \pad{4}{0}{\FR{--}}
-  \pad{5}{0}{\textbf{POLY}\\4 voices} \pad{6}{0}{\textbf{UNISON}\\4 on one\\key} \pad{7}{0}{\FL{\textbf{S\&H}}\\on / off}
+  \pad{0}{0}{\FR{--}} \pad{1}{0}{\FR{--}} \pad{2}{0}{\FR{--}} \pad{3}{0}{\textbf{POLY 2}\\from A}
+  \pad{4}{0}{\textbf{UNISON 2}\\shared}
+  \pad{5}{0}{\textbf{POLY 1}\\4 voices} \pad{6}{0}{\textbf{UNISON 1}\\4 on one\\key} \pad{7}{0}{\FL{\textbf{S\&H}}\\on / off}
   \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,16) {PADS (Drum pad mode): top = PRESETS 1--8 \quad bottom = voice mode, S\&H switch};
   \node[font=\fontsize{4.6}{5}\selectfont, text=black!50, anchor=west] at (36,12.2) {PATCH pad mode (Shift + bottom pad 5): top row = patches 1--8, bottom row = presets 1--8};
   \draw[fill=black!5, draw=black!40] (147,37.2) circle (3.3);
@@ -161,12 +162,15 @@ self-oscillating filter plays in tune. \FL{HPF}: 1-pole, no resonance; off at th
 \end{card}
 \end{minipage}\hfill
 \begin{minipage}[t]{70mm}\vspace{0pt}
-\begin{card}{Voices (bottom pads 6, 7)}
-\textbf{POLY}: four voices; a new key takes the voice released longest ago, or the oldest note.
-\textbf{UNISON}: all four on the lowest held key, spread by \VC{DETUNE} (fader 7; outer voices up to
+\begin{card}{Voices (bottom pads 4--7: the JP-4's four assign modes)}
+\textbf{POLY 1}: a new key takes the voice released longest ago, or the oldest note. \textbf{POLY 2}: voices
+fill from the first; a key tapped again keeps its voice (for portamento). \textbf{UNISON 2}: one key all four
+voices, two keys two each, three or four one each.
+\textbf{UNISON 1}: all four on the lowest held key, spread by \VC{DETUNE} (fader 7; outer voices up to
 \(\pm\)20 cents); a lower key takes over, releasing it slides back. PORTAMENTO (fader button 5;
 its time on fader 8) glides each voice
-from its own last note. Each voice drifts a little in pitch (\(\pm\)3 cents), as analog ones do.
+from its own last note. Each voice drifts a little in pitch (\(\pm\)3 cents), as analog ones do, and,
+like the JP-4's voice cards, has its own envelope speed (up to 35\,\% slower) and a cutoff slightly off (\(\pm\)0.8\,\%).
 \end{card}
 \begin{card}{Oscillator (fader buttons 1, 2, Track)}
 \fontsize{6.8}{8.1}\selectfont

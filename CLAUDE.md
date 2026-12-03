@@ -144,9 +144,19 @@ measurements.
   groove for this patch (2026-11-11), so the "no drums / no genre framing"
   rules above apply to freak and grains, not to groove. Kit: CC0 only (the repo
   is public); `tools/make_kit.sh` pins the source commits. Nuno found the
-  acoustic kit too reverby: the kit is drum machines only (dry), and the 16
-  styles are funk, neo-soul, boom-bap and broken beat, 4 each, each with its
-  own pads, tempo, swing and drunk. The loop is always 4 bars: Nuno asked
+  acoustic kit too reverby: the kit is drum machines only (dry). 2026-12-03
+  (Nuno): all 16 styles broken beat ("4hero, Bugz in the Attic, Mark de
+  Clive-Lowe, Domu, Seiji, Dego and Kaidi Tatham"; 12 new, the first four on
+  pads 13-16), the drum send 0 at power-on (no reverb or delay on the drums
+  by default), and features on the free custom modes: BEAT page (pot mode
+  4, CC 81-88, not 61-68: CC 64 is the pedal) and PERFORM pads (pad mode 2,
+  ch 13/12). Generated strokes carry flags (EVF_OPT, EVF_CAND, EVF_GHOST,
+  EVF_ACC), so DENSITY, GHOSTS and ACCENT act on the playing loop; their
+  centre reproduces the old playback exactly (the old tests pass
+  unchanged). Beat repeat, scenes (4 x 4.6 KB, bss) and the fill live in
+  the sequencer and controller; drum voices tune and decay (16.16 read with
+  interpolation; the plain copy path at rate 1). Not yet measured on the
+  board (DSP, SRAM1, CCM) nor tried on the Launchkey. The loop is always 4 bars: Nuno asked
   (a length button with no display is guesswork). The hub drains
   MIDI from a ring in `tick()`, so the looper state has one writer. The
   sequencer and controller are at -Os (SRAM1 32 KB); per-sample code stays
@@ -286,6 +296,25 @@ measurements.
     Patches with room for the input through a filter: raw (done, below),
     westcoast (through the LPGs), grains, soliton; freak only just (SRAM1
     92 %), groove hardly (80.5 % DSP), aeolian has no filter.
+  - 2026-12-03, the JP-4 against its sources (owner's manual, archive.org
+    `synthmanual-roland-jp-4-owners-manual`; Service Notes 2nd ed. 1981,
+    archive.org `roland_JP-4_SERVICE_NOTES`; Roland's spec page, Wayback):
+    TWO ADSRs per voice (VCF and VCA; quartet shares one, Nuno's choice);
+    pulse widths 50/40/20/10 % (quartet: 40/30/20/10, Nuno's choice: to
+    check on his panel), PWM depth in the same 4 steps; sub on/off only
+    (quartet: 4 levels, Nuno asked); no triangle (Nuno asked for one);
+    sliders in 6-bit steps even in MANUAL (64 steps, "digital steps");
+    voices differ (envelopes 0 to +40 % slower than the fastest, filters
+    track worse than the oscillators); assign modes POLY-1, POLY-2 (fill
+    from A), UNISON-1, UNISON-2 (1 key 4 voices, 2 keys 2+2, 3-4 one each);
+    LEVEL overload distorts by design; HPF 40 Hz-5 kHz 1-pole; LFO and S&H
+    as quartet has them. AMSynths (a clone maker, not Roland) adds: a
+    stepped saw (CMOS divider: 16 steps per cycle at 16', fewer higher), a
+    pulse derived from it (width depends on range), the sub through an RC
+    low-pass at 482 Hz. Done: voice cards (kQEnvCard 1.00-1.35, kQCutCard
+    +-0.012 octave, by voice), POLY 2 and UNISON 2 on bottom pads 4 and 5.
+    Proposed to Nuno, not done: two ADSRs, the 50/40/20/10 widths, 6-bit
+    steps, the stepped saw and the sub's RC, a LEVEL overload.
 
 - westcoast (eighth patch, 2026-11-25; switcher slot 8): Nuno asked for
   "a last west-coast type of patch". Four voices, each a complex oscillator

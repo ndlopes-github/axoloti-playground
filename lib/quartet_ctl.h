@@ -29,7 +29,8 @@
 // Track < >: VCO range 32', 16', 8', 4'. Play: HOLD. Stop: VCA GATE.
 // Click: tap the trigger rate. Undo: back to the power-on sound (preset 1).
 // Top pads: presets 1-8 (or the PATCH pad mode's bottom row). Bottom pads:
-// 6 POLY, 7 UNISON, 8 S&H on/off (Nuno: a switch); 1-5 free.
+// 4 POLY 2, 5 UNISON 2 (2026-12-03, the JP-4's other assign modes), 6 POLY
+// (POLY 1), 7 UNISON (UNISON 1), 8 S&H on/off (Nuno: a switch); 1-3 free.
 //
 // MIDI arrives in another thread: midi() only queues it (one producer),
 // tick() handles it in the DSP thread (one consumer), as groove_ctl.h.
@@ -83,7 +84,13 @@ enum { QPAGE_SOUND, QPAGE_MOD, NUM_QPAGES };
 enum { QK_LFORATE, QK_VCFLFO, QK_VCOLFO, QK_VCALFO, QK_LFODELAY, QK_ENV, QK_LPF, QK_RES };
 enum { QM_TRIG, QM_SH, QM_FREE3, QM_FREE4, QM_BENDVCO, QM_BENDVCF, QM_BENDVCA, QM_VIB };
 enum { QF_A, QF_D, QF_S, QF_R, QF_HPF, QF_INPUT, QF_DETUNE, QF_GLIDE, QF_VOL, NUM_QF };
-enum { QMODE_POLY, QMODE_UNISON };
+// Assign modes, as the JP-4 manual's (p. 12-13): POLY (its POLY-1: a new key
+// takes the voice released longest ago, so a repeated key moves on),
+// UNISON (UNISON-1: all four on the lowest key), POLY2 (voices fill from
+// the first; a repeated key keeps its voice, for portamento) and UNISON2
+// (one key: four voices; two: 2 + 2; three or four: one each).
+enum { QMODE_POLY, QMODE_UNISON, QMODE_POLY2, QMODE_UNISON2, NUM_QMODES };
+static const char *const kQModeNames[NUM_QMODES] = {"POLY 1", "UNISON 1", "POLY 2", "UNISON 2"};
 enum { QEV_PAGE, QEV_WAVE, QEV_SUB, QEV_NOISE, QEV_KYBD, QEV_ENVPOL, QEV_VCAGATE, QEV_LFOWAVE,
        QEV_RANGE, QEV_MODE, QEV_HOLD, QEV_PORTA, QEV_TAP, QEV_RESET, QEV_UNMAPPED, QEV_SH,
        QEV_ENSEMBLE, QEV_PRESET, QEV_PICKED };
@@ -176,11 +183,13 @@ struct QuartetCtl {
     bool noise, env_inv, vca_gate, hold, porta, ensemble, sh_on;
     float bend, modwheel, tap_hz;
     uint8_t down[128], latched[128];
+    uint32_t kstamp[128];       // when each key went down (UNISON2: the order of the groups)
     int held;                   // keys down or latched
     uint8_t vnote[kQVoices];
     bool vgate[kQVoices];
     uint32_t vtrig[kQVoices], vstamp[kQVoices];  // stamp: last note-on or release
     int unison_note;            // -1: none
+    int u2_keys;                // UNISON2: keys sharing the voices (its detune spread)
     uint32_t ticks, stamp, restart, last_tap;
     QEvent events[kQEvents];
     uint8_t ev_head, ev_count;
@@ -251,12 +260,13 @@ struct QuartetCtl {
         mode = QMODE_POLY;
         hold = false;
         bend = modwheel = 0.0f;
-        for (int n = 0; n < 128; n++) down[n] = latched[n] = 0;
+        for (int n = 0; n < 128; n++) { down[n] = latched[n] = 0; kstamp[n] = 0; }
         held = 0;
         for (int i = 0; i < kQVoices; i++) {
             vnote[i] = 60; vgate[i] = false; vtrig[i] = 0; vstamp[i] = 0;
         }
         unison_note = -1;
+        u2_keys = 0;
         ticks = stamp = restart = last_tap = 0;
         ev_head = ev_count = 0;
         for (int c = 0; c < 16; c++)
@@ -303,20 +313,53 @@ struct QuartetCtl {
             if (retrig) { vtrig[i]++; vstamp[i] = ++stamp; }
         }
     }
+    // UNISON2: the held keys (the latest four, in the order they went down)
+    // share the voices: one key all four, two keys 2 + 2, three or four one
+    // each. A voice that changes key is retriggered; one that keeps its key
+    // goes on, unless that key was just pressed again.
+    void unison2(int pressed) {
+        int pick[kQVoices], np = 0;
+        uint32_t below = 0xFFFFFFFFu;
+        while (np < kQVoices) {  // newest first
+            int best = -1;
+            for (int n = 0; n < 128; n++)
+                if (is_held(n) && kstamp[n] < below && (best < 0 || kstamp[n] > kstamp[best])) best = n;
+            if (best < 0) break;
+            pick[np++] = best;
+            below = kstamp[best];
+        }
+        static const int8_t group[kQVoices + 1][kQVoices] = {
+            {-1, -1, -1, -1}, {0, 0, 0, 0}, {0, 0, 1, 1}, {0, 1, 2, -1}, {0, 1, 2, 3}};
+        u2_keys = np;
+        for (int i = 0; i < kQVoices; i++) {
+            const int g = group[np][i];
+            if (g < 0) { voice_off(i); continue; }
+            const int t = pick[np - 1 - g];  // in press order
+            if (vgate[i] && vnote[i] == t && t != pressed) continue;
+            voice_on(i, t);
+        }
+    }
     void key_on(int n) {
         if (held == 0) restart++;
         if (!is_held(n)) held++;
         down[n] = 1;
+        kstamp[n] = ++stamp;
         if (hold) latched[n] = 1;
         if (mode == QMODE_UNISON) {
             if (lowest_held() == n) unison_to(n, true);
             return;
         }
+        if (mode == QMODE_UNISON2) { unison2(n); return; }
         for (int i = 0; i < kQVoices; i++)
             if (vgate[i] && vnote[i] == n) { voice_on(i, n); return; }
         int best = -1;
-        for (int i = 0; i < kQVoices; i++)  // the voice released longest ago
-            if (!vgate[i] && (best < 0 || vstamp[i] < vstamp[best])) best = i;
+        if (mode == QMODE_POLY2) {
+            for (int i = 0; i < kQVoices && best < 0; i++)  // the first free voice, from A
+                if (!vgate[i]) best = i;
+        } else {
+            for (int i = 0; i < kQVoices; i++)  // the voice released longest ago
+                if (!vgate[i] && (best < 0 || vstamp[i] < vstamp[best])) best = i;
+        }
         if (best < 0)
             for (int i = 0; i < kQVoices; i++)  // all sound: the oldest note
                 if (best < 0 || vstamp[i] < vstamp[best]) best = i;
@@ -331,6 +374,7 @@ struct QuartetCtl {
     }
     // release whatever no longer has a key (or a latch) behind it
     void release_unheld() {
+        if (mode == QMODE_UNISON2) { unison2(-1); return; }
         if (mode == QMODE_UNISON) {
             const int l = lowest_held();
             if (l != unison_note) unison_to(l, false);
@@ -359,6 +403,8 @@ struct QuartetCtl {
         unison_note = -1;
         if (m == QMODE_UNISON) {
             unison_to(lowest_held(), true);
+        } else if (m == QMODE_UNISON2) {
+            unison2(-1);
         } else {
             int i = 0;
             for (int n = 0; n < 128 && i < kQVoices; n++)
@@ -455,6 +501,8 @@ struct QuartetCtl {
         } else if (type == 0x90 && ch == 9 && d2 > 0) {
             if (d1 >= 40 && d1 <= 43) apply_preset(d1 - 40);        // top pads 1-4
             else if (d1 >= 48 && d1 <= 51) apply_preset(d1 - 44);   // top pads 5-8
+            else if (d1 == 39) set_mode(QMODE_POLY2);               // bottom pad 4
+            else if (d1 == 44) set_mode(QMODE_UNISON2);             // bottom pad 5
             else if (d1 == 45) set_mode(QMODE_POLY);                // bottom pad 6
             else if (d1 == 46) set_mode(QMODE_UNISON);              // bottom pad 7
             else if (d1 == 47) { sh_on = !sh_on; push_event(QEV_SH, sh_on); }  // bottom pad 8
@@ -522,13 +570,18 @@ struct QuartetCtl {
         P.level = q_level(fader[QF_VOL]);
         P.input = q_input(fader[QF_INPUT]);
         b.ensemble = ensemble;
-        const float d = mode == QMODE_UNISON ? q_detune(fader[QF_DETUNE]) : 0.0f;
+        // DETUNE spreads the voices that share a key: UNISON, or UNISON2 with
+        // one key (four voices) or two (pairs at +-1/2)
         static const float spread[kQVoices] = {-1.0f, -1.0f / 3.0f, 1.0f / 3.0f, 1.0f};
+        static const float pairs[kQVoices] = {-0.5f, 0.5f, -0.5f, 0.5f};
+        const bool four = mode == QMODE_UNISON || (mode == QMODE_UNISON2 && u2_keys == 1);
+        const bool two = mode == QMODE_UNISON2 && u2_keys == 2;
+        const float d = (four || two) ? q_detune(fader[QF_DETUNE]) : 0.0f;
         for (int i = 0; i < kQVoices; i++) {
             b.note[i] = vnote[i];
             b.gate[i] = vgate[i];
             b.trig[i] = vtrig[i];
-            b.detune[i] = d * spread[i];
+            b.detune[i] = d * (two ? pairs[i] : spread[i]);
         }
         b.restart = restart;
     }

@@ -41,7 +41,8 @@ if ((gc.ticks & 63) == 0) {
    freak::Event e;
    if (gc.pop_event(e)) {
       switch (e.type) {
-      case freak::EV_PAGE: LogTextMessage("groove: knob page %s", e.a == freak::GV_GROOVE ? "GROOVE" : "SYNTH"); break;
+      case freak::EV_PAGE: LogTextMessage("groove: knob page %s", e.a == freak::GV_GROOVE ? "GROOVE" : e.a == freak::GV_BEAT ? "BEAT" : "SYNTH"); break;
+      case freak::GEV_SCENE: LogTextMessage("groove: scene %d %s", e.a + 1, e.b == 1 ? "stored" : e.b == 2 ? "is empty" : "at the next bar"); break;
       case freak::GEV_STYLE: LogTextMessage("groove: drums %s%s", freak::kStyles[e.a % freak::kNumStyles].name, e.b ? " (variation)" : ""); break;
       case freak::GEV_REC: LogTextMessage("groove: record %s", e.a ? "on" : "off"); break;
       case freak::GEV_TRANSPORT: LogTextMessage("groove: %s", e.a ? "play" : "stop"); break;

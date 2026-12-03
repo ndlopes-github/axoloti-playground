@@ -20,12 +20,16 @@ Components shows them.
 | **Pads 1** (PATCH) | top row, pads 1-8 | notes **C3 D3 E3 F3 G3 A3 B3 C4** (MIDI 60 62 64 65 67 69 71 72) | **15** | velocity | Momentary |
 | | bottom row, pads 1-8 | the same notes | **14** | velocity | Momentary |
 | Faders 1 | faders 1-9, buttons 1-9 | leave the factory mode (faders CC 71-79, buttons CC 11-19, ch 1) | | | buttons stay **Toggle** |
+| **Pots 4** (BEAT, groove only; 2026-12-03) | pots 1-8 | CC **81-88** | 1 | 0-127 | not 61-68: CC 64 is the sustain pedal |
+| **Pads 2** (PERFORM, groove only; 2026-12-03) | top row, pads 1-8 | notes **C3 D3 E3 F3 G3 A3 B3 C4** (MIDI 60 62 64 65 67 69 71 72) | **13** | velocity | **Momentary** (the pads act while held) |
+| | bottom row, pads 1-8 | the same notes | **12** | velocity | Momentary |
 
 Pads are numbered left to right. Suggested pad colours for the PATCH mode,
 so it can't be mistaken for the Drum layer: top row one colour (patches),
 bottom row another (presets).
 
-Do not edit Pots 4, Pads 2-4 or Faders 2-4: no patch uses them.
+Do not edit Pads 3-4 or Faders 2-4: no patch uses them. Pots 4 and Pads 2
+only do something in groove; elsewhere they are ignored.
 
 **Settings on the keyboard** (optional; firmware 1.2 or later, "Power On Modes"): pots
 **Custom 1**, pads **Drum**, faders **Custom 1**. Then the keyboard always
@@ -39,10 +43,16 @@ comes up in the playing layer. Without it, it keeps the pot mode last used
 | Shift + top pad 5 | knobs = **SOUND** page (pot mode 1) |
 | Shift + top pad 6 | knobs = **MOD** page (pot mode 2; in a patch with no MOD page, its FX page) |
 | Shift + top pad 7 | knobs = **FX** page (pot mode 3) |
+| Shift + top pad 8 | knobs = **BEAT** page (pot mode 4; groove only) |
 | Shift + bottom pad 5 | pads = **PATCH** mode: top row loads patch 1-8, bottom row recalls preset 1-8 |
+| Shift + bottom pad 6 | pads = **PERFORM** mode (pad mode 2; groove only) |
 | Shift + the pad marked **Drum** | pads = the playing layer: top row presets 1-8, bottom row performance pads |
 | any fader button | acts on **every** press (the light only alternates) |
 | hold both buttons left of the pads + top pad 1-8 | loads patch 1-8 (the old gesture; still works) |
+
+Shift + top pad 8 and Shift + bottom pad 6 follow the pattern of modes 1-3
+(user guide p. 34-35: Shift + the top pads 5-8 select the pot custom modes,
+the bottom pads 5-8 the pad custom modes); not yet checked on the keyboard.
 
 So there are no page buttons and no held two-button chords left for pages,
 and the pot mode the Launchkey shows is the page. Patches, top row in PATCH

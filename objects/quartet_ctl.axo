@@ -75,7 +75,7 @@ if ((qc.ticks & 63) == 0) {
       case freak::QEV_VCAGATE: LogTextMessage("quartet: VCA %s", e.a ? "GATE" : "ADSR"); break;
       case freak::QEV_LFOWAVE: LogTextMessage("quartet: LFO %s", freak::kQLfoNames[e.a % freak::NUM_QL]); break;
       case freak::QEV_RANGE: LogTextMessage("quartet: range %s", freak::kQRangeNames[e.a % 4]); break;
-      case freak::QEV_MODE: LogTextMessage("quartet: %s", e.a ? "UNISON" : "POLY"); break;
+      case freak::QEV_MODE: LogTextMessage("quartet: %s", freak::kQModeNames[e.a % freak::NUM_QMODES]); break;
       case freak::QEV_HOLD: LogTextMessage("quartet: hold %s", e.a ? "on" : "off"); break;
       case freak::QEV_PORTA: LogTextMessage("quartet: portamento %s", e.a ? "on" : "off"); break;
       case freak::QEV_TAP: LogTextMessage("quartet: trigger rate %d Hz (tap)", e.a); break;

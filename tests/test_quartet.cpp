@@ -977,6 +977,70 @@ static void test_controls() {
 // open 4-pole low-pass at 20 kHz takes < 0.1 dB at 440 Hz); after the
 // release has run out the voice is idle and silent; INPUT 0 leaves only the
 // -80 dB circuit floor.
+// The JP-4's assign modes beyond POLY 1 and UNISON 1 (manual p. 12-13), and
+// the voice cards' envelope timing (Service Notes: 0 to +40 %).
+static void test_assign_cards() {
+    qc.init();
+    qc.tick();
+    auto voice_of = [](int n) { for (int i = 0; i < kQVoices; i++) if (qbus().gate[i] && qbus().note[i] == n) return i; return -1; };
+    // POLY 1: a repeated key moves on to another voice
+    kon(60); const int a = voice_of(60); koff(60);
+    kon(60); const int b = voice_of(60); koff(60);
+    CHECK(a >= 0 && b >= 0 && a != b, "POLY 1: a repeated key moves on (%d, %d)", a, b);
+    // POLY 2 (bottom pad 4): fills from voice A; a tapped key keeps its voice
+    pad(39);
+    CHECK(qc.mode == QMODE_POLY2, "bottom pad 4: POLY 2");
+    kon(60); const int c = voice_of(60); koff(60);
+    kon(62); const int d = voice_of(62); koff(62);
+    CHECK(c == 0 && d == 0, "POLY 2: tapped keys stay on voice A (%d, %d)", c, d);
+    kon(60); kon(64); kon(67);
+    CHECK(voice_of(60) == 0 && voice_of(64) == 1 && voice_of(67) == 2, "POLY 2: a chord fills A, B, C");
+    koff(64); kon(65);
+    CHECK(voice_of(65) == 1, "POLY 2: the first free voice (B) again");
+    koff(60); koff(65); koff(67);
+    // UNISON 2 (bottom pad 5): 1 key 4 voices, 2 keys 2 + 2, 3 keys one each
+    pad(44);
+    CHECK(qc.mode == QMODE_UNISON2, "bottom pad 5: UNISON 2");
+    cc1(77, 100);  // DETUNE (fader 7) up
+    kon(60);
+    CHECK(sounding(60) == 4, "UNISON 2, one key: four voices");
+    CHECK(qbus().detune[0] < 0 && qbus().detune[3] > 0, "UNISON 2, one key: spread");
+    const uint32_t t0 = qbus().trig[0], t1 = qbus().trig[1];
+    kon(67);
+    CHECK(sounding(60) == 2 && sounding(67) == 2 && qbus().note[0] == 60 && qbus().note[2] == 67, "UNISON 2: 2 + 2");
+    CHECK(qbus().trig[0] == t0 && qbus().trig[1] == t1, "UNISON 2: the first key's pair goes on");
+    CHECK(qbus().detune[0] == -qbus().detune[1] && qbus().detune[0] < 0, "UNISON 2: pairs detuned");
+    kon(64);
+    CHECK(sounding(60) == 1 && sounding(67) == 1 && sounding(64) == 1 && !qbus().gate[3], "UNISON 2: three keys one each");
+    CHECK(qbus().detune[0] == 0.0f, "UNISON 2: no spread for single voices");
+    koff(67);
+    CHECK(sounding(60) == 2 && sounding(64) == 2, "UNISON 2: back to 2 + 2");
+    koff(60); koff(64);
+    for (int i = 0; i < kQVoices; i++) CHECK(!qbus().gate[i], "UNISON 2: voice %d still on", i);
+    // voice cards: the same decay, card k times kQEnvCard[k]
+    QuartetParams P = base_params();
+    P.a = 0.001f; P.d = 0.2f; P.s = 0.0f;
+    QuartetMod m;
+    m.init();
+    m.block(P);
+    int nd[kQCards];
+    for (int k = 0; k < kQCards; k++) {
+        QuartetVoice v;
+        v.init((uint32_t)k + 1);
+        v.gate = true;
+        v.stage = QuartetVoice::ATTACK;
+        v.env_gate = true;
+        int n = 0;
+        while (v.stage != QuartetVoice::SUSTAIN && n < 400000) { v.env_tick(m); n++; }
+        nd[k] = n;
+    }
+    std::printf("voice cards: attack + decay %d %d %d %d samples (factors %.2f %.2f %.2f %.2f)\n", nd[0], nd[1], nd[2], nd[3],
+                kQEnvCard[0], kQEnvCard[1], kQEnvCard[2], kQEnvCard[3]);
+    for (int k = 1; k < kQCards; k++)
+        CHECK(std::fabs((double)nd[k] / nd[0] / kQEnvCard[k] - 1) < 0.03, "card %d: %d samples, card 0 %d", k, nd[k], nd[0]);
+    qc.init();
+}
+
 static void test_input() {
     QuartetParams P = base_params();
     P.wave = QW_OFF;
@@ -1025,6 +1089,7 @@ int main() {
     test_bounds();
     test_ensemble();
     test_input();
+    test_assign_cards();
     test_keys();
     test_controls();
     if (failures) {

@@ -11,9 +11,13 @@
 //  - Player: plays the events as the clock passes them. Drum events on the
 //    16th grid get swing and "drunk" lateness; both only ever delay, so a
 //    small queue of pending events schedules them.
-//  - Generator: 16 drum styles (funk, neo-soul, boom-bap, broken beat), in
-//    apc-chord's notation and variation rules (src/grooves.c), each with
-//    its own pads, tempo, swing and drunk.
+//  - Generator: 16 broken-beat drum styles, in apc-chord's notation and
+//    variation rules (src/grooves.c), each with its own pads, tempo, swing
+//    and drunk. The strokes it writes carry what they are (EVF_*), so the
+//    BEAT page (density, ghosts, accent, hat swing) acts on them as the loop
+//    plays.
+//  - Performance: beat repeat (a window of the lap over and over), four
+//    scenes (stored loops, recalled on the next bar line).
 //
 // Header-only, C++11, no allocation, no libm, every struct a POD.
 #ifndef GROOVE_SEQ_H
@@ -86,7 +90,12 @@ struct Clock {
 };
 
 enum { EV_DRUM, EV_ON, EV_OFF };
-enum { EVF_GRID = 1, EVF_SKIP = 2 };  // on the 16th grid (swing, drunk apply); do not play in this lap
+// EVF_GRID: on the 16th grid (swing, drunk apply); EVF_SKIP: do not play in
+// this lap. A generated drum stroke also carries what it is, so the BEAT
+// page can act on it while the loop plays: EVF_OPT an optional stroke the
+// draw kept, EVF_CAND one the draw left out (silent at DENSITY's centre),
+// EVF_GHOST a ghost, EVF_ACC an accent. Recorded hits carry none of these.
+enum { EVF_GRID = 1, EVF_SKIP = 2, EVF_OPT = 4, EVF_CAND = 8, EVF_GHOST = 16, EVF_ACC = 32 };
 struct Ev {
     uint16_t tick;   // within the loop
     uint8_t type;    // EV_*
@@ -121,15 +130,22 @@ struct BlockOut {
 
 // ------------------------------------------------------------------ styles
 
-// 16 drum styles, four each of funk, neo-soul, boom-bap and broken beat, in
-// that order (on the pads: bottom row funk, neo-soul; top row boom-bap,
-// broken beat). A style is a phrase of 1 or 2 bars: up to kMaxParts parts,
+// 16 drum styles, all broken beat (2026-12-03, Nuno: West London broken beat,
+// "4hero, Bugz in the Attic, Mark de Clive-Lowe, Domu, Seiji, Dego and Kaidi
+// Tatham"; before, four each of funk, neo-soul, boom-bap and broken beat).
+// Pads 1-4 bruk (busy, displaced), 5-8 swung (laid back), 9-12 percussion,
+// half time and four to the floor, 13-16 the first broken-beat set. What
+// the scene's drums share: 114-130 BPM, a moderate 16th swing (MPC 54-60
+// %), a kick that skips through the bar, the second backbeat moved off
+// beat 4 (to the "a" of 3 or the "e"/"and" of 4), ghost snares and
+// rimshots, conga, shaker and ride layers, and two-bar phrases whose second
+// bar answers the first. A style is a phrase of 1 or 2 bars: up to kMaxParts parts,
 // each a pad and 16 characters per bar in apc-chord's notation: X accent,
 // x hit, g ghost (always); O o q optional (a variation keeps each with
 // p 1/2); * + a variation may add a hit / a ghost (p 1/3); . rest. A ghost
 // stroke on the snare pad plays the ghost-snare pad instead. The patterns
-// follow each genre's conventions (backbeat, kick placement, hat feel,
-// swing, tempo); they are written here, not transcribed from records.
+// follow those conventions; they are written here, not transcribed from
+// records.
 const int kMaxParts = 6;
 struct StylePart { int8_t pad; const char *steps; };  // steps null: unused
 struct GrooveStyle {
@@ -140,47 +156,70 @@ struct GrooveStyle {
 };
 const int kNumStyles = 16;
 static const GrooveStyle kStyles[kNumStyles] = {
-    // ---- funk: 16th hats, ghost-note snare, syncopated kick, near straight
-    {"funk", 100, 10, 0, 1, {{P_KICK, "X.x....*..x..o.."}, {P_SNARE, "....X.+g.g..X..g"},
-                             {P_CHAT9, "xgxgxgxgxgxgxg.g"}, {P_OHAT, "..............x."}}},
-    {"funk break", 104, 0, 0, 2, {{P_KICK, "X..x..x...X.....X..x......x..x.."},
-                                  {P_SNR2, "....X..g.+..X.......X..g.g..X.+g"},
-                                  {P_CHAT, "x.x.x...x.x.x.x.x.x.x.x.x.x.x..."},
-                                  {P_OHAT, "......x.......................x."},
-                                  {P_CONGA, "...*.......*.......*.......*..*."}}},
-    {"electro funk", 112, 0, 0, 1, {{P_KICK2, "X.....x.x.....o."}, {P_CLAP, "....X.......X..."},
-                                    {P_SNARE, "....x.......x..."}, {P_CHAT, "XgxgXgxgXgxgXgxg"},
-                                    {P_RIM8, "...*......x..*.."}}},
-    {"funk shuffle", 96, 61, 10, 1, {{P_KICK, "X..x......x....o"}, {P_SNARE, ".g...g.gX..g.g.+"},
-                                     {P_CHAT, "x.xxx.xxx.xxx.xx"}}},
-    // ---- neo-soul: slow, laid back (swing and drunk high), rim or clap
-    {"neo soul", 84, 61, 64, 2, {{P_KICK2, "X.........x.....X......x..x....o"},
-                                 {P_RIM8, "....X.......X.......X.......X..+"},
-                                 {P_CLAP, "............q...............q..."},
-                                 {P_CHAT, "x.xxx.x.x.xxx.x.x.xxx.x.x.xxx.x."},
-                                 {P_SHAKE, ".g.g.g.g.g.g.g.g.g.g.g.g.g.g.g.g"}}},
-    {"neo soul slow", 76, 71, 50, 1, {{P_KICK, "X.....x..x......"}, {P_SNAP, "....X.......X..."},
-                                      {P_CLAP, "....x.......x..."}, {P_CHAT, "x.x.x.x+x.x.x.x+"},
-                                      {P_SHAKE, "..g...g...g...g."}}},
-    {"neo soul drag", 88, 51, 90, 1, {{P_KICK, "X..x.....x.x...."}, {P_SNARE, "....X..+...+X..g"},
-                                      {P_CHAT9, "x.x+x.x+x.x+x.x+"}, {P_SHAKE, "..x...x...x...x."}}},
-    {"neo soul triplet", 80, 82, 40, 1, {{P_KICK2, "X......x..x....."}, {P_RIM, "....X.......X..."},
-                                         {P_RIDE, "x...x..xx...x..x"}, {P_SNARE, "......g.....+.g."},
-                                         {P_CONGA, "...o.......o...."}}},
-    // ---- boom-bap: punchy kick, cracking snare on 2 and 4, swung
-    {"boom bap", 90, 51, 10, 2, {{P_KICK, "X......x..X.....X.x.......X..o.."},
-                                 {P_SNARE, "....X.......X.......X.......X..+"},
-                                 {P_CHAT, "x.x.x.x+x.x.x.x.x.x.x.x+x.x.x..."},
-                                 {P_OHAT, "..............................o."}}},
-    {"boom bap dusty", 86, 61, 20, 1, {{P_KICK2, "X........xX....."}, {P_SNARE, "....X.......X..."},
-                                       {P_RIM8, "......q.......q."}, {P_CHAT, "x.xxx.x.x.xxx.x."}}},
-    {"boom bap shuffle", 92, 71, 0, 1, {{P_KICK, "X.....xX..x....."}, {P_SNARE, "....X.......X..."},
-                                        {P_CLAP, "....x.......x..."}, {P_CHAT9, "xgxgxgxgxgxgxgxg"}}},
-    {"boom bap jazzy", 88, 61, 30, 2, {{P_KICK, "X......x..x.....X.....x...x..x.."},
-                                       {P_SNR2, "....X.......X.......X.......X..+"},
-                                       {P_RIDE, "x...x..xx...x..xx...x..xx...x..x"},
-                                       {P_CHAT, "....x.......x.......x.......x..."}}},
-    // ---- broken beat: displaced snares and kicks, busy hats, percussion
+    // ---- 1-4 bruk: busy displaced kicks, the second backbeat moved off 4
+    {"bruk", 126, 20, 15, 2, {{P_KICK, "X..x..x...x.....X.....x..x..x.o."},
+                              {P_SNARE, "....X..g.+....X.....X..g...X..+g"},
+                              {P_CHAT9, "xgXgxgXgxgXgxgXgxgXgxgXgxgXgxgXg"},
+                              {P_OHAT, "...............o...............x"},
+                              {P_CONGA, "......*.......x.......x....*...."}}},
+    {"bruk rim", 124, 25, 20, 2, {{P_KICK, "X.....x..x...x..X..x....x.x....o"},
+                                  {P_RIM8, "....X......X........X.........X."},
+                                  {P_SNAP, "....x...............x.....q....."},
+                                  {P_SHAKE, "xgxgxgxgxgxgxgxgxgxgxgxgxgxgxgxg"},
+                                  {P_CHAT, "..x...x...x...x...x...x...x...x."},
+                                  {P_SNARE, "..g....g..+..g.....g..g.+....g.."}}},
+    {"bruk stepper", 128, 15, 10, 2, {{P_KICK, "X.....x...x..x..X..x......x..x.."},
+                                      {P_CLAP, "....X.......X.......X.....X...X."},
+                                      {P_SNARE, "...g......g..+.g.+.g......g....g"},
+                                      {P_CHAT9, "xgx.xgx.xgx.xgx.xgx.xgx.xgx.xgx."},
+                                      {P_OHAT, "...o.......x.......o.......x...."}}},
+    {"bruk toms", 126, 20, 25, 2, {{P_KICK, "X..x...x..x.....X......x.x...x.."},
+                                   {P_SNARE, "....X.........X.....X......X...."},
+                                   {P_TOM, "......x.......*...*.......x..x.x"},
+                                   {P_CONGA, "..x.....x.*.........*.x.....x..."},
+                                   {P_RIDE, "x..x..x.x..x..x.x..x..x.x..x..x."}}},
+    // ---- 5-8 swung: more swing and drunk, laid back (still 114-120)
+    {"broken shuffle", 118, 51, 40, 2, {{P_KICK, "X......x..x.....X..x.....x..x..."},
+                                        {P_SNARE, "....X..g.g...X.g....X..g...X...+"},
+                                        {P_CHAT, "x.xxx.xxx.xxx.xxx.xxx.xxx.xxx.xx"},
+                                        {P_SHAKE, "..g...g...g...g...g...g...g...g."},
+                                        {P_OHAT, ".............................o.."}}},
+    {"broken drag", 116, 45, 80, 2, {{P_KICK2, "X.......x..x....X.....x...x....."},
+                                     {P_CLAP, "....X.........X.....X......X...."},
+                                     {P_RIM, "......x...q.........x.....q....."},
+                                     {P_CHAT, "x.x+x.x.x.x+x.x.x.x+x.x.x.x+x.x."},
+                                     {P_SHAKE, ".g.g.g.g.g.g.g.g.g.g.g.g.g.g.g.g"}}},
+    {"broken triplet", 120, 82, 30, 1, {{P_KICK, "X.....x...x..x.o"}, {P_SNARE, "....X.....g.+.X."},
+                                        {P_RIDE, "x..xx..xx..xx..x"}, {P_CHAT9, "..x...x...x...*."},
+                                        {P_CONGA, ".......o.....o.."}}},
+    {"broken dusty", 114, 55, 45, 2, {{P_KICK2, "X..x......x.....X.......x.x....."},
+                                      {P_SNR2, "....X.......X.......X......X...."},
+                                      {P_SNARE, ".......g.+...g..........g..g..+."},
+                                      {P_CHAT, "x.xxx.x.x.xxx.x.x.xxx.x.x.xxx.x."},
+                                      {P_SHAKE, "..g...g...g...g...g...g...g...g."}}},
+    // ---- 9-12 percussion, half time, four to the floor
+    {"broken ride", 122, 30, 20, 2, {{P_KICK, "X.....x....x....X..x....x...x..."},
+                                     {P_SNARE, "....X..g.....X......X..g...X...+"},
+                                     {P_RIDE, "x..xx..xx..xx..xx..xx..xx..xx..x"},
+                                     {P_CHAT, "....x.......x.......x.......x..."},
+                                     {P_CONGA, "..........*...........*........."}}},
+    {"broken congas", 124, 25, 25, 2, {{P_KICK, "X..x....x..x....X.....x...x..x.."},
+                                       {P_CLAP, "....X........X......X.....X....."},
+                                       {P_CONGA, "..x..x.x..x.x..x.x..x..x.x..x..*"},
+                                       {P_TOM, "...............*..........x....."},
+                                       {P_SHAKE, "xgxgxgxgxgxgxgxgxgxgxgxgxgxgxgxg"},
+                                       {P_CHAT9, "..x...x...x...x...x...x...x...x."}}},
+    {"broken half time", 124, 20, 15, 2, {{P_KICK, "X..x......x..x..X.....x.x....x.."},
+                                          {P_SNARE, "........X......g........X..g..+."},
+                                          {P_CHAT9, "xgxgXgxgxgxgXg.gxgxgXgxgxgxgXg.g"},
+                                          {P_RIM, "......x.......*...x...........x."},
+                                          {P_OHAT, "..............o...............x."}}},
+    {"broken house", 124, 10, 10, 2, {{P_KICK, "X...X...X...X...X...X...X...X..o"},
+                                      {P_CLAP, "....X......X........X.......X..."},
+                                      {P_SNARE, "..g....g..+..g....g...+..g....g."},
+                                      {P_OHAT, "..x...x...x...x...x...x...x...x."},
+                                      {P_CHAT9, "xg.gxg.gxg.gxg.gxg.gxg.gxg.gxg.g"}}},
+    // ---- 13-16 broken beat (the first set, 2026-11-11)
     {"broken beat", 120, 20, 20, 2, {{P_KICK, "X..x.....x...x..X.....x..x..x..."},
                                      {P_SNARE, "....X....g....X.....X..g...X...."},
                                      {P_CHAT9, "xgxXxgxgxgxXxgxgxgxXxgxgxgxXxgxg"},
@@ -203,10 +242,9 @@ const int kStyleBrokenBeat = 12;
 const uint8_t kVelAccent = 124, kVelHit = 100, kVelGhost = 45, kVelGhostPad = 90;
 
 // apc-chord's step_of: the stroke a character gives (0 rest, 1 hit, 2
-// accent, 3 ghost); r in 0..5 is the variation's draw.
-inline uint8_t style_stroke(char c, bool vary, uint32_t r) {
-    const bool keep = !vary || r < 3;  // p 1/2
-    const bool add = vary && r < 2;    // p 1/3
+// accent, 3 ghost); keep: the optional strokes (o O q) play; add: the added
+// ones (* +) do.
+inline uint8_t style_stroke(char c, bool keep, bool add) {
     switch (c) {
     case 'x': return 1;
     case 'X': return 2;
@@ -222,10 +260,13 @@ inline uint8_t style_stroke(char c, bool vary, uint32_t r) {
 inline int stroke_strength(uint8_t v) { return v == 2 ? 3 : v == 1 ? 2 : v == 3 ? 1 : 0; }
 
 // Bar b of style g's phrase (b taken modulo its length) into
-// grid[pad][step] (strokes, 0 = rest). vary: a variation drawn from h; each
-// (part, phrase bar, step) has its own draw. Two parts on one pad: the
-// stronger stroke.
-inline void style_bar(int g, int b, bool vary, uint32_t h, uint8_t grid[kNumPads][kStepsPerBar]) {
+// grid[pad][step] (strokes, 0 = rest). mode SB_DRAW: as written (vary
+// false), or a variation drawn from h (vary: each (part, phrase bar, step)
+// has its own draw, an optional stroke kept with p 1/2, an added one with
+// p 1/3); SB_FIXED: the fixed strokes only; SB_ALL: every stroke, optional
+// and added ones included. Two parts on one pad: the stronger stroke.
+enum { SB_DRAW, SB_FIXED, SB_ALL };
+inline void style_bar_mode(int g, int b, int mode, bool vary, uint32_t h, uint8_t grid[kNumPads][kStepsPerBar]) {
     memset(grid, 0, kNumPads * kStepsPerBar);
     const GrooveStyle &s = kStyles[g];
     const int pb = b % s.bars;
@@ -234,12 +275,17 @@ inline void style_bar(int g, int b, bool vary, uint32_t h, uint8_t grid[kNumPads
         if (!p.steps) continue;
         for (int st = 0; st < kStepsPerBar; st++) {
             const uint32_t r = hash32(h, (uint32_t)((i * 2 + pb) * kStepsPerBar + st)) % 6u;
-            const uint8_t v = style_stroke(p.steps[pb * kStepsPerBar + st], vary, r);
+            const bool keep = mode == SB_ALL || (mode == SB_DRAW && (!vary || r < 3));  // p 1/2
+            const bool add = mode == SB_ALL || (mode == SB_DRAW && vary && r < 2);      // p 1/3
+            const uint8_t v = style_stroke(p.steps[pb * kStepsPerBar + st], keep, add);
             if (!v) continue;
             const int pad = (p.pad == P_SNARE && v == 3) ? (int)P_GHOST : (int)p.pad;
             if (stroke_strength(v) > stroke_strength(grid[pad][st])) grid[pad][st] = v;
         }
     }
+}
+inline void style_bar(int g, int b, bool vary, uint32_t h, uint8_t grid[kNumPads][kStepsPerBar]) {
+    style_bar_mode(g, b, SB_DRAW, vary, h, grid);
 }
 
 inline uint8_t stroke_vel(int pad, uint8_t v) {
@@ -308,6 +354,21 @@ struct Loop {
     }
 };
 
+// HAT SWING acts on these pads: the hats and the percussion (kick, snare,
+// ghost, clap and the 707 snare keep the plain swing).
+static const bool kHatSwingPad[kNumPads] = {false, false, false, false, true, true, true, true,
+                                            false, false, true, true, true, true, true, true};
+
+// Scenes: four stored loops (the PERFORM pads), 4.6 KB each.
+const int kScenes = 4;
+struct Scene {
+    Ev ev[kMaxEvents];
+    int n;
+    int style;
+    bool used;
+};
+static Scene g_scenes[kScenes];
+
 // ------------------------------------------------------------------ engine
 
 struct Pending { uint32_t at; uint8_t type, a, vel; };
@@ -329,6 +390,17 @@ struct Groove {
     uint32_t gen_count;   // styles drawn, to vary the variations
     int style;            // the style the drums were last written from, -1 none
     uint8_t sounding[128];// notes on in the synth because of the loop (count)
+    // The BEAT page (pot mode 4) and the PERFORM pads (pad mode 2)
+    float density;        // 0..1; 1/2 plays the strokes as drawn (see plays)
+    float density_hold;   // BUSY (1) or SPARSE (0) while held; -1 none
+    float evolve;         // 0..1: the chance, at each new lap, of a new draw
+    float ghosts, accent; // -1..1; 0 = as written
+    float hat_swing;      // 0..1: more swing for the hats and percussion
+    uint32_t lap_seed;    // the draw of EVF_OPT and EVF_CAND strokes
+    uint32_t laps;        // laps begun
+    uint32_t rep_len;     // beat repeat: window length in ticks, 0 = off
+    uint32_t rep_ws, rep_anchor;  // the window's start in the lap, and in absolute ticks
+    int pending_scene;    // a scene to recall at the next bar line, -1 none
 
     void init() {
         clock.init();
@@ -347,6 +419,15 @@ struct Groove {
         gen_count = 0;
         style = -1;
         for (int i = 0; i < 128; i++) sounding[i] = 0;
+        density = 0.5f;
+        density_hold = -1.0f;
+        evolve = 0.0f;
+        ghosts = accent = 0.0f;
+        hat_swing = 0.0f;
+        lap_seed = 0x5EED1234u;
+        laps = 0;
+        rep_len = rep_ws = rep_anchor = 0;
+        pending_scene = -1;
     }
 
     uint32_t now() const { return clock.now(); }
@@ -489,17 +570,30 @@ struct Groove {
         loop.erase(EV_DRUM, -1);
         const uint32_t h_main = hash32(seed ^ 0x67726F76u, ++gen_count);
         const uint32_t h_last = hash32(seed ^ 0x67726F76u, ++gen_count);
-        uint8_t grid[kNumPads][kStepsPerBar];
+        // The drawn strokes, as before, plus what DENSITY works on: the
+        // optional strokes the draw kept (EVF_OPT: not among the fixed ones)
+        // and the candidates it left out (EVF_CAND: written, silent at the
+        // centre). Static: the DSP thread's stack is small, and this is the
+        // only caller.
+        static uint8_t drawn[kNumPads][kStepsPerBar], all[kNumPads][kStepsPerBar], fixed[kNumPads][kStepsPerBar];
         for (int b = 0; b < loop.bars; b++) {
             const bool last = b == loop.bars - 1;
-            style_bar(g, b, vary || last, last ? h_last : h_main, grid);
+            style_bar(g, b, vary || last, last ? h_last : h_main, drawn);
+            style_bar_mode(g, b, SB_ALL, false, 0, all);
+            style_bar_mode(g, b, SB_FIXED, false, 0, fixed);
             for (int pad = 0; pad < kNumPads; pad++)
-                for (int st = 0; st < kStepsPerBar; st++)
-                    if (grid[pad][st]) {
-                        const Ev e = {(uint16_t)((b * kStepsPerBar + st) * kStepTicks), EV_DRUM, (uint8_t)pad,
-                                      stroke_vel(pad, grid[pad][st]), EVF_GRID};
-                        loop.insert(e);
-                    }
+                for (int st = 0; st < kStepsPerBar; st++) {
+                    const uint8_t v = drawn[pad][st] ? drawn[pad][st] : all[pad][st];
+                    if (!v) continue;
+                    uint8_t fl = EVF_GRID;
+                    if (!drawn[pad][st]) fl |= EVF_CAND;
+                    else if (!fixed[pad][st]) fl |= EVF_OPT;
+                    if (v == 3) fl |= EVF_GHOST;
+                    else if (v == 2) fl |= EVF_ACC;
+                    const Ev e = {(uint16_t)((b * kStepsPerBar + st) * kStepTicks), EV_DRUM, (uint8_t)pad,
+                                  stroke_vel(pad, v), fl};
+                    loop.insert(e);
+                }
         }
         if (!vary) {
             clock.set_bpm((float)kStyles[g].bpm);
@@ -516,29 +610,122 @@ struct Groove {
         if (type == EV_ON) { out.note(EV_ON, a, vel); if (sounding[a] < 255) sounding[a]++; return; }
         if (sounding[a] > 0) { sounding[a]--; out.note(EV_OFF, a, 0); }
     }
-    void queue(uint32_t at, const Ev &e, BlockOut &out) {
+    void queue(uint32_t at, uint8_t type, uint8_t a, uint8_t vel, BlockOut &out) {
         if (npend < kPending) {
             Pending &q = pend[npend++];
-            q.at = at; q.type = e.type; q.a = e.a; q.vel = e.vel;
+            q.at = at; q.type = type; q.a = a; q.vel = vel;
         } else {
-            emit(e.type, e.a, e.vel, out);  // queue full: play it now rather than lose it
+            emit(type, a, vel, out);  // queue full: play it now rather than lose it
         }
     }
-    // Play the lap's events with ticks in [done, upto).
+    // Whether a generated stroke plays in this lap (EVF_*): fixed strokes
+    // and recorded hits always; an optional stroke the draw kept unless
+    // DENSITY d < 1/2 drops it (p = 1 - 2d); one the draw left out when
+    // d > 1/2 adds it (p = 2d - 1). At d = 1/2 exactly the drawn pattern
+    // plays, as before the BEAT page. The draw is a hash of (lap seed, tick,
+    // pad): with EVOLVE at 0 every lap plays the same strokes.
+    bool plays(const Ev &e) const {
+        if (!(e.flags & (EVF_OPT | EVF_CAND))) return true;
+        const float d = density_hold >= 0.0f ? density_hold : density;
+        const float u = (float)(hash32(lap_seed, (uint32_t)e.tick * kNumPads + e.a) >> 8) * (1.0f / 16777216.0f);
+        if (e.flags & EVF_OPT) return u >= 1.0f - 2.0f * d;
+        return u < 2.0f * d - 1.0f;
+    }
+    // GHOSTS scales a ghost's velocity by 1 + ghosts (silent at -1, double at
+    // +1); ACCENT puts an accent at 124 + 24 accent (a plain hit's 100 at
+    // -1). 0: nothing to play.
+    uint8_t shaped_vel(const Ev &e) const {
+        float v = (float)e.vel;
+        if (e.flags & EVF_GHOST) v *= 1.0f + ghosts;
+        else if (e.flags & EVF_ACC) v = (float)kVelAccent + 24.0f * accent;
+        return (uint8_t)clampf(v + 0.5f, 0.0f, 127.0f);
+    }
+    // Swing (more of it for the hats and percussion: HAT SWING) and drunk,
+    // for a grid event at lap tick e.tick heard at absolute tick at.
+    uint32_t grid_delay(const Ev &e, uint32_t at) const {
+        float sw = swing;
+        if (kHatSwingPad[e.a]) sw += hat_swing * (1.0f - sw);
+        return swing_delay(e.tick / kStepTicks, sw) + drunk_delay(seed, e.a, at / kStepTicks, drunk);
+    }
+    // Play the lap's events with ticks in [done, upto). While the beat repeat
+    // runs, the loop's drums stay silent (the window plays them) and the
+    // chords play on.
     void play_until(uint32_t upto, BlockOut &out) {
         while (cursor < loop.n && loop.ev[cursor].tick < upto) {
             Ev &e = loop.ev[cursor++];
             if (e.flags & EVF_SKIP) { e.flags &= (uint8_t)~EVF_SKIP; continue; }
+            uint8_t vel = e.vel;
             uint32_t delay = 0;
-            if (e.type == EV_DRUM && (e.flags & EVF_GRID)) {
-                const uint32_t k = e.tick / kStepTicks;
-                const uint32_t g = (lap_start + e.tick) / kStepTicks;  // absolute step: drunk changes every lap
-                delay = swing_delay(k, swing) + drunk_delay(seed, e.a, g, drunk);
+            if (e.type == EV_DRUM) {
+                if (rep_len || !plays(e)) continue;
+                vel = shaped_vel(e);
+                if (!vel) continue;
+                if (e.flags & EVF_GRID) delay = grid_delay(e, lap_start + e.tick);
             }
-            if (delay == 0) emit(e.type, e.a, e.vel, out);
-            else queue(lap_start + e.tick + delay, e, out);
+            if (delay == 0) emit(e.type, e.a, vel, out);
+            else queue(lap_start + e.tick + delay, e.type, e.a, vel, out);
         }
         done = upto;
+    }
+    // ---- the beat repeat: while it runs, the drums of the window
+    // [rep_ws, rep_ws + rep_len) of the lap play over and over from where it
+    // began (the start of the 1/4, 1/8 or 1/16 being played when the pad went
+    // down); the loop keeps its time underneath, so on release it goes on
+    // from where it would have been.
+    void repeat_start(uint32_t len) {
+        if (!clock.running || len == 0 || len > kBarTicks) return;
+        rep_ws = (lap_pos() / len) * len;
+        rep_anchor = lap_start + rep_ws;
+        rep_len = len;
+    }
+    void repeat_stop() { rep_len = 0; }
+    void repeat_play(uint32_t t0, uint32_t t1, BlockOut &out) {
+        const uint32_t L = rep_len;
+        uint32_t r0 = (t0 - rep_anchor) % L, left = t1 - t0, at0 = t0;
+        while (left > 0) {
+            const uint32_t seg = left < L - r0 ? left : L - r0;
+            const uint32_t a = rep_ws + r0, b = a + seg;
+            for (int i = loop.lower(a); i < loop.n && loop.ev[i].tick < b; i++) {
+                const Ev &e = loop.ev[i];
+                if (e.type != EV_DRUM || !plays(e)) continue;
+                const uint8_t vel = shaped_vel(e);
+                if (!vel) continue;
+                const uint32_t at = at0 + (e.tick - a);
+                const uint32_t delay = (e.flags & EVF_GRID) ? grid_delay(e, at) : 0u;
+                if (delay == 0) emit(EV_DRUM, e.a, vel, out);
+                else queue(at + delay, EV_DRUM, e.a, vel, out);
+            }
+            at0 += seg;
+            left -= seg;
+            r0 = 0;
+        }
+    }
+    // ---- scenes: four stored loops; a recall waits for the next bar line
+    // (at once when stopped), so the change lands on the beat.
+    void scene_store(int k) {
+        if (k < 0 || k >= kScenes) return;
+        Scene &s = g_scenes[k];
+        memcpy(s.ev, loop.ev, (size_t)loop.n * sizeof(Ev));
+        for (int i = 0; i < loop.n; i++) s.ev[i].flags &= (uint8_t)~EVF_SKIP;
+        s.n = loop.n;
+        s.style = style;
+        s.used = true;
+    }
+    bool scene_recall(int k, BlockOut &out) {
+        if (k < 0 || k >= kScenes || !g_scenes[k].used) return false;
+        pending_scene = k;
+        if (!clock.running) scene_swap(out);
+        return true;
+    }
+    void scene_swap(BlockOut &out) {
+        const Scene &s = g_scenes[pending_scene];
+        pending_scene = -1;
+        loop.snapshot();
+        memcpy(loop.ev, s.ev, (size_t)s.n * sizeof(Ev));
+        loop.n = s.n;
+        style = s.style;
+        release_loop_notes(out);
+        resync();
     }
     void tick(BlockOut &out) {
         out.clear();
@@ -554,8 +741,21 @@ struct Groove {
             lap_start += len;
             done = 0;
             cursor = 0;
+            laps++;
+            // EVOLVE: a new draw for the optional strokes with its chance
+            if (evolve > 0.0f &&
+                (float)(hash32(seed ^ 0x65766F6Cu, laps) >> 8) * (1.0f / 16777216.0f) < evolve)
+                lap_seed = hash32(lap_seed, laps);
+        }
+        if (pending_scene >= 0) {  // a bar line in [done, now]: play up to it, then swap
+            const uint32_t line = ((t1 - lap_start) / kBarTicks) * kBarTicks;
+            if (line >= done) {
+                play_until(line, out);
+                scene_swap(out);
+            }
         }
         play_until(t1 - lap_start, out);
+        if (rep_len) repeat_play(t0, t1, out);
         for (int i = 0; i < npend;) {
             if ((int32_t)(t1 - pend[i].at) >= 0) {
                 emit(pend[i].type, pend[i].a, pend[i].vel, out);

@@ -225,10 +225,14 @@ tuned by ear.
 pads play a kit of 16 dry drum-machine sounds (TR-808, 909, 707, 727; CC0,
 `objects/kit_bb/`); the keys play a 4-voice synth after the Juno and the
 Prophet. The transport runs the loop (4 bars): record, overdub, capture,
-undo, quantise, click. Drums can also be written in 16 styles with
-variations (funk, neo-soul, boom-bap, broken beat); a style sets tempo,
-swing and drunk too. The faders are the mix: drum groups, chords, effect
-sends.
+undo, quantise, click. Drums can also be written in 16 broken-beat
+styles with variations (after the West London scene: bruk, swung, percussion,
+half time, four to the floor); a style sets tempo, swing and drunk too. The
+faders are the mix: drum groups, chords, effect sends (the drums start dry).
+Two more Launchkey custom modes (`docs/launchkey_custom_modes.md`): the BEAT
+knob page (pot mode 4: density, evolve, ghosts, accent, hat swing, kick and
+snare tune, hat decay) and the PERFORM pads (pad mode 2: busy, sparse, beat
+repeat, fill, kills, four scenes, variation).
 
 ### 4 dexed
 

@@ -137,6 +137,17 @@ const float kQOta = 1.0f;
 const float kQLim = 3.0f;
 const int kQNewton = 2;                  // the corrector's Newton steps after the bracketed start
 const float kQDriftCents = 3.0f;         // analog pitch drift, peak
+// Voice cards (2026-12-03, from the JP-4 Service Notes, 2nd ed., 1981): the
+// four voices are not identical. Envelope times: "the other voices may be
+// 0 to +40 % slower" than the fastest, which is calibrated; the filters
+// "will never track as well as the oscillators" (up to 10 beats per
+// second between self-oscillating voices counts as in tolerance). The
+// values below lie inside those tolerances; which value each card gets is
+// my choice. Cutoff offsets of at most 0.012 octave (0.8 %): at 1 kHz,
+// at most 8 beats per second between two voices.
+const int kQCards = 4;
+static const float kQEnvCard[kQCards] = {1.00f, 1.11f, 1.23f, 1.35f};      // time factors
+static const float kQCutCard[kQCards] = {0.010f, -0.007f, 0.004f, -0.012f};  // octaves
 const float kQGateTime = 0.002f;         // VCA GATE: 99 % of the edge in 2 ms
 const float kQMinAttack = 0.0006f;       // the Jupiter-4's shortest attack
 // mix into the filter: the oscillator and noise are switched, as on the
@@ -469,6 +480,7 @@ struct QuartetMod {
     float lfo[kQSubs];    // LFO after the delay fade, -1..1, per sub-block
     float sh[kQSubs];     // S&H, -1..1, per sub-block
     float ca, cd, cr, cg, sus;  // ADSR and gate-ramp coefficients
+    float vca[kQCards], vcd[kQCards], vcr[kQCards];  // the same per voice card (kQEnvCard)
     float ghp0, ghp1;     // high-pass G at the start and end of the block
 
     void init() {
@@ -478,6 +490,7 @@ struct QuartetMod {
         rng.s = 0x85EBCA6Bu;
         for (int i = 0; i < kQSubs; i++) lfo[i] = sh[i] = 0.0f;
         ca = cd = cr = cg = 1.0f;
+        for (int i = 0; i < kQCards; i++) vca[i] = vcd[i] = vcr[i] = 1.0f;
         sus = 1.0f;
         const float g = q_g(10.0f);
         ghp0 = ghp1 = g / (1.0f + g);
@@ -499,6 +512,12 @@ struct QuartetMod {
         ca = one_pole_coef(p.a < kQMinAttack ? kQMinAttack : p.a, kSampleRate, kLog2_6);
         cd = one_pole_coef(p.d, kSampleRate, kLog2_100);
         cr = one_pole_coef(p.r, kSampleRate, kLog2_100);
+        for (int i = 0; i < kQCards; i++) {
+            const float k = kQEnvCard[i];
+            vca[i] = one_pole_coef(k * (p.a < kQMinAttack ? kQMinAttack : p.a), kSampleRate, kLog2_6);
+            vcd[i] = one_pole_coef(k * p.d, kSampleRate, kLog2_100);
+            vcr[i] = one_pole_coef(k * p.r, kSampleRate, kLog2_100);
+        }
         cg = one_pole_coef(kQGateTime, kSampleRate, kLog2_100);
         sus = clampf(p.s, 0.0f, 1.0f);
         ghp0 = ghp1;
@@ -648,6 +667,7 @@ struct QuartetVoice {
     bool gate;
     uint32_t trig, trig_seen;  // a new trig retriggers the ADSR
     float detune;           // semitones (unison spread)
+    int card;               // voice card 0..kQCards-1 (kQEnvCard, kQCutCard)
 
     void init(uint32_t seed) {
         lpf.init();
@@ -673,6 +693,7 @@ struct QuartetVoice {
         gate = false;
         trig = trig_seen = 0;
         detune = 0.0f;
+        card = (int)((seed + kQCards - 1) % kQCards);  // voices are seeded 1..4: card 0 is the first
     }
 
     bool idle() const { return !gate && stage == IDLE && gate_x < 1e-5f; }
@@ -685,7 +706,7 @@ struct QuartetVoice {
     float env_tick(const QuartetMod &m) {
         if (!gate && env_gate && stage != IDLE) stage = RELEASE;
         env_gate = gate;
-        q_adsr(stage, env, m.ca, m.cd, m.cr, m.sus);
+        q_adsr(stage, env, m.vca[card], m.vcd[card], m.vcr[card], m.sus);
         return env;
     }
 
@@ -725,14 +746,14 @@ struct QuartetVoice {
         const float lin = clampf(P.input, 0.0f, kQLvlInputMax);
         lpf.set_k(kQResMax * clampf(P.res, 0.0f, 1.0f));
         const float poff = 12.0f * (float)P.range + P.bend_st + drift + detune;
-        const float coff = P.lp_oct + P.bend_oct;
+        const float coff = P.lp_oct + P.bend_oct + kQCutCard[card];
         const float evcf = P.env_inv ? -P.env_vcf : P.env_vcf;
         const float level = clampf(P.level, 0.0f, 4.0f) * fast_exp2(clampf(P.bend_db, -24.0f, 24.0f) * (1.0f / 6.0206f));
         const float vib = P.vco_lfo + P.vib;
         const float vca_lfo = 0.5f * clampf(P.vca_lfo, 0.0f, 1.0f);
         const float pwm = 0.225f * clampf(P.pwm, 0.0f, 1.0f), pw = clampf(P.pw, 0.05f, 0.5f);
         const bool vgate = P.vca_gate;
-        const float ca = m.ca, cd = m.cd, cr = m.cr, sus = m.sus, cg = m.cg;
+        const float ca = m.vca[card], cd = m.vcd[card], cr = m.vcr[card], sus = m.sus, cg = m.cg;
         const float gtarget = gate ? 1.0f : 0.0f;
         const float dgh = (m.ghp1 - m.ghp0) * (1.0f / kBlock);
         const float inv = 1.0f / (float)kQSub;

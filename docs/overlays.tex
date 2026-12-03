@@ -264,17 +264,18 @@
 
 %======================================================================== groove
 \def\Pname{groove}
-\def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SYNTH (pot 1) \quad \FX{blue = GROOVE (pot 2, 3)}}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5--8): \quad black = SYNTH (pot 1) \quad \FX{blue = GROOVE (pot 2, 3)} \quad \GR{green = BEAT (pot 4)}}
 \def\Pknobs{%
-  {WAVE\\\FX{TEMPO}}, {PWM\\\FX{DLY TIME}}, {DETUNE\\\FX{DLY FDBK}}, {\textcolor{fltc}{ENV AMT}\\\FX{DLY LEVEL}},
-  {ATTACK\\\FX{REV LEVEL}}, {RELEASE\\\FX{REV TIME}},
-  {\textcolor{fltc}{CUTOFF}\\\FX{SWING}}, {\textcolor{fltc}{RESO}\\\FX{DRUNK}}}
+  {WAVE\\\FX{TEMPO}\\\GR{DENSITY}}, {PWM\\\FX{DLY TIME}\\\GR{EVOLVE}}, {DETUNE\\\FX{DLY FDBK}\\\GR{GHOSTS}},
+  {\textcolor{fltc}{ENV AMT}\\\FX{DLY LEVEL}\\\GR{ACCENT}},
+  {ATTACK\\\FX{REV LEVEL}\\\GR{HAT SWING}}, {RELEASE\\\FX{REV TIME}\\\GR{KICK TUNE}},
+  {\textcolor{fltc}{CUTOFF}\\\FX{SWING}\\\GR{SNARE TUNE}}, {\textcolor{fltc}{RESO}\\\FX{DRUNK}\\\GR{HAT DECAY}}}
 \def\Ptop{%
-  {808 KICK\\\sm{boom bap}}, {707 SNARE\\\sm{boom bap dusty}}, {SNAP\\\sm{boom bap shuffle}}, {808 RIM\\\sm{boom bap jazzy}},
+  {808 KICK\\\sm{broken ride}}, {707 SNARE\\\sm{broken congas}}, {SNAP\\\sm{broken half time}}, {808 RIM\\\sm{broken house}},
   {909 HAT\\\sm{\textbf{broken beat}}}, {CONGA\\\sm{broken clap}}, {TOM\\\sm{broken 3-3-2}}, {RIDE\\\sm{broken swing}}}
 \def\Pbottom{%
-  {KICK\\\sm{funk}}, {SNARE\\\sm{funk break}}, {GHOST\\\sm{electro funk}}, {CLAP\\\sm{funk shuffle}},
-  {HAT\\\sm{neo soul}}, {OPEN HAT\\\sm{neo soul slow}}, {RIM\\\sm{neo soul drag}}, {SHAKER\\\sm{neo soul triplet}}}
+  {KICK\\\sm{bruk}}, {SNARE\\\sm{bruk rim}}, {GHOST\\\sm{bruk stepper}}, {CLAP\\\sm{bruk toms}},
+  {HAT\\\sm{broken shuffle}}, {OPEN HAT\\\sm{broken drag}}, {RIM\\\sm{broken triplet}}, {SHAKER\\\sm{broken dusty}}}
 \def\Ptopcap{drums 9--16}
 \def\Pbotcap{drums 1--8 (press hard: 16th rolls); small type: the style, with STYLE held}
 \def\Ppatchrow{synth presets}
@@ -394,8 +395,8 @@
 \def\Ptop{{\sm{1}\\power-on chord}, {\sm{2}\\sweep pad}, {\sm{3}\\pwm strings}, {\sm{4}\\unison lead}, {\sm{5}\\s\&h burble},
   {\sm{6}\\pluck bass}, {\sm{7}\\resonance keys}, {\sm{8}\\gate stabs}}
 \def\Pbottom{%
-  {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}},
-  {POLY\\\sm{4 voices}}, {UNISON\\\sm{4 on one key}}, {\textcolor{fltc}{S\&H}\\\sm{on / off}}}
+  {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {POLY 2\\\sm{from A}}, {UNISON 2\\\sm{shared}},
+  {POLY 1\\\sm{4 voices}}, {UNISON 1\\\sm{4 on one key}}, {\textcolor{fltc}{S\&H}\\\sm{on / off}}}
 \def\Ptopcap{presets}
 \def\Pbotcap{voice mode, the S\&H switch}
 \def\Ppatchrow{presets}

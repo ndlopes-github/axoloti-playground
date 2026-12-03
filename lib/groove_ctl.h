@@ -8,9 +8,10 @@
 //   pads          the 16 drums, velocity; pressing harder rolls the pad in
 //                 16ths. Bottom row = kit pads 1-8, top row = 9-16.
 //                 Hold the upper round button (CC 104) + pad: write drums in
-//                 style 1-16 (1-4 funk, 5-8 neo-soul, 9-12 boom-bap, 13-16
-//                 broken beat; it sets tempo, swing and drunk too; the same
-//                 pad again: a variation). Hold the lower round button
+//                 style 1-16 (all broken beat since 2026-12-03: 1-4 bruk,
+//                 5-8 swung, 9-12 percussion, half time, four to the floor,
+//                 13-16 the first set; it sets tempo, swing and drunk too;
+//                 the same pad again: a variation). Hold the lower round button
 //                 (CC 105) + pad: erase that pad's hits;
 //                 + Record: clear the whole loop; + a key: clear the chords.
 //   transport     Play, Stop, Record (overdub; first take starts the loop),
@@ -23,8 +24,15 @@
 //                 cutoff, resonance. GROOVE page (pot modes 2 and 3):
 //                 tempo, delay time (tempo divisions), delay feedback,
 //                 delay level, reverb level, reverb time, swing, drunk.
-//   faders        kick, snare, hats, percussion, chords, drum send, chord
-//                 send, synth decay, master
+//                 BEAT page (pot mode 4, CC 81-88): density, evolve,
+//                 ghosts, accent, hat swing, kick tune, snare tune, hat
+//                 decay (the centre plays the loop as written).
+//   PERFORM pads  pad mode 2 (top ch 13, bottom ch 12): busy, sparse,
+//                 repeat 1/4 1/8 1/16, fill, kill kick, kill snare; scenes
+//                 1-4 (upper round button held: store), variation, kill
+//                 hats, perc, chords.
+//   faders        kick, snare, hats, percussion, chords, drum send (0 at
+//                 power-on: drums dry), chord send, synth decay, master
 //   fader buttons (each press acts) mute kick, snare, hats, percussion,
 //                 chords; sub oscillator; velocity -> cutoff; chorus (off,
 //                 I, II, I+II); next synth preset
@@ -52,6 +60,8 @@ struct GrooveBus {
     float group_gain[NUM_DRUM_GROUPS];  // mutes applied
     float chords_gain;
     float drum_send, chord_send;
+    float drum_rate[NUM_DRUM_GROUPS];  // BEAT page: tune (1 = as recorded)
+    float drum_dk[NUM_DRUM_GROUPS];    // BEAT page: decay factor per sample (1 = none)
     float delay_t, delay_fb, delay_level;  // s; 0..0.9; 0..1
     float rev_level, rev_time;    // 0..1
     float master;
@@ -59,13 +69,18 @@ struct GrooveBus {
 static GrooveBus g_groove_bus;
 inline GrooveBus &gbus_groove() { return g_groove_bus; }
 
-enum { GV_SYNTH, GV_GROOVE, NUM_GVPAGES };
+enum { GV_SYNTH, GV_GROOVE, GV_BEAT, NUM_GVPAGES };
 // The common ground (lib/launchkey_ctl.h), where it applies to a looper:
 // SYNTH knobs 7-8 cutoff and resonance; GROOVE knobs 2-6 delay and reverb,
 // in the FX page's places. (The synth has no LFO knobs: its LFO is a fixed
 // 5 Hz triangle for PWM and vibrato.)
 enum { SK_WAVE, SK_PWM, SK_DETUNE, SK_ENVAMT, SK_ATTACK, SK_RELEASE, SK_CUTOFF, SK_RESO };
 enum { GK_TEMPO, GK_DTIME, GK_DFB, GK_DLEVEL, GK_RLEVEL, GK_RTIME, GK_SWING, GK_DRUNK };
+// BEAT page (pot mode 4, CC 81-88: Nuno set it up in Components; see
+// docs/launchkey_custom_modes.md). The centre (64) of DENSITY, GHOSTS,
+// ACCENT and the tunes plays the loop as written.
+enum { BK_DENSITY, BK_EVOLVE, BK_GHOSTS, BK_ACCENT, BK_HATSWING, BK_KICKTUNE, BK_SNARETUNE, BK_HATDECAY };
+const uint8_t kBeatCC0 = 81;
 enum { GF_KICK, GF_SNARE, GF_HATS, GF_PERC, GF_CHORDS, GF_DSEND, GF_CSEND, GF_DECAY, GF_MASTER, NUM_GFADERS };
 enum { GB_MKICK, GB_MSNARE, GB_MHATS, GB_MPERC, GB_MCHORDS, GB_SUB, GB_VELCUT, GB_CHORUS, GB_PRESET };
 
@@ -92,7 +107,10 @@ static const SynthPreset kSynthPresets[] = {
 const int kNumSynthPresets = sizeof(kSynthPresets) / sizeof(kSynthPresets[0]);
 
 static const uint8_t kGrooveKnobInit[8] = {91, 40, 60, 70, 45, 64, 0, 0};  // 120 BPM, straight (swing, drunk 0)
-static const uint8_t kGFaderInit[NUM_GFADERS] = {110, 105, 95, 95, 100, 25, 40, 70, 120};
+static const uint8_t kBeatKnobInit[8] = {64, 0, 64, 64, 0, 64, 64, 127};  // as written; hats undamped
+// The drum send starts at 0 (Nuno, 2026-12-03: no reverb or delay on the
+// drums by default); the chords keep theirs.
+static const uint8_t kGFaderInit[NUM_GFADERS] = {110, 105, 95, 95, 100, 0, 40, 70, 120};
 
 // Value maps
 inline float groove_tempo(uint8_t v) { return 70.0f + 70.0f * unit(v); }  // 70 .. 140 BPM (91 -> 120)
@@ -103,12 +121,30 @@ inline float delay_beats(uint8_t v) { int i = (int)v * 6 / 128; return kDelayBea
 inline float attack_time(uint8_t v) { return 0.001f * fast_exp2(11.5507f * unit(v)); }   // 1 ms .. 3 s (log2 3000)
 inline float decay_time(uint8_t v) { return 0.01f * fast_exp2(8.9658f * unit(v)); }     // 10 ms .. 5 s (log2 500)
 inline float release_time(uint8_t v) { return 0.005f * fast_exp2(9.9658f * unit(v)); }  // 5 ms .. 5 s (log2 1000)
+// BEAT page: -1..1 around the centre (64); HAT DECAY: 127 leaves the hats
+// alone, below it they fall 60 dB in 20 ms (0) to 1.28 s (126).
+inline float beat_bip(uint8_t v) { return clampf(((float)v - 64.0f) * (1.0f / 63.0f), -1.0f, 1.0f); }
+inline float hat_dk(uint8_t v) {
+    if (v >= 127) return 1.0f;
+    const float t = 0.02f * fast_exp2(6.0f * unit(v));
+    return fast_exp2(-9.96578428f / (t * kSampleRate));  // log2(1000) = 9.966: -60 dB in t
+}
+
+// PERFORM pads (pad custom mode 2; Components set-up in
+// docs/launchkey_custom_modes.md): top row ch 13, bottom row ch 12 (0-based
+// 12 and 11), the white keys C3..C4 as in the PATCH mode (lib/patch_pads.h).
+// Each acts while held, except the scenes and VARIATION, which act on the
+// press.
+const uint8_t kPerfTopCh = 12, kPerfBotCh = 11;
+enum { PT_BUSY, PT_SPARSE, PT_REP4, PT_REP8, PT_REP16, PT_FILL, PT_KILLKICK, PT_KILLSNARE };
+enum { PB_SCENE1, PB_SCENE2, PB_SCENE3, PB_SCENE4, PB_VARIATION, PB_KILLHATS, PB_KILLPERC, PB_KILLCHORDS };
+static const uint32_t kRepLen[3] = {kPPQ, kPPQ / 2, kPPQ / 4};  // 1/4, 1/8, 1/16
 
 const int kMidiRing = 64;
 struct MidiMsg { uint8_t s, d1, d2, pad_; };
 
 enum { GEV_STYLE = 32, GEV_REC, GEV_TRANSPORT, GEV_UNDO, GEV_CAPTURE, GEV_CLEAR, GEV_SYNTHPRESET, GEV_QUANT, GEV_CLICK, GEV_CHORUS,
-       GEV_LOOP };  // GEV_LOOP: never sent (the loop is always 4 bars); kept so a patcher holding the
+       GEV_LOOP, GEV_SCENE };  // GEV_LOOP: never sent (the loop is always 4 bars); kept so a patcher holding the
                     // old groove_ctl.axo in its object cache still compiles
 
 // The controller runs per block and per MIDI event: compiled for size (see
@@ -136,6 +172,8 @@ struct GrooveCtl {
     int chorus;
     uint8_t amp_s, flt_s;
     bool mod_style, mod_erase;   // round buttons held
+    bool perf_top[8], perf_bot[8];  // PERFORM pads held
+    uint32_t fill_n, fill_last;  // FILL: strokes so far, the last step
     bool keys_held[128];         // keys down (for Capture)
     bool sustain;
     bool deferred[128];          // released under the pedal
@@ -197,7 +235,7 @@ struct GrooveCtl {
         g.init();
         for (int pg = 0; pg < NUM_GVPAGES; pg++)
             for (int k = 0; k < 8; k++) { picked[pg][k] = pg == GV_SYNTH; anchor_phys[pg][k] = -1; }
-        for (int k = 0; k < 8; k++) { phys[k] = 0; phys_known[k] = false; knob[GV_GROOVE][k] = kGrooveKnobInit[k]; }
+        for (int k = 0; k < 8; k++) { phys[k] = 0; phys_known[k] = false; knob[GV_GROOVE][k] = kGrooveKnobInit[k]; knob[GV_BEAT][k] = kBeatKnobInit[k]; }
         for (int f = 0; f < NUM_GFADERS; f++) {
             fader[f] = kGFaderInit[f];
             fpicked[f] = true;
@@ -212,6 +250,9 @@ struct GrooveCtl {
         page = GV_SYNTH;
         for (int i = 0; i < 5; i++) mute[i] = false;
         mod_style = mod_erase = false;
+        for (int i = 0; i < 8; i++) perf_top[i] = perf_bot[i] = false;
+        fill_n = 0;
+        fill_last = 0xFFFFFFFFu;
         for (int i = 0; i < 128; i++) { keys_held[i] = false; deferred[i] = false; }
         sustain = false;
         for (int i = 0; i < kNumPads; i++) pressure[i] = 0;
@@ -278,6 +319,58 @@ struct GrooveCtl {
         const int pg = (pc >> 3) == POT_SOUND ? GV_SYNTH : GV_GROOVE;
         if (pg != page) set_page(pg, cc);
         on_knob(pc & 7, v);
+    }
+    // Knob CC from pot mode 4 (CC 81-88): the BEAT page.
+    void on_beat_pot(int k, uint8_t v, uint8_t cc) {
+        if (page != GV_BEAT) set_page(GV_BEAT, cc);
+        on_knob(k, v);
+    }
+    // A PERFORM pad (top: the first row of PT_*, bottom: PB_*), down or up.
+    void perform(bool top, uint8_t note, bool down, BlockOut &out) {
+        const int i = patch_pad(note);
+        if (i < 0) return;
+        if (top) {
+            perf_top[i] = down;
+            if (i == PT_BUSY || i == PT_SPARSE) {  // the one held wins; BUSY over SPARSE
+                g.density_hold = perf_top[PT_BUSY] ? 1.0f : perf_top[PT_SPARSE] ? 0.0f : -1.0f;
+            } else if (i >= PT_REP4 && i <= PT_REP16) {
+                if (down) {
+                    g.repeat_start(kRepLen[i - PT_REP4]);
+                } else {  // another repeat pad still held takes over; none: off
+                    int h = -1;
+                    for (int r = PT_REP4; r <= PT_REP16; r++)
+                        if (perf_top[r]) h = r;
+                    if (h < 0) g.repeat_stop();
+                    else g.repeat_start(kRepLen[h - PT_REP4]);
+                }
+            } else if (i == PT_FILL && down) {
+                fill_n = 0;
+                fill_last = 0xFFFFFFFFu;
+            }
+            return;  // the kills are read in tick()
+        }
+        perf_bot[i] = down;
+        if (!down) return;
+        if (i <= PB_SCENE4) {  // with the upper round button held: store
+            if (mod_style) { g.scene_store(i); push_event(GEV_SCENE, (uint8_t)i, 1, 0); }
+            else push_event(GEV_SCENE, (uint8_t)i, g.scene_recall(i, out) ? 0 : 2, 0);
+        } else if (i == PB_VARIATION && g.style >= 0) {
+            g.generate(g.style, true);
+            push_event(GEV_STYLE, (uint8_t)g.style, 1, 0);
+        }
+    }
+    // FILL, while held and the loop runs: the snare on every 16th, rising
+    // from velocity 40 by 6 a step (accented from the 14th), and the low tom
+    // on the third 16th of each beat. Played, not recorded.
+    void fills(BlockOut &out) {
+        if (!perf_top[PT_FILL] || !g.clock.running) return;
+        const uint32_t step = g.now() / kStepTicks;
+        if (step == fill_last) return;
+        fill_last = step;
+        const int v = 40 + 6 * (int)fill_n;
+        out.drum(P_SNARE, v > 127 ? 127 : v);
+        if ((step & 3u) == 2u) out.drum(P_TOM, 90);
+        fill_n++;
     }
     // After a style: the GROOVE knobs tempo, swing and drunk take its values
     // (the physical knobs pick them up when turned through them).
@@ -374,12 +467,15 @@ struct GrooveCtl {
         else if (ch == 0 && type == 0xB0) {
             const int pc = pot_cc(d1);
             if (pc >= 0) on_pot(pc, d2, d1);                     // pot mode = page
+            else if (d1 >= kBeatCC0 && d1 < kBeatCC0 + 8) on_beat_pot(d1 - kBeatCC0, d2, d1);  // pot mode 4
             else if (d1 >= 71 && d1 <= 79) on_fader(d1 - 71, d2);
             else if (d1 >= 11 && d1 <= 19) on_button(d1 - 11);  // each press acts
             else if (d1 == 1) modwheel = unit(d2);
             else if (d1 == 64) pedal(d2 >= 64, out);
         } else if (ch == 0 && type == 0xE0) {
             bend = (float)(((int)d2 << 7 | d1) - 8192) * (1.0f / 8192.0f);
+        } else if ((ch == kPerfTopCh || ch == kPerfBotCh) && (type == 0x90 || type == 0x80)) {
+            perform(ch == kPerfTopCh, d1, type == 0x90 && d2 > 0, out);  // pad mode 2
         } else if (ch == 9 && type == 0x90) on_pad(d1, d2, false, out);
         else if (ch == 9 && type == 0x80) on_pad(d1, 0, false, out);
         else if (ch == 9 && type == 0xA0) on_pad(d1, d2, true, out);
@@ -417,6 +513,7 @@ struct GrooveCtl {
             handle(m.s, m.d1, m.d2, b.out);
         }
         rolls(b.out);
+        fills(b.out);
 
         const uint8_t *s = knob[GV_SYNTH], *x = knob[GV_GROOVE];
         SynthParams &sp = b.synth;
@@ -437,12 +534,26 @@ struct GrooveCtl {
         sp.vib = 0.4f * modwheel;
         sp.lfo = lfo.tick(lfo_hz, 1);  // triangle, for PWM and vibrato
         b.chorus = chorus;
+        // the BEAT page
+        const uint8_t *bt = knob[GV_BEAT];
+        g.density = 0.5f + 0.5f * beat_bip(bt[BK_DENSITY]);
+        g.evolve = unit(bt[BK_EVOLVE]);
+        g.ghosts = beat_bip(bt[BK_GHOSTS]);
+        g.accent = beat_bip(bt[BK_ACCENT]);
+        g.hat_swing = unit(bt[BK_HATSWING]);
+        for (int i = 0; i < NUM_DRUM_GROUPS; i++) { b.drum_rate[i] = 1.0f; b.drum_dk[i] = 1.0f; }
+        b.drum_rate[G_KICK] = fast_exp2(beat_bip(bt[BK_KICKTUNE]));    // +-1 octave
+        b.drum_rate[G_SNARE] = fast_exp2(beat_bip(bt[BK_SNARETUNE]));
+        b.drum_dk[G_HATS] = hat_dk(bt[BK_HATDECAY]);
+        // mutes (fader buttons, latched) and kills (PERFORM pads, held)
+        const bool kill[NUM_DRUM_GROUPS] = {perf_top[PT_KILLKICK], perf_top[PT_KILLSNARE], perf_bot[PB_KILLHATS],
+                                            perf_bot[PB_KILLPERC]};
         for (int i = 0; i < NUM_DRUM_GROUPS; i++) {
             const float u = unit(fader[GF_KICK + i]);
-            b.group_gain[i] = mute[i] ? 0.0f : u * u;
+            b.group_gain[i] = (mute[i] || kill[i]) ? 0.0f : u * u;
         }
         const float c = unit(fader[GF_CHORDS]);
-        b.chords_gain = mute[GB_MCHORDS] ? 0.0f : c * c;
+        b.chords_gain = (mute[GB_MCHORDS] || perf_bot[PB_KILLCHORDS]) ? 0.0f : c * c;
         b.drum_send = unit(fader[GF_DSEND]);
         b.chord_send = unit(fader[GF_CSEND]);
         b.delay_t = delay_beats(x[GK_DTIME]) * 60.0f / g.clock.bpm;
@@ -460,7 +571,10 @@ struct GrooveCtl {
 // The sound objects' blocks, shared by objects/groove_drums.axo,
 // groove_synth.axo and the host renderer. They run after the hub's tick.
 inline void groove_drums_block(Drums &d, const GrooveBus &b, float *dl, float *dr, float *sl, float *sr) {
-    for (int i = 0; i < b.out.nd; i++) d.trigger(kit(), b.out.dpad[i], b.out.dvel[i]);
+    for (int i = 0; i < b.out.nd; i++) {
+        const int p = b.out.dpad[i], gr = kPads[p % kNumPads].group;
+        d.trigger(kit(), p, b.out.dvel[i], b.drum_rate[gr], b.drum_dk[gr]);
+    }
     d.render(b.group_gain, b.drum_send, dl, dr, sl, sr);
 }
 inline void groove_synth_block(Synth &s, Chorus &ch, const GrooveBus &b, float *mono, float *l, float *r,
