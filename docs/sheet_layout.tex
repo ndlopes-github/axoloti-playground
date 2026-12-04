@@ -1,0 +1,104 @@
+% The page layout every patch manual shares (docs/*cheatsheet.tex reads it
+% where it loaded geometry). Two builds from one source:
+%   A4 landscape (make cheatsheet): the blocks are minipages side by side;
+%   iPad (make cheatsheet; \def\ipad{} before the file, jobname *_ipad): a
+%   page of the 9th-generation iPad's screen at its real size, 4:3 landscape
+%   (2160 x 1620 px at 264 ppi = 207.8 x 155.9 mm), so 9.2 pt text shows as
+%   9.2 pt; the blocks flow in two columns, the panel drawings span both.
+% A sheet defines \sheetname, \sheetdate and \sheetpages (its A4 pages)
+% first, then writes its pages with:
+%   \head{title}{n}           a page (A4) or a chapter (iPad) begins
+%   \begin{blk}{w} ... \end{blk}   a block w wide (A4); a run of the column (iPad)
+%   \nextblk                  between blocks or tables side by side
+%   \panel{tikzpicture}       a full-width drawing (iPad: scaled to the page)
+%   \widestart ... \wideend   full-width material (iPad: leaves the columns)
+%   \pg                       a page break (A4 only: on the iPad the chapters run on)
+%   \ipadnewpage              a page break on the iPad only (where a big table would not fit)
+%   \onipad{iPad}{A4}         one or the other
+\makeatletter
+\newif\ifipadcols % outside the test: a skipped branch must see its \else and \fi
+\ifdefined\ipad
+  \usepackage[paperwidth=208mm, paperheight=156mm, left=6mm, right=6mm, top=5mm, bottom=9mm,
+    footskip=5.5mm]{geometry}
+  \usepackage{multicol}
+  \usepackage{graphicx}
+  \setlength{\columnsep}{6mm}
+  \setlength{\multicolsep}{0pt}
+  \setlength{\premulticols}{20mm}
+  \setlength{\multicolovershoot}{0pt}% a column never runs into the footer
+  \raggedcolumns
+  \clubpenalty=4000 \widowpenalty=4000 % strong, but a column may still end
+  \newcommand{\ipadbegincols}{\ifipadcols\else\global\ipadcolstrue\begin{multicols}{2}\fi}
+  \newcommand{\ipadendcols}{\ifipadcols\global\ipadcolsfalse\end{multicols}\fi}
+  % the chapters run on, each title kept with 45 mm of its text; the binder
+  % reads the chapter list (\jobname.chap) for its bookmarks
+  \usepackage{needspace}
+  \newwrite\ipadchapfile
+  \immediate\openout\ipadchapfile=\jobname.chap
+  \newcommand{\head}[2]{%
+    \ipadendcols\par
+    \ifnum#2>1 \addvspace{5mm}\needspace{45mm}\fi
+    \noindent{\fontsize{16}{18}\selectfont\bfseries \sheetname}%
+    \ifnum#2>1 \protected@write\ipadchapfile{}{\string\ipadchap{\thepage}{\detokenize{#1}}}\fi
+    \hspace{3mm}{\fontsize{10}{12}\selectfont #1}\hfill
+    \ifnum#2=1 {\fontsize{7.5}{9}\selectfont\color{black!55} \sheetdate}\fi\par
+    \vspace{-1mm}{\color{black!35}\rule{\linewidth}{0.5pt}}\par\vspace{1mm}%
+    \ipadbegincols}
+  \newenvironment{blk}[1]{\par\addvspace{1.6mm}\@parboxrestore\parskip=\z@}{\par}
+  \newcommand{\nextblk}{\par}
+  \newsavebox{\ipadbox}
+  \newcommand{\panel}[1]{%
+    \ipadendcols\par\addvspace{1mm}%
+    \sbox{\ipadbox}{#1}%
+    \noindent\ifdim\wd\ipadbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\ipadbox}}%
+      \else\makebox[\linewidth]{\usebox{\ipadbox}}\fi\par
+    \needspace{25mm}\ipadbegincols}
+  \newcommand{\widestart}{\ipadendcols\par}
+  \newcommand{\wideend}{\par\ipadbegincols}
+  \newcommand{\pg}{}
+  \newcommand{\ipadnewpage}{\ipadendcols\clearpage}
+  % A control table may run on into the next column: each row is a table of
+  % its own, the same columns as the sheet's ctl (27 mm, the rest), stacked
+  % with no space between, so it looks the same and breaks between rows.
+  \usepackage{environ}
+  \usepackage{etoolbox}
+  \def\ipad@mark{\ipad@mark}
+  \long\def\ipad@ctlrows#1\\{\ipad@split#1\ipad@mark\ipad@nil}
+  \long\def\ipad@split#1\ipad@mark#2\ipad@nil{%
+    \ifblank{#1}{}{\ipad@ctlrow{#1}}%
+    \ifblank{#2}{\ipad@ctlrows}{}}
+  \long\def\ipad@ctlrow#1{\par\noindent
+    \begin{tabular}{@{}>{\raggedright\arraybackslash\bfseries}p{27mm}
+      >{\raggedright\arraybackslash}p{\dimexpr\linewidth-27mm-2\tabcolsep\relax}@{}}#1\end{tabular}\par}
+  \newcommand{\onipad}[2]{#1}
+  % the footer: the binder writes its contents link on the left
+  \def\ps@ipad{\let\@mkboth\@gobbletwo\let\@oddhead\@empty
+    \def\@oddfoot{\hfill{\fontsize{7.5}{9}\selectfont\color{black!55}\sheetname{} \textperiodcentered{} \thepage{} / \pageref{ipad-last}}}\let\@evenfoot\@oddfoot}
+  \AtBeginDocument{%
+    \pagestyle{ipad}%
+    % a section title stays with what follows it
+    \renewcommand{\sect}[2][black!75]{%
+      \par\vspace{1.2mm}{\interlinepenalty=10000 {\color{#1}\rule[-0.4mm]{1.2mm}{3.6mm}}\hspace{1.5mm}%
+      {\fontsize{10.5}{12}\selectfont\bfseries #2}\par}\nobreak\vspace{0.4mm}}%
+    \RenewEnviron{ctl}{\par\begingroup\renewcommand{\arraystretch}{1.18}\parskip=\z@
+      \baselineskip=\z@\lineskip=\z@\lineskiplimit=\z@
+      \expandafter\ipad@ctlrows\BODY\ipad@mark\\\endgroup}}
+  % the page count for the footer, after the last page (a label can be lost with it)
+  \AtEndDocument{\ipadendcols\clearpage\immediate\closeout\ipadchapfile
+    \immediate\write\@auxout{\string\newlabel{ipad-last}{{}{\the\numexpr\value{page}-1\relax}}}}
+\else
+  \usepackage[a4paper,landscape,margin=9mm]{geometry}
+  \newcommand{\head}[2]{%
+    {\fontsize{16}{18}\selectfont\bfseries \sheetname}\hspace{3mm}{\fontsize{10}{12}\selectfont #1}\hfill
+    {\fontsize{7.5}{9}\selectfont\color{black!55} \sheetdate{} \textperiodcentered{} page #2 of \sheetpages}\par
+    \vspace{-1mm}{\color{black!35}\rule{\linewidth}{0.5pt}}\par\vspace{1mm}}
+  \newenvironment{blk}[1]{\begin{minipage}[t]{#1}\vspace{0pt}}{\end{minipage}}
+  \newcommand{\nextblk}{\hfill}
+  \newcommand{\panel}[1]{#1}
+  \newcommand{\widestart}{}
+  \newcommand{\wideend}{}
+  \newcommand{\pg}{\newpage}
+  \newcommand{\ipadnewpage}{}
+  \newcommand{\onipad}[2]{#2}
+\fi
+\makeatother

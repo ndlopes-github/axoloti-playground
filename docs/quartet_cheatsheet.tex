@@ -1,23 +1,31 @@
-% quartet cheat sheet: two landscape A4 pages.  Build: make cheatsheet
+% quartet manual: four landscape A4 pages (the cheat sheet rewritten as a
+% short manual, as groove's, 2026-12-04).  Build: make cheatsheet
 % Every number here comes from lib/quartet_ctl.h and lib/quartet_voice.h
-% (dial values printed from that code).
+% (dial values printed from that code; measurements from
+% tests/test_quartet.cpp and the board).
 \documentclass{article}
-\usepackage[a4paper,landscape,margin=6mm]{geometry}
+\newcommand{\sheetname}{quartet}
+\newcommand{\sheetdate}{v2 \textperiodcentered{} 2026-12-04}
+\newcommand{\sheetpages}{4}
+\input{sheet_layout}% A4 landscape, or the iPad page: make cheatsheet
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage[default]{sourcesanspro}
 \usepackage{amssymb}
 \usepackage{amsmath}
 \usepackage{tikz}
-\usepackage[most]{tcolorbox}
+\usetikzlibrary{arrows.meta}
 \usepackage{array}
 \usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{enumitem}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
+\setlength{\parskip}{1.2mm}
 
 \definecolor{ink}{RGB}{30,30,30}
-\definecolor{snd}{RGB}{20,20,20}       % SOUND-page knob labels
-\definecolor{modc}{RGB}{0,130,120}     % MOD-page knob labels
+\definecolor{snd}{RGB}{20,20,20}       % SOUND page (pot mode 1)
+\definecolor{modc}{RGB}{0,130,120}     % MOD page (pot modes 2, 3)
 \definecolor{vcoc}{RGB}{170,90,20}     % oscillator
 \definecolor{fltc}{RGB}{190,40,60}     % filters
 \definecolor{egc}{RGB}{150,60,170}     % envelope
@@ -32,92 +40,87 @@
 \newcommand{\EN}[1]{\textcolor{ensc}{#1}}
 \newcommand{\FR}[1]{\textcolor{freec}{#1}}
 \newcommand{\cc}[1]{\textcolor{black!45}{\fontsize{4.6}{5}\selectfont #1}}
+\newcommand{\st}[1]{\\[-0.5mm]{\fontsize{4.4}{5}\selectfont\color{black!50}#1}}
 
-% knob: x, SOUND label (above), MOD label (below)
+% a section: a coloured bar and a title
+\newcommand{\sect}[2][black!75]{%
+  \par\vspace{1.2mm}{\color{#1}\rule[-0.4mm]{1.2mm}{3.6mm}}\hspace{1.5mm}{\fontsize{10.5}{12}\selectfont\bfseries #2}\par\vspace{0.4mm}}
+% the body text and table style
+\newcommand{\body}{\fontsize{9.2}{11.6}\selectfont}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newenvironment{ctl}{\renewcommand{\arraystretch}{1.18}\tabularx{\linewidth}{@{}>{\raggedright\arraybackslash\bfseries}p{27mm} L@{}}}{\endtabularx}
+\setlist{nosep, leftmargin=4.5mm, itemsep=0.6mm}
+
+% panel pieces
+% \knob{x}{SOUND (pot mode 1), above}{MOD (pot modes 2, 3), below}
 \newcommand{\knob}[3]{%
-  \draw[fill=black!8, draw=black!60, line width=0.4pt] (#1,63) circle (3.4);
-  \draw[black!60, line width=0.5pt] (#1,63) -- ++(110:2.9);
-  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, text=snd, align=center] at (#1,70.2) {#2};
-  \node[font=\fontsize{5.2}{5.8}\selectfont, text=modc, align=center] at (#1,56.2) {#3};}
+  \draw[fill=black!8, draw=black!60, line width=0.4pt] (#1,62) circle (3.6);
+  \draw[black!60, line width=0.5pt] (#1,62) -- ++(110:3.1);
+  \node[font=\fontsize{5.6}{6.2}\selectfont\bfseries, text=snd, align=center] at (#1,69.8) {#2};
+  \node[font=\fontsize{5.6}{6.2}\selectfont, text=modc, align=center] at (#1,54.4) {#3};}
 \newcommand{\pad}[3]{%
   \draw[rounded corners=0.8mm, fill=padc!35!white, draw=padc!80!black, line width=0.4pt]
-    (36+#1*13.2, 19+#2*13.2) rectangle ++(12,12);
-  \node[font=\fontsize{5.4}{6}\selectfont, text=ink, align=center, text width=11mm]
-    at (36+#1*13.2+6, 19+#2*13.2+6) {#3};}
+    (36+#1*13.2, 21+#2*13.2) rectangle ++(12,12);
+  \node[font=\fontsize{5.2}{5.8}\selectfont, text=ink, align=center, text width=11.5mm]
+    at (36+#1*13.2+6, 21+#2*13.2+6) {#3};}
 \newcommand{\fader}[3]{%
-  \draw[fill=black!12, draw=black!50] (#1-0.7,26) rectangle (#1+0.7,50);
+  \draw[fill=black!12, draw=black!50] (#1-0.7,26) rectangle (#1+0.7,52);
   \draw[fill=#3!60!white, draw=#3!70!black, rounded corners=0.4mm] (#1-2.6,36) rectangle (#1+2.6,40);
-  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, text=#3!70!black, align=center] at (#1,55) {#2};}
+  \node[font=\fontsize{5.2}{5.8}\selectfont\bfseries, text=#3!70!black, align=center] at (#1,56) {#2};}
 \newcommand{\btn}[5]{%
   \draw[rounded corners=0.6mm, fill=#4!25!white, draw=#4!70!black, line width=0.4pt]
     (#1-#5/2,#2-2.6) rectangle (#1+#5/2,#2+2.6);
   \node[font=\fontsize{4.9}{5.4}\selectfont, text=ink, align=center] at (#1,#2) {#3};}
 
-\tcbset{card/.style={enhanced, colback=white, colframe=black!70, boxrule=0.5pt, arc=1.5mm,
-    left=1.6mm, right=1.6mm, top=1.1mm, bottom=1.1mm, toptitle=0.6mm, bottomtitle=0.6mm,
-    fonttitle=\bfseries\fontsize{8.6}{10}\selectfont, coltitle=white, colbacktitle=black!75,
-    fontupper=\fontsize{7.1}{8.5}\selectfont, before skip=0mm, after skip=1.8mm}}
-\newtcolorbox{card}[1]{card, title={#1}}
-\newcolumntype{L}{>{\raggedright\arraybackslash}X}
-
 \begin{document}
+%=========================================================================== 1
+\head{a four-voice analog-style polysynth: the controls}{1}
+\panel{\begin{tikzpicture}[x=1mm,y=1mm]
+  \draw[rounded corners=3mm, fill=black!3, draw=black!40, line width=0.6pt] (0,0) rectangle (278,78);
 
-{\fontsize{16}{18}\selectfont\bfseries quartet}\hspace{3mm}%
-{\fontsize{9.5}{11}\selectfont Axoloti Core + Launchkey 49 MK3 (standalone mode) \textperiodcentered{}
-a four-voice analog-style polysynth \textperiodcentered{} \texttt{patches/quartet/quartet\_v1.axp}}\hfill
-{\fontsize{7}{8}\selectfont\color{black!55} v1.1 \textperiodcentered{} 2026-12-01 \textperiodcentered{} page 1 of 2}
-
-\vspace{1.5mm}
-\begin{tikzpicture}[x=1mm,y=1mm]
-  \draw[rounded corners=3mm, fill=black!3, draw=black!40, line width=0.6pt] (0,0) rectangle (284,77);
-
-  % ---- left: screen, track buttons, wheels
-  \draw[fill=black!70, draw=black!80, rounded corners=0.8mm] (4,63) rectangle (30,73);
-  \node[font=\fontsize{5}{6}\selectfont, text=white] at (17,68) {Launchkey screen};
-  \btn{10.5}{55}{\(\blacktriangleleft\) \VC{RANGE}}{vcoc}{12}
-  \btn{23.5}{55}{\VC{RANGE} \(\blacktriangleright\)}{vcoc}{12}
-  \node[font=\fontsize{4.6}{5}\selectfont, text=black!50] at (17,50) {Track \(\blacktriangleleft\) \(\blacktriangleright\): 32' 16' 8' 4'};
+  \draw[fill=black!70, draw=black!80, rounded corners=0.8mm] (4,62) rectangle (30,72);
+  \node[font=\fontsize{5}{6}\selectfont, text=white] at (17,67) {Launchkey screen};
+  \btn{10.5}{54}{\(\blacktriangleleft\) \VC{RANGE}}{vcoc}{12}
+  \btn{23.5}{54}{\VC{RANGE} \(\blacktriangleright\)}{vcoc}{12}
   \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (6,8) rectangle (13,40);
   \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (20,8) rectangle (27,40);
   \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center] at (9.5,4.2) {BEND\\[-0.6mm]\(\pm\)2 st};
   \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center, text=modc] at (23.5,4.2) {MOD\\[-0.6mm]vibrato};
 
-  % ---- knobs: SOUND (top) / MOD (green)
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,75.5) {KNOBS = pot modes
-     (Shift + top pad 5, 6, 7) \quad \textbf{\textcolor{snd}{SOUND}}: pot mode 1, above \quad \MD{MOD}: pot modes 2, 3, below};
-  \knob{42}{LFO RATE}{\MD{TRIG RATE}}
-  \knob{55.2}{\FL{VCF<LFO}}{\MD{S\&H DEPTH}}
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,76) {KNOBS: two pages \quad
+     \textbf{\textcolor{snd}{SOUND}} (Shift + top pad 5) above each knob \quad \MD{MOD} (Shift + top pad 6 or 7) below};
+  \knob{42}{LFO RATE}{TRIG RATE}
+  \knob{55.2}{\FL{VCF<LFO}}{S\&H DEPTH}
   \knob{68.4}{\VC{VCO<LFO}}{\FR{--}}
   \knob{81.6}{VCA<LFO}{\FR{--}}
-  \knob{94.8}{LFO DELAY}{\MD{BEND>VCO}}
-  \knob{108}{\FL{ENV>VCF}}{\MD{BEND>VCF}}
-  \knob{121.2}{\FL{LPF}}{\MD{BEND>VCA}}
-  \knob{134.4}{\FL{RES}}{\MD{VIBRATO}}
-  \btn{148}{68}{\FR{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
-  \btn{148}{61}{\FR{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
-  \node[font=\fontsize{4.4}{5}\selectfont, text=black!50, align=center] at (148,54.5) {both buttons left\\of the pads held\\+ top pad: patch};
+  \knob{94.8}{LFO DELAY}{BEND>VCO}
+  \knob{108}{\FL{ENV>VCF}}{BEND>VCF}
+  \knob{121.2}{\FL{LPF}}{BEND>VCA}
+  \knob{134.4}{\FL{RES}}{VIBRATO}
+  \btn{148}{65.5}{\FR{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
+  \btn{148}{58.5}{\FR{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
 
-  % ---- pads
-  \pad{0}{1}{1 power-on\\chord} \pad{1}{1}{2 sweep\\pad} \pad{2}{1}{3 pwm\\strings} \pad{3}{1}{4 unison\\lead}
-  \pad{4}{1}{5 s\&h\\burble} \pad{5}{1}{6 pluck\\bass} \pad{6}{1}{7 resonance\\keys} \pad{7}{1}{8 gate\\stabs}
-  \pad{0}{0}{\FR{--}} \pad{1}{0}{\FR{--}} \pad{2}{0}{\FR{--}} \pad{3}{0}{\textbf{POLY 2}\\from A}
-  \pad{4}{0}{\textbf{UNISON 2}\\shared}
-  \pad{5}{0}{\textbf{POLY 1}\\4 voices} \pad{6}{0}{\textbf{UNISON 1}\\4 on one\\key} \pad{7}{0}{\FL{\textbf{S\&H}}\\on / off}
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,16) {PADS (Drum pad mode): top = PRESETS 1--8 \quad bottom = voice mode, S\&H switch};
-  \node[font=\fontsize{4.6}{5}\selectfont, text=black!50, anchor=west] at (36,12.2) {PATCH pad mode (Shift + bottom pad 5): top row = patches 1--8, bottom row = presets 1--8};
-  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,32.2) rectangle ++(12,12);
-  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,19) rectangle ++(12,12);
-  \node[font=\fontsize{4.6}{5}\selectfont, text=freec, align=center] at (147.6,38.2) {--\\[-0.5mm]{\fontsize{4.2}{5}\selectfont\color{black!45}CC 104}};
-  \node[font=\fontsize{4.6}{5}\selectfont, text=freec, align=center] at (147.6,25) {--\\[-0.5mm]{\fontsize{4.2}{5}\selectfont\color{black!45}CC 105}};
+  % pads: top = presets, bottom = assign modes and the S&H switch
+  \pad{0}{1}{\textbf{1} power-on\\chord} \pad{1}{1}{\textbf{2} sweep\\pad} \pad{2}{1}{\textbf{3} pwm\\strings}
+  \pad{3}{1}{\textbf{4} unison\\lead} \pad{4}{1}{\textbf{5} s\&h\\burble} \pad{5}{1}{\textbf{6} pluck\\bass}
+  \pad{6}{1}{\textbf{7} resonance\\keys} \pad{7}{1}{\textbf{8} gate\\stabs}
+  \pad{0}{0}{\FR{--}} \pad{1}{0}{\FR{--}} \pad{2}{0}{\FR{--}}
+  \pad{3}{0}{\textbf{POLY 2}\st{from voice A}} \pad{4}{0}{\textbf{UNISON 2}\st{keys share}}
+  \pad{5}{0}{\textbf{POLY 1}\st{4 voices}} \pad{6}{0}{\textbf{UNISON 1}\st{4 on one key}}
+  \pad{7}{0}{\FL{\textbf{S\&H}}\st{on / off}}
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,15) {PADS: top = presets 1--8 \quad
+     bottom = the assign mode, the S\&H switch};
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,34.2) rectangle ++(12,12);
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,21) rectangle ++(12,12);
+  \node[font=\fontsize{5}{5.6}\selectfont, text=freec] at (147.6,40.2) {--};
+  \node[font=\fontsize{5}{5.6}\selectfont, text=freec] at (147.6,27) {--};
 
-  % ---- faders: ADSR, filters, volume
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (160,75.5) {FADERS 1--8 \quad
-     \EG{\textbf{ADSR}} (cutoff and VCA) \quad \FL{\textbf{HPF}} \quad \VC{\textbf{INPUT}} \quad \VC{\textbf{DETUNE}} \quad \textbf{PORTA}};
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,76) {FADERS \quad
+     \EG{\textbf{ADSR}} cutoff and VCA \quad \FL{\textbf{HPF}} \quad \VC{\textbf{INPUT}} audio in \quad
+     \VC{\textbf{DETUNE}} \quad \textbf{PORTA} time};
+  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=egc] at (176,61) {ADSR};
   \fader{164}{ATK}{egc} \fader{172}{DEC}{egc} \fader{180}{SUS}{egc} \fader{188}{REL}{egc}
   \fader{198}{HPF}{fltc} \fader{206}{INPUT}{vcoc} \fader{214}{DETUNE}{vcoc} \fader{222}{PORTA}{black}
-  \node[font=\fontsize{4.6}{5}\selectfont, text=vcoc!70!black, align=center] at (206,60.5) {audio in};
-  \node[font=\fontsize{4.6}{5}\selectfont, text=vcoc!70!black, align=center] at (214,60.5) {unison};
-  \node[font=\fontsize{4.6}{5}\selectfont, text=black!70, align=center] at (222,60.5) {time};
   \fader{233}{VOL}{black}
   \btn{164}{17}{\VC{WAVE}}{vcoc}{7.4}
   \btn{172}{17}{\VC{SUB}\\\VC{level}}{vcoc}{7.4}
@@ -128,140 +131,239 @@ a four-voice analog-style polysynth \textperiodcentered{} \texttt{patches/quarte
   \btn{214}{17}{\FL{ENV}\\\FL{polarity}}{fltc}{7.4}
   \btn{222}{17}{\EN{ENSEM-}\\\EN{BLE}}{ensc}{7.4}
   \btn{233}{17}{\textbf{NEXT}\\PRESET}{black}{7.4}
-  \node[font=\fontsize{4.6}{5}\selectfont, text=black!50, anchor=west] at (160,10.5) {fader buttons: each press acts};
 
-  % ---- transport (ch 16)
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55] at (263,61) {transport};
-  \btn{249}{53}{\FR{--}\\\cc{74 Capture}}{freec}{8.5}
-  \btn{258.5}{53}{\FR{--}\\\cc{75 Quantise}}{freec}{8.5}
-  \btn{268}{53}{\MD{TAP S\&H}\\\cc{76 Click}}{modc}{8.5}
-  \btn{277.5}{53}{RESET\\\cc{77 Undo}}{black}{8.5}
-  \btn{249}{44}{\textbf{HOLD}\\\cc{115 Play}}{black}{8.5}
-  \btn{258.5}{44}{VCA GATE\\\cc{116 Stop}}{black}{8.5}
-  \btn{268}{44}{\FR{--}\\\cc{117 Record}}{freec}{8.5}
-  \btn{277.5}{44}{\FR{--}\\\cc{118 Loop}}{freec}{8.5}
-  \node[font=\fontsize{4.6}{5.2}\selectfont, text=black!50, align=left, anchor=north west] at (245,37)
-     {HOLD keeps the keys played\\(press again to let go); VCA\\GATE: the key opens the VCA,\\not the ADSR; TAP S\&H: two\\taps set the trigger rate};
-\end{tikzpicture}
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60] at (259,62) {TRANSPORT};
+  \btn{245}{54}{\FR{--}}{freec}{8.5}
+  \btn{254.5}{54}{\FR{--}}{freec}{8.5}
+  \btn{264}{54}{\MD{TAP S\&H}\\\cc{Click}}{modc}{8.5}
+  \btn{273.5}{54}{\textbf{RESET}\\\cc{Undo}}{black}{8.5}
+  \btn{245}{45}{\textbf{HOLD}\\\cc{Play}}{black}{8.5}
+  \btn{254.5}{45}{\EG{VCA GATE}\\\cc{Stop}}{egc}{8.5}
+  \btn{264}{45}{\FR{--}}{freec}{8.5}
+  \btn{273.5}{45}{\FR{--}}{freec}{8.5}
+\end{tikzpicture}}
 
-\vspace{1.2mm}
-\begin{minipage}[t]{72mm}\vspace{0pt}
-\begin{card}{Signal path (in panel order)}
-\VC{VCO} (triangle, square, pulse, PWM, saw, off) + \VC{SUB} (a square an octave down; off, low, mid, high) +
-\VC{NOISE} + \VC{INPUT} (the audio input) \(\to\) \FL{HPF} \(\to\) \FL{LPF} \(\to\) VCA \(\to\) \EN{Ensemble} \(\to\) VOL, stereo out.
-One \EG{ADSR} per voice moves the cutoff (ENV>VCF, either polarity) and the VCA; \textbf{VCA GATE}
-gives the VCA the key instead. One LFO (sine, square, saw, inverted saw) for all voices; the
-\FL{S\&H} samples noise at the trigger rate and steps the cutoff.
-\end{card}
-\begin{card}{The filters}
-\FL{LPF}: 4-pole (24 dB/oct), resonance limited by diodes; past \textbf{87\,\%}
-(RES knob at 111) it \textbf{self-oscillates}, a sine at the cutoff. More resonance thins the bass, as on
-the original. \FL{KYBD} follow: the cutoff follows the keys by 10, 40, 70 or 100\,\%; at 100\,\% a
-self-oscillating filter plays in tune. \FL{HPF}: 1-pole, no resonance; off at the bottom.
-\end{card}
-\end{minipage}\hfill
-\begin{minipage}[t]{70mm}\vspace{0pt}
-\begin{card}{Voices (bottom pads 4--7: four assign modes)}
-\textbf{POLY 1}: a new key takes the voice released longest ago, or the oldest note. \textbf{POLY 2}: voices
-fill from the first; a key tapped again keeps its voice (for portamento). \textbf{UNISON 2}: one key all four
-voices, two keys two each, three or four one each.
-\textbf{UNISON 1}: all four on the lowest held key, spread by \VC{DETUNE} (fader 7; outer voices up to
-\(\pm\)20 cents); a lower key takes over, releasing it slides back. PORTAMENTO (fader button 5;
-its time on fader 8) glides each voice
-from its own last note. Each voice drifts a little in pitch (\(\pm\)3 cents), as analog ones do, and,
-as on an old polysynth, has its own envelope speed (up to 35\,\% slower) and a cutoff slightly off (\(\pm\)0.8\,\%).
-\end{card}
-\begin{card}{Oscillator (fader buttons 1, 2, Track)}
-\fontsize{6.8}{8.1}\selectfont
-\begin{tabularx}{\linewidth}{@{}l L@{}}
-\VC{\textbf{WAVE}} & triangle (power-on) \(\to\) square \(\to\) pulse 1--4 (40, 30, 20, 10\,\%) \(\to\) PWM \(\to\) saw \(\to\) off \(\to\) triangle \\
-\VC{\textbf{PWM}} & the LFO swings the width between 50 and 18.5\,\% \\
-\VC{\textbf{SUB}} & off \(\to\) low \(\to\) mid \(\to\) high \\
-\VC{\textbf{RANGE}} & 32', 16', 8', 4' (8' = the key's pitch) \\
-\end{tabularx}
-\end{card}
-\begin{card}{Audio input (fader 6)}
-\VC{\textbf{INPUT}}: the Axoloti's audio input (line level, left + right summed) goes into every sounding
-voice's \FL{HPF} and \FL{LPF}: the keys gate it (each key opens a voice and its envelope), KYBD follow
-and the envelope move its cutoff, and HOLD keeps it open. Not part of a preset; 0 at power-on.
-\end{card}
-\end{minipage}\hfill
-\begin{minipage}[t]{66mm}\vspace{0pt}
-\begin{card}{Modulation}
-\textbf{LFO} to the pitch (VCO<LFO), the cutoff (VCF<LFO), the level (VCA<LFO, tremolo) and,
-on PWM, the pulse width. \textbf{LFO DELAY}: after a fresh key (all keys up before) the LFO fades in
-over that time. \FL{\textbf{S\&H}}: bottom pad 8 switches it; S\&H DEPTH (MOD knob 2) sets how
-far the cutoff jumps, TRIG RATE (or TAP S\&H) how often.
-\end{card}
-\begin{card}{Wheels, Ensemble}
-BEND: the pitch \(\pm\)BEND>VCO (2 st at power-on), and the cutoff and the level by BEND>VCF and
-BEND>VCA. MOD wheel: extra vibrato up to VIBRATO (0.47 st at power-on). \EN{\textbf{ENSEMBLE}}
-(fader button 8): a stereo chorus, a slow 0.6 Hz swirl (rate and depth guessed, to tune by ear).
-\end{card}
-\end{minipage}\hfill
-\begin{minipage}[t]{68mm}\vspace{0pt}
-\begin{card}{Inside}
-\fontsize{6.6}{7.8}\selectfont
-LPF: four trapezoidal (zero-delay) one-poles in a ladder, the resonance fed back through a soft
-clip; each sample solves one scalar equation, which has exactly one root, by 2 Newton steps
-(measured error \(< 6\cdot10^{-5}\)). It self-oscillates at the cutoff (within 0.1\,\%) from
-feedback 4. Oscillators at 48 kHz with 4-point BLEP edges (saw: aliasing \(-57\) dB at C4, \(-48\) dB
-at C7); the triangle's corners get 4-point BLAMPs (\(-89\) dB at C4, \(-76\) dB at C7).
-Envelopes per sample; pitch and cutoff every 4 samples. Code: \texttt{lib/quartet\_voice.h}.
-\end{card}
-\begin{card}{Load}
-DSP 11\,\% idle, 70\,\% with four voices held, 73\,\% with every source, full resonance and
-the Ensemble; patch RAM 22 of 44 KB.
-\end{card}
-\end{minipage}
+\vspace{1mm}\body
+\begin{blk}{86mm}
+\sect[fltc]{Quick start}
+\begin{enumerate}
+\item Play a chord: quartet has four voices. At power-on it plays preset 1, the power-on chord.
+\item Tap a top pad for another preset, or press NEXT PRESET (fader button 9).
+\item Turn \FL{LPF} and \FL{RES}, knobs 7 and 8 on the SOUND page (Shift + top pad 5), and move the \EG{ADSR}
+      faders 1--4.
+\item Press \VC{WAVE} (fader button 1) to step through the waves; \VC{SUB} (button 2) adds a square an octave down.
+\item Bottom pads 4--7 set how keys find voices: POLY 1 for chords, UNISON 1 for one thick note.
+\item \textbf{RESET} (Undo) brings preset 1 back.
+\end{enumerate}
+\end{blk}\nextblk
+\begin{blk}{86mm}
+\sect[padc!80!black]{Pads}
+\begin{ctl}
+Top row & presets 1--8 (page 2); a preset sets the assign mode too. \\
+Bottom row & 1--3 free; 4--7 the assign mode; 8 the S\&H switch: \\
+\quad 4 POLY 2 & voices fill from the first; a key played again keeps its voice. \\
+\quad 5 UNISON 2 & the keys share the voices: one key four, two keys two each, three or four one each. \\
+\quad 6 POLY 1 & a new key takes the voice released longest ago (power-on). \\
+\quad 7 UNISON 1 & all four voices on the lowest key held. \\
+\quad 8 \FL{S\&H} & on/off: random steps of the cutoff. \\
+PATCH mode & Shift + bottom pad 5: top row loads patch 1--8, bottom row preset 1--8. Shift + Drum pad: back. \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{86mm}
+\sect[black!60]{Faders, buttons, transport}
+\begin{ctl}
+Faders 1--4 & \EG{ADSR}: attack, decay, sustain, release. It moves the cutoff and opens the VCA. \\
+Faders 5--8 & \FL{HPF} (off at the bottom, then 40 Hz -- 5 kHz); \VC{INPUT}, the audio input (0 at power-on);
+  \VC{DETUNE} of voices sharing a key; PORTA time (0 -- 2 s). \\
+Fader 9 & volume. \\
+Buttons 1--4 & step on: \VC{WAVE}, \VC{SUB} level, LFO WAVE; \VC{NOISE} on/off. \\
+Buttons 5--8 & PORTA on/off, \FL{KYBD} follow 10--100 \%, \FL{ENV} polarity, \EN{ENSEMBLE} on/off. \\
+Button 9 & next preset. \\
+Transport & \MD{TAP S\&H} tapped twice sets the S\&H rate; \textbf{RESET} preset 1; \textbf{HOLD} keeps the keys
+  played (again: let go); \EG{VCA GATE}: the key, not the ADSR, opens the VCA. \\
+Wheels & bend \(\pm\)2 semitones; MOD: vibrato. \\
+\end{ctl}
+Every press of a fader button acts; its light only alternates.
+\end{blk}
 
-%======================================================================
-\newpage
-{\fontsize{16}{18}\selectfont\bfseries quartet}\hspace{3mm}%
-{\fontsize{9.5}{11}\selectfont presets, dial values, recipes, troubleshooting}\hfill
-{\fontsize{7}{8}\selectfont\color{black!55} v1.1 \textperiodcentered{} page 2 of 2}
+%=========================================================================== 2
+\pg
+\head{the two knob pages, presets, recipes}{2}
+\body
+Turn a knob on the page you are on: the page is the Launchkey's pot mode (Shift + top pad 5 for SOUND, 6 or 7 for
+MOD). After a preset changes a value, the knob or fader takes over smoothly as you turn it; it catches up by the end
+of its travel at the latest. Ranges run from fully left to fully right; page 4 has the values in between.
 
-\vspace{1.5mm}
-\begin{minipage}[t]{150mm}\vspace{0pt}
-\begin{card}{Presets: top pads (PATCH mode: bottom row) = 1--8; NEXT PRESET (fader button 9) steps; RESET (Undo) = 1 \quad\textmd{\fontsize{6.5}{7}\selectfont (2--8 set from the parameter meanings, not yet tuned by ear)}}
-\fontsize{7.2}{8.7}\selectfont
-\begin{tabularx}{\linewidth}{@{}>{\bfseries}l L@{}}
-1 power-on chord & Triangle through the LPF at 1.6 kHz, resonance 0.24, the envelope opens it 2.8 octaves; portamento 0.11 s. The power-on sound. \\
-2 sweep pad & Saw + sub; a 1.5 s attack opens the cutoff 4 octaves from 244 Hz at resonance 0.6, a 0.3 Hz LFO moves it half an octave; long decay and release; Ensemble. \\
-3 pwm strings & PWM (width 50 to 18.5\,\%) at 0.7 Hz, 0.6 s attack, 1.2 s release, HPF at 86 Hz, LPF at 3.5 kHz; Ensemble. \\
-4 unison lead & UNISON, outer voices \(\pm\)9 cents, portamento 0.2 s, vibrato 5.5 Hz fading in after 0.6 s; resonance 0.45. \\
-5 s\&h burble & Saw + sub, S\&H on: 8 steps a second, up to 1.9 octaves, around a resonant 900 Hz. \\
+\begin{blk}{134mm}
+\sect[snd]{SOUND \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5: the LFO, the envelope, the low-pass}}
+\begin{ctl}
+LFO RATE & 0.1 -- 80 Hz. \\
+\FL{VCF<LFO} & the LFO on the cutoff: 0 -- 4 octaves. \\
+\VC{VCO<LFO} & the LFO on the pitch: 0 -- 12 semitones. \\
+VCA<LFO & tremolo: the level dips by up to 100 \%. \\
+LFO DELAY & 0 -- 10 s: after a fresh key (all keys were up) the LFO fades in over this time. \\
+\FL{ENV>VCF} & how far the ADSR opens the cutoff: 0 -- 7 octaves (or closes it: ENV polarity). \\
+\FL{LPF} & the low-pass cutoff: 20 Hz -- 20 kHz at middle C (KYBD follow sets how it follows the keys). \\
+\FL{RES} & the resonance; past 87 \% (knob at 111) the filter self-oscillates. \\
+\VC{\(\blacktriangleleft\) \(\blacktriangleright\) RANGE} & the Track buttons: 32', 16', 8', 4' (8' is the key's
+  pitch); they stop at the ends. \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{134mm}
+\sect[modc]{MOD \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 6 or 7: the S\&H and the wheels}}
+\begin{ctl}
+\MD{TRIG RATE} & how often the S\&H steps: 1 -- 25 Hz (or TAP S\&H). \\
+\MD{S\&H DEPTH} & how far the cutoff jumps: up to \(\pm\)3 octaves; only with S\&H on (bottom pad 8). \\
+\FR{knobs 3, 4} & free. \\
+\MD{BEND>VCO} & the bend's range on the pitch: 0 -- 12 semitones (2 in every preset). \\
+\MD{BEND>VCF} & the bend on the cutoff: 0 -- 2 octaves. \\
+\MD{BEND>VCA} & the bend on the level: 0 -- 12 dB. \\
+\MD{VIBRATO} & the MOD wheel's vibrato, fully up: 0 -- 1 semitone (0.47 in every preset). \\
+\end{ctl}
+\end{blk}
+
+\begin{blk}{134mm}
+\sect[black!60]{Presets \quad\textmd{\fontsize{8}{9}\selectfont top pads 1--8; NEXT PRESET steps; RESET (Undo) = 1}}
+\begin{ctl}
+1 power-on chord & triangle through the LPF at 1.6 kHz, resonance 0.24; the envelope opens it 2.8 octaves;
+  portamento 0.11 s. The power-on sound. \\
+2 sweep pad & saw + sub; a 1.5 s attack opens the cutoff 4 octaves from 244 Hz at resonance 0.6, a 0.3 Hz LFO moves
+  it half an octave; long decay and release; Ensemble. \\
+3 pwm strings & PWM (width 50 to 18.5 \%) at 0.7 Hz; 0.6 s attack, 1.2 s release; HPF at 86 Hz, LPF at 3.5 kHz;
+  Ensemble. \\
+4 unison lead & UNISON 1, outer voices \(\pm\)9 cents, portamento 0.2 s; vibrato at 5.5 Hz fading in over 0.6 s;
+  resonance 0.45. \\
+5 s\&h burble & saw + sub, S\&H on: 8 steps a second, up to 1.9 octaves, around a resonant 900 Hz. \\
 6 pluck bass & 16', saw + sub, no sustain: the envelope opens the cutoff 5 octaves from 230 Hz, resonance 0.6. \\
-7 resonance keys & Sources off, resonance 1, keyboard follow 100\,\%: the filter sings the keys (C4 about 25 cents flat: tune with LPF). \\
+7 resonance keys & sources off, resonance 1, keyboard follow 100 \%: the filter sings the keys. C4 is about 25 cents
+  flat, each voice up to 15 cents more or less (voice cards): tune with LPF. \\
 8 gate stabs & VCA GATE, the envelope inverted on the cutoff (it dips and opens again), resonance 0.5. \\
-\end{tabularx}\\[0.3mm]
-A preset sets the switches, the voice mode, both knob pages and faders 1--5, 7, 8; the volume and INPUT stay.
-After a preset a knob or fader moves its value from where it is (no jump); it catches up at the end of its travel at the latest.
-\end{card}
+\end{ctl}
+{\fontsize{7.8}{9.4}\selectfont\color{black!60}A preset sets the switches, the assign mode, both knob pages and faders
+1--5, 7, 8; the volume and INPUT stay. Presets 2--8 are set from the parameter meanings, not yet tuned by ear.}
+\end{blk}\nextblk
+\begin{blk}{134mm}
+\sect[black!60]{Recipes}
+\begin{ctl}
+Filter as oscillator & WAVE off, SUB off, RES past 87 \%, KYBD 100 \%; tune with LPF. \\
+Burble & S\&H on, RES at 3/4, S\&H DEPTH at half, TRIG RATE to taste (or tap it). \\
+Fat lead & UNISON 1, DETUNE at 1/3, PORTA on, its fader at 1/4. \\
+Strings & WAVE to PWM, LFO RATE at 1/4, ATK and REL at 3/4, ENSEMBLE. \\
+Delayed vibrato & VCO<LFO at 1/8, LFO RATE at 3/5 (5.5 Hz), LFO DELAY at 1/3 (1 s). \\
+Bass & RANGE 16', SUB high, SUS 0, DEC at 1/2, ENV>VCF at 2/3. \\
+Filter the input & INPUT up, WAVE and SUB off; play or HOLD a chord: each key's voice filters the input, shaped by
+  LPF, RES and ENV>VCF. \\
+\end{ctl}
+\end{blk}
 
-\begin{card}{Recipes}
-\fontsize{7.4}{9.0}\selectfont
-\textbf{Filter as oscillator}: WAVE off, SUB off, RES past 87\,\%, KYBD 100\,\%; tune with LPF.\quad
-\textbf{Burble}: S\&H on, RES at 3/4, S\&H DEPTH at half, TRIG RATE to taste (or tap it).\quad
-\textbf{Fat lead}: UNISON, DETUNE at 1/3, PORTA on, its fader at 1/4.\quad
-\textbf{Strings}: WAVE to PWM, LFO RATE at 1/4, ATK and REL at 3/4, ENSEMBLE.\quad
-\textbf{Delayed vibrato}: VCO<LFO at 1/8, LFO RATE at 3/5 (5.5 Hz), LFO DELAY at 1/3 (1 s).\quad
-\textbf{Bass}: RANGE 16', SUB high, SUS 0, DEC at 1/2, ENV>VCF at 2/3.\quad
-\textbf{Filter the input}: INPUT up, WAVE and SUB off; play or HOLD a chord: each key's voice filters the
-input, shaped by LPF, RES and ENV>VCF.
-\end{card}
-\end{minipage}\hfill
-\begin{minipage}[t]{128mm}\vspace{0pt}
-\begin{card}{Where the values fall (knob or fader at \dots)}
-\fontsize{7.3}{8.9}\selectfont
-\setlength{\tabcolsep}{3pt}
+%=========================================================================== 3
+\pg
+\head{how it sounds}{3}
+\body
+\panel{\begin{tikzpicture}[x=1mm,y=1mm,
+  blk/.style={draw=#1!70!black, fill=#1!10!white, rounded corners=0.8mm, minimum height=7mm, minimum width=19mm,
+              inner sep=0.8mm, font=\fontsize{8.5}{9.5}\selectfont\bfseries, text=#1!75!black, align=center},
+  src/.style={draw=vcoc!70!black, fill=vcoc!10!white, rounded corners=0.6mm, minimum height=4.8mm, minimum width=15mm,
+              inner sep=0.5mm, font=\fontsize{7.2}{8}\selectfont\bfseries, text=vcoc!75!black},
+  nt/.style={font=\fontsize{6.8}{8}\selectfont, text=black!60, align=center},
+  ar/.style={-{Stealth[length=1.6mm]}, black!55, line width=0.6pt}]
+  \draw[dashed, black!35, rounded corners=2mm] (1,-1.5) rectangle (171,28);
+  \node[nt, anchor=north east] at (170,27.5) {each of the four voices};
+  \node[src] (vc) at (12,19.5) {VCO};
+  \node[src] (sb) at (12,13.5) {SUB};
+  \node[src] (ns) at (12,7.5) {NOISE};
+  \node[src] (in) at (12,1.5) {INPUT};
+  \node[blk=fltc] (hp) at (60,10.5) {HPF};
+  \node[blk=fltc] (lp) at (100,10.5) {LPF};
+  \node[blk=egc] (vca) at (140,10.5) {VCA};
+  \node[blk=black] (sum) at (184,10.5) {\(+\)\\[-0.5mm]{\mdseries\fontsize{6.5}{7}\selectfont 4 voices}};
+  \node[blk=ensc] (ens) at (218,10.5) {ENSEMBLE};
+  \node[blk=black] (vol) at (252,10.5) {VOL};
+  \foreach \s in {vc,sb,ns,in} \draw[ar] (\s.east) -- (hp.west);
+  \draw[ar] (hp) -- (lp); \draw[ar] (lp) -- (vca); \draw[ar] (vca) -- (sum);
+  \draw[ar] (sum) -- (ens); \draw[ar] (ens) -- (vol); \draw[ar] (vol.east) -- ++(10,0)
+    node[nt, anchor=south east] {L, R};
+  \node[nt] at (60,2) {1-pole, no resonance\\fader 5};
+  \node[nt] at (100,2) {4-pole, RES; cutoff: LPF, keys,\\ADSR, LFO, S\&H, bend};
+  \node[nt] at (140,2) {ADSR (or the key:\\VCA GATE), LFO, bend};
+  \node[nt] at (218,2) {stereo chorus, 0.6 Hz};
+  \node[nt, anchor=west] at (3,24.5) {pitch: keys, RANGE, PORTA, bend, LFO, DETUNE, drift};
+  \node[nt, anchor=east] at (278,24.5) {shared by the voices: \quad \textbf{LFO} \quad \MD{\textbf{S\&H}} \quad
+     \quad per voice: \EG{\textbf{ADSR}}};
+\end{tikzpicture}}
+
+\begin{blk}{86mm}\raggedright
+\sect[black!60]{Voices: four assign modes}
+\begin{ctl}
+POLY 1 & (bottom pad 6) a new key takes the voice released longest ago; with all four sounding, the oldest note. \\
+POLY 2 & (pad 4) voices fill from the first, so a key played again keeps its voice (for portamento). \\
+UNISON 1 & (pad 7) all four on the lowest key held, spread by DETUNE; a lower key takes over with a new attack,
+  releasing it returns to the next lowest without one. \\
+UNISON 2 & (pad 5) the last four keys share the voices in the order played: one key all four (spread by DETUNE), two
+  keys two each (each pair \(\pm\)half of DETUNE), three or four one each. \\
+\end{ctl}
+In POLY 1 and 2, a key already sounding restarts its own voice. PORTAMENTO (button 5; time on fader 8) glides each
+voice from its own last note. \textbf{HOLD} (Play) keeps the keys played. Each voice drifts slowly in pitch (up to
+\(\pm\)3 cents) and, as the voice cards of an old polysynth do, has its own envelope speed (voice A the fastest, the
+others up to 35 \% slower) and a cutoff slightly off (up to \(\pm\)0.8 \%).
+\end{blk}\nextblk
+\begin{blk}{86mm}\raggedright
+\sect[vcoc]{The oscillator}
+\begin{ctl}
+\VC{WAVE} & (button 1) triangle (power-on) \(\to\) square \(\to\) pulse 40, 30, 20, 10 \% \(\to\) PWM \(\to\) saw
+  \(\to\) off \(\to\) triangle. \\
+\VC{PWM} & the LFO swings the width between 50 and 18.5 \%. \\
+\VC{SUB} & (button 2) a square an octave below: off \(\to\) low \(\to\) mid \(\to\) high. \\
+\VC{NOISE} & (button 4) on/off. \\
+\VC{RANGE} & (Track \(\blacktriangleleft\blacktriangleright\)) 32', 16', 8', 4'. \\
+\end{ctl}
+The wave and the noise are switched, not mixed; the sub has four levels.
+
+\sect[fltc]{The filters}
+A high-pass, then a low-pass. \FL{\textbf{HPF}} (fader 5): 1-pole, no resonance; off at the bottom.
+\FL{\textbf{LPF}}: 4-pole (24 dB/oct), its resonance limited by diodes. RES past \textbf{87 \%}: it
+\textbf{self-oscillates}, a sine at the cutoff, even with every source off. More resonance thins the bass.
+\FL{KYBD} follow (button 6): the cutoff follows the keys by 10, 40, 70 or 100 \% around middle C; at 100 \% a
+self-oscillating filter plays in tune.
+\end{blk}\nextblk
+\begin{blk}{86mm}\raggedright
+\sect[egc]{Envelope and VCA}
+One \EG{\textbf{ADSR}} per voice (faders 1--4) moves the cutoff by ENV>VCF and opens the VCA. \FL{ENV polarity}
+(button 7) turns it upside down on the cutoff. \EG{\textbf{VCA GATE}} (Stop): the key opens the VCA instead (2 ms
+edges); the ADSR still moves the cutoff.
+
+\sect[modc]{Modulation}
+One \textbf{LFO} for all voices: sine, square, saw or inverted saw (button 3), 0.1 -- 80 Hz. It moves the pitch
+(VCO<LFO), the cutoff (VCF<LFO), the level (VCA<LFO, tremolo) and, on PWM, the pulse width; the MOD wheel adds
+vibrato. \textbf{LFO DELAY}: after a fresh key the LFO fades in. \FL{\textbf{S\&H}} (bottom pad 8): noise sampled at
+the trigger rate (TRIG RATE, or two taps on Click 40 ms -- 1 s apart) steps the cutoff, by up to S\&H DEPTH.
+\textbf{BEND} moves the pitch, the cutoff and the level, by BEND>VCO, BEND>VCF and BEND>VCA.
+
+\sect[ensc]{Ensemble}
+\EN{\textbf{ENSEMBLE}} (button 8): a stereo chorus, a slow 0.6 Hz swirl (rate and depth guessed, to tune by ear).
+Off, both sides play the same.
+
+\sect[vcoc]{Audio input}
+\VC{\textbf{INPUT}} (fader 6): the board's audio input (line level, left + right summed) goes into every sounding
+voice's HPF and LPF. The keys gate it (each key opens a voice and its envelope), KYBD follow and the envelope move its
+cutoff, HOLD keeps it open. Not part of a preset; 0 at power-on.
+\end{blk}
+
+%=========================================================================== 4
+\pg
+\head{reference}{4}
+\body
+\begin{blk}{100mm}\raggedright
+\sect[black!60]{Where the values fall \quad\textmd{\fontsize{8}{9}\selectfont knob or fader at \dots}}
+{\fontsize{8}{9.8}\selectfont\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}l r r r r r@{}}
- & 0 & 1/4 & 1/2 & 3/4 & full \\ \hline
+\toprule
+ & 0 & 1/4 & 1/2 & 3/4 & full \\ \midrule
 \EG{\textbf{ATTACK}} (s) & 0.0006 & 0.005 & 0.044 & 0.35 & 3 \\
 \EG{\textbf{DECAY, RELEASE}} (s) & 0.014 & 0.073 & 0.38 & 1.9 & 10 \\
 \FL{\textbf{HPF}} (Hz) & off & 135 & 460 & 1500 & 5000 \\
 \FL{\textbf{LPF}} (Hz, at C4) & 20 & 114 & 650 & 3500 & 20000 \\
-\FL{\textbf{RES}} (feedback) & 0 & 1.2 & 2.3 & 3.4 & 4.6 (self-osc. from 4) \\
+\FL{\textbf{RES}} (feedback; self-osc. from 4) & 0 & 1.2 & 2.3 & 3.4 & 4.6 \\
 \FL{\textbf{ENV>VCF}} (oct) & 0 & 1.8 & 3.5 & 5.2 & 7 \\
 \VC{\textbf{INPUT}} (gain on the input) & 0 & 0.06 & 0.25 & 0.56 & 1 \\
 \VC{\textbf{DETUNE}} (cents, outer) & 0 & 5 & 10 & 15 & 20 \\
@@ -269,30 +371,65 @@ input, shaped by LPF, RES and ENV>VCF.
 \FL{\textbf{VCF<LFO}} (oct) & 0 & 0.25 & 1 & 2.2 & 4 \\
 \textbf{VCA<LFO} (level dips by) & 0 & 25\,\% & 50\,\% & 75\,\% & 100\,\% \\
 \textbf{LFO RATE} (Hz) & 0.1 & 0.54 & 2.9 & 15 & 80 \\
-\textbf{LFO DELAY, PORTA} (s) & 0 & 0.63, 0.13 & 2.5, 0.51 & 5.6, 1.1 & 10, 2 \\
+\textbf{LFO DELAY} (s) & 0 & 0.63 & 2.5 & 5.6 & 10 \\
+\textbf{PORTA} (s) & 0 & 0.13 & 0.51 & 1.1 & 2 \\
 \MD{\textbf{TRIG RATE}} (Hz) & 1 & 2.3 & 5.1 & 11 & 25 \\
 \MD{\textbf{S\&H DEPTH}} (oct) & 0 & 0.76 & 1.5 & 2.2 & 3 \\
-\MD{\textbf{BEND>VCO / VCF / VCA}} & 0 & 3 st / 0.5 oct / 3 dB & 6 / 1 / 6 & 9 / 1.5 / 9 & 12 / 2 / 12 \\
-\MD{\textbf{VIBRATO}} (st, wheel up) & 0 & 0.25 & 0.5 & 0.75 & 1 \\
-\end{tabular}
-\end{card}
+\MD{\textbf{BEND>VCO}} (st) & 0 & 3 & 6 & 9 & 12 \\
+\MD{\textbf{BEND>VCF}} (oct) & 0 & 0.5 & 1 & 1.5 & 2 \\
+\MD{\textbf{BEND>VCA}} (dB) & 0 & 3 & 6 & 9 & 12 \\
+\MD{\textbf{VIBRATO}} (st, wheel up) & 0 & 0.25 & 0.5 & 0.75 & 1 \\ \bottomrule
+\end{tabular}}
 
-\begin{card}{Something seems wrong?}
-\fontsize{7.3}{8.9}\selectfont
-\textbf{Silence}: WAVE off with SUB and NOISE off (and RES below 87\,\%), LPF at the bottom, HPF at
-the top, SUS 0 with a short decay, or VOL down.\quad
-\textbf{A fader button's light is off}: the light only alternates; each press acts.\quad
-\textbf{A knob does nothing}: SOUND is pot mode 1, MOD pot modes 2 and 3 (Shift + top pad 5, 6, 7;
-\texttt{docs/launchkey\_custom\_modes.md}); S\&H DEPTH acts only with S\&H on; or the knob has not caught up yet:
-keep turning.\quad
-\textbf{A fader does nothing}: DETUNE acts only in UNISON, PORTA only with PORTA on, INPUT only on a
-sounding key.\quad
-\textbf{Notes that will not stop}: HOLD (Play).\quad
-\textbf{Lost}: RESET (Undo).\quad
-\textbf{Another patch} (on the SD card): PATCH pad mode (Shift + bottom pad 5), top row; or hold both
-buttons left of the pads and tap a top pad: 1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains,
-7 aeolian, 8 westcoast.
-\end{card}
-\end{minipage}
+\sect[black!60]{Inside}
+{\fontsize{8}{9.8}\selectfont
+LPF: four trapezoidal (zero-delay) one-poles in a ladder, the resonance fed back through a soft clip; each sample
+solves one scalar equation, which has exactly one root, by 2 Newton steps (measured error \(< 6\cdot10^{-5}\)). It
+self-oscillates at the cutoff (within 0.1 \%) from feedback 4; a \(-80\) dB noise floor at its input starts it with
+every source off. Oscillators at 48 kHz with 4-point BLEP edges (saw: aliasing \(-57\) dB at C4, \(-48\) dB at C7);
+the triangle's corners get 4-point BLAMPs (\(-89\) dB at C4, \(-76\) dB at C7). Envelopes per sample; pitch and
+cutoff every 4 samples. Voice cards A--D: envelope times \(\times\)1.00, 1.11, 1.23, 1.35; cutoffs \(+0.010\),
+\(-0.007\), \(+0.004\), \(-0.012\) octave. Code: \texttt{lib/quartet\_voice.h}; patch:
+\texttt{patches/quartet/quartet\_v1.axp}.
+
+\textbf{Load}: DSP 11 \% idle, 70 \% with four voices held, 73 \% with every source, full resonance and the Ensemble;
+patch RAM 22 of 44 KB.}
+\end{blk}\nextblk
+\begin{blk}{82mm}\raggedright
+\sect[black!60]{Something seems wrong?}
+\begin{ctl}
+Silence & WAVE off with SUB and NOISE off (and RES below 87 \%); LPF at the bottom; HPF at the top; SUS 0 with a short
+  decay; or VOL down. \\
+Notes will not stop & HOLD is on (Play). \\
+A knob does nothing & check the pot mode: SOUND is 1, MOD 2 and 3 (Shift + top pad 5, 6, 7; set-up in
+  \texttt{docs/\allowbreak launchkey\_custom\_modes.md}). MOD knobs 3 and 4 are free; S\&H DEPTH acts only with S\&H
+  on. Or the knob has not caught up yet: keep turning. \\
+A fader does nothing & DETUNE acts only on voices sharing a key (UNISON 1; UNISON 2 with one or two keys); PORTA only
+  with PORTA on; INPUT only on a sounding key. \\
+A button's light is off & the light only alternates; each press acts. \\
+Lost & RESET (Undo). \\
+\end{ctl}
+
+\sect[black!60]{Another patch}
+PATCH pad mode (Shift + bottom pad 5) and a top pad, or hold both buttons left of the pads and tap a top pad:
+1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast (on the SD card).
+\end{blk}\nextblk
+\begin{blk}{86mm}\raggedright
+\sect[black!60]{MIDI reference \quad\textmd{\fontsize{8}{9}\selectfont Axoloti Core + Launchkey 49 MK3, standalone}}
+{\fontsize{8}{9.6}\selectfont\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{29mm} L@{}}
+\toprule
+keys, bend, mod & ch 1: notes, pitch bend, CC 1 \\
+knobs: SOUND / MOD & ch 1 CC 21--28 / 41--48 or 51--58 (pot modes 1 / 2, 3) \\
+faders / fader buttons & ch 1 CC 71--79 / 11--19 \\
+pads (Drum mode) & ch 10: top 40--43, 48--51 (presets); bottom 39 POLY 2, 44 UNISON 2, 45 POLY 1, 46 UNISON 1,
+  47 S\&H; 36--38 free \\
+PATCH pads: top / bottom & ch 15 / ch 14 notes 60--72, white keys \\
+\(\blacktriangleleft\) \(\blacktriangleright\) RANGE (Track) & ch 16 CC 102 / 103 \\
+transport & ch 16 CC 76 TAP S\&H, 77 RESET, 115 HOLD, 116 VCA GATE; 74, 75, 117, 118 free \\
+free buttons & ch 16 CC 51 / 52 (Device Select / Lock), 104 / 105 (right of the pads) \\
+patch switch (both buttons left of the pads) & ch 16 CC 106 / 107 (107 held arms it) \\ \bottomrule
+\end{tabularx}}
+\end{blk}
 
 \end{document}

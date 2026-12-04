@@ -116,6 +116,22 @@ keep the engineering sources (service notes, papers) as they are.
     the common ground, each patch on it) + the eight sheets, bound with
     pdfpages (`make cheatsheet`). Each patch keeps its own
     `docs/*cheatsheet.tex`; those PDFs are untracked build steps.
+  - iPad version (Nuno, 2026-12-04: "fits well in iPad format 9th
+    generation"): `docs/cheatsheets_ipad.pdf`, built by `make cheatsheet`
+    from the same sources with `\def\ipad{}` (jobname `*_ipad`). Each page
+    is the screen at its real size, 208 x 156 mm landscape (2160 x 1620 px
+    at 264 ppi), so 9.2 pt shows as 9.2 pt; landscape was my choice (the
+    panel keeps 70 % of its size, 51 % in portrait). The layout lives in
+    `docs/sheet_layout.tex`: sheets write `\begin{blk}{w}` (A4 minipage,
+    iPad a run of a 2-column flow), `\nextblk`, `\pg` (A4 page break; on
+    the iPad chapters run on), `\panel{tikz}` (full width, scaled),
+    `\widestart`/`\wideend`, `\ipadnewpage`, `\onipad{iPad}{A4}`; the ctl
+    tables break between rows there. A big unbreakable table can still
+    overflow a short column: `make cheatsheet` fails on any box > 3 pt
+    over (`tools/check_overfull.sh`); fix with `\ipadnewpage` or
+    `\onipad`. The binder adds a contents link on every page and a
+    bookmark per chapter (`*_ipad.chap`). The A4 output stayed
+    pixel-identical through the conversion (150 dpi, every page).
   - The overlays (`docs/overlays.pdf`, Nuno 2026-12-01) are two blocks
     per patch, laid over the panel with the windows cut out: knobs + pads
     (+ the buttons beside them), faders + fader buttons (+ a transport
@@ -211,9 +227,11 @@ keep the engineering sources (service notes, papers) as they are.
     corners (-76 / -72 dB aliasing at 2090 Hz symmetric / skewed, naive
     -42 / -39). Offline ARM build: **SRAM1 43.4 of 44 KB (96.4 %)**: the
     next groove code must go to SRAM3. DSP not yet measured.
-  - The cheat sheet is now a 4-page manual (Nuno: "more concise but
-    readable ... more like a manual"); the other patches' sheets are still
-    the dense 2-page style.
+  - The cheat sheets are short manuals (Nuno, 2026-12-03/04: "more concise
+    but readable ... more like a manual"): groove first, then the other
+    seven on its template (\head, \sect, \body, the ctl table; page 1 the
+    panel and a quick start). 4 pages each, dexed 5; the binder 34. The
+    rewrite corrected several old statements against the code.
   The loop is always 4 bars: Nuno asked
   (a length button with no display is guesswork). The hub drains
   MIDI from a ring in `tick()`, so the looper state has one writer. The

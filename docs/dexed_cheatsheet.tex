@@ -1,325 +1,460 @@
-% dexed cheat sheet: two landscape A4 pages.  Build: make cheatsheet
-% Every number here comes from lib/dexed_ctl.h, lib/dexed_voices.h and
-% lib/dexed_presets.h (dial values printed from that code), and from the
-% board measurements in patches/bench_dexed (2026-12-02).
+% dexed manual: five landscape A4 pages (a cheat sheet rewritten as a short
+% manual, as groove's, 2026-12-04).  Build: make cheatsheet
+% Every number here comes from lib/dexed_ctl.h, lib/dexed_voices.h,
+% lib/dexed_presets.h, lib/dexed_library.h and lib/dexed_bank_loader.h (dial
+% values printed from that code), tests/make_dexed_banks.cpp, and the board
+% measurements in patches/bench_dexed (2026-12-02).  The cartridge voice list
+% is docs/dexed_banks.tex (generated), laid out by \dxbank, \dxg and \dxv.
 \documentclass{article}
-\usepackage[a4paper,landscape,margin=6mm]{geometry}
+\newcommand{\sheetname}{dexed}
+\newcommand{\sheetdate}{v2 \textperiodcentered{} 2026-12-04}
+\newcommand{\sheetpages}{5}
+\input{sheet_layout}% A4 landscape, or the iPad page: make cheatsheet
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage[default]{sourcesanspro}
 \usepackage{amssymb}
-\usepackage{amsmath}
 \usepackage{tikz}
-\usepackage[most]{tcolorbox}
 \usepackage{array}
 \usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{enumitem}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
+\setlength{\parskip}{1.2mm}
 
 \definecolor{ink}{RGB}{30,30,30}
 \definecolor{snd}{RGB}{20,20,20}       % SOUND-page knob labels
-\definecolor{fxc}{RGB}{30,90,170}      % FX-page knob labels
-\definecolor{ampc}{RGB}{67,160,71}     % carrier envelope
-\definecolor{modc}{RGB}{230,140,20}    % modulator envelope
+\definecolor{fxc}{RGB}{30,90,170}      % FX page
+\definecolor{ampc}{RGB}{67,160,71}     % carriers' envelope
+\definecolor{modc}{RGB}{230,140,20}    % modulators' envelope
 \definecolor{lfoc}{RGB}{150,60,170}    % LFO
 \definecolor{fltc}{RGB}{215,60,50}     % filter
-\definecolor{engc}{RGB}{190,40,110}    % FM: brightness, feedback, detune, algorithm
-\definecolor{freec}{RGB}{170,170,170}  % unassigned
+\definecolor{engc}{RGB}{190,40,110}    % FM: brightness, feedback, detune, algorithm, engine
+\definecolor{vcc}{RGB}{0,130,120}      % choosing voices
 \definecolor{padc}{RGB}{120,170,230}
+\definecolor{freec}{RGB}{170,170,170}  % unassigned
 
 \newcommand{\FX}[1]{\textcolor{fxc}{#1}}
 \newcommand{\EN}[1]{\textcolor{engc}{#1}}
+\newcommand{\LF}[1]{\textcolor{lfoc}{#1}}
+\newcommand{\FL}[1]{\textcolor{fltc}{#1}}
+\newcommand{\CA}[1]{\textcolor{ampc!80!black}{#1}}
+\newcommand{\MO}[1]{\textcolor{modc!85!black}{#1}}
+\newcommand{\VC}[1]{\textcolor{vcc}{#1}}
 \newcommand{\FR}[1]{\textcolor{freec}{#1}}
-\newcommand{\cc}[1]{\textcolor{black!45}{\fontsize{4.6}{5}\selectfont #1}}
-\newcommand{\sm}[1]{{\fontsize{4.4}{5}\selectfont #1}}
+\newcommand{\cc}[1]{\textcolor{black!45}{\fontsize{4.4}{5}\selectfont #1}}
+\newcommand{\st}[1]{\\[-0.5mm]{\fontsize{4.4}{5}\selectfont\color{black!50}#1}}
 
-% knob: x, SOUND label (above), FX label (below)
+% a section: a coloured bar and a title
+\newcommand{\sect}[2][black!75]{%
+  \par\vspace{1.2mm}{\color{#1}\rule[-0.4mm]{1.2mm}{3.6mm}}\hspace{1.5mm}{\fontsize{10.5}{12}\selectfont\bfseries #2}\par\vspace{0.4mm}}
+% the body text and table style
+\newcommand{\body}{\fontsize{9.2}{11.6}\selectfont}
+\newcommand{\note}[1]{{\fontsize{7.8}{9.4}\selectfont\color{black!60}#1}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newenvironment{ctl}{\renewcommand{\arraystretch}{1.18}\tabularx{\linewidth}{@{}>{\raggedright\arraybackslash\bfseries}p{27mm} L@{}}}{\endtabularx}
+\setlist{nosep, leftmargin=4.5mm, itemsep=0.6mm}
+
+% panel pieces
+% \knob{x}{SOUND label (pot mode 1, above)}{FX label (pot modes 2 and 3, below)}
 \newcommand{\knob}[3]{%
-  \draw[fill=black!8, draw=black!60, line width=0.4pt] (#1,63) circle (3.4);
-  \draw[black!60, line width=0.5pt] (#1,63) -- ++(110:2.9);
-  \node[font=\fontsize{5.6}{6.2}\selectfont\bfseries, text=snd, align=center] at (#1,70.2) {#2};
-  \node[font=\fontsize{5.4}{6}\selectfont, text=fxc, align=center] at (#1,55.2) {#3};}
-% pad: col (0..7), row (1 top, 0 bottom), label
+  \draw[fill=black!8, draw=black!60, line width=0.4pt] (#1,62) circle (3.6);
+  \draw[black!60, line width=0.5pt] (#1,62) -- ++(110:3.1);
+  \node[font=\fontsize{5.6}{6.2}\selectfont\bfseries, text=snd, align=center] at (#1,69.8) {#2};
+  \node[font=\fontsize{5.6}{6.2}\selectfont, text=fxc, align=center] at (#1,54.4) {#3};}
 \newcommand{\pad}[3]{%
   \draw[rounded corners=0.8mm, fill=padc!35!white, draw=padc!80!black, line width=0.4pt]
     (36+#1*13.2, 21+#2*13.2) rectangle ++(12,12);
   \node[font=\fontsize{5.2}{5.8}\selectfont, text=ink, align=center, text width=11.5mm]
     at (36+#1*13.2+6, 21+#2*13.2+6) {#3};}
-% fader: x, top label, colour
 \newcommand{\fader}[3]{%
   \draw[fill=black!12, draw=black!50] (#1-0.7,26) rectangle (#1+0.7,52);
-  \draw[fill=#3!60!white, draw=#3!70!black, rounded corners=0.4mm] (#1-2.6,37) rectangle (#1+2.6,41);
+  \draw[fill=#3!60!white, draw=#3!70!black, rounded corners=0.4mm] (#1-2.6,36) rectangle (#1+2.6,40);
   \node[font=\fontsize{5.6}{6.2}\selectfont\bfseries, text=#3!70!black, align=center] at (#1,56) {#2};}
-% small button: x, y, label, colour, width
 \newcommand{\btn}[5]{%
   \draw[rounded corners=0.6mm, fill=#4!25!white, draw=#4!70!black, line width=0.4pt]
     (#1-#5/2,#2-2.6) rectangle (#1+#5/2,#2+2.6);
   \node[font=\fontsize{4.9}{5.4}\selectfont, text=ink, align=center] at (#1,#2) {#3};}
 
-\tcbset{card/.style={enhanced, colback=white, colframe=black!70, boxrule=0.5pt, arc=1.5mm,
-    left=1.6mm, right=1.6mm, top=1.1mm, bottom=1.1mm, toptitle=0.6mm, bottomtitle=0.6mm,
-    fonttitle=\bfseries\fontsize{8.6}{10}\selectfont, coltitle=white, colbacktitle=black!75,
-    fontupper=\fontsize{7.1}{8.5}\selectfont, before skip=0mm, after skip=1.8mm}}
-\newtcolorbox{card}[1]{card, title={#1}}
-\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+% The voice table (page 4): one row per group of 8, one column per top pad.
+% dexed_banks.tex is read with the space active, so the names keep their
+% spaces (RHODES  8 is not RHODES 8): an active space is nothing between the
+% macros, a normal space in a cartridge name and a fixed one in a voice name.
+\begingroup
+  \lccode`\~=`\ %
+  \lowercase{\endgroup
+    \newcommand{\dxspacenone}{\let~\empty}%
+    \newcommand{\dxspacetext}{\let~\space}%
+    \newcommand{\dxspacekeep}{\let~\ }}%
+% and the quote stays the straight one the name has ('Rhodes!!!), not a typographic one
+\begingroup\catcode39=13 \gdef'{\textquotesingle}\endgroup
+% (the iPad page is 196 mm wide: narrower columns, the ten-letter names still fit)
+\newlength{\dxlab}\setlength{\dxlab}{\onipad{22mm}{27mm}}
+\newlength{\dxgrp}\setlength{\dxgrp}{\onipad{15.2mm}{15mm}}
+\newlength{\dxcol}\setlength{\dxcol}{\onipad{19.6mm}{29.5mm}}
+% a row: cartridge label, group label, shaded if #3 is odd
+\newcommand{\dxrow}[3]{%
+  \par\noindent\ifodd#3\rlap{\textcolor{black!6}{\rule[-1.5mm]{\linewidth}{5mm}}}\fi
+  \makebox[\dxlab][l]{\hspace{1mm}#1}\makebox[\dxgrp][l]{#2}\ignorespaces}
+\newcommand{\dxv}[2]{\makebox[\dxcol][l]{\dxspacekeep\ttfamily\onipad{\fontsize{9}{11}}{\fontsize{9.4}{11}}\selectfont #2}\ignorespaces}
+\newcommand{\dxg}[1]{%
+  \dxrow{\ifcase#1\or\textbf{\dxspacetext\dxcart}\or
+    {\fontsize{7.6}{9}\selectfont\color{black!55}bottom pad \the\numexpr\dxcartn+4\relax}\fi}%
+    {\color{black!65}group #1}{#1}}
+\newcommand{\dxbank}[3]{%
+  \par\vspace{0.6mm}{\color{black!35}\hrule height 0.4pt}\vspace{0.6mm}%
+  \def\dxcart{#2}\def\dxcartn{#1}#3\par}
 
 \begin{document}
+%=========================================================================== 1
+\head{6-operator FM, 136 voices, 6 notes at once: the controls}{1}
+\panel{\begin{tikzpicture}[x=1mm,y=1mm]
+  \draw[rounded corners=3mm, fill=black!3, draw=black!40, line width=0.6pt] (0,0) rectangle (278,78);
 
-{\fontsize{16}{18}\selectfont\bfseries dexed}\hspace{3mm}%
-{\fontsize{9.5}{11}\selectfont Axoloti Core + Launchkey 49 MK3 (standalone mode) \textperiodcentered{}
-6 voices of 6-operator FM (Dexed's engines: Mark I or Modern) \textperiodcentered{} \texttt{patches/dexed/dexed\_v1.axp}}\hfill
-{\fontsize{7}{8}\selectfont\color{black!55} v1 \textperiodcentered{} 2026-12-02 \textperiodcentered{} page 1 of 3 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}
-
-\vspace{1.5mm}
-\begin{tikzpicture}[x=1mm,y=1mm]
-  \draw[rounded corners=3mm, fill=black!3, draw=black!40, line width=0.6pt] (0,0) rectangle (284,76);
-
-  % ---- left: screen, track buttons, wheels
   \draw[fill=black!70, draw=black!80, rounded corners=0.8mm] (4,62) rectangle (30,72);
   \node[font=\fontsize{5}{6}\selectfont, text=white] at (17,67) {Launchkey screen};
   \btn{10.5}{54}{\(\blacktriangleleft\) \EN{ALGO}}{engc}{12}
   \btn{23.5}{54}{\EN{ALGO} \(\blacktriangleright\)}{engc}{12}
-  \node[font=\fontsize{4.6}{5}\selectfont, text=black!50] at (17,49) {Track \(\blacktriangleleft\) \(\blacktriangleright\): algorithm 1--32};
   \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (6,8) rectangle (13,40);
   \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (20,8) rectangle (27,40);
   \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center] at (9.5,4.2) {BEND\\[-0.6mm]\(\pm\)2 st};
   \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center, text=lfoc] at (23.5,4.2) {MOD\\[-0.6mm]vibrato};
 
-  % ---- knobs: SOUND (top) / FX (blue, below)
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,75) {KNOBS \quad
-     \textbf{\textcolor{snd}{SOUND}} above \quad \FX{FX} below \quad
-     page = pot mode: Shift + top pad \textbf{5} = SOUND, \textbf{6} or \textbf{7} = \FX{FX} (no MOD page)};
-  \knob{42}{\textcolor{lfoc}{LFO RATE}}{\FX{GLIDE}}
-  \knob{55.2}{\textcolor{lfoc}{LFO DEPTH}}{\FX{DLY TIME}}
-  \knob{68.4}{\EN{BRIGHT}}{\FX{DLY FDBK}}
-  \knob{81.6}{\EN{FEEDBACK}}{\FX{DLY MIX}}
-  \knob{94.8}{\EN{DETUNE}}{\FX{REV AMT}}
-  \knob{108}{VELOCITY}{\FX{REV TIME}}
-  \knob{121.2}{\textcolor{fltc}{CUTOFF}}{\FX{REV DIFF}}
-  \knob{134.4}{\textcolor{fltc}{RESO}}{\FX{REV LP}}
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,76) {KNOBS: two pages \quad
+     \textbf{\textcolor{snd}{SOUND}} above each knob (Shift + top pad 5) \quad \FX{FX} below (Shift + top pad 6 or 7)};
+  \knob{42}{\LF{LFO RATE}}{GLIDE}
+  \knob{55.2}{\LF{LFO DEPTH}}{DLY TIME}
+  \knob{68.4}{\EN{BRIGHT}}{DLY FDBK}
+  \knob{81.6}{\EN{FEEDBACK}}{DLY MIX}
+  \knob{94.8}{\EN{DETUNE}}{REV AMT}
+  \knob{108}{VELOCITY}{REV TIME}
+  \knob{121.2}{\FL{CUTOFF}}{REV DIFF}
+  \knob{134.4}{\FL{RESO}}{REV LP}
   \btn{148}{65.5}{\FR{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
   \btn{148}{58.5}{\FR{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
 
-  % ---- pads + buttons right of the pads
-  \pad{0}{1}{1 E.PIANO 1} \pad{1}{1}{2 E.PIANO 2} \pad{2}{1}{3 E.PIANO 3} \pad{3}{1}{4 RHODES---}
-  \pad{4}{1}{5 RHODES 8} \pad{5}{1}{6 F.RHODES 2} \pad{6}{1}{7 PROPHET-1 a} \pad{7}{1}{8 PROPHET-1 b}
-  \pad{0}{0}{SUSTAIN\\while held} \pad{1}{0}{\textcolor{lfoc}{VIBRATO}\\pressure} \pad{2}{0}{\FX{THROW}\\delay} \pad{3}{0}{\FX{SWELL}\\reverb}
-  \pad{4}{0}{\textbf{E-PIANOS}\\\sm{cartridge 1}} \pad{5}{0}{\textbf{E-PIANOS 2}\\\sm{cartridge 2}} \pad{6}{0}{\textbf{POLY BRASS}\\\sm{cartridge 3}} \pad{7}{0}{\textbf{FM BASSES}\\\sm{cartridge 4}}
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,18) {PADS (Drum mode): top = VOICES 1--8 of the group (power-on: the favourites) \quad bottom: 1--4 while held, 5--8 a cartridge};
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,14) {\textbf{PATCH} mode (Shift + bottom pad 5): top = load patch 1--8 \quad bottom = voices 1--8 of the group \quad back: Shift + Drum};
+  % pads: top = the group's voices (power-on: the favourites), bottom = performance and cartridges
+  \pad{0}{1}{E.PIANO 1\st{1}} \pad{1}{1}{E.PIANO 2\st{2}} \pad{2}{1}{E.PIANO 3\st{3}} \pad{3}{1}{RHODES-{}-{}-\st{4}}
+  \pad{4}{1}{RHODES 8\st{5}} \pad{5}{1}{F.RHODES 2\st{6}} \pad{6}{1}{PROPHET-1 a\st{7}} \pad{7}{1}{PROPHET-1 b\st{8}}
+  \pad{0}{0}{SUSTAIN\st{while held}} \pad{1}{0}{\LF{VIBRATO}\st{pressure}} \pad{2}{0}{\FX{THROW}\st{delay}}
+  \pad{3}{0}{\FX{SWELL}\st{reverb}}
+  \pad{4}{0}{\VC{\textbf{E-PIANOS}}\st{cartridge 1}} \pad{5}{0}{\VC{\textbf{E-PIANOS 2}}\st{cartridge 2}}
+  \pad{6}{0}{\VC{\textbf{POLY BRASS}}\st{cartridge 3}} \pad{7}{0}{\VC{\textbf{FM BASSES}}\st{cartridge 4}}
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,15) {PADS: top = voices 1--8 of the group
+     (power-on: the favourites) \quad bottom: 1--4 while held, 5--8 a cartridge};
   \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,34.2) rectangle ++(12,12);
   \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,21) rectangle ++(12,12);
-  \node[font=\fontsize{4.6}{5}\selectfont, align=center] at (147.6,40.2) {\textbf{GRP}\\\(-\)\\[-0.5mm]{\fontsize{4.2}{5}\selectfont\color{black!45}CC 104}};
-  \node[font=\fontsize{4.6}{5}\selectfont, align=center] at (147.6,27) {\textbf{GRP}\\+\\[-0.5mm]{\fontsize{4.2}{5}\selectfont\color{black!45}CC 105}};
+  \node[font=\fontsize{4.8}{5.4}\selectfont\bfseries, align=center, text=vcc] at (147.6,40.2) {GROUP\\\(-\)};
+  \node[font=\fontsize{4.8}{5.4}\selectfont\bfseries, align=center, text=vcc] at (147.6,27) {GROUP\\+};
 
-  % ---- faders
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (160,75) {FADERS \quad
-     \textcolor{ampc}{\textbf{carriers' env}} \quad \textcolor{modc}{\textbf{modulators' env}} \quad centre = the preset};
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,76) {FADERS \quad
+     \CA{\textbf{carriers' envelope}} \quad \MO{\textbf{modulators' envelope}} \quad centre = the voice};
   \fader{164}{A}{ampc} \fader{172}{D}{ampc} \fader{180}{S}{ampc} \fader{188}{R}{ampc}
   \fader{198}{A}{modc} \fader{206}{D}{modc} \fader{214}{S}{modc} \fader{222}{R}{modc}
   \fader{233}{VOL}{black}
   \btn{164}{17}{\EN{ENGINE}\\MkI/Mod}{engc}{7.4}
   \btn{172}{17}{\FR{--}}{freec}{7.4}
-  \btn{180}{17}{\textcolor{lfoc}{LFO}\\WAVE}{lfoc}{7.4}
+  \btn{180}{17}{\LF{LFO}\\WAVE}{lfoc}{7.4}
   \btn{188}{17}{\FR{--}}{freec}{7.4}
-  \btn{198}{17}{GLIDE\\on/off}{fxc}{7.4}
+  \btn{198}{17}{\FX{GLIDE}\\on/off}{fxc}{7.4}
   \btn{206}{17}{\FR{--}}{freec}{7.4}
   \btn{214}{17}{VELO\\on/off}{black}{7.4}
   \btn{222}{17}{\FX{DELAY}\\on/off}{fxc}{7.4}
-  \btn{233}{17}{\textbf{NEXT}\\VOICE}{black}{7.4}
-  \node[font=\fontsize{4.2}{5}\selectfont, text=black!45] at (233,12.8) {Arm/Select};
-  \node[font=\fontsize{4.6}{5}\selectfont, text=black!50, anchor=west] at (160,10.5) {buttons under the faders: each press acts (toggles or steps to the next option); the light only alternates};
+  \btn{233}{17}{\textbf{NEXT}\\VOICE}{vcc}{7.4}
 
-  % ---- transport (ch 16)
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55] at (263,60) {transport};
-  \btn{249}{52}{\textbf{DICE}\\\cc{74 Capture}}{engc}{8.5}
-  \btn{258.5}{52}{\FR{--}\\\cc{75 Quantise}}{freec}{8.5}
-  \btn{268}{52}{\FX{TAP DELAY}\\\cc{76 Click}}{fxc}{8.5}
-  \btn{277.5}{52}{RESET\\\cc{77 Undo}}{black}{8.5}
-  \btn{249}{43}{\textbf{HOLD}\\\cc{115 Play}}{black}{8.5}
-  \btn{258.5}{43}{\FR{--}\\\cc{116 Stop}}{freec}{8.5}
-  \btn{268}{43}{\FR{--}\\\cc{117 Record}}{freec}{8.5}
-  \btn{277.5}{43}{\FR{--}\\\cc{118 Loop}}{freec}{8.5}
-  \node[font=\fontsize{4.6}{5.2}\selectfont, text=black!50, align=left, anchor=north west] at (245,36)
-     {HOLD latches the keys (press\\again to release); the sustain\\pedal works too (CC 64)};
-\end{tikzpicture}
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60] at (259,62) {TRANSPORT};
+  \btn{245}{54}{\EN{DICE}\\\cc{Capture}}{engc}{8.5}
+  \btn{254.5}{54}{\FR{--}}{freec}{8.5}
+  \btn{264}{54}{\FX{TAP DLY}\\\cc{Click}}{fxc}{8.5}
+  \btn{273.5}{54}{RESET\\\cc{Undo}}{black}{8.5}
+  \btn{245}{45}{\textbf{HOLD}\\\cc{Play}}{black}{8.5}
+  \btn{254.5}{45}{\FR{--}}{freec}{8.5}
+  \btn{264}{45}{\FR{--}}{freec}{8.5}
+  \btn{273.5}{45}{\FR{--}}{freec}{8.5}
+\end{tikzpicture}}
 
-\vspace{1.2mm}
-\begin{minipage}[t]{92mm}\vspace{0pt}
-\begin{card}{SOUND page: the knobs edit the preset's voice}
-\fontsize{6.8}{8.1}\selectfont
-\begin{tabularx}{\linewidth}{@{}l L@{}}
-\textcolor{lfoc}{\textbf{LFO RATE}} & the voice's LFO speed, 0--99 (the voice's units); a preset sets the knob to its value. \\
-\textcolor{lfoc}{\textbf{LFO DEPTH}} & its pitch-modulation depth, 0--99. Vibrato also needs the voice's pitch-mod
-sensitivity: F.RHODES 2 has none, so neither LFO DEPTH nor the mod wheel moves its pitch. \\
-\EN{\textbf{BRIGHT}} & every modulator's output level, \(\pm\)24 steps (about 0.75 dB each) around the preset
-(centre): left darker, right brighter, more bark. \\
-\EN{\textbf{FEEDBACK}} & the feedback operator, 0--7 (the preset's value at its position). \\
-\EN{\textbf{DETUNE}} & scales every operator's detune: left = none (pure), centre = the preset, right = double. \\
-\textbf{VELOCITY} & scales every operator's velocity sensitivity: left = none, centre = the preset, right = double (max 7). \\
-\textcolor{fltc}{\textbf{CUTOFF / RESO}} & a 12 dB/oct low-pass on the output, 20 Hz -- 20 kHz, Q 0.5 -- 20. Fully open
-with RESO at 0 it is bypassed: the voice as Dexed plays it (every preset starts there). \\
-\end{tabularx}
-\end{card}
-\begin{card}{Faders: the envelopes (centre = the preset)}
-The operators each have four rates and four levels. Faders 1--4 move the \textcolor{ampc}{\textbf{carriers'}}
-(what you hear): \textbf{A} = rate 1, \textbf{D} = rates 2 and 3, \textbf{S} = level 3, \textbf{R} = rate 4;
-5--8 the same for the \textcolor{modc}{\textbf{modulators'}} (the timbre's motion). Up = longer (rates \(-\)40 steps at the top)
-or more sustain (level +40); down = shorter. Which operators are carriers follows the algorithm.
-\end{card}
-\end{minipage}\hfill
-\begin{minipage}[t]{64mm}\vspace{0pt}
-\begin{card}{Keys: 6 voices}
-A free voice (the longest released), else the oldest; a key already sounding takes its own voice
-back. Releases wait for the sustain pedal (CC 64), HOLD (Play) and the SUSTAIN pad. Velocity as
-the voice has it (VELO off: every key at 100). At most two notes start per 0.33 ms block: a chord
-of six spreads over 1 ms.
-\end{card}
-\begin{card}{136 voices in groups of 8}
-The 8 favourites (the power-on group), then 4 cartridges of 32 from the SD card: \textbf{E-PIANOS},
-\textbf{E-PIANOS 2}, \textbf{POLY BRASS}, \textbf{FM BASSES}, 4 groups each (all listed on page 3).
-\textbf{Top pads} = voices 1--8 of the group. \textbf{GRP \(-\)/+} (buttons right of the pads) = the
-same pad in the previous / next group, through all 17. \textbf{Bottom pads 5--8} = the first voice of a
-cartridge. \textbf{Arm/Select} (fader button 9) = the next voice, through all 136. \textbf{RESET} (Undo) =
-favourite 1.
-\end{card}
-\begin{card}{Algorithm, dice}
-Track \(\blacktriangleleft\)/\(\blacktriangleright\) steps the voice's algorithm (1--32): the same operators,
-wired differently. \textbf{DICE} (Capture MIDI) rolls the algorithm, FEEDBACK, BRIGHT and DETUNE. A new
-voice undoes every edit.
-\end{card}
-\end{minipage}\hfill
-\begin{minipage}[t]{56mm}\vspace{0pt}
-\begin{card}{Pads}
-\raggedright\textbf{Top} = voices 1--8 of the group. \textbf{Bottom} 1--4, while held:
-\fontsize{6.6}{7.9}\selectfont
-\begin{tabularx}{\linewidth}{@{}l L@{}}
-SUSTAIN & as the pedal \\
-\textcolor{lfoc}{VIBRATO} & pressure = mod wheel \\
-\FX{THROW} & delay throw \\
-\FX{SWELL} & reverb swell \\
-\end{tabularx}\\[0.3mm]
-\fontsize{7.1}{8.5}\selectfont
-Bottom 5--8: a cartridge. \textbf{PATCH} pad mode (Shift + bottom pad 5): top row loads patch 1--8, bottom
-row = voices 1--8 of the group; Shift + Drum returns.
-\end{card}
-\begin{card}{FX page (pot modes 2 and 3)}
-GLIDE (portamento time; button 5 turns it on), delay, reverb, as on the freak card. A preset
-change keeps the FX page: presets are voices.
-\end{card}
-\end{minipage}\hfill
-\begin{minipage}[t]{60mm}\vspace{0pt}
-\begin{card}{Signal path and load}
-6 \(\times\) FM voice (6 operators, 32 algorithms; Dexed's engines) \(\to\)
-DC blocker (5 Hz) \(\to\) low-pass \(\to\) delay \(\to\) reverb \(\to\) VOL. DSP on the board: 33\,\% idle (the reverb 21\,\%),
-84.5\,\% with six keys held and the delay on (Mark I; Modern 82\,\%; \texttt{patches/bench\_dexed}); a note-on costs 5--7\,\% of one
-block. Patch RAM about 39 of 44 KB; the cartridges 53 KB of SDRAM.
-\end{card}
-\begin{card}{Two engines (fader button 1)}
-\textbf{Mark I} (power-on; Dexed's default, so the voices sound as in Dexed; GPL-3.0) or \textbf{Modern}
-(msfa, Apache-2.0): Mark I works in log-sine and exp tables. The button switches the
-engine for new notes; sounding notes keep theirs. The log says which.
-\end{card}
-\end{minipage}
+\vspace{1mm}\body
+\begin{blk}{86mm}
+\sect[vcc]{Quick start}
+\begin{enumerate}
+\item Play the keys: E.PIANO 1 sounds at power-on, six notes at once. The sustain pedal or \textbf{HOLD} (Play) holds them.
+\item Tap a top pad for another of the eight favourites (page 3).
+\item Shape it with the \textbf{SOUND} knobs (Shift + top pad 5): \EN{BRIGHT} and \EN{FEEDBACK} for the bite.
+      Faders 1--8 stretch its envelopes; Track \(\blacktriangleleft\) \(\blacktriangleright\) changes the algorithm.
+\item More voices: a bottom pad 5--8 opens a cartridge; \VC{GROUP \(-\)}~/~\VC{+} (right of the pads) step
+      through the groups of 8; the top pads pick in the group. Page 4 lists all 136.
+\item \textbf{RESET} (Undo) brings back E.PIANO 1 as stored. Any new voice drops your edits.
+\end{enumerate}
+\end{blk}\nextblk
+\begin{blk}{86mm}
+\sect[padc!80!black]{Pads (Drum mode)}
+\begin{ctl}
+Top row & voices 1--8 of the group; at power-on the favourites. \\
+SUSTAIN & bottom pad 1, while held: as the pedal. \\
+\LF{VIBRATO} & bottom pad 2: its pressure acts as the mod wheel. \\
+\FX{THROW} & bottom pad 3: the delay on, with more feedback and level the harder you press. \\
+\FX{SWELL} & bottom pad 4: more reverb and a longer one, the harder you press. \\
+Bottom 5--8 & voice 1 of cartridge 1--4: \VC{E-PIANOS}, \VC{E-PIANOS 2}, \VC{POLY BRASS}, \VC{FM BASSES}. \\
+\VC{GROUP \(-\)} / \VC{+} & the buttons right of the pads: the same pad in the previous / next group. \\
+PATCH mode & Shift + bottom pad 5: the top row loads patch 1--8, the bottom row acts as the top pads. Shift + Drum: back. \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{86mm}
+\sect[black!60]{Faders, buttons, transport}
+\begin{ctl}
+\CA{Faders 1--4} & the carriers' envelope A, D, S, R: the loudness over time. Centre = the voice. \\
+\MO{Faders 5--8} & the modulators' envelope: how the timbre moves. \\
+Fader 9 & volume. \\
+Button 1 & \EN{ENGINE}: Mark I (power-on) or Modern, for new notes. \\
+Button 3 & \LF{LFO WAVE}: the next of six. \\
+Buttons 5, 7, 8 & \FX{GLIDE}, VELOCITY (off: every key at 100), \FX{DELAY}: on / off. \\
+Button 9 & \VC{NEXT VOICE} (Arm/Select), through all 136. \\
+Track \(\blacktriangleleft\) \(\blacktriangleright\) & the algorithm, 1--32. \\
+Transport & \EN{DICE} (Capture) rolls the algorithm and three knobs; \FX{TAP DLY} (Click) sets the delay time;
+  RESET (Undo); HOLD (Play) latches the keys. \\
+\end{ctl}
+\note{Each fader-button press acts; its light only alternates.}
+\end{blk}
 
-%======================================================================
-\newpage
-{\fontsize{16}{18}\selectfont\bfseries dexed}\hspace{3mm}%
-{\fontsize{9.5}{11}\selectfont presets, dial values, troubleshooting}\hfill
-{\fontsize{7}{8}\selectfont\color{black!55} v1 \textperiodcentered{} page 2 of 3}
+%=========================================================================== 2
+\pg
+\head{the knob pages and the envelopes}{2}
+\body
+Turn a knob on the page you are on: the page is the Launchkey's pot mode (Shift + top pad 5 = SOUND, 6 or 7 = FX;
+there is no MOD page). After a new voice or a dice roll changes a value, the knob takes over smoothly as you turn it.
 
-\vspace{1.5mm}
-\begin{minipage}[t]{150mm}\vspace{0pt}
-\begin{card}{The favourites: the power-on group, top pads 1--8; RESET (Undo) = 1 \quad\textmd{\fontsize{6.5}{7}\selectfont (Nuno's choice: three classic e-pianos, three more e-pianos, two poly brass voices)}}
-\fontsize{7.2}{8.7}\selectfont
-\begin{tabularx}{\linewidth}{@{}>{\bfseries}l l L@{}}
-1 E.PIANO 1 & algorithm 5 & a factory voice (ROM1A 11): the classic FM e-piano. \\
-2 E.PIANO 2 & algorithm 12 & factory voice, ROM1B 3. \\
-3 E.PIANO 3 & algorithm 5 & factory voice, ROM1B 4. \\
-4 RHODES--- & algorithm 5 & the most widespread electric-piano voice in the library (\emph{Rhodes Classics} 1). \\
-5 RHODES\ \ 8 & algorithm 7 & the next (\emph{Rhodes Classics} 2). \\
-6 F.RHODES 2 & algorithm 5 & the third (\emph{Rhodes Classics} 3); no vibrato (pitch-mod sensitivity 0). \\
-7 PROPHET-1 a & algorithm 15 & the most widespread voice of that name (bank 3); sounds an octave down (transpose \(-\)12), LFO in key sync. \\
-8 PROPHET-1 b & algorithm 22 & the other voice of that name (one copy, in a brass bank whose checksum fails: the bytes are in range but unverified); an octave down (transpose \(-\)12). Its four carriers are fixed at 1 Hz: their slow rotation against the modulators is the slow, LFO-like movement, with a slight detune. \\
-\end{tabularx}\\[0.3mm]
-In PATCH pad mode the bottom row recalls them too. A preset sets the voice, the SOUND page and faders 1--8;
-the FX page and the volume stay. Source: a CC0 voice library (github.com/visualizersdotnl), the same
-bytes as Nuno's Dexed cartridges \emph{Rhodes Classics} and \emph{Prophet-1 (12 versions)} for 4--7.
-\end{card}
+\begin{blk}{134mm}
+\sect[snd]{SOUND \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5: edits the voice; a new voice resets the page}}
+\begin{ctl}
+\LF{LFO RATE} & the voice's LFO speed, 0--99. The knob starts at the voice's value. \\
+\LF{LFO DEPTH} & the LFO's pitch modulation, 0--99. Vibrato also needs the voice's pitch-mod sensitivity:
+  F.RHODES 2 has none, so neither this knob nor the mod wheel moves its pitch. \\
+\EN{BRIGHT} & every modulator's output level, \(\pm\)24 steps (about 0.75 dB each) around the voice (centre):
+  left darker, right brighter, more bark. \\
+\EN{FEEDBACK} & the feedback operator, 0--7. The knob starts at the voice's value. \\
+\EN{DETUNE} & scales every operator's detune: left none (pure), centre the voice, right double. \\
+VELOCITY & scales every operator's velocity sensitivity: left none, centre the voice, right double (at most 7). \\
+\FL{CUTOFF} & a 12 dB/oct low-pass on the output, 20 Hz -- 20 kHz. \\
+\FL{RESO} & its Q, 0.5 -- 20. CUTOFF fully right with RESO at 0 bypasses the filter: the voice as Dexed plays it.
+  Every voice starts there. \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{134mm}
+\sect[fxc]{FX \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 6 or 7: the effects; a new voice keeps them}}
+\begin{ctl}
+\FX{GLIDE} & the glide (portamento) time. Fader button 5 turns glide on. \\
+\FX{DLY TIME} & the delay, 10 ms -- 1.5 s. Or tap \FX{TAP DLY} (Click) twice: the time between the taps
+  (0.05 -- 1.5 s). \\
+\FX{DLY FDBK} & the repeats: up to 0.95 feedback. \\
+\FX{DLY MIX} & the delay's level. Fader button 8 turns the delay on (off at power-on). \\
+\FX{REV AMT} & how much reverb. \\
+\FX{REV TIME} & the reverb's length. \\
+\FX{REV DIFF}, \FX{REV LP} & its diffusion and its low-pass. \\
+\end{ctl}
+\note{Power-on, as knob values 0--127: glide 20, delay time 70 (0.16 s), feedback 40, mix 30, reverb 40, time 64,
+diffusion 64, low-pass 80.}
+\end{blk}
 
-\begin{card}{Sound design moves}
-\fontsize{7.4}{9.0}\selectfont
-\textbf{Bell tines}: E.PIANO 1, BRIGHT right, FEEDBACK up.\quad
-\textbf{Soft e-piano}: RHODES---, BRIGHT left, VELOCITY right (dynamics in the timbre).\quad
-\textbf{Pad from a piano}: carrier A and R up, modulator A up: the bark fades in.\quad
-\textbf{Chorus feel}: DETUNE right.\quad
-\textbf{Something else}: Track \(\blacktriangleright\) through the algorithms, then BRIGHT and FEEDBACK to taste; RESET to return.
-\end{card}
-\end{minipage}\hfill
-\begin{minipage}[t]{128mm}\vspace{0pt}
-\begin{card}{Where the values fall (knob or fader turned \dots)}
-\fontsize{7.5}{9.2}\selectfont
-\setlength{\tabcolsep}{3pt}
+\begin{blk}{134mm}
+\sect[ampc]{The envelope faders \quad\textmd{\fontsize{8}{9}\selectfont centre = the voice; a new voice resets them}}
+Each of the six operators has its own envelope: four rates and four levels. The faders move them all at once,
+relative to the voice.
+
+\begin{ctl}
+\CA{Faders 1--4} & the carriers' (what you hear): \textbf{A} = rate 1, \textbf{D} = rates 2 and 3,
+  \textbf{S} = level 3, \textbf{R} = rate 4. \\
+\MO{Faders 5--8} & the same for the modulators (how the timbre moves). \\
+Up & longer: each rate up to 40 steps lower; S: level 3 up to 40 steps higher. \\
+Down & shorter, less sustain. \\
+Carriers & which operators they are follows the algorithm. \\
+\end{ctl}
+\note{Rates and levels stay within 0--99.}
+\end{blk}\nextblk
+\begin{blk}{134mm}
+\sect[black!60]{Where the values fall \quad\textmd{\fontsize{8}{9}\selectfont knob or fader turned \dots}}
+{\fontsize{8.6}{10.4}\selectfont\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}l r r r r r@{}}
- & 0 & 1/4 & 1/2 & 3/4 & full \\ \hline
-\textcolor{fltc}{\textbf{CUTOFF}} (Hz) & 20 & 115 & 658 & 3570 & 20480 \\
-\textcolor{fltc}{\textbf{RESO}} (Q) & 0.5 & 1.3 & 3.2 & 7.9 & 20 \\
-\textcolor{lfoc}{\textbf{LFO RATE}} (0--99) & 0 & 25 & 50 & 74 & 99 \\
+\toprule
+ & 0 & 1/4 & 1/2 & 3/4 & full \\ \midrule
+\FL{\textbf{CUTOFF}} (Hz) & 20 & 115 & 658 & 3570 & 20480 \\
+\FL{\textbf{RESO}} (Q) & 0.5 & 1.3 & 3.2 & 7.9 & 20 \\
+\LF{\textbf{LFO RATE}}, \LF{\textbf{LFO DEPTH}} (0--99) & 0 & 25 & 50 & 74 & 99 \\
 \EN{\textbf{BRIGHT}} (output-level steps) & \(-\)24 & \(-\)12 & 0 & +11 & +24 \\
 envelope faders (rate / level steps) & \(-\)40 & \(-\)20 & 0 & +19 & +40 \\
-\FX{\textbf{DLY TIME}} (s) & 0.010 & 0.035 & 0.125 & 0.42 & 1.5 \\
-\end{tabular}\\[0.5mm]
-Rates and levels are clamped to 0--99. Envelope faders: a rate goes down by the step (up = longer), level 3 up.
-Power-on FX page: glide 20, delay 0.16 s (off), feedback 40, mix 30, reverb 40, time 64, diffusion 64, lowpass 80.
-\end{card}
+\FX{\textbf{DLY TIME}} (s) & 0.010 & 0.035 & 0.125 & 0.42 & 1.5 \\ \bottomrule
+\end{tabular}}
 
-\begin{card}{Something seems wrong?}
-\fontsize{7.5}{9.2}\selectfont
-\textbf{No sound}: VOL up? CUTOFF down with RESO at 0 closes the filter: turn CUTOFF fully right.\\[0.4mm]
-\textbf{Notes cut off}: six voices; with the pedal or HOLD the oldest is taken. Release HOLD (Play).\\[0.4mm]
-\textbf{No vibrato}: the voice's pitch-mod sensitivity is 0 (F.RHODES 2), or LFO DEPTH and the wheel are at 0.\\[0.4mm]
-\textbf{A knob does nothing at first}: pickup; it takes over when it passes the value (the log says ``caught up'').\\[0.4mm]
-\textbf{Knobs do something else}: check the pot mode (Shift + top pad 5 = SOUND, 6 or 7 = FX).\\[0.4mm]
-\textbf{Lost}: RESET (Undo).\\[0.4mm]
-\textbf{Only 8 voices}: the cartridges are not on the card (the log says why). ``Upload to SD Card'' copies them to \texttt{/dexed}.\\[0.4mm]
-\textbf{Another patch} (on the SD card): PATCH pad mode (Shift + bottom pad 5) and a top pad, or hold both buttons left of the pads and tap a top pad: 1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast.
-\end{card}
+\sect[engc]{Algorithm, LFO wave, dice}
+\begin{ctl}
+Track \(\blacktriangleleft\) \(\blacktriangleright\) & the voice's algorithm, 1--32: the same operators, wired
+  differently. \\
+\LF{LFO WAVE} & fader button 3: triangle, saw down, saw up, square, sine, sample \& hold. \\
+\EN{DICE} & (Capture) rolls the algorithm, FEEDBACK, BRIGHT and DETUNE. \\
+\end{ctl}
+\note{A new voice, or RESET, undoes them all.}
+\end{blk}
 
-\begin{card}{MIDI reference (beyond the freak card)}
-\fontsize{7.4}{9.0}\selectfont
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}l l@{}}
-keys, bend, mod, sustain pedal & ch 1 notes, pitch bend, CC 1, CC 64 \\
-FX page (knobs, pot modes 2 and 3) & ch 1 CC 41--48, 51--58 \\
-ALGORITHM \(-\) / + (track \(\blacktriangleleft\)/\(\blacktriangleright\)) & ch 16 CC 102 / 103 \\
-HOLD (Play) & ch 16 CC 115 \\
-PATCH pads: top (patch) / bottom (voice) & ch 15 / ch 14 notes 60--72, white keys \\
-GRP \(-\) / + (buttons right of the pads) & ch 16 CC 104 / 105 \\
-NEXT VOICE (Arm/Select, fader button 9) & ch 1 CC 19 \\
-free: Quantise, Stop, Record, Loop & ch 16 CC 75, 116--118 \\
-\end{tabular}
-\end{card}
-\end{minipage}
+%=========================================================================== 3
+\pg
+\ipadnewpage % the favourites table needs a full column
+\head{the favourites, choosing voices, the engines}{3}
+\body
+\sect[vcc]{The favourites \quad\textmd{\fontsize{8}{9}\selectfont the power-on group: top pads 1--8; RESET (Undo) = 1.
+  Nuno's choice: three classic electric pianos, three more, two poly brass voices}}
+{\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\linewidth}{@{}r >{\ttfamily}l c L@{}}
+\toprule
+pad & \normalfont voice & algorithm & what it is \\ \midrule
+1 & E.PIANO 1 & 5 & a factory voice (ROM1A 11): the classic FM electric piano. \\
+2 & E.PIANO 2 & 12 & a factory voice (ROM1B 3). \\
+3 & E.PIANO 3 & 5 & a factory voice (ROM1B 4). \\
+4 & RHODES-{}-{}- & 5 & the most widespread electric-piano voice in the library (\emph{Rhodes Classics} 1). \\
+5 & RHODES\ \ 8 & 7 & the next (\emph{Rhodes Classics} 2). \\
+6 & F.RHODES 2 & 5 & the third (\emph{Rhodes Classics} 3). No vibrato: its pitch-mod sensitivity is 0. \\
+7 & PROPHET-1 a & 15 & poly brass: the most widespread voice of that name (\emph{Prophet-1 (12 versions)}, voice 3).
+  It sounds an octave down (transpose \(-\)12). LFO key sync: the LFO restarts when a key starts with none held. \\
+8 & PROPHET-1 b & 22 & the only other voice of that name: one copy, in a brass bank whose checksum fails (the bytes are
+  in range, but unverified). An octave down (transpose \(-\)12). Its four carriers are fixed at 1 Hz: their slow
+  rotation against the modulators is the slow, LFO-like movement and the slight detune. \\ \bottomrule
+\end{tabularx}}
+\note{Source: a CC0 voice library (github.com/visualizersdotnl). 4--7 are the same bytes as Nuno's Dexed cartridges
+\emph{Rhodes Classics} (voices 1--3) and \emph{Prophet-1 (12 versions)} (voice 3); the checksums of the banks of 1--7
+were verified.}
 
-%======================================================================
-\newpage
-{\fontsize{16}{18}\selectfont\bfseries dexed}\hspace{3mm}%
-{\fontsize{9.5}{11}\selectfont the cartridges on the SD card (\texttt{/dexed}): 128 more voices}\hfill
-{\fontsize{7}{8}\selectfont\color{black!55} v1 \textperiodcentered{} page 3 of 3}
+\begin{blk}{86mm}
+\sect[vcc]{Choosing voices}
+136 voices in 17 groups of 8: the favourites, then four cartridges of 32 on the SD card (page 4).
 
-\vspace{1.5mm}
-\begin{card}{Reaching them}
-\textbf{Bottom pad 5--8}: group 1, voice 1 of that cartridge. \textbf{GRP +} / \textbf{GRP \(-\)} (buttons right of
-the pads): the next / previous group, the same pad (favourites \(\to\) E-PIANOS 1--4 \(\to\) E-PIANOS 2 1--4 \(\to\) POLY BRASS 1--4
-\(\to\) FM BASSES 1--4 \(\to\) favourites). \textbf{Top pads}: the voice in the group. \textbf{Arm/Select}: the next voice.
-Built by \texttt{tools/make\_dexed\_banks.sh} from a CC0 voice library: per category the 32 most widespread
-distinct sounds under a matching name (banks with a valid checksum only), most copied first, each checked to play
-(a bare note at C4, basses C2, peaks above \(-\)20 dBFS) and to use no amplitude modulation (AMS: on the board it costs about a voice per operator, so 6 notes of such a voice reach 100\,\% DSP). A name can appear twice: two different sounds. Your own
-cartridges: any 32-voice \texttt{.syx} from Dexed in \texttt{/dexed} (8.3 names); up to 12 load, in name order, after these; avoid voices with AMS.
-\end{card}
-\newcommand{\dxbank}[3]{\begin{minipage}[t]{68.5mm}\vspace{0pt}\begin{card}{#1 \ #2 \quad\textmd{\fontsize{6.5}{7}\selectfont bottom pad \the\numexpr#1+4\relax}}\fontsize{7.0}{8.0}\selectfont #3\end{card}\end{minipage}\hfill}
-\newcommand{\dxg}[1]{\par\vspace{0.5mm}\textbf{group #1}\par}
-\newcommand{\dxv}[2]{\makebox[3mm][r]{#1}\ \texttt{#2}\par}
-\noindent\input{dexed_banks.tex}
+\begin{ctl}
+Top pads & voice 1--8 of the group. \\
+\VC{GROUP \(-\)} / \VC{+} & the same pad in the previous / next group: favourites \(\to\) E-PIANOS 1--4
+  \(\to\) E-PIANOS 2 1--4 \(\to\) POLY BRASS 1--4 \(\to\) FM BASSES 1--4 \(\to\) favourites. \\
+Bottom pads 5--8 & voice 1 of cartridge 1--4. \\
+\VC{NEXT VOICE} & (Arm/Select, fader button 9) the next voice, through all 136. \\
+RESET & (Undo) favourite 1. \\
+PATCH mode & the bottom row acts as the top pads. \\
+\end{ctl}
+\note{A voice sets the SOUND page, faders 1--8, the algorithm and the LFO wave. The FX page, the volume and
+the fader-button switches stay.}
+\end{blk}\nextblk
+\begin{blk}{86mm}
+\sect[engc]{Two engines \quad\textmd{\fontsize{8}{9}\selectfont fader button 1}}
+\begin{ctl}
+\EN{Mark I} & power-on. Dexed's default, so the voices sound as in Dexed. It works in log-sine and exp tables.
+  GPL-3.0. \\
+\EN{Modern} & msfa, Apache-2.0. \\
+Switching & applies to new notes; sounding notes keep their engine. The log says which. \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{86mm}
+\sect[black!60]{Sound design moves}
+\begin{ctl}
+Bell tines & E.PIANO 1, BRIGHT right, FEEDBACK up. \\
+Soft e-piano & RHODES-{}-{}-, BRIGHT left, VELOCITY right: the dynamics move into the timbre. \\
+Pad from a piano & carrier A and R up, modulator A up: the bark fades in. \\
+Chorus feel & DETUNE right. \\
+Something else & Track \(\blacktriangleright\) through the algorithms, then BRIGHT and FEEDBACK to taste.
+  RESET to return. \\
+\end{ctl}
+\end{blk}
+
+%=========================================================================== 4
+\pg
+\head{the 136 voices}{4}
+\body
+A row is a group: the top pads play its eight voices, \VC{GROUP \(-\)} / \VC{+} move one row up / down (round
+the end). Bottom pads 5--8 jump to a cartridge's group 1. A name can appear twice: two different sounds.
+
+\widestart\vspace{1mm}
+{\setlength{\parskip}{0pt}\setlength{\baselineskip}{5mm}\setlength{\lineskip}{0pt}\setlength{\lineskiplimit}{0pt}%
+\dxrow{}{}{0}{\fontsize{8.6}{10}\selectfont\color{black!60}%
+  \makebox[\dxcol][l]{top pad 1}\makebox[\dxcol][l]{top pad 2}\makebox[\dxcol][l]{top pad 3}\makebox[\dxcol][l]{top pad 4}%
+  \makebox[\dxcol][l]{top pad 5}\makebox[\dxcol][l]{top pad 6}\makebox[\dxcol][l]{top pad 7}\makebox[\dxcol][l]{top pad 8}}\par
+\vspace{0.6mm}{\color{black!35}\hrule height 0.4pt}\vspace{0.6mm}%
+\dxrow{\textbf{favourites}}{\color{black!65}power-on}{1}%
+  \dxv{1}{E.PIANO 1}\dxv{2}{E.PIANO 2}\dxv{3}{E.PIANO 3}\dxv{4}{RHODES-{}-{}-}%
+  \dxv{5}{RHODES\ \ 8}\dxv{6}{F.RHODES 2}\dxv{7}{PROPHET-1 a}\dxv{8}{PROPHET-1 b}\par
+{\catcode32=13 \catcode39=13 \dxspacenone\input{dexed_banks.tex}}%
+\par\vspace{0.6mm}{\color{black!35}\hrule height 0.4pt}}\wideend
+
+\begin{blk}{134mm}
+\sect[vcc]{The four cartridges \quad\textmd{\fontsize{8}{9}\selectfont \texttt{/dexed} on the SD card}}
+{\raggedright Built by \texttt{tools/make\_dexed\_banks.sh} from a CC0 voice library. Per category, the 32 most widespread distinct
+sounds stored under a matching name, from banks with a valid checksum only, most copied first. Each was checked to
+play (a bare note at C4, basses at C2, peaking between \(-\)20 dBFS and full scale) and to use no amplitude
+modulation: on the board each operator with it costs about a voice, so six notes of such a voice reached 100\,\% DSP.\par}
+\end{blk}\nextblk
+\begin{blk}{134mm}
+\sect[vcc]{Your own cartridges}
+\begin{ctl}
+Where & a 32-voice \texttt{.syx} as Dexed saves it (4104 bytes), in \texttt{/dexed} on the card, with an 8.3 name. \\
+How many & 12 cartridges load in all, in name order: these four (\texttt{1\_EPIANO} \dots{} \texttt{4\_BASS}) and
+  up to 8 of yours. A name sorting after \texttt{4\_BASS.SYX} keeps bottom pads 5--8 as they are. \\
+Reaching them & GROUP + past FM BASSES 4, or NEXT VOICE. \\
+Avoid & voices with amplitude modulation (see left). \\
+\end{ctl}
+\end{blk}
+
+%=========================================================================== 5
+\pg
+\head{keys, signal path, troubleshooting, reference}{5}
+\body
+\begin{blk}{86mm}
+\sect[black!60]{Keys: six notes at once}
+A new note takes a free voice (the longest released), else the oldest; a key already sounding takes its own voice
+back. Releases wait for the sustain pedal (CC 64), \textbf{HOLD} (Play: press again to release) and the SUSTAIN pad.
+Velocity as the voice has it; with VELOCITY off (fader button 7) every key plays at 100. At most two notes start per
+0.33 ms block, so a chord of six starts within 1 ms.
+
+\sect[black!60]{Signal path and load}
+6 \(\times\) FM voice (6 operators, 32 algorithms; Dexed's engines) \(\to\) DC blocker (5 Hz) \(\to\) low-pass
+\(\to\) delay \(\to\) reverb \(\to\) VOL.
+
+DSP on the board: 33\,\% idle (the reverb 21\,\%), each sounding note about 7.8\,\% more; 84.5\,\% with six keys held
+and the delay on (Mark I; Modern 82\,\%; \texttt{patches/bench\_dexed}). A note-on costs 5--7\,\% of one block.
+Patch RAM about 39 of 44 KB; the cartridges 53 KB of SDRAM.
+\end{blk}\nextblk
+\begin{blk}{86mm}
+\sect[black!60]{Something seems wrong?}
+\begin{ctl}
+No sound & VOL up? CUTOFF down with RESO at 0 closes the filter: turn CUTOFF fully right. \\
+Notes cut off & six notes at most; with the pedal or HOLD the oldest is taken. Release HOLD (Play). \\
+No vibrato & the voice's pitch-mod sensitivity is 0 (F.RHODES 2), or LFO DEPTH and the wheel are at 0. \\
+A knob or fader lags & after a new voice it takes over smoothly and meets its value by the end of its travel
+  at the latest (the log says ``caught up''). \\
+Knobs do something else & check the pot mode: Shift + top pad 5 = SOUND, 6 or 7 = FX. \\
+Only 8 voices & the cartridges are not on the card (the log says why; a bottom pad 5--8 logs ``no cartridge'').
+  ``Upload to SD Card'' copies them to \texttt{/dexed}. \\
+Lost & RESET (Undo). \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{86mm}
+\sect[black!60]{Another patch}
+PATCH pad mode (Shift + bottom pad 5) and a top pad, or hold both buttons left of the pads and tap a top pad:
+1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast.
+
+\sect[black!60]{The patch}
+{\raggedright\texttt{patches/dexed/dexed\_v1.axp}, for an Axoloti Core with a Launchkey 49 MK3 in standalone mode.
+Source and set-up: github.com/ndlopes-github/axoloti-playground; the Launchkey's custom modes:
+\texttt{docs/launchkey\_custom\_modes.md}.\par}
+\end{blk}
+
+\widestart\vspace{2mm}
+\sect[black!60]{MIDI reference \quad\textmd{\fontsize{8}{9}\selectfont Launchkey 49 MK3, standalone}}
+{\fontsize{8.4}{10}\selectfont\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{@{}l L l L@{}}
+\toprule
+keys, bend, mod, pedal & ch 1: notes, pitch bend, CC 1, CC 64 &
+  \(\blacktriangleleft\) / \(\blacktriangleright\) ALGO (Track) & ch 16 CC 102 / 103 \\
+knobs: SOUND / FX & ch 1 CC 21--28 / 41--48 and 51--58 (pot modes 1 / 2 and 3) &
+  GROUP \(-\) / + (right of the pads) & ch 16 CC 104 / 105 \\
+faders / fader buttons & ch 1 CC 71--79 / 11--19 (NEXT VOICE: CC 19) &
+  patch switch (both buttons left of the pads) & ch 16 CC 106 / 107 (107 held arms it) \\
+pads (Drum mode) & ch 10 notes 36--51, velocity, poly pressure &
+  transport & ch 16 CC 74 DICE, 76 TAP DLY, 77 RESET, 115 HOLD \\
+PATCH pads: top (patch) / bottom (voice) & ch 15 / ch 14 notes 60--72, white keys &
+  free & ch 16 CC 51, 52 (Device Select, Lock), 75, 116--118 (Quantise, Stop, Record, Loop) \\ \bottomrule
+\end{tabularx}}\wideend
 
 \end{document}

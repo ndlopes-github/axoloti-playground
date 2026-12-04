@@ -3,7 +3,10 @@
 % Every number here comes from lib/groove_ctl.h, lib/groove_seq.h,
 % lib/groove_synth.h, lib/groove_drums.h and objects/kit_bb/CREDITS.md.
 \documentclass{article}
-\usepackage[a4paper,landscape,margin=9mm]{geometry}
+\newcommand{\sheetname}{groove}
+\newcommand{\sheetdate}{v2 \textperiodcentered{} 2026-12-03}
+\newcommand{\sheetpages}{4}
+\input{sheet_layout}% A4 landscape, or the iPad page: make cheatsheet
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage[default]{sourcesanspro}
@@ -40,11 +43,6 @@
 \newcommand{\cc}[1]{\textcolor{black!45}{\fontsize{4.6}{5}\selectfont #1}}
 \newcommand{\st}[1]{\\[-0.5mm]{\fontsize{4.4}{5}\selectfont\color{black!50}#1}}
 
-% the page header: title, subtitle, page
-\newcommand{\head}[2]{%
-  {\fontsize{16}{18}\selectfont\bfseries groove}\hspace{3mm}{\fontsize{10}{12}\selectfont #1}\hfill
-  {\fontsize{7.5}{9}\selectfont\color{black!55} v2 \textperiodcentered{} 2026-12-03 \textperiodcentered{} page #2 of 4}\par
-  \vspace{-1mm}{\color{black!35}\rule{\linewidth}{0.5pt}}\par\vspace{1mm}}
 % a section: a coloured bar and a title
 \newcommand{\sect}[2][black!75]{%
   \par\vspace{1.2mm}{\color{#1}\rule[-0.4mm]{1.2mm}{3.6mm}}\hspace{1.5mm}{\fontsize{10.5}{12}\selectfont\bfseries #2}\par\vspace{0.4mm}}
@@ -80,7 +78,7 @@
 \begin{document}
 %=========================================================================== 1
 \head{a looper for drums and chords: the controls}{1}
-\begin{tikzpicture}[x=1mm,y=1mm]
+\panel{\begin{tikzpicture}[x=1mm,y=1mm]
   \draw[rounded corners=3mm, fill=black!3, draw=black!40, line width=0.6pt] (0,0) rectangle (278,78);
 
   \draw[fill=black!70, draw=black!80, rounded corners=0.8mm] (4,62) rectangle (30,72);
@@ -142,10 +140,10 @@
   \btn{254.5}{45}{\TR{STOP}}{trc}{8.5}
   \btn{264}{45}{\TR{RECORD}}{trc}{8.5}
   \btn{273.5}{45}{\textcolor{freec}{--}}{freec}{8.5}
-\end{tikzpicture}
+\end{tikzpicture}}
 
 \vspace{1mm}\body
-\begin{minipage}[t]{86mm}\vspace{0pt}
+\begin{blk}{86mm}
 \sect[trc]{Quick start}
 \begin{enumerate}
 \item Hold \TR{STYLE} (the upper button right of the pads) and tap a pad: the drums of that style fill the 4-bar loop,
@@ -155,8 +153,8 @@
 \item Shape it while it plays: the \BK{BEAT} knobs for the drums, the \CK{CHORDS} knobs for the chords.
 \item \TR{UNDO} takes back the last change; pressed again, it redoes it.
 \end{enumerate}
-\end{minipage}\hfill
-\begin{minipage}[t]{86mm}\vspace{0pt}
+\end{blk}\nextblk
+\begin{blk}{86mm}
 \sect[padc!80!black]{Pads: three modes}
 \begin{ctl}
 Drum mode & the 16 drums; harder is louder; press past 3/4 of the pressure to roll 16ths. \\
@@ -165,8 +163,8 @@ Drum mode & the 16 drums; harder is louder; press past 3/4 of the pressure to ro
 PATCH mode & Shift + bottom pad 5: top row loads patch 1--8, bottom row synth preset 0--7. \\
 \PF{PERFORM} mode & Shift + bottom pad 6: performance pads, page 3. Shift + Drum pad: back to drums. \\
 \end{ctl}
-\end{minipage}\hfill
-\begin{minipage}[t]{86mm}\vspace{0pt}
+\end{blk}\nextblk
+\begin{blk}{86mm}
 \sect[black!60]{Faders, buttons, transport}
 \begin{ctl}
 Faders 1--5 & levels: kick, snare, hats, percussion, chords. \\
@@ -176,16 +174,16 @@ Buttons 1--5 & mute a group (each press toggles). \\
 Buttons 6--9 & sub oscillator, velocity \(\to\) cutoff, chorus (off, I, II, I+II), next synth preset. \\
 Transport & \TR{CAPTURE} the last loop played; \TR{QUANTISE} drum input to 16ths; \TR{CLICK} metronome. \\
 \end{ctl}
-\end{minipage}
+\end{blk}
 
 %=========================================================================== 2
-\newpage
+\pg
 \head{the four knob pages}{2}
 \body
 Turn a knob on the page you are on: the page is the Launchkey's pot mode (Shift + top pad 5, 6, 7 or 8). After a
 preset or a style changes a value, the knob takes over smoothly as you turn it.
 
-\begin{minipage}[t]{134mm}\vspace{0pt}
+\begin{blk}{134mm}
 \sect[chc]{1 \quad SYNTH \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5: the sound of the chords}}
 \begin{ctl}
 LFO RATE & 0.05 -- 20 Hz. The LFO moves the wave's shape (\(\blacktriangleright\)), the cutoff (LFO DEPTH) and, with the mod wheel, the pitch. \\
@@ -199,8 +197,8 @@ SHAPE \(\blacktriangleright\) & how far the LFO moves the wave's shape, 0 -- 3: 
   its symmetry (towards a saw); \textbf{saw} a second saw sliding against it (a phasing shimmer); \textbf{sine} its
   brightness. \\
 \end{ctl}
-\end{minipage}\hfill
-\begin{minipage}[t]{134mm}\vspace{0pt}
+\end{blk}\nextblk
+\begin{blk}{134mm}
 \sect[ckc]{2 \quad CHORDS \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 6: how the recorded chords play}}
 \begin{ctl}
 RHYTHM & off, or the held chord struck again on a pattern of 16ths: quarters, eighths, off-beats, 3-3-2, broken, pushes, a 16th figure. \\
@@ -212,9 +210,9 @@ VELOCITY & softer (a quarter) -- as played (centre) -- louder (all at full). \\
 LAY BACK & the chords up to a 16th late, behind the beat. \\
 \end{ctl}
 The recording itself never changes: knobs off or centred play it as recorded.
-\end{minipage}
+\end{blk}
 
-\begin{minipage}[t]{134mm}\vspace{0pt}
+\begin{blk}{134mm}
 \sect[gvc]{3 \quad GROOVE \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 7: tempo, feel and effects}}
 \begin{ctl}
 TEMPO & 40 -- 180 BPM (a style sets it). \\
@@ -224,8 +222,8 @@ DLY TIME & a delay in beats: 1/16, 1/8, dotted 1/8, 1/4, dotted 1/4, 1/2. \\
 DLY FDBK, DLY LEVEL & the delay's repeats and level. \\
 REV LEVEL, REV TIME & the reverb (after the delay). How much of the drums and chords reaches them: faders 6, 7. \\
 \end{ctl}
-\end{minipage}\hfill
-\begin{minipage}[t]{134mm}\vspace{0pt}
+\end{blk}\nextblk
+\begin{blk}{134mm}
 \sect[bkc]{4 \quad BEAT \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 8: the drums as they play}}
 \begin{ctl}
 DENSITY & centre: as written. Left, the weakest hits go first (ghosts, 16th hats, percussion, then the eighths, the
@@ -236,13 +234,13 @@ GHOSTS, ACCENT & ghost notes silent -- double; accents plain -- full. \\
 HAT SWING & more swing for hats and percussion (kick and snares keep SWING). \\
 KICK, SNARE TUNE & \(\pm\)1 octave. \quad \textbf{HAT DECAY} full: as recorded; lower: 1.3 s down to 20 ms. \\
 \end{ctl}
-\end{minipage}
+\end{blk}
 
 %=========================================================================== 3
-\newpage
+\pg
 \head{drums: styles, the loop, performing}{3}
 \body
-\begin{minipage}[t]{146mm}\vspace{0pt}
+\begin{blk}{146mm}
 \sect[trc]{The 16 styles \quad\textmd{\fontsize{8}{9}\selectfont hold STYLE + pad (swing: the first 16th's share in \%, drunk 0 -- 1)}}
 {\fontsize{8.2}{10}\selectfont
 \setlength{\tabcolsep}{2.4pt}
@@ -280,15 +278,23 @@ a kick-snare answer, or a gap with an open hat). \textbf{A variation} (the style
 \PF{VARIATION} pad) draws the optional hits anew, moves some kicks by a 16th and brings other hits in or out.
 A new style also sets tempo, swing and drunk; a variation keeps them. Hits you play land on the 16th grid
 while \TR{QUANTISE} is on (power-on), with the swing.
-\end{minipage}\hfill
-\begin{minipage}[t]{122mm}\vspace{0pt}
+\end{blk}\nextblk
+\begin{blk}{122mm}
 \sect[pfc]{PERFORM pads \quad\textmd{\fontsize{8}{9}\selectfont Shift + bottom pad 6; each acts while held, the bottom-left five on the press}}
 {\fontsize{8}{9.6}\selectfont\renewcommand{\arraystretch}{1.25}\setlength{\tabcolsep}{1.6pt}
+\onipad{% a column is too narrow for eight: the pads in two halves
+\begin{tabularx}{\linewidth}{@{}l *{4}{>{\centering\arraybackslash}X}@{}}
+\toprule
+top 1--4 & BUSY & SPARSE & REPEAT 1/4 & REPEAT 1/8 \\
+top 5--8 & REPEAT 1/16 & FILL & KILL KICK & KILL SNARE \\ \midrule
+bottom 1--4 & SCENE 1 & SCENE 2 & SCENE 3 & SCENE 4 \\
+bottom 5--8 & VARIATION & KILL HATS & KILL PERC & KILL CHORDS \\ \bottomrule
+\end{tabularx}}{%
 \begin{tabularx}{\linewidth}{@{}l *{8}{>{\centering\arraybackslash}X}@{}}
 \toprule
 top & BUSY & SPARSE & REPEAT 1/4 & REPEAT 1/8 & REPEAT 1/16 & FILL & KILL KICK & KILL SNARE \\
 bottom & SCENE 1 & SCENE 2 & SCENE 3 & SCENE 4 & VARIATION & KILL HATS & KILL PERC & KILL CHORDS \\ \bottomrule
-\end{tabularx}}
+\end{tabularx}}}
 \begin{ctl}
 BUSY, SPARSE & DENSITY at 0.8 (nearly every hit) / 0.2 (kicks and backbeats) while held. \\
 REPEAT & the drums of the 1/4, 1/8 or 1/16 being played, over and over; the loop keeps time underneath and the chords play on. \\
@@ -303,13 +309,13 @@ Bottom row: \DR{KICK}, \DR{SNARE}, \DR{GHOST} (a softer 909 snare), \DR{CLAP}, \
 \DR{TOM}, \DR{RIDE}. Fischer's TR-808 recordings and TR-8 recordings (\emph{MckSamplePacks}); closed hats cut the
 open hat. Groups for the faders: \DR{KICK} the kicks; \DR{SNARE} snares, ghost, clap, snap; \DR{HATS} hats, ride;
 \DR{PERC} rims, shaker, conga, tom. Your own kit: \texttt{/kit/NN\_name.wav} on the card, NN = 01--16 the pad (any WAV).
-\end{minipage}
+\end{blk}
 
 %=========================================================================== 4
-\newpage
+\pg
 \head{chords, the looper, reference}{4}
 \body
-\begin{minipage}[t]{88mm}\vspace{0pt}
+\begin{blk}{88mm}
 \sect[trc]{The looper}
 \begin{ctl}
 \TR{RECORD} & records what you play on top of the loop (from stopped it starts the loop). Again: back to playing. \\
@@ -320,8 +326,8 @@ Chords & kept exactly as played, held notes and all; the sustain pedal holds the
 \DR{ERASE} + a key & all the chords leave the loop (the drums stay). \\
 \DR{ERASE} + \TR{RECORD} & clears the whole loop. \\
 \end{ctl}
-\end{minipage}\hfill
-\begin{minipage}[t]{88mm}\vspace{0pt}
+\end{blk}\nextblk
+\begin{blk}{88mm}
 \sect[chc]{Synth presets \quad\textmd{\fontsize{8}{9}\selectfont NEXT PRESET, or PATCH mode's bottom row}}
 \begin{ctl}
 0 warm brass & saw + sub, a filter swell, chorus I \\
@@ -334,8 +340,8 @@ Chords & kept exactly as played, held notes and all; the sustain pedal holds the
 7 reso sweep & a slow LFO on a resonant cutoff \\
 \end{ctl}
 {\fontsize{7.8}{9.4}\selectfont\color{black!60}Set from the parameter meanings, not yet tuned by ear.}
-\end{minipage}\hfill
-\begin{minipage}[t]{88mm}\vspace{0pt}
+\end{blk}\nextblk
+\begin{blk}{88mm}
 \sect[black!60]{Something seems wrong?}
 \begin{ctl}
 No drums & PLAY? A group muted (buttons 1--4) or its fader down? \\
@@ -346,10 +352,10 @@ Capture did nothing & it needs the loop running and something played since. \\
 Knobs do other things & check the pot mode (page 2); modes 2--4 and the PATCH and PERFORM pads need the set-up in \texttt{docs/launchkey\_custom\_modes.md}. \\
 Lost & UNDO, or ERASE + RECORD to start again. \\
 \end{ctl}
-\end{minipage}
+\end{blk}
 
 \vspace{2mm}
-\begin{minipage}[t]{134mm}\vspace{0pt}
+\begin{blk}{134mm}
 \sect[black!60]{Mix and effects}
 Faders 1--5 set the levels; faders 6 and 7 send the drums and the chords into a delay (in beats: GROOVE page) and on
 into the reverb. At power-on the drum send is 0, so the drums are dry. The chords pass the synth's
@@ -360,8 +366,8 @@ chorus. Signal path: pads, loop \(\to\) 16 drum voices; keys, loop \(\to\) 4 syn
 \sect[black!60]{Another patch}
 PATCH pad mode (Shift + bottom pad 5) and a top pad, or hold both buttons left of the pads and tap a top pad:
 1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast.
-\end{minipage}\hfill
-\begin{minipage}[t]{134mm}\vspace{0pt}
+\end{blk}\nextblk
+\begin{blk}{134mm}
 \sect[black!60]{MIDI reference \quad\textmd{\fontsize{8}{9}\selectfont Launchkey 49 MK3, standalone}}
 {\fontsize{8}{9.6}\selectfont\renewcommand{\arraystretch}{1.12}
 \begin{tabularx}{\linewidth}{@{}l L@{}}
@@ -377,6 +383,6 @@ STYLE / ERASE (right of the pads, held) & ch 16 CC 104 / 105 \\
 patch switch (both buttons left of the pads) & ch 16 CC 106 / 107 (107 held arms it) \\
 transport & ch 16 CC 74--77 (Capture, Quantise, Click, Undo), 115--117 (Play, Stop, Record) \\ \bottomrule
 \end{tabularx}}
-\end{minipage}
+\end{blk}
 
 \end{document}

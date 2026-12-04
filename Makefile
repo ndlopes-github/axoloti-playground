@@ -50,11 +50,32 @@ tools/axo_dfu: tools/axo_dfu.c
 SHEETS = docs/cheatsheet.pdf docs/grains_cheatsheet.pdf docs/groove_cheatsheet.pdf docs/dexed_cheatsheet.pdf docs/aeolian_cheatsheet.pdf docs/raw_cheatsheet.pdf docs/quartet_cheatsheet.pdf docs/westcoast_cheatsheet.pdf
 
 # All the cheat sheets in one document (a cover page, then the eight
-# sheets); the per-patch PDFs are its build steps.
-cheatsheet: docs/cheatsheets.pdf
+# sheets); the per-patch PDFs are its build steps. Twice, from the same
+# sources: landscape A4, and the iPad's screen (docs/sheet_layout.tex).
+cheatsheet: docs/cheatsheets.pdf docs/cheatsheets_ipad.pdf
 
 docs/cheatsheets.pdf: docs/cheatsheets.tex $(SHEETS)
 	cd docs && latexmk -pdf -interaction=nonstopmode -halt-on-error cheatsheets.tex >/dev/null && latexmk -c cheatsheets.tex >/dev/null
+
+$(SHEETS): docs/sheet_layout.tex
+
+# The iPad versions flow in columns, so a later edit can push a table into
+# the footer or the next column: the build fails on any box more than 3 pt
+# (about 1 mm) too big, so it shows up here and not on the iPad.
+IPAD_SHEETS = $(SHEETS:.pdf=_ipad.pdf)
+IPAD_TEX = cd docs && latexmk -pdf -interaction=nonstopmode -halt-on-error -usepretex='\def\ipad{}'
+
+docs/cheatsheets_ipad.pdf: docs/cheatsheets.tex $(IPAD_SHEETS)
+	$(IPAD_TEX) -jobname=cheatsheets_ipad cheatsheets.tex >/dev/null && \
+	  { ../tools/check_overfull.sh cheatsheets_ipad.log || { rm -f cheatsheets_ipad.pdf; exit 1; }; } && \
+	  latexmk -c -jobname=cheatsheets_ipad cheatsheets.tex >/dev/null
+
+docs/%_ipad.pdf: docs/%.tex docs/sheet_layout.tex
+	$(IPAD_TEX) -jobname=$*_ipad $*.tex >/dev/null && \
+	  { ../tools/check_overfull.sh $*_ipad.log || { rm -f $*_ipad.pdf; exit 1; }; } && \
+	  latexmk -c -jobname=$*_ipad $*.tex >/dev/null
+
+docs/dexed_cheatsheet_ipad.pdf: docs/dexed_banks.tex
 
 # Panel overlays for the Launchkey (print at actual size, cut out)
 overlays: docs/overlays.pdf

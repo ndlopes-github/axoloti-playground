@@ -1,19 +1,26 @@
-% westcoast cheat sheet: two landscape A4 pages.  Build: make cheatsheet
+% westcoast manual: four landscape A4 pages (the cheat sheet rewritten as a
+% short manual, after groove's, 2026-12-04).  Build: make cheatsheet
 % Every number here comes from lib/west_ctl.h and lib/west_voice.h
-% (dial values printed from that code).
+% (dial values printed from that code at fader and knob values 0, 32, 64,
+% 95, 127; the test numbers from tests/test_west.cpp).
 \documentclass{article}
-\usepackage[a4paper,landscape,margin=6mm]{geometry}
+\newcommand{\sheetname}{westcoast}
+\newcommand{\sheetdate}{v2 \textperiodcentered{} 2026-12-04}
+\newcommand{\sheetpages}{4}
+\input{sheet_layout}% A4 landscape, or the iPad page: make cheatsheet
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage[default]{sourcesanspro}
 \usepackage{amssymb}
 \usepackage{amsmath}
 \usepackage{tikz}
-\usepackage[most]{tcolorbox}
 \usepackage{array}
 \usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{enumitem}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
+\setlength{\parskip}{1.2mm}
 
 \definecolor{ink}{RGB}{30,30,30}
 \definecolor{oscc}{RGB}{170,90,20}     % complex oscillator
@@ -31,57 +38,56 @@
 \newcommand{\RN}[1]{\textcolor{rndc}{#1}}
 \newcommand{\FR}[1]{\textcolor{freec}{#1}}
 \newcommand{\cc}[1]{\textcolor{black!45}{\fontsize{4.6}{5}\selectfont #1}}
+\newcommand{\st}[1]{\\[-0.5mm]{\fontsize{4.4}{5}\selectfont\color{black!50}#1}}
 
-% knob: x, label
+% a section: a coloured bar and a title
+\newcommand{\sect}[2][black!75]{%
+  \par\vspace{1.2mm}{\color{#1}\rule[-0.4mm]{1.2mm}{3.6mm}}\hspace{1.5mm}{\fontsize{10.5}{12}\selectfont\bfseries #2}\par\vspace{0.4mm}}
+% the body text and table style
+\newcommand{\body}{\fontsize{9.2}{11.6}\selectfont}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newenvironment{ctl}{\renewcommand{\arraystretch}{1.18}\tabularx{\linewidth}{@{}>{\raggedright\arraybackslash\bfseries}p{27mm} L@{}}}{\endtabularx}
+\setlist{nosep, leftmargin=4.5mm, itemsep=0.6mm}
+% a column of text: ragged right, with the page's paragraph skip
+\newenvironment{col}[1]{\begin{blk}{#1}\raggedright\setlength{\parskip}{1.2mm}}{\end{blk}}
+
+% panel pieces
+% \knob{x}{label}: one page, the label above the knob
 \newcommand{\knob}[2]{%
-  \draw[fill=black!8, draw=black!60, line width=0.4pt] (#1,63) circle (3.4);
-  \draw[black!60, line width=0.5pt] (#1,63) -- ++(110:2.9);
-  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, text=ink, align=center] at (#1,70.2) {#2};}
+  \draw[fill=black!8, draw=black!60, line width=0.4pt] (#1,62) circle (3.6);
+  \draw[black!60, line width=0.5pt] (#1,62) -- ++(110:3.1);
+  \node[font=\fontsize{5.6}{6.2}\selectfont\bfseries, text=ink, align=center] at (#1,69.8) {#2};}
 \newcommand{\pad}[3]{%
   \draw[rounded corners=0.8mm, fill=padc!35!white, draw=padc!80!black, line width=0.4pt]
-    (36+#1*13.2, 19+#2*13.2) rectangle ++(12,12);
-  \node[font=\fontsize{5.4}{6}\selectfont, text=ink, align=center, text width=11mm]
-    at (36+#1*13.2+6, 19+#2*13.2+6) {#3};}
+    (36+#1*13.2, 21+#2*13.2) rectangle ++(12,12);
+  \node[font=\fontsize{5.2}{5.8}\selectfont, text=ink, align=center, text width=11.5mm]
+    at (36+#1*13.2+6, 21+#2*13.2+6) {#3};}
 \newcommand{\fader}[3]{%
-  \draw[fill=black!12, draw=black!50] (#1-0.7,26) rectangle (#1+0.7,50);
+  \draw[fill=black!12, draw=black!50] (#1-0.7,26) rectangle (#1+0.7,52);
   \draw[fill=#3!60!white, draw=#3!70!black, rounded corners=0.4mm] (#1-2.6,36) rectangle (#1+2.6,40);
-  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, text=#3!70!black, align=center] at (#1,55) {#2};}
+  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, text=#3!70!black, align=center] at (#1,56) {#2};}
 \newcommand{\btn}[5]{%
   \draw[rounded corners=0.6mm, fill=#4!25!white, draw=#4!70!black, line width=0.4pt]
     (#1-#5/2,#2-2.6) rectangle (#1+#5/2,#2+2.6);
   \node[font=\fontsize{4.9}{5.4}\selectfont, text=ink, align=center] at (#1,#2) {#3};}
 
-\tcbset{card/.style={enhanced, colback=white, colframe=black!70, boxrule=0.5pt, arc=1.5mm,
-    left=1.6mm, right=1.6mm, top=1.1mm, bottom=1.1mm, toptitle=0.6mm, bottomtitle=0.6mm,
-    fonttitle=\bfseries\fontsize{8.6}{10}\selectfont, coltitle=white, colbacktitle=black!75,
-    fontupper=\fontsize{7.1}{8.5}\selectfont, before skip=0mm, after skip=1.8mm}}
-\newtcolorbox{card}[1]{card, title={#1}}
-\newcolumntype{L}{>{\raggedright\arraybackslash}X}
-
 \begin{document}
+%=========================================================================== 1
+\head{four voices of west-coast style synthesis: the controls}{1}
+\panel{\begin{tikzpicture}[x=1mm,y=1mm]
+  \draw[rounded corners=3mm, fill=black!3, draw=black!40, line width=0.6pt] (0,0) rectangle (278,78);
 
-{\fontsize{16}{18}\selectfont\bfseries westcoast}\hspace{3mm}%
-{\fontsize{9.5}{11}\selectfont Axoloti Core + Launchkey 49 MK3 (standalone mode) \textperiodcentered{}
-four voices of west-coast style synthesis \textperiodcentered{} \texttt{patches/westcoast/westcoast\_v1.axp}}\hfill
-{\fontsize{7}{8}\selectfont\color{black!55} v1.1 \textperiodcentered{} 2026-12-01 \textperiodcentered{} page 1 of 2}
-
-\vspace{1.5mm}
-\begin{tikzpicture}[x=1mm,y=1mm]
-  \draw[rounded corners=3mm, fill=black!3, draw=black!40, line width=0.6pt] (0,0) rectangle (284,77);
-
-  % ---- left: screen, track buttons, wheels
-  \draw[fill=black!70, draw=black!80, rounded corners=0.8mm] (4,63) rectangle (30,73);
-  \node[font=\fontsize{5}{6}\selectfont, text=white] at (17,68) {Launchkey screen};
-  \btn{10.5}{55}{\(\blacktriangleleft\) \OS{RANGE}}{oscc}{12}
-  \btn{23.5}{55}{\OS{RANGE} \(\blacktriangleright\)}{oscc}{12}
-  \node[font=\fontsize{4.6}{5}\selectfont, text=black!50] at (17,50) {Track \(\blacktriangleleft\) \(\blacktriangleright\): 32' 16' 8' 4'};
+  \draw[fill=black!70, draw=black!80, rounded corners=0.8mm] (4,62) rectangle (30,72);
+  \node[font=\fontsize{5}{6}\selectfont, text=white] at (17,67) {Launchkey screen};
+  \btn{10.5}{54}{\(\blacktriangleleft\) \OS{RANGE}}{oscc}{12}
+  \btn{23.5}{54}{\OS{RANGE} \(\blacktriangleright\)}{oscc}{12}
   \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (6,8) rectangle (13,40);
   \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (20,8) rectangle (27,40);
-  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center] at (9.5,4.2) {BEND\\[-0.6mm]\(\pm\)2 st};
+  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center] at (9.5,4.2) {BEND\\[-0.6mm]0--12 st};
   \node[font=\fontsize{5.4}{6}\selectfont, align=center, text=freec] at (23.5,4.2) {MOD\\[-0.6mm]--};
 
-  % ---- knobs: one page
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,75.5) {KNOBS (one page, the same on every pot mode: Shift + top pad 5, 6, 7): modulation amounts};
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,76) {KNOBS: one page, the same on every
+     pot mode (Shift + top pad 5, 6 or 7)};
   \knob{42}{\RN{DRIFT}\\\RN{RATE}}
   \knob{55.2}{\RN{DRIFT>}\\\FO{TIMBRE}}
   \knob{68.4}{\FN{FUNC>}\\\FO{TIMBRE}}
@@ -90,182 +96,294 @@ four voices of west-coast style synthesis \textperiodcentered{} \texttt{patches/
   \knob{108}{GLIDE}
   \knob{121.2}{\LG{LPG}\\\LG{BIAS}}
   \knob{134.4}{BEND\\RANGE}
-  \btn{148}{68}{\FR{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
-  \btn{148}{61}{\FR{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
-  \node[font=\fontsize{4.4}{5}\selectfont, text=black!50, align=center] at (148,54.5) {both buttons left\\of the pads held\\+ top pad: patch};
+  \btn{148}{65.5}{\FR{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
+  \btn{148}{58.5}{\FR{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
 
-  % ---- pads
+  % pads: top row presets, bottom row gestures
   \pad{0}{1}{1 bongo} \pad{1}{1}{2 marimba} \pad{2}{1}{3 bell} \pad{3}{1}{4 folded\\lead}
   \pad{4}{1}{5 bouncing\\cycle} \pad{5}{1}{6 metal\\drone} \pad{6}{1}{7 uncertain\\plonk} \pad{7}{1}{8 low\\thump}
-  \pad{0}{0}{\FO{\textbf{FOLD}}\\pressure} \pad{1}{0}{\OS{\textbf{FM}}\\pressure} \pad{2}{0}{\LG{\textbf{STRIKE}}\\ping again} \pad{3}{0}{\RN{\textbf{RANDOM}}\\redraw}
+  \pad{0}{0}{\FO{\textbf{FOLD}}\st{pressure}} \pad{1}{0}{\OS{\textbf{FM}}\st{pressure}}
+  \pad{2}{0}{\LG{\textbf{STRIKE}}\st{ping again}} \pad{3}{0}{\RN{\textbf{RANDOM}}\st{redraw}}
   \pad{4}{0}{\FR{--}} \pad{5}{0}{\FR{--}} \pad{6}{0}{\FR{--}} \pad{7}{0}{\FR{--}}
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,16) {PADS (Drum pad mode): top = PRESETS 1--8 \quad bottom = gestures on the sounding voices};
-  \node[font=\fontsize{4.6}{5}\selectfont, text=black!50, anchor=west] at (36,12.2) {PATCH pad mode (Shift + bottom pad 5): top row = patches 1--8, bottom row = presets 1--8};
-  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,32.2) rectangle ++(12,12);
-  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,19) rectangle ++(12,12);
-  \node[font=\fontsize{4.6}{5}\selectfont, text=freec, align=center] at (147.6,38.2) {--\\[-0.5mm]{\fontsize{4.2}{5}\selectfont\color{black!45}CC 104}};
-  \node[font=\fontsize{4.6}{5}\selectfont, text=freec, align=center] at (147.6,25) {--\\[-0.5mm]{\fontsize{4.2}{5}\selectfont\color{black!45}CC 105}};
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,15) {PADS: top = presets 1--8 \quad
+     bottom = gestures on the voices};
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,34.2) rectangle ++(12,12);
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,21) rectangle ++(12,12);
+  \node[font=\fontsize{5}{6}\selectfont, text=freec] at (147.6,40.2) {--};
+  \node[font=\fontsize{5}{6}\selectfont, text=freec] at (147.6,27) {--};
 
-  % ---- faders: the timbre is played here
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (160,75.5) {FADERS 1--8 \quad
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,76) {FADERS \quad
      \OS{\textbf{oscillator}} \quad \FO{\textbf{folder}} \quad \FN{\textbf{function}} \quad \LG{\textbf{gate}}};
   \fader{164}{RATIO}{oscc} \fader{172}{FM}{oscc} \fader{180}{SHAPE}{oscc}
-  \fader{188}{TIMBRE}{foldc} \fader{196}{SYM}{foldc}
-  \fader{205}{RISE}{funcc} \fader{213}{FALL}{funcc}
+  \fader{188}{TIMBRE}{foldc} \fader{198}{SYM}{foldc}
+  \fader{206}{RISE}{funcc} \fader{214}{FALL}{funcc}
   \fader{222}{DECAY}{lpgc}
   \fader{233}{VOL}{black}
   \btn{164}{17}{\LG{LPG}\\\LG{MODE}}{lpgc}{7.4}
   \btn{172}{17}{\OS{RATIO}\\\OS{SNAP}}{oscc}{7.4}
   \btn{180}{17}{\FN{FUNC}\\\FN{MODE}}{funcc}{7.4}
   \btn{188}{17}{\FN{FUNC}\\\FN{RESP}}{funcc}{7.4}
-  \btn{196}{17}{\FR{--}}{freec}{7.4}
-  \btn{205}{17}{\OS{MO}\\\OS{TRACK}}{oscc}{7.4}
-  \btn{213}{17}{\LG{PING}}{lpgc}{7.4}
+  \btn{198}{17}{\FR{--}}{freec}{7.4}
+  \btn{206}{17}{\OS{MO}\\\OS{TRACK}}{oscc}{7.4}
+  \btn{214}{17}{\LG{PING}}{lpgc}{7.4}
   \btn{222}{17}{\FR{--}}{freec}{7.4}
   \btn{233}{17}{\textbf{NEXT}\\PRESET}{black}{7.4}
-  \node[font=\fontsize{4.6}{5}\selectfont, text=black!50, anchor=west] at (160,10.5) {fader buttons: each press acts};
 
-  % ---- transport (ch 16)
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55] at (263,61) {transport};
-  \btn{249}{53}{\RN{\textbf{DICE}}\\\cc{74 Capture}}{rndc}{8.5}
-  \btn{258.5}{53}{\FR{--}\\\cc{75 Quantise}}{freec}{8.5}
-  \btn{268}{53}{\FR{--}\\\cc{76 Click}}{freec}{8.5}
-  \btn{277.5}{53}{RESET\\\cc{77 Undo}}{black}{8.5}
-  \btn{249}{44}{\textbf{HOLD}\\\cc{115 Play}}{black}{8.5}
-  \btn{258.5}{44}{\FR{--}\\\cc{116 Stop}}{freec}{8.5}
-  \btn{268}{44}{\FR{--}\\\cc{117 Record}}{freec}{8.5}
-  \btn{277.5}{44}{\FR{--}\\\cc{118 Loop}}{freec}{8.5}
-  \node[font=\fontsize{4.6}{5.2}\selectfont, text=black!50, align=left, anchor=north west] at (245,37)
-     {DICE: the oscillator and the folder\\(faders 1--5) at random; HOLD\\keeps the keys played (press\\again to let go)};
-\end{tikzpicture}
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60] at (259,62) {TRANSPORT};
+  \btn{245}{54}{\RN{\textbf{DICE}}\\\cc{Capture}}{rndc}{8.5}
+  \btn{254.5}{54}{\FR{--}\\\cc{Quantise}}{freec}{8.5}
+  \btn{264}{54}{\FR{--}\\\cc{Click}}{freec}{8.5}
+  \btn{273.5}{54}{RESET\\\cc{Undo}}{black}{8.5}
+  \btn{245}{45}{\textbf{HOLD}\\\cc{Play}}{black}{8.5}
+  \btn{254.5}{45}{\FR{--}\\\cc{Stop}}{freec}{8.5}
+  \btn{264}{45}{\FR{--}\\\cc{Record}}{freec}{8.5}
+  \btn{273.5}{45}{\FR{--}\\\cc{Loop}}{freec}{8.5}
+\end{tikzpicture}}
 
-\vspace{1.2mm}
-\begin{minipage}[t]{72mm}\vspace{0pt}
-\begin{card}{Signal path (per voice, four voices)}
-\OS{MODULATION OSC} (sine \(\to\) triangle \(\to\) square) \(\to\) through-zero \OS{FM} of the
-\OS{PRINCIPAL} sine \(\to\) \FO{FOLDER} (TIMBRE, SYMMETRY) \(\to\) \LG{LOW-PASS GATE} \(\to\) out
-(mono). The \FN{FUNCTION} moves the fold, the FM and, without PING, the gate. \RN{UNCERTAINTY}:
-a random value per note, and a slow random drift on the fold.
-\end{card}
-\begin{card}{Complex oscillator}
-\OS{\textbf{RATIO}}: the modulator's frequency, 0.25 to 8 times the note's; \OS{RATIO SNAP} pulls it to
-1/4, 1/3, 1/2, 2/3, 1, 3/2, 2, 5/2, 3, 4, 5, 6, 7, 8 (harmonic); off, any ratio (bells, gongs).
-\OS{MO TRACK} off: the modulator runs free and RATIO is its rate (0.05--820 Hz).
-\OS{\textbf{FM}} index 0--8: above 1 the principal runs backwards for part of each cycle
-(through zero).
-\end{card}
-\end{minipage}\hfill
-\begin{minipage}[t]{70mm}\vspace{0pt}
-\begin{card}{Folder (faders 4, 5)}
-\FO{\textbf{TIMBRE}} 0: the plain sine, rounding off up to 1/8; the first fold at 1/4, up to four each way at the top.
-The harmonics follow Bessel functions, as on a 259's timbre section. \FO{\textbf{SYMMETRY}} off
-centre adds the even harmonics (a hollow sound becomes a buzzy one).
-\end{card}
-\begin{card}{Low-pass gate (fader 8, buttons 1, 7)}
-A \LG{vactrol}: it opens in 1.5 ms and closes with a long tail (\LG{DECAY}). \LG{\textbf{PING}}: each key
-strikes it, as hard as the key (the bongo); off: it follows the \FN{function}. \LG{LPG MODE}: COMBO
-closes the tone and the level together, LP the tone only, VCA the level only. \LG{LPG BIAS}
-holds it partly open.
-\end{card}
-\end{minipage}\hfill
-\begin{minipage}[t]{66mm}\vspace{0pt}
-\begin{card}{Function generator (faders 6, 7, buttons 3, 4)}
-\FN{\textbf{RISE}}, \FN{\textbf{FALL}}: 0.5 ms--10 s. \FN{FUNC MODE}: TRANSIENT (rises and falls on
-each key), SUSTAIN (holds while the key is down), CYCLE (loops while the key is down: an LFO
-that starts with the note). \FN{FUNC RESP}: log, lin, exp. FUNC>TIMBRE and FUNC>FM set how
-much it folds and modulates.
-\end{card}
-\begin{card}{Uncertainty, pads, dice}
-\RN{UNCERTAINTY}: each note draws its own fold (\(\pm\)0.4) and FM (\(\pm\)2) offsets; \RN{RANDOM}
-(bottom pad 4) redraws them for the sounding notes. \RN{DRIFT}: a smooth random on the fold.
-FOLD, FM pads: velocity, then pressure, add up to a full fold or +4 FM. \LG{STRIKE}: pings the
-sounding voices again.
-\end{card}
-\end{minipage}\hfill
-\begin{minipage}[t]{68mm}\vspace{0pt}
-\begin{card}{Inside}
-\fontsize{6.6}{7.8}\selectfont
-The voices run at 96 kHz and are summed before one half-band filter (\(-79\) dB) to 48 kHz.
-Sines from a 1024-point table (error \(< 10^{-5}\)). The folder's harmonics match the
-Jacobi--Anger expansion \(2 J_n(\beta)\) (to \(7\cdot10^{-6}\)), the FM sidebands \(J_k(I/r)\)
-(to 0.8\,\%); aliasing at full fold \(-83\) dB. Vactrol: \(\dot d = -(6d^2 + d)/T\).
-Code: \texttt{lib/west\_voice.h}.
-\end{card}
-\begin{card}{Load}
-DSP 13\,\% idle, 74.5\,\% with four voices held and the gate open; patch RAM 15 of 44 KB.
-\end{card}
-\end{minipage}
+\vspace{1mm}\body
+\begin{col}{86mm}
+\sect[lpgc]{Quick start}
+\begin{enumerate}
+\item Play a key: it strikes the low-pass gate, as hard as you play (preset 1, \emph{bongo}, the power-on sound).
+      Four voices.
+\item While you play, move faders 1--5: \OS{RATIO}, \OS{FM} and \OS{SHAPE} change the oscillator; \FO{TIMBRE}
+      folds the wave; \FO{SYM} adds even harmonics.
+\item \LG{DECAY} (fader 8) sets how long the gate rings.
+\item Press \LG{PING} (button 7) to turn it off: now the function generator (\FN{RISE}, \FN{FALL}) opens the gate.
+      \FN{FUNC MODE} (button 3) picks transient, sustain or cycle.
+\item Tap a top pad for a preset, or \RN{DICE} (Capture) for a random oscillator and folder.
+\end{enumerate}
+\end{col}\nextblk
+\begin{col}{86mm}
+\sect[padc!80!black]{Pads}
+Top row: presets 1--8 (page 3). Bottom row: gestures.
+\begin{ctl}
+\FO{FOLD} & more fold while held: the velocity, then the pressure, adds up to the full \FO{TIMBRE}. \\
+\OS{FM} & more FM while held, up to +4 on the index. \\
+\LG{STRIKE} & pings again the gates of the voices whose keys are down (or held), at the pad's velocity; only
+  with \LG{PING} on. \\
+\RN{RANDOM} & draws new uncertainty values for the voices whose keys are down (or held). \\
+Pads 5--8 & free. \\
+PATCH mode & Shift + bottom pad 5: top row loads patch 1--8, bottom row presets 1--8.
+  Shift + Drum pad: back. \\
+\end{ctl}
+\end{col}\nextblk
+\begin{col}{86mm}
+\sect[black!60]{Faders, buttons, transport}
+\begin{ctl}
+Faders 1--3 & the oscillator: \OS{RATIO}, \OS{FM}, \OS{SHAPE}. \\
+Faders 4--5 & the folder: \FO{TIMBRE}, \FO{SYMMETRY}. \\
+Faders 6--7 & the function generator: \FN{RISE}, \FN{FALL}. \\
+Faders 8, 9 & the gate's \LG{DECAY}; the volume. \\
+Buttons 1--4 & \LG{LPG MODE}, \OS{RATIO SNAP}, \FN{FUNC MODE}, \FN{FUNC RESP} (page 2). \\
+Buttons 6--7 & \OS{MO TRACK}, \LG{PING}: on or off. \\
+Buttons 5, 8, 9 & free, free, next preset. \\
+Track \(\blacktriangleleft\) \(\blacktriangleright\) & \OS{RANGE}: 32', 16', 8', 4'. \\
+Play & \textbf{HOLD}: keeps the keys played; again to let go. \\
+Capture & \RN{DICE}: the oscillator, the folder and \OS{RATIO SNAP} at random. \\
+Undo & RESET: preset 1. \\
+Wheels & bend: up to \(\pm\)12 semitones (BEND RANGE). The mod wheel does nothing. \\
+\end{ctl}
+Each button press acts; the button's light only alternates.
+\end{col}
 
-%======================================================================
-\newpage
-{\fontsize{16}{18}\selectfont\bfseries westcoast}\hspace{3mm}%
-{\fontsize{9.5}{11}\selectfont presets, dial values, recipes, troubleshooting}\hfill
-{\fontsize{7}{8}\selectfont\color{black!55} v1.1 \textperiodcentered{} page 2 of 2}
+%=========================================================================== 2
+\pg
+\head{the knobs, the switches and how it works}{2}
+\body
+One knob page, the same on every pot mode (Shift + top pad 5, 6 or 7). After a preset or \RN{DICE} changes a
+value, the knob or fader takes over smoothly as you move it (no jump); it catches up at the end of its travel at the
+latest.
 
-\vspace{1.5mm}
-\begin{minipage}[t]{150mm}\vspace{0pt}
-\begin{card}{Presets: top pads (PATCH mode: bottom row) = 1--8; NEXT PRESET (fader button 9) steps; RESET (Undo) = 1 \quad\textmd{\fontsize{6.5}{7}\selectfont (set from the parameter meanings, not yet tuned by ear)}}
-\fontsize{7.2}{8.7}\selectfont
-\begin{tabularx}{\linewidth}{@{}>{\bfseries}l L@{}}
-1 bongo & Ratio 1, a little FM (0.3) and fold; each key pings the gate (COMBO), which closes in about 0.2 s. The power-on sound. \\
-2 marimba & The modulator at 4 times the pitch, FM 1 (more as the function falls), a pinged gate with a 0.34 s tail. \\
-3 bell & An inharmonic ratio (3.63, no snap), FM 2.4, the plain sine core, a VCA gate with a 1.3 s tail, at 4'. \\
-4 folded lead & SUSTAIN function (17 ms up, 0.38 s down) opens the gate and adds fold; fold 0.47, symmetry off centre, drift, glide 0.15 s. \\
-5 bouncing cycle & The function CYCLEs (3.5 ms up, 54 ms down) while the key is held: the gate, fold and FM bounce; ratio 2. \\
-6 metal drone & The modulator runs free at 4.9 Hz with FM 4 (through zero), fold 0.6, symmetry 0.4, LP gate, 16', drifting. \\
-7 uncertain plonk & Uncertainty 0.87: every strike differs in fold and FM; ratio 1.43; a faster drift. \\
+\begin{col}{134mm}
+\sect[black!75]{Knobs}
+\begin{ctl}
+\RN{DRIFT RATE} & how fast the drift wanders: 0.05 -- 20 Hz. \\
+\RN{DRIFT>TIMBRE} & how far the drift moves the fold, up to \(\pm\)0.4 of \FO{TIMBRE}'s travel. \\
+\FN{FUNC>TIMBRE} & how much fold the function adds, up to the full travel. \\
+\FN{FUNC>FM} & how much FM the function adds: index 0 -- 4. \\
+\RN{UNCERTAINTY} & how far each note's own random value moves its fold (up to \(\pm\)0.4) and its FM (up to
+  \(\pm\)2). \\
+GLIDE & from one note to the next: 0 -- 2 s. \\
+\LG{LPG BIAS} & holds the gate partly open, up to fully open. \\
+BEND RANGE & the pitch bend's range, 0 -- 12 semitones (2 in every preset). \\
+\end{ctl}
+\end{col}\nextblk
+\begin{col}{134mm}
+\sect[black!75]{Switches \quad\textmd{\fontsize{8}{9}\selectfont fader buttons and Track; each press steps}}
+\begin{ctl}
+\LG{LPG MODE} (1) & \LG{LP} \(\to\) \LG{COMBO} \(\to\) \LG{VCA}: what the gate closes (below). \\
+\OS{RATIO SNAP} (2) & on: \OS{RATIO} snaps to the nearest simple ratio; off: any ratio. \\
+\FN{FUNC MODE} (3) & \FN{TRANSIENT} \(\to\) \FN{SUSTAIN} \(\to\) \FN{CYCLE}. \\
+\FN{FUNC RESP} (4) & the function's curve: \FN{LOG} \(\to\) \FN{LIN} \(\to\) \FN{EXP}. \\
+\OS{MO TRACK} (6) & on: the modulator follows the keys; off: it runs free. \\
+\LG{PING} (7) & on: each key strikes the gate; off: the function opens it. \\
+\(\blacktriangleleft\) \OS{RANGE} \(\blacktriangleright\) & 32', 16', 8', 4' (8': the keys' pitch); it stops
+  at either end. \\
+\end{ctl}
+\end{col}
+
+\vspace{1mm}
+\begin{col}{88mm}
+\sect[oscc]{The complex oscillator}
+Two oscillators per voice. The \OS{modulator} morphs from sine to triangle to square (\OS{SHAPE}). It moves the
+frequency of the \OS{principal}, a sine: \OS{FM}, index 0 -- 8. Above 1 the principal runs backwards for part of
+each cycle (through-zero FM).
+
+\OS{RATIO}: the modulator's frequency, 0.25 to 8 times the note's. \OS{RATIO SNAP} pulls it to 1/4, 1/3, 1/2, 2/3,
+1, 3/2, 2, 5/2, 3, 4, 5, 6, 7 or 8: harmonic sounds. Off, any ratio: bells, gongs. \OS{MO TRACK} off: the
+modulator runs free, and \OS{RATIO} is its rate, 0.05 -- 820 Hz.
+
+\sect[foldc]{The folder}
+\FO{TIMBRE} 0 is the plain sine. Up to 1/8 it rounds off; the first fold comes at 1/4; at the top the wave folds
+four times each way. The harmonics follow Bessel functions. \FO{SYMMETRY} off centre adds the even harmonics: a
+hollow sound becomes a buzzy one.
+\end{col}\nextblk
+\begin{col}{88mm}
+\sect[lpgc]{The low-pass gate}
+A \LG{vactrol} (an LED and a light-dependent resistor) opens a low-pass filter (20 Hz -- 20 kHz) and the level
+together. It opens in 1.5 ms and closes with a long tail (\LG{DECAY}, 20 ms -- 3 s).
+\begin{ctl}
+\LG{PING} on & each key strikes the gate, as hard as the key. \\
+\LG{PING} off & the gate follows the function. \\
+\LG{COMBO} & closes the tone and the level together. \\
+\LG{LP} & the tone only. \\
+\LG{VCA} & the level only. \\
+\LG{LPG BIAS} & holds it partly open. \\
+\end{ctl}
+
+\sect[funcc]{The function generator}
+A rise and a fall, 0.5 ms -- 10 s each. \FN{TRANSIENT}: it rises and falls once on each key. \FN{SUSTAIN}: it
+holds at the top while the key is down. \FN{CYCLE}: it loops while the key is down, an LFO that starts with the
+note. It moves the fold (\FN{FUNC>TIMBRE}), the FM (\FN{FUNC>FM}) and, with \LG{PING} off, the gate.
+\end{col}\nextblk
+\begin{col}{88mm}
+\sect[rndc]{Uncertainty and drift}
+Each note draws its own random value. \RN{UNCERTAINTY} sets how far it moves that note's fold and FM, so every
+strike differs. \RN{RANDOM} (bottom pad 4) draws new values for the voices whose keys are down.
+
+The \RN{drift} is one smooth random line shared by the voices: it wanders at \RN{DRIFT RATE} and moves the fold by
+\RN{DRIFT>TIMBRE}.
+
+\sect[black!60]{Voices and signal path}
+Four voices. A new key takes the voice released longest ago, or the oldest note when all four sound. Per voice:
+\OS{modulator} \(\to\) FM of the \OS{principal} sine \(\to\) \FO{folder} \(\to\) \LG{low-pass gate}. The four are
+summed and leave in mono, on both outputs. No delay, no reverb.
+\end{col}
+
+%=========================================================================== 3
+\pg
+\head{presets and the numbers}{3}
+\body
+\begin{col}{150mm}
+\sect[black!75]{Presets \quad\textmd{\fontsize{8}{9}\selectfont top pads 1--8; NEXT PRESET (button 9) steps; RESET (Undo) = 1}}
+\begin{ctl}
+1 bongo & ratio 1, a little FM (0.3) and fold; each key pings the gate (\LG{COMBO}), which closes in about 0.2 s.
+  The power-on sound. \\
+2 marimba & the modulator at 4 times the pitch, FM 1 (1.4 at the strike, from the function), a pinged gate with
+  a 0.34 s tail. \\
+3 bell & an inharmonic ratio (3.63, no snap), FM 2.4, the plain sine core, a \LG{VCA} gate with a 1.3 s tail,
+  at 4'. \\
+4 folded lead & a \FN{SUSTAIN} function (17 ms up, 0.38 s down) opens the gate and adds fold; fold 0.47,
+  symmetry off centre, drift, glide 0.15 s. \\
+5 bouncing cycle & the function \FN{CYCLE}s (3.5 ms up, 54 ms down) while the key is held: the gate, fold and FM
+  bounce; ratio 2. \\
+6 metal drone & the modulator runs free at 4.9 Hz with FM 4 (through zero), fold 0.6, symmetry 0.4, \LG{LP}
+  gate, 16', drifting. \\
+7 uncertain plonk & uncertainty 0.87: every strike differs in fold and FM; ratio 1.43; a faster drift. \\
 8 low thump & 16', the modulator at half the pitch, FM 1.5, fold 0.28, a pinged gate with a 0.47 s tail. \\
-\end{tabularx}\\[0.3mm]
-A preset sets the switches, faders 1--8 and the knobs; the volume stays. After a preset a fader or knob moves its
-value from where it is (no jump); it catches up at the end of its travel at the latest.
-\end{card}
+\end{ctl}
+A preset sets the switches, the range, faders 1--8 and the knobs; the volume stays. PATCH pad mode's bottom row
+recalls them too.
+{\fontsize{7.8}{9.4}\selectfont\color{black!60}Set from the parameter meanings, not yet tuned by ear.}
 
-\begin{card}{Recipes}
-\fontsize{7.4}{9.0}\selectfont
-\textbf{Plonk}: PING, COMBO, DECAY at 1/3, FM at 1/4, TIMBRE low; play softly and hard.\quad
-\textbf{Bell}: RATIO SNAP off, RATIO between 3/4 and 4/5 of its travel, FM at 1/2, LPG VCA, DECAY at 3/4.\quad
-\textbf{Folded lead}: PING off, FUNC SUSTAIN, TIMBRE at 1/2, FUNC>TIMBRE at 1/3, SYMMETRY off centre.\quad
-\textbf{Bounce}: FUNC CYCLE, RISE short, FALL at 1/3: the gate bounces while the key is held.\quad
-\textbf{Drone}: MO TRACK off (RATIO = a slow rate), LPG BIAS up, HOLD.\quad
-\textbf{Chance}: UNCERTAINTY at 3/4, then the STRIKE and RANDOM pads.
-\end{card}
-\end{minipage}\hfill
-\begin{minipage}[t]{128mm}\vspace{0pt}
-\begin{card}{Where the values fall (fader or knob at \dots)}
-\fontsize{7.3}{8.9}\selectfont
-\setlength{\tabcolsep}{3pt}
+\sect[black!60]{Recipes}
+\begin{ctl}
+Plonk & \LG{PING}, \LG{COMBO}, \LG{DECAY} at 1/3, \OS{FM} at 1/4, \FO{TIMBRE} low; play softly and hard. \\
+Bell & \OS{RATIO SNAP} off, \OS{RATIO} between 3/4 and 4/5 of its travel, \OS{FM} at 1/2, \LG{VCA},
+  \LG{DECAY} at 3/4. \\
+Folded lead & \LG{PING} off, \FN{SUSTAIN}, \FO{TIMBRE} at 1/2, \FN{FUNC>TIMBRE} at 1/3, \FO{SYMMETRY} off
+  centre. \\
+Bounce & \LG{PING} off, \FN{CYCLE}, \FN{RISE} short, \FN{FALL} at 1/3: the gate bounces while the key is held. \\
+Drone & \OS{MO TRACK} off (\OS{RATIO} = a slow rate), \LG{LPG BIAS} up, HOLD. \\
+Chance & \RN{UNCERTAINTY} at 3/4, then the \LG{STRIKE} and \RN{RANDOM} pads. \\
+\end{ctl}
+\end{col}\nextblk
+\begin{col}{118mm}
+\sect[black!60]{Where the values fall \quad\textmd{\fontsize{8}{9}\selectfont fader or knob at \dots}}
+{\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}l r r r r r@{}}
- & 0 & 1/4 & 1/2 & 3/4 & full \\ \hline
-\OS{\textbf{RATIO}} (\(\times\) the note) & 0.25 & 0.6 & 1.43 & 3.34 & 8 \\
+\toprule
+ & 0 & 1/4 & 1/2 & 3/4 & full \\ \midrule
+\OS{\textbf{RATIO}}: \(\times\) the note & 0.25 & 0.6 & 1.43 & 3.34 & 8 \\
 \OS{\textbf{RATIO}}, SNAP on & 1/4 & 2/3 & 3/2 & 3 & 8 \\
-\OS{\textbf{RATIO}}, MO TRACK off (Hz) & 0.05 & 0.58 & 6.6 & 71 & 820 \\
-\OS{\textbf{FM}} (index) & 0 & 0.5 & 2 & 4.5 & 8 \\
+\OS{\textbf{RATIO}}, MO TRACK off: Hz & 0.05 & 0.58 & 6.6 & 71 & 820 \\
+\OS{\textbf{FM}}: index & 0 & 0.5 & 2 & 4.5 & 8 \\
 \OS{\textbf{SHAPE}} & sine & & triangle & & square \\
-\FO{\textbf{TIMBRE}} (folds each way) & sine & 1 & 2 & 3 & 4 \\
-\FO{\textbf{SYMMETRY}} & \(-1\) & \(-0.5\) & 0 & \(+0.5\) & \(+1\) \\
-\FN{\textbf{RISE, FALL}} (s) & 0.0005 & 0.006 & 0.074 & 0.82 & 10 \\
-\LG{\textbf{DECAY}} (s) & 0.02 & 0.07 & 0.25 & 0.85 & 3 \\
-\FN{\textbf{FUNC>FM}} (index) & 0 & 0.25 & 1 & 2.2 & 4 \\
-\LG{\textbf{LPG BIAS}} (open) & 0 & 0.06 & 0.25 & 0.56 & 1 \\
-\RN{\textbf{DRIFT RATE}} (Hz) & 0.05 & 0.23 & 1 & 4.4 & 20 \\
-\textbf{GLIDE} (s) & 0 & 0.13 & 0.51 & 1.1 & 2 \\
-\textbf{BEND RANGE} (st) & 0 & 3 & 6 & 9 & 12 \\
-\end{tabular}
-\end{card}
+\FO{\textbf{TIMBRE}}: folds each way & sine & 1 & 2 & 3 & 4 \\
+\FO{\textbf{SYMMETRY}} & \textminus{}1 & \textminus{}0.5 & 0 & +0.5 & +1 \\
+\FN{\textbf{RISE, FALL}}: s & 0.0005 & 0.006 & 0.074 & 0.82 & 10 \\
+\LG{\textbf{DECAY}}: s & 0.02 & 0.07 & 0.25 & 0.85 & 3 \\
+\FN{\textbf{FUNC>FM}}: index & 0 & 0.25 & 1 & 2.2 & 4 \\
+\LG{\textbf{LPG BIAS}}: open & 0 & 0.06 & 0.25 & 0.56 & 1 \\
+\RN{\textbf{DRIFT RATE}}: Hz & 0.05 & 0.23 & 1 & 4.4 & 20 \\
+\textbf{GLIDE}: s & 0 & 0.13 & 0.51 & 1.1 & 2 \\
+\textbf{BEND RANGE}: semitones & 0 & 3 & 6 & 9 & 12 \\ \bottomrule
+\end{tabular}}
+\end{col}
 
-\begin{card}{Something seems wrong?}
-\fontsize{7.3}{8.9}\selectfont
-\textbf{Silence}: PING off with the function in TRANSIENT and a short RISE and FALL (the gate barely opens),
-LP mode with the gate closed, DECAY short with soft keys, or VOL down.\quad
-\textbf{A note that will not stop}: HOLD (Play), LPG BIAS up, or the function on SUSTAIN or CYCLE with the key down.\quad
-\textbf{Harsh}: FM high (through zero), TIMBRE high, SHAPE square.\quad
-\textbf{Out of tune}: RATIO SNAP off (inharmonic on purpose), MO TRACK off, or a high FM.\quad
-\textbf{A fader button's light is off}: the light only alternates; each press acts.\quad
-\textbf{Lost}: RESET (Undo).\quad
-\textbf{Another patch} (on the SD card): PATCH pad mode (Shift + bottom pad 5), top row; or hold both
-buttons left of the pads and tap a top pad: 1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains,
-7 aeolian, 8 westcoast. Launchkey set-up: \texttt{docs/launchkey\_custom\_modes.md}.
-\end{card}
-\end{minipage}
+%=========================================================================== 4
+\pg
+\head{inside, and reference}{4}
+\body
+\begin{col}{134mm}
+\sect[black!60]{Something seems wrong?}
+\begin{ctl}
+Silence & \LG{PING} off with the function in \FN{TRANSIENT} and a short \FN{RISE} and \FN{FALL} (the gate barely
+  opens); \LG{LP} mode with the gate closed; \LG{DECAY} short with soft keys; or VOL down. \\
+A note that will not stop & HOLD (Play), \LG{LPG BIAS} up, or the function on \FN{SUSTAIN} or \FN{CYCLE} with the
+  key down. \\
+Harsh & \OS{FM} high (through zero), \FO{TIMBRE} high, \OS{SHAPE} square. \\
+Out of tune & \OS{RATIO SNAP} off (inharmonic on purpose), \OS{MO TRACK} off, or a high \OS{FM}. \\
+STRIKE does nothing & \LG{PING} is off, or no key is down. \\
+A button's light is off & the light only alternates; each press acts. \\
+Lost & RESET (Undo). \\
+\end{ctl}
+\end{col}\nextblk
+\begin{col}{134mm}
+\sect[black!60]{Inside}
+The voices run at 96 kHz and are summed before one half-band filter (\(-79\) dB) down to 48 kHz. Sines come from
+a 1024-point table (error \(< 10^{-5}\)). The folder's harmonics match the Jacobi--Anger expansion
+\(2 J_n(\beta)\) (to \(7\cdot10^{-6}\)), the FM sidebands \(J_k(I/r)\) (to 0.8\,\%); aliasing at full fold is
+\(-82\) dB or lower (C4 to C7). Vactrol: \(\dot d = -(6d^2 + d)/T\). Code: \texttt{lib/west\_voice.h}.
+
+\sect[black!60]{Load}
+DSP 13\,\% idle, 74.5\,\% with four voices held and the gate open; patch RAM 15 of 44 KB.
+
+\sect[black!60]{Another patch}
+PATCH pad mode (Shift + bottom pad 5) and a top pad, or hold both buttons left of the pads and tap a top pad:
+1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast. Launchkey set-up:
+\texttt{docs/launchkey\_custom\_modes.md}.
+
+The patch: \texttt{patches/westcoast/westcoast\_v1.axp} (Axoloti Core; Launchkey 49 MK3 in standalone mode).
+\end{col}
+
+\vspace{2mm}
+\begin{col}{150mm}
+\sect[black!60]{MIDI reference \quad\textmd{\fontsize{8}{9}\selectfont Launchkey 49 MK3, standalone}}
+{\fontsize{8}{9.6}\selectfont\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{@{}l L@{}}
+\toprule
+keys, bend & ch 1: notes, pitch bend; CC 120 / 123 all notes off; the mod wheel (CC 1) is not used \\
+knobs & ch 1 CC 21--28, 41--48, 51--58: the same page on pot modes 1, 2, 3 \\
+faders / fader buttons & ch 1 CC 71--79 / 11--19 \\
+pads (Drum mode) & ch 10 notes 36--51, velocity, poly pressure \\
+PATCH pads: top / bottom & ch 15 / ch 14 notes 60--72, white keys \\
+\(\blacktriangleleft\) \(\blacktriangleright\) RANGE (Track) & ch 16 CC 102 / 103 \\
+transport & ch 16 CC 74 \RN{DICE} (Capture), 77 RESET (Undo), 115 HOLD (Play) \\
+free & ch 16 CC 75, 76, 116, 117, 118 (transport), 104 / 105 (right of the pads), 51 / 52 (Device Select / Lock) \\
+patch switch (both buttons left of the pads) & ch 16 CC 106 / 107 (107 held arms it) \\ \bottomrule
+\end{tabularx}}
+\end{col}
 
 \end{document}

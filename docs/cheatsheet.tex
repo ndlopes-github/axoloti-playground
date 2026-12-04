@@ -1,21 +1,28 @@
-% freak cheat sheet: one landscape A4 card.  Build: make cheatsheet
-% Every number here comes from lib/launchkey_ctl.h and lib/freak_dsp.h.
+% freak manual: four landscape A4 pages (a cheat sheet rewritten as a short
+% manual, after groove_cheatsheet.tex, 2026-12-04).  Build: make cheatsheet
+% Every number here comes from lib/launchkey_ctl.h, lib/freak_voice.h and
+% lib/freak_dsp.h; the shape order from third_party/braids/README.md.
 \documentclass{article}
-\usepackage[a4paper,landscape,margin=6mm]{geometry}
+\newcommand{\sheetname}{freak}
+\newcommand{\sheetdate}{v2 \textperiodcentered{} 2026-12-04}
+\newcommand{\sheetpages}{4}
+\input{sheet_layout}% A4 landscape, or the iPad page: make cheatsheet
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage[default]{sourcesanspro}
 \usepackage{amssymb}
 \usepackage{tikz}
-\usepackage[most]{tcolorbox}
 \usepackage{array}
 \usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{enumitem}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
+\setlength{\parskip}{1.2mm}
 
 \definecolor{ink}{RGB}{30,30,30}
-\definecolor{snd}{RGB}{20,20,20}       % sound-page knob labels
-\definecolor{fxc}{RGB}{30,90,170}      % FX-page knob labels
+\definecolor{snd}{RGB}{20,20,20}       % SOUND page
+\definecolor{fxc}{RGB}{30,90,170}      % FX page
 \definecolor{ampc}{RGB}{67,160,71}     % amp envelope
 \definecolor{modc}{RGB}{230,140,20}    % mod envelope
 \definecolor{lfoc}{RGB}{150,60,170}    % LFO
@@ -24,353 +31,390 @@
 \definecolor{padc}{RGB}{120,170,230}
 
 \newcommand{\FX}[1]{\textcolor{fxc}{#1}}
+\newcommand{\AMP}[1]{\textcolor{ampc}{#1}}
+\newcommand{\MOD}[1]{\textcolor{modc}{#1}}
+\newcommand{\LFO}[1]{\textcolor{lfoc}{#1}}
+\newcommand{\FLT}[1]{\textcolor{fltc}{#1}}
 \newcommand{\cc}[1]{\textcolor{black!45}{\fontsize{4.6}{5}\selectfont #1}}
+\newcommand{\st}[1]{\\[-0.5mm]{\fontsize{4.4}{5}\selectfont\color{black!50}#1}}
 
-% knob: x, SOUND label, FX label
+% a section: a coloured bar and a title
+\newcommand{\sect}[2][black!75]{%
+  \par\vspace{1.2mm}{\color{#1}\rule[-0.4mm]{1.2mm}{3.6mm}}\hspace{1.5mm}{\fontsize{10.5}{12}\selectfont\bfseries #2}\par\vspace{0.4mm}}
+% the body text and table style
+\newcommand{\body}{\fontsize{9.2}{11.6}\selectfont}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newenvironment{ctl}{\renewcommand{\arraystretch}{1.18}\tabularx{\linewidth}{@{}>{\raggedright\arraybackslash\bfseries}p{27mm} L@{}}}{\endtabularx}
+\setlist{nosep, leftmargin=4.5mm, itemsep=0.6mm}
+
+% panel pieces
+% \knob{x}{SOUND (pot mode 1)}{FX (pot modes 2, 3)}: SOUND above, FX below
 \newcommand{\knob}[3]{%
   \draw[fill=black!8, draw=black!60, line width=0.4pt] (#1,62) circle (3.6);
   \draw[black!60, line width=0.5pt] (#1,62) -- ++(110:3.1);
-  \node[font=\fontsize{5.6}{6.2}\selectfont\bfseries, text=snd, align=center] at (#1,69.4) {#2};
+  \node[font=\fontsize{5.6}{6.2}\selectfont\bfseries, text=snd, align=center] at (#1,69.6) {#2};
   \node[font=\fontsize{5.6}{6.2}\selectfont, text=fxc, align=center] at (#1,54.4) {#3};}
-% pad: col (0..7), row (1 top, 0 bottom), label
 \newcommand{\pad}[3]{%
   \draw[rounded corners=0.8mm, fill=padc!35!white, draw=padc!80!black, line width=0.4pt]
-    (36+#1*13.2, 22+#2*13.2) rectangle ++(12,12);
-  \node[font=\fontsize{5.4}{6}\selectfont, text=ink, align=center, text width=11mm]
-    at (36+#1*13.2+6, 22+#2*13.2+6) {#3};}
-% fader: x, top label, colour
+    (36+#1*13.2, 21+#2*13.2) rectangle ++(12,12);
+  \node[font=\fontsize{5.2}{5.8}\selectfont, text=ink, align=center, text width=11.5mm]
+    at (36+#1*13.2+6, 21+#2*13.2+6) {#3};}
 \newcommand{\fader}[3]{%
   \draw[fill=black!12, draw=black!50] (#1-0.7,26) rectangle (#1+0.7,52);
   \draw[fill=#3!60!white, draw=#3!70!black, rounded corners=0.4mm] (#1-2.6,36) rectangle (#1+2.6,40);
   \node[font=\fontsize{5.6}{6.2}\selectfont\bfseries, text=#3!70!black, align=center] at (#1,56) {#2};}
-% small button: x, y, label, colour, width
 \newcommand{\btn}[5]{%
   \draw[rounded corners=0.6mm, fill=#4!25!white, draw=#4!70!black, line width=0.4pt]
     (#1-#5/2,#2-2.6) rectangle (#1+#5/2,#2+2.6);
   \node[font=\fontsize{4.9}{5.4}\selectfont, text=ink, align=center] at (#1,#2) {#3};}
 
-\tcbset{card/.style={enhanced, colback=white, colframe=black!70, boxrule=0.5pt, arc=1.5mm,
-    left=1.6mm, right=1.6mm, top=1.1mm, bottom=1.1mm, toptitle=0.6mm, bottomtitle=0.6mm,
-    fonttitle=\bfseries\fontsize{8.6}{10}\selectfont, coltitle=white, colbacktitle=black!75,
-    fontupper=\fontsize{7.1}{8.5}\selectfont, before skip=0mm, after skip=1.8mm}}
-\newtcolorbox{card}[1]{card, title={#1}}
-\newcolumntype{L}{>{\raggedright\arraybackslash}X}
-
 \begin{document}
+%=========================================================================== 1
+\head{a 3-voice digital synth: the controls}{1}
+\panel{\begin{tikzpicture}[x=1mm,y=1mm]
+  \draw[rounded corners=3mm, fill=black!3, draw=black!40, line width=0.6pt] (0,0) rectangle (278,78);
 
-{\fontsize{16}{18}\selectfont\bfseries freak}\hspace{3mm}%
-{\fontsize{9.5}{11}\selectfont Axoloti Core + Launchkey 49 MK3 (standalone mode) \textperiodcentered{}
-3-voice digital synth \textperiodcentered{} patch \texttt{patches/freak/freak\_v1.axp}}\hfill
-{\fontsize{7}{8}\selectfont\color{black!55} v1.3 \textperiodcentered{} 2026-12-01 \textperiodcentered{} page 1 of 2 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}
-
-\vspace{1.5mm}
-\begin{tikzpicture}[x=1mm,y=1mm]
-  \draw[rounded corners=3mm, fill=black!3, draw=black!40, line width=0.6pt] (0,0) rectangle (284,76);
-
-  % ---- left: screen, track buttons, wheels
   \draw[fill=black!70, draw=black!80, rounded corners=0.8mm] (4,62) rectangle (30,72);
   \node[font=\fontsize{5}{6}\selectfont, text=white] at (17,67) {Launchkey screen};
-  \btn{10.5}{54}{\(\blacktriangleleft\) SHAPE\(-\)}{fltc}{12}
-  \btn{23.5}{54}{SHAPE+ \(\blacktriangleright\)}{fltc}{12}
-  \node[font=\fontsize{4.6}{5}\selectfont, text=black!50] at (17,49) {Track \(\blacktriangleleft\) \(\blacktriangleright\) (CC 102/103)};
+  \btn{10.5}{54}{\(\blacktriangleleft\) SHAPE}{fltc}{12}
+  \btn{23.5}{54}{SHAPE \(\blacktriangleright\)}{fltc}{12}
   \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (6,8) rectangle (13,40);
   \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (20,8) rectangle (27,40);
   \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center] at (9.5,4.2) {BEND\\[-0.6mm]\(\pm\)2 st};
   \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center, text=lfoc] at (23.5,4.2) {MOD\\[-0.6mm]+LFO amt};
 
-  % ---- knobs: SOUND page (black, top) / FX page (blue, below)
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,74) {KNOBS \quad
-     \textbf{\textcolor{snd}{SOUND page}} above \quad \textcolor{fxc}{FX page} below \quad
-     page = pot mode: Shift + top pad \textbf{5} = SOUND, \textbf{6} or \textbf{7} = \textcolor{fxc}{FX}};
-  \knob{42}{\textcolor{lfoc}{LFO RATE}}{\FX{GLIDE}}
-  \knob{55.2}{\textcolor{lfoc}{LFO AMT}}{\FX{DLY TIME}}
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,76) {KNOBS: two pages \quad
+     \textbf{\textcolor{snd}{SOUND}} (Shift + top pad 5) above each knob \quad \FX{FX} (Shift + top pad 6 or 7) below};
+  \knob{42}{\LFO{LFO RATE}}{\FX{GLIDE}}
+  \knob{55.2}{\LFO{LFO AMT}}{\FX{DLY TIME}}
   \knob{68.4}{TIMBRE}{\FX{DLY FDBK}}
   \knob{81.6}{COLOR}{\FX{DLY MIX}}
   \knob{94.8}{SPICE}{\FX{REV AMT}}
-  \knob{108}{\textcolor{modc}{ENV AMT}}{\FX{REV TIME}}
-  \knob{121.2}{\textcolor{fltc}{CUTOFF}}{\FX{REV DIFF}}
-  \knob{134.4}{\textcolor{fltc}{RESO}}{\FX{REV LP}}
+  \knob{108}{\MOD{ENV AMT}}{\FX{REV TIME}}
+  \knob{121.2}{\FLT{CUTOFF}}{\FX{REV DIFF}}
+  \knob{134.4}{\FLT{RESO}}{\FX{REV LP}}
   \btn{148}{65.5}{\textcolor{freec}{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
   \btn{148}{58.5}{\textcolor{freec}{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
 
-  % ---- pads (bank 1 shown) + side buttons
-  \pad{0}{1}{0 init}  \pad{1}{1}{1 vowel\\pad} \pad{2}{1}{2 FM\\bass}    \pad{3}{1}{3 glass\\mallets}
-  \pad{4}{1}{4 chord\\stabs} \pad{5}{1}{5 granular\\weather} \pad{6}{1}{6 pitched\\rain} \pad{7}{1}{7 chaotic\\drone}
-  \pad{0}{0}{\textcolor{fltc}{SWEEP}\\cutoff\,+} \pad{1}{0}{DIVE\\pitch\,\(-\)}    \pad{2}{0}{VIBRATO} \pad{3}{0}{OCTAVE\\up}
-  \pad{4}{0}{\FX{THROW}\\delay} \pad{5}{0}{\FX{SWELL}\\reverb}  \pad{6}{0}{TIMBRE\\push} \pad{7}{0}{COLOR\\push}
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,19) {PADS (Drum mode): top = PRESETS 0--7 \quad bottom = PERFORMANCE, only while held, harder = more};
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,15) {\textbf{PATCH} mode (Shift + bottom pad 5): top = load patch 1--8 \quad bottom = presets 0--7 \quad back: Shift + Drum};
-  \draw[fill=padc!30!white, draw=padc!80!black, rounded corners=0.8mm] (141.6,35.2) rectangle ++(12,12);
-  \draw[fill=padc!30!white, draw=padc!80!black, rounded corners=0.8mm] (141.6,22) rectangle ++(12,12);
-  \node[font=\fontsize{4.9}{5.4}\selectfont, align=center, text=freec!80!black] at (147.6,41.2) {free};
-  \node[font=\fontsize{4.9}{5.4}\selectfont, align=center, text=freec!80!black] at (147.6,28) {free};
+  % pads, Drum mode: top row presets, bottom row performance
+  \pad{0}{1}{0\\init} \pad{1}{1}{1\\vowel pad} \pad{2}{1}{2\\FM bass} \pad{3}{1}{3\\glass mallets}
+  \pad{4}{1}{4\\chord stabs} \pad{5}{1}{5\\granular weather} \pad{6}{1}{6\\pitched rain} \pad{7}{1}{7\\chaotic drone}
+  \pad{0}{0}{\FLT{SWEEP}\st{cutoff up}} \pad{1}{0}{DIVE\st{pitch down}} \pad{2}{0}{VIBRATO\st{6 Hz}} \pad{3}{0}{OCTAVE\st{up}}
+  \pad{4}{0}{\FX{THROW}\st{delay}} \pad{5}{0}{\FX{SWELL}\st{reverb}} \pad{6}{0}{TIMBRE\st{push}} \pad{7}{0}{COLOR\st{push}}
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,15) {PADS: top row the presets 0--7 \quad bottom row performance, while held, harder = more};
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,34.2) rectangle ++(12,12);
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,21) rectangle ++(12,12);
+  \node[font=\fontsize{4.8}{5.4}\selectfont, align=center, text=freec] at (147.6,40.2) {--};
+  \node[font=\fontsize{4.8}{5.4}\selectfont, align=center, text=freec] at (147.6,27) {--};
 
-  % ---- faders
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (160,74) {FADERS \quad
-     \textcolor{ampc}{\textbf{amp env}} \quad \textcolor{modc}{\textbf{mod env}} (\(\to\) cutoff, ENV AMT)};
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,76) {FADERS \quad
+     \AMP{\textbf{amp envelope}} \quad \MOD{\textbf{mod envelope}}};
   \fader{164}{A}{ampc} \fader{172}{D}{ampc} \fader{180}{S}{ampc} \fader{188}{R}{ampc}
   \fader{198}{A}{modc} \fader{206}{D}{modc} \fader{214}{S}{modc} \fader{222}{R}{modc}
   \fader{233}{VOL}{black}
-  % fader buttons (CC 11-19): each press acts (toggle / next)
-  \btn{164}{17}{\textcolor{fltc}{FILTER}\\LP/BP/HP}{fltc}{7.4}
-  \btn{172}{17}{\textcolor{lfoc}{LFO}\\TARGET}{lfoc}{7.4}
-  \btn{180}{17}{\textcolor{lfoc}{LFO}\\WAVE}{lfoc}{7.4}
-  \btn{188}{17}{\textcolor{modc}{MOD}\\\(\to\)TIMBRE}{modc}{7.4}
-  \btn{198}{17}{GLIDE\\on/off}{fxc}{7.4}
-  \btn{206}{17}{\textcolor{fltc}{KEY}\\TRACK}{fltc}{7.4}
-  \btn{214}{17}{\textcolor{fltc}{VELO}\\\(\to\)CUT}{fltc}{7.4}
+  \btn{164}{17}{\FLT{FILTER}\\{\fontsize{4.2}{5}\selectfont LP/BP/HP}}{fltc}{7.4}
+  \btn{172}{17}{\LFO{LFO}\\TARGET}{lfoc}{7.4}
+  \btn{180}{17}{\LFO{LFO}\\WAVE}{lfoc}{7.4}
+  \btn{188}{17}{\MOD{MOD}\\{\fontsize{4.2}{5}\selectfont\(\to\)TIMBRE}}{modc}{7.4}
+  \btn{198}{17}{\FX{GLIDE}\\on/off}{fxc}{7.4}
+  \btn{206}{17}{\FLT{KEY}\\TRACK}{fltc}{7.4}
+  \btn{214}{17}{\FLT{VELO}\\\(\to\)CUT}{fltc}{7.4}
   \btn{222}{17}{\FX{DELAY}\\on/off}{fxc}{7.4}
   \btn{233}{17}{\textbf{NEXT}\\PRESET}{black}{7.4}
-  \node[font=\fontsize{4.6}{5}\selectfont, text=black!50, anchor=west] at (160,10.5) {buttons under the faders: each press acts (toggles or steps to the next option); the light only alternates};
 
-  % ---- transport (ch 16)
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55] at (263,60) {transport};
-  \btn{249}{52}{\textbf{DICE}\\\cc{74 Capture}}{lfoc}{8.5}
-  \btn{258.5}{52}{Quantise\\\cc{75}}{freec}{8.5}
-  \btn{268}{52}{\textcolor{lfoc}{TAP LFO}\\\cc{76 Click}}{lfoc}{8.5}
-  \btn{277.5}{52}{RESET\\\cc{77 Undo}}{black}{8.5}
-  \btn{249}{43}{Play\\\cc{115}}{freec}{8.5}
-  \btn{258.5}{43}{Stop\\\cc{116}}{freec}{8.5}
-  \btn{268}{43}{Record\\\cc{117}}{freec}{8.5}
-  \btn{277.5}{43}{\textcolor{modc}{CYCLE}\\\cc{118 Loop}}{modc}{8.5}
-  \node[font=\fontsize{4.6}{5.2}\selectfont, text=black!50, align=left, anchor=north west] at (245,36)
-     {grey = free (kept for a\\sequencer); names of the\\top row from memory,\\CC numbers checked};
-\end{tikzpicture}
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60] at (259,62) {TRANSPORT};
+  \btn{245}{54}{\textbf{DICE}\\[-0.3mm]\cc{Capture}}{black}{8.5}
+  \btn{254.5}{54}{\textcolor{freec}{--}\\[-0.3mm]\cc{Quantise}}{freec}{8.5}
+  \btn{264}{54}{\LFO{TAP LFO}\\[-0.3mm]\cc{Click}}{lfoc}{8.5}
+  \btn{273.5}{54}{\textbf{RESET}\\[-0.3mm]\cc{Undo}}{black}{8.5}
+  \btn{245}{45}{\textcolor{freec}{--}\\[-0.3mm]\cc{Play}}{freec}{8.5}
+  \btn{254.5}{45}{\textcolor{freec}{--}\\[-0.3mm]\cc{Stop}}{freec}{8.5}
+  \btn{264}{45}{\textcolor{freec}{--}\\[-0.3mm]\cc{Record}}{freec}{8.5}
+  \btn{273.5}{45}{\MOD{CYCLE}\\[-0.3mm]\cc{Loop}}{modc}{8.5}
+\end{tikzpicture}}
 
-\vspace{1.2mm}
-\begin{minipage}[t]{70mm}\vspace{0pt}
-\begin{card}{Knobs: two pages, scaled pickup}
-\begin{tabularx}{\linewidth}{@{}l L@{}}
-\textbf{\textcolor{lfoc}{LFO RATE}} & 0.05 -- 20 Hz (or tap tempo) \\
-\textbf{\textcolor{lfoc}{LFO AMT}} & 0 -- 1, plus the mod wheel \\
-\textbf{TIMBRE / COLOR} & the shape's two parameters (meaning depends on the shape) \\
-\textbf{SPICE} & per-note randomness: each note gets its own pitch (\(\pm\)0.5 st), timbre, color (\(\pm\)0.3) and cutoff (\(\pm\)1.5 oct) offset; 0 = every note alike \\
-\textbf{\textcolor{modc}{ENV AMT}} & mod env \(\to\) cutoff, \(\pm\)5 octaves, 0 at centre \\
-\textbf{\textcolor{fltc}{CUTOFF}} & 20 Hz \(\cdot 2^{10k}\): 20 Hz -- 20 kHz \\
-\textbf{\textcolor{fltc}{RESO}} & Q = 0.5 -- 20 (exponential) \\[0.6mm]
-\FX{GLIDE} & 0 -- 1 s (quadratic), with GLIDE on \\
-\FX{DLY TIME / FDBK / MIX} & 10 ms -- 1.5 s; 0 -- 0.95; 0 -- 1 \\
-\FX{REV AMT/TIME/DIFF/LP} & the reverb, 0 -- 1 each \\
+\vspace{1mm}\body
+\begin{blk}{86mm}
+\sect[fltc]{Quick start}
+\begin{enumerate}
+\item Play the keys: preset 0 sounds at power-on. Three voices.
+\item Tap a top pad for presets 0--7 (page 3), or press \textbf{NEXT PRESET} (fader button 9).
+\item Press Track \(\blacktriangleleft\) or \(\blacktriangleright\) for another of the 34 shapes (page 3);
+      TIMBRE and COLOR (knobs 3, 4) change it.
+\item Hold a bottom pad while you play: an effect for as long as it is held.
+\item \textbf{DICE} (Capture) rolls a random sound; \textbf{RESET} (Undo) brings back preset 0.
+\end{enumerate}
+\end{blk}\nextblk
+\begin{blk}{86mm}
+\sect[padc!80!black]{Pads: two modes}
+\begin{ctl}
+Drum mode & at power-on. Top row: presets 0--7, on the strike. Bottom row: performance pads (page 4). \\
+PATCH mode & Shift + bottom pad 5: top row loads patch 1--8, bottom row presets 0--7. Shift + Drum pad: back. \\
+Right of the pads & the two square buttons are free. \\
+Left of the pads & hold both and tap a top pad: another patch (page 4). \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{86mm}
+\sect[black!60]{Faders, buttons, transport}
+\begin{ctl}
+Faders 1--4 & the \AMP{amp envelope}: attack, decay, sustain, release. \\
+Faders 5--8 & the \MOD{mod envelope}: to the cutoff (ENV AMT), to the timbre (button 4). \\
+Fader 9 & volume. \\
+Buttons 1--3 & step: filter LP \(\to\) BP \(\to\) HP; LFO target; LFO wave. \\
+Buttons 4--8 & on/off: mod \(\to\) timbre, glide, key track, velocity \(\to\) cutoff, delay. \\
+Button 9 & the next preset. \\
+Transport & \textbf{DICE}, \LFO{TAP LFO}, \textbf{RESET}, \MOD{CYCLE}: page 2. \\
+\end{ctl}
+{\fontsize{8}{9.6}\selectfont\color{black!60}Each press acts; a button's light only alternates, so it does not show the state.}
+\end{blk}
+
+%=========================================================================== 2
+\pg
+\head{the knob pages, envelopes, filter, LFO}{2}
+\body
+The page is the Launchkey's pot mode: Shift + top pad 5 = SOUND, 6 or 7 = FX. After a page change, a preset, DICE or
+RESET, a knob that is not at its value still works: the value moves the way you turn, in proportion, and meets the knob
+at an end of travel at the latest. No jumps, no dead knobs. At power-on the SOUND knobs and the faders take their
+position at the first move.
+
+\begin{blk}{134mm}
+\sect[snd]{SOUND \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5}}
+\begin{ctl}
+\LFO{LFO RATE} & 0.05 -- 20 Hz. TAP LFO sets it too: the last one used counts. \\
+\LFO{LFO AMT} & the LFO's depth, 0 -- 1. The mod wheel adds to it. \\
+TIMBRE & the shape's first parameter (page 3). \\
+COLOR & the shape's second parameter. \\
+SPICE & per-note randomness: each new note gets its own pitch (up to \(\pm\)0.5 st), timbre and color
+  (\(\pm\)0.3) and cutoff (\(\pm\)1.5 oct). 0: every note alike. \\
+\MOD{ENV AMT} & mod envelope \(\to\) cutoff, \(-5\) to +5 octaves; 0 at the centre. \\
+\FLT{CUTOFF} & 20 Hz -- 20 kHz (at middle C, following the keys). \\
+\FLT{RESO} & Q 0.5 -- 20, exponential. \\
+\(\blacktriangleleft\) SHAPE \(\blacktriangleright\) & Track buttons: the oscillator's shape, 0 -- 33, one step per press,
+  wrapping (page 3). \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{134mm}
+\sect[fxc]{FX \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 6 or 7}}
+\begin{ctl}
+\FX{GLIDE} & 0 -- 1 s, finer at the short end. Acts with GLIDE on (button 5). \\
+\FX{DLY TIME} & 10 ms -- 1.5 s. \\
+\FX{DLY FDBK} & 0 -- 0.95. \\
+\FX{DLY MIX} & the echoes' level, 0 -- 1; the dry sound stays. \\
+ & The delay knobs act with DELAY on (button 8). Switched off, the echoes die away. \\
+\FX{REV AMT, TIME} & the reverb's level and length, 0 -- 1. \\
+\FX{REV DIFF, LP} & its diffusion and its low-pass (lower is darker), 0 -- 1. \\
+\end{ctl}
+
+\sect[black!60]{Transport}
+\begin{ctl}
+DICE \textmd{(Capture)} & a random shape, SOUND page, filter mode, LFO target and wave, and mod \(\to\) timbre,
+  velocity \(\to\) cutoff and CYCLE. The envelopes, the FX page, glide, key track, delay and volume stay. \\
+\LFO{TAP LFO} \textmd{(Click)} & two taps 0.1 -- 4 s apart set the LFO's period. \\
+RESET \textmd{(Undo)} & preset 0, the power-on sound; page and volume stay. \\
+\MOD{CYCLE} \textmd{(Loop)} & the mod envelope loops attack and decay while a key is held. \\
+\end{ctl}
+\end{blk}
+
+\begin{blk}{134mm}
+\sect[ampc]{Envelopes, filter, LFO}
+\begin{ctl}
+\AMP{Envelopes} & faders 1--4 amp, 5--8 mod. A, D, R: 1 ms -- 10 s, a decade per quarter of travel. S: level 0 -- 1.
+  Exponential segments; the attack aims at 1.2, so it rises fast at first. \\
+\MOD{Mod envelope} & \(\to\) cutoff by ENV AMT; \(\to\) timbre, up to +0.5, with MOD \(\to\) TIMBRE (button 4). \\
+\FLT{Filter} & state-variable, 12 dB/oct: LP, BP, HP (button 1). The band-pass has unit gain at its peak. \\
+\FLT{KEY TRACK} & button 6, on at power-on: the cutoff follows the keys, an octave per octave, around middle C. \\
+\FLT{VELO \(\to\) CUT} & button 7: up to +2 octaves for a hard hit. \\
+\LFO{LFO} & one, shared by the voices. TARGET (button 2): timbre (\(\pm\)0.5) \(\to\) color (\(\pm\)0.5) \(\to\)
+  cutoff (\(\pm\)3 oct) \(\to\) pitch (\(\pm\)2 st). WAVE (button 3): sine \(\to\) triangle \(\to\) saw \(\to\)
+  square \(\to\) S\&H. \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{134mm}
+\sect[black!60]{Where the values fall \quad\textmd{\fontsize{8}{9}\selectfont knob or fader turned \dots}}
+{\fontsize{8.6}{10.4}\selectfont\renewcommand{\arraystretch}{1.12}\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}L r r r r@{}}
+\toprule
+ & 1/4 & 1/2 & 3/4 & full \\ \midrule
+\AMP{\textbf{A, D, R}} (both envelopes) & 10 ms & 100 ms & 1 s & 10 s \\
+\FLT{\textbf{CUTOFF}} (at middle C) & 113 Hz & 640 Hz & 3.6 kHz & 20 kHz \\
+\FLT{\textbf{RESO}} (Q) & 1.3 & 3.2 & 8 & 20 \\
+\MOD{\textbf{ENV AMT}} & \(-\)2.5 oct & 0 & +2.5 oct & +5 oct \\
+\LFO{\textbf{LFO RATE}} & 0.22 Hz & 1 Hz & 4.5 Hz & 20 Hz \\
+\FX{\textbf{GLIDE}} & 0.06 s & 0.25 s & 0.56 s & 1 s \\
+\FX{\textbf{DLY TIME}} & 35 ms & 0.12 s & 0.43 s & 1.5 s \\
+\FX{\textbf{DLY FDBK}} & 0.24 & 0.48 & 0.71 & 0.95 \\
+\textbf{VOL} (gain) & 0.06 & 0.25 & 0.56 & 1 \\ \bottomrule
+\end{tabularx}}
+Times are exponential: each quarter of the travel is a factor of 10. S, TIMBRE, COLOR, DLY MIX and the reverb
+knobs are linear, 0 -- 1.
+\end{blk}
+
+%=========================================================================== 3
+\pg
+\ipadnewpage % the shape tables need a full column
+\head{the 34 shapes and the presets}{3}
+\body
+\sect[fltc]{The 34 shapes \quad\textmd{\fontsize{8}{9}\selectfont Track \(\blacktriangleleft\) \(\blacktriangleright\); what TIMBRE (knob 3) and COLOR (knob 4) do}}
+\newcommand{\sh}[4]{#1 & #2 & #3 & #4 \\}
+{\fontsize{8.5}{10.2}\selectfont\renewcommand{\arraystretch}{1.08}\setlength{\tabcolsep}{3pt}
+\begin{blk}{134mm}
+\begin{tabularx}{\linewidth}{@{}r >{\bfseries}l L L@{}}
+\toprule
+\# & shape & TIMBRE & COLOR \\ \midrule
+\sh{0}{ring mod}{tuning of sine 2}{tuning of sine 3}
+\sh{1}{saw swarm}{detune (7 saws)}{high-pass}
+\sh{2}{comb}{comb pitch}{feedback \(-\) / 0 / + (left / centre / right)}
+\sh{3}{toy}{clock rate}{glitches}
+\sh{4}{filter LP}{cutoff}{wave: saw \(\to\) square \(\to\) triangle}
+\sh{5}{filter peak}{cutoff}{wave: saw \(\to\) square \(\to\) triangle}
+\sh{6}{filter BP}{cutoff}{wave: saw \(\to\) square \(\to\) triangle}
+\sh{7}{filter HP}{cutoff}{wave: saw \(\to\) square \(\to\) triangle}
+\sh{8}{VOSIM}{formant 1}{formant 2}
+\sh{9}{vowel}{vowel a e i o u}{formant shift}
+\sh{10}{vowel FOF}{vowel a e i o u}{formant shift}
+\sh{11}{harmonics}{centre of the 12 harmonics}{their spread}
+\sh{12}{FM}{mod amount}{ratio}
+\sh{13}{feedback FM}{mod amount (harsher)}{ratio}
+\sh{14}{chaotic FM}{mod amount (unstable)}{ratio}
+\sh{15}{plucked}{damping}{pluck position}
+\sh{16}{bowed}{friction}{bow position} \bottomrule
 \end{tabularx}
-\vspace{0.6mm}
-\textbf{Page = the pot mode}: Shift + top pad 5 = SOUND, 6 or 7 = FX, so the page is always
-the one the Launchkey shows.
-After a page change or RESET, a knob that is not where its value is still works: the value moves
-\emph{proportionally} the way you turn and meets the knob at an end of travel at the latest. No jumps, no dead knobs.
-FX knobs 1--4 are silent until GLIDE or DELAY is on.
-\end{card}
-\end{minipage}\hfill
-\begin{minipage}[t]{68mm}\vspace{0pt}
-\begin{card}{Envelopes and filter}
-Faders 1--4 \textcolor{ampc}{\textbf{amp}}, 5--8 \textcolor{modc}{\textbf{mod}}: A, D, R =
-1 ms \(\cdot 10^{4k}\) (1 ms -- 10 s, a decade per quarter of the travel); S = level 0 -- 1.
-Exponential segments; attack aims at 1.2: a concave rise, fast at first (analog style).\\[0.5mm]
-\textcolor{modc}{\textbf{Mod env}} \(\to\) cutoff (ENV AMT), and \(\to\) timbre (\(\pm\)0.5) with
-MOD\(\to\)TIMBRE. \textcolor{modc}{\textbf{CYCLE}} (Loop): it loops attack/decay while a key is held.\\[0.5mm]
-\textcolor{fltc}{\textbf{Filter}}: 12 dB/oct state-variable (LP/BP/HP, BP normalised).
-KEY TRACK (on at power-on): cutoff follows the keys, 1 oct/oct around note 60 (middle C).
-VELO\(\to\)CUT: up to +2 octaves for a hard hit.
-\end{card}
-\begin{card}{LFO (one, shared by the voices)}
-TARGET: \textbf{timbre} \(\to\) color \(\to\) cutoff (\(\pm\)3 oct) \(\to\) pitch (\(\pm\)2 st).\quad
-WAVE: \textbf{sine} \(\to\) triangle \(\to\) saw \(\to\) square \(\to\) S\&H.\quad
-TAP LFO: two taps 0.1--4 s apart set the period; LFO RATE takes over again when turned.
-\end{card}
-\end{minipage}\hfill
-\begin{minipage}[t]{66mm}\vspace{0pt}
-\begin{card}{Shape and pads}
-\textbf{Shape}: only \textbf{Track \(\blacktriangleleft\)\,/\,\(\blacktriangleright\)}, one step per press,
-wrapping 33\(\to\)0 (list on page 2). Strike-type shapes (plucked, bell, drums) are struck on each key press.\\[0.5mm]
-\textbf{Top pads} = presets 0--7, recalled on the strike (page 2).
-\textbf{PATCH} pad mode (Shift + bottom pad 5): top row loads patch 1--8, bottom row = presets 0--7;
-Shift + Drum returns to the pads below.\\[0.5mm]
-\textbf{Bottom pads} = performance: only while held; the strike velocity sets the amount, then the pad's
-pressure.
-\fontsize{6.6}{7.9}\selectfont
-\begin{tabularx}{\linewidth}{@{}l L@{}}
-SWEEP & cutoff up to +4 oct \\
-DIVE & pitch down to \(-\)12 st \\
-VIBRATO & 6 Hz, up to \(\pm\)0.7 st \\
-OCTAVE & +12 st (on/off) \\
-THROW & delay takes input even when off, +feedback, +wet; echoes ring out on release \\
-SWELL & reverb amount +0.7, time +0.3 \\
-TIMBRE / COLOR & +0.5 \\
+\end{blk}\nextblk
+\begin{blk}{134mm}
+\begin{tabularx}{\linewidth}{@{}r >{\bfseries}l L L@{}}
+\toprule
+\# & shape & TIMBRE & COLOR \\ \midrule
+\sh{17}{blown}{air pressure}{geometry}
+\sh{18}{fluted}{air pressure}{geometry}
+\sh{19}{bell}{damping}{inharmonicity}
+\sh{20}{drum}{damping}{brightness}
+\sh{21}{kick}{decay}{tone}
+\sh{22}{cymbal}{band-pass cutoff}{drone \(\leftrightarrow\) noise}
+\sh{23}{snare}{tone}{snappy (noise)}
+\sh{24}{wavetables}{sweep the table}{table, 1 of 20}
+\sh{25}{wave map}{X in a 16 \(\times\) 16 map}{Y}
+\sh{26}{wave line}{position}{smoothing (left: stepped)}
+\sh{27}{paraphonic}{wave}{the chord (left: unison)}
+\sh{28}{filtered noise}{resonance}{LP \(\leftrightarrow\) HP; the keys set the cutoff}
+\sh{29}{twin peaks}{resonance Q}{peak spacing}
+\sh{30}{clocked noise}{periodicity}{quantise, 2 -- 32 steps}
+\sh{31}{granular}{grain density}{pitch randomness}
+\sh{32}{particles}{density}{pitch randomness}
+\sh{33}{digital mod}{bit rate}{data byte} \bottomrule
 \end{tabularx}
-\end{card}
-\begin{card}{Notes}
-3 voices (a 4th note takes the oldest voice). Presets: a top pad, or \textbf{NEXT PRESET} (fader button 9)
-to step through them; \textbf{RESET} (Undo) is preset 0, the power-on sound; \textbf{DICE} (Capture MIDI)
-rolls a random SOUND page and keeps envelope, FX and volume. Controls left behind by a preset or a roll
-pick up smoothly. Toggle states are \textbf{not shown} yet (no LEDs in standalone mode).
-\end{card}
-\end{minipage}\hfill
-\begin{minipage}[t]{63mm}\vspace{0pt}
-\begin{card}{The Launchkey's own features}
-They make notes, so they play freak as well (set them on the Launchkey, see its user guide):\\[0.4mm]
-\textbf{Arp}: up, down, up/down, as played, random, chord, mutate; 1/4 -- 1/32T; 1--4 oct;
-latch, gate, swing, rhythm.\\
-\textbf{Scale}: minor, major, Dorian, Mixolydian, Phrygian, harmonic minor,
-minor/major pentatonic.\\
-\textbf{Fixed chord}, octave \(\pm\), transpose.\\[0.4mm]
-{\color{black!55} Not yet tested with freak.}
-\end{card}
-\begin{card}{Signal path and load}
-3 \(\times\) (oscillator \(\to\) SVF \(\to\) amp env \(\times\) velocity) \(\to\) delay \(\to\)
-reverb \(\to\) VOL. Velocity: soft notes keep \(\frac14\) of the level.
-DSP 58.5\,\%, patch RAM 42 of 44 KB (Axoloti Core, Ksoloti 1.1.0).
-\end{card}
-\begin{card}{Standalone: no laptop}
-\textbf{Save}: in the patch window, \emph{Upload to Internal Flash as Startup}, and also
-\emph{Upload to SD Card as Startup}: at power-up the board looks on the SD card first, then in flash.\\[0.4mm]
-\textbf{Play}: power the Axoloti from a USB charger (micro-USB port); the Launchkey on the USB host port
-is powered by the board. freak starts by itself on preset 0; knobs and faders pick up where they are.\\[0.4mm]
-\textbf{If it will not start}: connect the laptop; \texttt{tools/axo\_dfu -n} puts the board in Rescue Mode
-without opening the box, then \emph{Board \(\to\) Firmware \(\to\) Flash (Rescue)}. Holding S2 at power-up
-skips the startup patch (S2 is inside the box).
-\end{card}
-\end{minipage}
+\end{blk}}
 
-%======================================================================
-\newpage
-{\fontsize{16}{18}\selectfont\bfseries freak}\hspace{3mm}%
-{\fontsize{9.5}{11}\selectfont shapes, dial values, presets, troubleshooting}\hfill
-{\fontsize{7}{8}\selectfont\color{black!55} v1.3 \textperiodcentered{} page 2 of 2}
+Plucked, bowed, bell, drum, kick, cymbal and snare are struck on each new key: S and R shape only the tail.
+Time constants inside the oscillator that do not follow the pitch (grain rates, built-in decays) run at half
+the speed they were designed for.
 
-\vspace{1.5mm}
-\newcommand{\sh}[5]{#1 & \textbf{#3} & #4 & #5 \\}
-\begin{minipage}[t]{166mm}\vspace{0pt}
-\begin{card}{The 34 shapes: what TIMBRE (knob 3) and COLOR (knob 4) do}
-\fontsize{6.9}{8.3}\selectfont
-\setlength{\tabcolsep}{2.4pt}
-\begin{tabular}[t]{@{}r l l l@{}}
-\# & shape & TIMBRE & COLOR \\ \hline
-\sh{0}{1·T1}{ring mod}{tuning of sines 2, 3}{tuning of sines 2, 3}
-\sh{1}{1·T2}{saw swarm}{detune (7 saws)}{high-pass}
-\sh{2}{1·T3}{comb}{comb pitch}{feedback \(-\)\,/\,0\,/\,+ (L\,/\,noon\,/\,R)}
-\sh{3}{1·T4}{toy}{clock rate}{glitches}
-\sh{4}{1·T5}{filter LP}{cutoff}{wave: saw\(\to\)square\(\to\)tri}
-\sh{5}{1·T6}{filter peak}{cutoff}{wave: saw\(\to\)square\(\to\)tri}
-\sh{6}{1·T7}{filter BP}{cutoff}{wave: saw\(\to\)square\(\to\)tri}
-\sh{7}{1·T8}{filter HP}{cutoff}{wave: saw\(\to\)square\(\to\)tri}
-\sh{8}{1·B1}{VOSIM}{formant 1}{formant 2}
-\sh{9}{1·B2}{vowel}{vowel a e i o u}{formant shift}
-\sh{10}{1·B3}{vowel FOF}{vowel a e i o u}{formant shift}
-\sh{11}{1·B4}{harmonics}{centre of the 12 harmonics}{their spread}
-\sh{12}{1·B5}{FM}{mod amount}{ratio}
-\sh{13}{1·B6}{feedback FM}{mod amount (harsher)}{ratio}
-\sh{14}{1·B7}{chaotic FM}{mod amount (unstable)}{ratio}
-\sh{15}{1·B8}{plucked}{damping}{pluck position}
-\sh{16}{2·T1}{bowed}{friction}{bow position}
-\end{tabular}\hfill
-\begin{tabular}[t]{@{}r l l l@{}}
-\# & shape & TIMBRE & COLOR \\ \hline
-\sh{17}{2·T2}{blown}{air pressure}{geometry}
-\sh{18}{2·T3}{fluted}{air pressure}{geometry}
-\sh{19}{2·T4}{bell}{damping}{inharmonicity}
-\sh{20}{2·T5}{drum}{damping}{brightness}
-\sh{21}{2·T6}{kick}{decay}{tone}
-\sh{22}{2·T7}{cymbal}{band-pass cutoff}{drone \(\leftrightarrow\) noise}
-\sh{23}{2·T8}{snare}{tone}{snappy (noise)}
-\sh{24}{2·B1}{wavetables}{sweep the table}{table, 1 of 20}
-\sh{25}{2·B2}{wave map}{X in a 16\(\times\)16 map}{Y}
-\sh{26}{2·B3}{wave line}{position}{smoothing (left: stepped)}
-\sh{27}{2·B4}{paraphonic}{wave}{\textbf{chord} (left: unison)}
-\sh{28}{2·B5}{filtered noise}{resonance}{LP \(\leftrightarrow\) HP; keys = cutoff}
-\sh{29}{2·B6}{twin peaks}{resonance Q}{peak spacing}
-\sh{30}{2·B7}{clocked noise}{periodicity}{quantise 2--32 steps}
-\sh{31}{2·B8}{granular}{grain density}{pitch randomness}
-\sh{32}{\(\blacktriangleright\)}{particles}{density}{pitch randomness}
-\sh{33}{\(\blacktriangleright\)}{digital mod}{bit rate}{data byte}
-\end{tabular}\\[0.6mm]
-Select with Track \(\blacktriangleleft\)\,/\,\(\blacktriangleright\) (one step per press, wrapping).
-Plucked, bowed, bell, drum, kick, cymbal and snare are struck on each new key: S and R shape the tail only.
-Time constants inside the oscillator that do not follow pitch (grain rates, built-in decays) run at half the original speed.
-\end{card}
+\sect[black!60]{Presets \quad\textmd{\fontsize{8}{9}\selectfont a top pad, PATCH mode's bottom row, or NEXT PRESET (0 \(\to\) 7 \(\to\) 0); RESET = 0}}
+{\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash\bfseries}p{30mm} L@{}}
+0 init & saw swarm, low-pass, key tracking; delay off. The power-on sound. \\
+1 vowel pad & vowel FOF; attack 0.5 s, release 1 s; LFO \(\to\) timbre, sine, 0.2 Hz, a third deep; cutoff 3.6 kHz;
+  delay 0.12 s (feedback 0.3, mix 1/4), reverb 1/2. \\
+2 FM bass & FM, light modulation; plucky (decay 0.1 s, no sustain); low-pass at 200 Hz (middle C) opened 2.5 octaves
+  by the mod envelope; velocity \(\to\) cutoff; 60 ms glide. Play it low. \\
+3 glass mallets & bell, long ring, nearly harmonic; high-pass at 115 Hz; release 1 s; a big reverb. \\
+4 chord stabs & paraphonic: each key plays a chord (COLOR picks it); short stabs; delay 0.42 s, feedback 0.48. \\
+5 granular weather & granular, random grain pitch; band-pass; S\&H LFO \(\to\) color; CYCLE on: a swelling, shifting texture. \\
+6 pitched rain & particles, a wide pitch spread; long delay feedback (0.71), a big reverb. \\
+7 chaotic drone & chaotic FM; attack 0.7 s, release 1.4 s; band-pass, a slow triangle LFO (0.13 Hz) on the cutoff;
+  CYCLE on; a long delay and reverb. Hold a chord. \\
+\end{tabularx}}
+A preset sets both knob pages, faders 1--8, the shape and the buttons' states; the volume stays.
+{\color{black!60}Chosen from the parameter meanings, not yet tuned by ear.}
 
-\begin{card}{Presets: top pads 1--8 = presets 0--7; NEXT PRESET (fader button 9) steps 0\(\to\)7\(\to\)0; RESET (Undo) = 0 \quad\textmd{\fontsize{6.5}{7}\selectfont (chosen from the parameter meanings, not yet tuned by ear)}}
-\fontsize{7.2}{8.7}\selectfont
-\begin{tabularx}{\linewidth}{@{}>{\bfseries}l L@{}}
-0 init & saw swarm, LP, key tracking; delay off. The power-on sound. \\
-1 vowel pad & vowel FOF; attack 0.5 s, release 1 s; LFO\(\to\)timbre, sine, 0.2 Hz, 1/3 deep; cutoff 3.6 kHz;
-delay 0.12 s (fdbk 0.3, mix 1/4), reverb 1/2. \\
-2 FM bass & FM, light modulation; plucky amp (decay 0.1 s, no sustain); low-pass at 200 Hz (note 60) opened
-+2.5 oct by the mod env; velocity\(\to\)cutoff; 60 ms glide. Play it low. \\
-3 glass mallets & bell, long ring, nearly harmonic; high-pass at 113 Hz; release 1 s; big reverb. \\
-4 chord stabs & paraphonic: each key plays a chord (COLOR picks it); short stabs; delay 0.43 s, fdbk 0.48. \\
-5 granular weather & granular, random grain pitch; band-pass; LFO S\&H\(\to\)color; CYCLE on: swelling, shifting texture. \\
-6 pitched rain & particles, wide pitch spread; long delay feedback (0.71), big reverb. \\
-7 chaotic drone & chaotic FM; attack 0.7 s, release 1.4 s; band-pass with a slow triangle LFO (0.13 Hz) on cutoff;
-CYCLE on; long delay and reverb. Hold a chord. \\
-\end{tabularx}\\[0.3mm]
-In PATCH pad mode the bottom row recalls them too.
-A preset changes both knob pages, faders 1--8, the shape and the toggles; the volume stays. \textbf{DICE}
-(Capture MIDI) rolls a random SOUND page instead. Controls that a preset or roll left behind pick up smoothly.
-\end{card}
+%=========================================================================== 4
+\pg
+\head{performing and reference}{4}
+\body
+\begin{blk}{88mm}\raggedright
+\sect[padc!80!black]{Performance pads \quad\textmd{\fontsize{8}{9}\selectfont bottom row, Drum mode}}
+Each acts only while held. The strike's velocity sets the amount, then the pad's pressure.
 
-\begin{card}{Sound design moves}
-\fontsize{7.4}{9.0}\selectfont
-\textbf{Pluck}: mod env A 0, D 1/2 (100 ms), S 0; ENV AMT 3/4; CUTOFF 1/4. Every note snaps the filter open.\\[0.3mm]
-\textbf{Second LFO}: CYCLE (Loop) turns the mod envelope into a looping AD; its A and D faders set the rate.\\[0.3mm]
-\textbf{Stepped motion}: LFO WAVE to S\&H, TARGET to timbre or color, then tap the tempo with Click.\\[0.3mm]
-\textbf{Bigger from one key}: shape 27 plays a chord per voice (COLOR picks it); the Launchkey's
-Fixed Chord does the same for any shape.\\[0.3mm]
-\textbf{Explore}: DICE until something sticks, shape it with the knobs, RESET if lost.
-Scale mode on the Launchkey keeps random sounds in key.
-\end{card}
-\end{minipage}\hfill
-\begin{minipage}[t]{112mm}\vspace{0pt}
-\begin{card}{Where the values fall (knob or fader turned \dots)}
-\fontsize{7.5}{9.2}\selectfont
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}l r r r r@{}}
- & 1/4 & 1/2 & 3/4 & full \\ \hline
-\textcolor{ampc}{\textbf{A}}, \textcolor{ampc}{\textbf{D}}, \textcolor{ampc}{\textbf{R}} (both envelopes) & 10 ms & 100 ms & 1 s & 10 s \\
-\textcolor{fltc}{\textbf{CUTOFF}} (at note 60) & 113 Hz & 640 Hz & 3.6 kHz & 20 kHz \\
-\textcolor{fltc}{\textbf{RESO}} (Q) & 1.3 & 3.2 & 8 & 20 \\
-\textcolor{modc}{\textbf{ENV AMT}} & \(-\)2.5 oct & 0 & +2.5 oct & +5 oct \\
-\textcolor{lfoc}{\textbf{LFO RATE}} & 0.22 Hz & 1 Hz & 4.5 Hz & 20 Hz \\
-\FX{GLIDE} & 0.06 s & 0.25 s & 0.56 s & 1 s \\
-\FX{DLY TIME} & 35 ms & 0.12 s & 0.43 s & 1.5 s \\
-\FX{DLY FDBK} & 0.24 & 0.48 & 0.71 & 0.95 \\
-\textbf{VOL} (gain) & 0.06 & 0.25 & 0.56 & 1 \\
-\end{tabular}\\[0.5mm]
-Times are exponential: each quarter of the travel is a factor of 10. S, TIMBRE, COLOR and the mixes are linear, 0--1.
-\end{card}
+\begin{ctl}
+\FLT{SWEEP} & cutoff up, to +4 octaves. \\
+DIVE & pitch down, to \(-12\) st. \\
+VIBRATO & 6 Hz, up to \(\pm\)0.7 st. \\
+OCTAVE & +12 st (on or off). \\
+\FX{THROW} & the delay takes the sound even when off, with more feedback and level; the echoes ring out on release. \\
+\FX{SWELL} & reverb level up to +0.7, time up to +0.3. \\
+TIMBRE, COLOR & up to +0.5. \\
+\end{ctl}
 
-\begin{card}{Something seems wrong?}
-\fontsize{7.5}{9.2}\selectfont
-\textbf{No sound}: VOL (fader 9) up? CUTOFF (knob 7) not at the bottom in LP, nor at the top in HP?
-A struck shape (pluck, bell, drums) only sounds on a new key. Is the patch running (Live / startup)?\\[0.4mm]
-\textbf{Knobs do nothing}: check the pot mode (Shift + top pad 5 = SOUND).
-FX knobs 1--4 need GLIDE / DELAY on.\\[0.4mm]
-\textbf{Wobbles or detunes}: LFO AMT (knob 2) or the mod wheel; TARGET may be on pitch; SPICE (knob 5) detunes each note.\\[0.4mm]
-\textbf{The sound changes only while a pad is held}: that is a bottom (performance) pad.\\[0.4mm]
-\textbf{A note drops out}: 3 voices; a 4th note takes the oldest.\\[0.4mm]
-\textbf{Echoes pile up}: lower DLY FDBK or switch DELAY off (the tail dies away).\\[0.4mm]
-\textbf{Lost}: RESET (Undo) restores the power-on sound.\\[0.4mm]
-\textbf{Another patch} (on the SD card): PATCH pad mode (Shift + bottom pad 5) and a top pad, or hold both buttons left of the pads and tap a top pad: 1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast.\\[0.4mm]
-{\color{black!60}With the patcher connected, its log prints page changes, resets, knobs catching up and unknown messages.}
-\end{card}
+\sect[lfoc]{Sound design moves}
+\begin{ctl}
+Pluck & mod envelope A 0, D 1/2 (100 ms), S 0; ENV AMT 3/4; CUTOFF 1/4. Every note snaps the filter open. \\
+Second LFO & CYCLE turns the mod envelope into a looping AD; faders 5, 6 set its rate. \\
+Stepped motion & LFO WAVE to S\&H, TARGET to timbre or color, then tap the tempo with Click. \\
+Bigger from one key & shape 27 plays a chord per voice (COLOR picks it); the Launchkey's Fixed Chord does it for any shape. \\
+Explore & DICE until something sticks, shape it with the knobs, RESET if lost. The Launchkey's Scale mode keeps
+  random sounds in key. \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{88mm}\raggedright
+\sect[black!60]{Something seems wrong?}
+\begin{ctl}
+No sound & VOL (fader 9) up? CUTOFF not at the bottom in LP, nor at the top in HP? A struck shape sounds only on a
+  new key. Is the patch running? \\
+Knobs do nothing & check the pot mode (Shift + top pad 5 = SOUND); it powers up in the mode last used. FX knobs 1--4
+  need GLIDE or DELAY on. \\
+Wobbles or detunes & LFO AMT or the mod wheel; TARGET may be on pitch; SPICE detunes each note. \\
+Changes only while a pad is held & that is a performance pad. \\
+A note drops out & three voices: a fourth note takes the oldest. \\
+Echoes pile up & lower DLY FDBK, or switch DELAY off (the tail dies away). \\
+Lost & RESET (Undo): the power-on sound. \\
+\end{ctl}
+{\fontsize{8}{9.6}\selectfont\color{black!60}With the patcher connected, its log prints page changes, presets,
+resets, dice rolls, knobs catching up and messages with no function.}
 
-\begin{card}{MIDI reference (Launchkey 49 MK3, standalone)}
-\fontsize{7.4}{9.0}\selectfont
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}l l@{}}
-keys, bend, mod wheel & ch 1: notes 36--84, pitch bend, CC 1 \\
-knobs 1--8, pot mode 1 / 2 / 3 & ch 1 CC 21--28 / 41--48 / 51--58 \\
-faders 1--9 & ch 1 CC 71--79 \\
-fader buttons 1--9 & ch 1 CC 11--19 (toggle: 127, then 0; each acts) \\
-pads, Drum mode & ch 10 notes 36--51 + poly pressure \\
-pads, PATCH mode, top / bottom row & ch 15 / ch 14 notes 60--72, white keys \\
-track \(\blacktriangleleft\)/\(\blacktriangleright\) & ch 16 CC 102/103 \\
-buttons left of the pads (patch switch) & ch 16 CC 106/107 \\
-free: Device Select / Lock, buttons right of the pads & ch 16 CC 51/52, 104/105 \\
-Capture, Click, Undo, Loop & ch 16 CC 74, 76, 77, 118 \\
-\end{tabular}\\[0.4mm]
-Factory controls recorded from this unit (\texttt{docs/launchkey49mk3\_map.md}). Pot modes 2 and 3 and the PATCH
-pads are a custom set-up written once with Novation Components (\texttt{docs/launchkey\_custom\_modes.md});
-not yet checked on the board.
-\end{card}
-\end{minipage}
+\sect[black!60]{Another patch}
+PATCH pad mode (Shift + bottom pad 5) and a top pad, or hold both buttons left of the pads and tap a top pad:
+1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast (from the SD card).
+
+\sect[black!60]{The Launchkey's own features}
+They make notes, so they play freak too (set them on the Launchkey; see its user guide).
+\textbf{Arp}: up, down, up/down, as played, random, chord, mutate; 1/4 -- 1/32T; 1--4 octaves; latch, gate, swing, rhythm.
+\textbf{Scale}: minor, major, Dorian, Mixolydian, Phrygian, harmonic minor, minor and major pentatonic.
+\textbf{Fixed chord}, octave \(\pm\), transpose.
+{\color{black!60}Not yet tested with freak.}
+\end{blk}\nextblk
+\begin{blk}{88mm}\raggedright
+\sect[black!60]{Standalone: no laptop}
+\begin{ctl}
+Install & open \texttt{patches/freak/freak\_v1.axp}. \emph{Upload to Internal Flash as Startup}: freak starts whenever no SD card is in.
+  \emph{Upload to SD Card} writes \texttt{/freak\_v1/patch.bin}, which the patch switcher loads. \\
+Power-up & the board looks on the SD card first (\texttt{/start.bin}, now quartet), then in flash. \\
+Play & power the board from a USB charger (micro-USB); it powers the Launchkey on its USB host port.
+  freak starts on preset 0. \\
+Will not start & connect the laptop: \texttt{tools/axo\_dfu -n} puts the board in Rescue Mode without opening the box,
+  then \emph{Board \(\to\) Firmware \(\to\) Flash (Rescue)}. Holding S2 at power-up skips the startup patch
+  (S2 is inside the box). \\
+\end{ctl}
+
+\sect[black!60]{Signal path and load}
+3 \(\times\) (oscillator \(\to\) filter \(\to\) amp envelope \(\times\) velocity) \(\to\) delay \(\to\) reverb \(\to\)
+VOL. Soft notes keep a quarter of the level. DSP 58.5\,\%, patch RAM 42 of 44 KB (Axoloti Core, Ksoloti 1.1.0).
+
+\sect[black!60]{MIDI reference \quad\textmd{\fontsize{8}{9}\selectfont Launchkey 49 MK3, standalone}}
+{\fontsize{8}{9.6}\selectfont\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{31mm} L@{}}
+\toprule
+keys, bend, mod & ch 1: notes 36--84, pitch bend, CC 1 \\
+knobs: SOUND / FX & ch 1 CC 21--28 / 41--48 or 51--58 (pot modes 1 / 2, 3) \\
+faders / fader buttons & ch 1 CC 71--79 / 11--19 (127, then 0: each acts) \\
+pads (Drum mode) & ch 10 notes 36--51, velocity, poly pressure \\
+PATCH pads: top / bottom & ch 15 / ch 14 notes 60--72, white keys \\
+Track \(\blacktriangleleft\) / \(\blacktriangleright\) & ch 16 CC 102 / 103 \\
+left of the pads & ch 16 CC 106 / 107: the patch switch \\
+transport & ch 16 CC 74 Capture, 76 Click, 77 Undo, 118 Loop \\
+free & ch 16 CC 51 / 52 (Device Select / Lock), 104 / 105 (right of the pads), 75, 115--117 \\ \bottomrule
+\end{tabularx}}
+{\fontsize{8}{9.6}\selectfont\color{black!60}Recorded from this unit (\texttt{docs/launchkey49mk3\_map.md}; the transport
+names from memory). Pot modes 2, 3 and the PATCH pads are a custom set-up (\texttt{docs/launchkey\_custom\_modes.md},
+checked 2026-12-02).}
+\end{blk}
 
 \end{document}

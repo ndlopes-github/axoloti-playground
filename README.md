@@ -18,7 +18,9 @@ instruments share one layout.
 | 8 | **westcoast** | complex oscillators into low-pass gates, west-coast style | 4 | [listen](docs/audio/westcoast.mp3) |
 
 The printed reference is [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf): a
-cover page with the shared layout, then two or three pages per instrument.
+cover page with the shared layout, then a short manual for each instrument.
+For reading on an iPad, [`docs/cheatsheets_ipad.pdf`](docs/cheatsheets_ipad.pdf) has
+the same text on pages the size of the screen (landscape).
 [`docs/overlays.pdf`](docs/overlays.pdf) holds cut-out overlays that label
 the controls on the Launchkey itself.
 
@@ -179,9 +181,18 @@ before switching off.
 ### 3.3 Cheat sheets and overlays
 
 - [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf): page 1 is the shared
-  layout and each instrument on it; then freak 2–3, grains 4–5, groove 6–7,
-  dexed 8–10 (page 10 lists all its voices), aeolian 11–12, raw 13–14,
-  quartet 15–16, westcoast 17–18. Landscape A4.
+  layout and each instrument on it; then a short manual per instrument, in
+  the switcher's order: quartet 2–5, raw 6–9, dexed 10–14 (page 13 lists
+  all its voices), groove 15–18, freak 19–22, grains 23–26, aeolian 27–30,
+  westcoast 31–34. Each starts with the panel and a quick start. Landscape
+  A4.
+- [`docs/cheatsheets_ipad.pdf`](docs/cheatsheets_ipad.pdf): the same, for an iPad
+  (9th generation, landscape): each page is the screen at its real size
+  (208 × 156 mm), so the text shows at the size it has on paper, in two
+  columns, the panel across the page. The contents link to each
+  instrument, every page links back to the contents (bottom left), and
+  the bookmarks list each instrument's chapters. Built from the same
+  sources as the A4 version (`docs/sheet_layout.tex`).
 - [`docs/overlays.pdf`](docs/overlays.pdf): two blocks per instrument, one
   for the knobs and pads, one for the faders and their buttons. Print at
   100 % (a 100 mm ruler on each page checks it), cut out the grey windows
@@ -251,7 +262,7 @@ Dexed, with two engines to choose from (**fader button 1**, for new notes):
   **E-PIANOS**, **E-PIANOS 2**, **POLY BRASS**, **FM BASSES**, 32 each (4
   groups), the most widespread distinct sounds of each kind in a public-domain
   voice library (see the licence section).
-  Page 10 of the cheat sheets lists them all.
+  The dexed manual in the cheat sheets lists them all.
 - **Choosing a voice:** top pads = voices 1–8 of the current group; the two
   buttons right of the pads = previous / next group; bottom pads 5–8
   = the first voice of each cartridge; Arm/Select = the next voice, through
@@ -398,7 +409,7 @@ through wires. Headers are tested on the host before they reach the board.
 
 ```bash
 make test             # every host test (ASan, UBSan)
-make cheatsheet       # docs/cheatsheets.pdf
+make cheatsheet       # docs/cheatsheets.pdf and docs/cheatsheets_ipad.pdf
 make overlays         # docs/overlays.pdf
 make dexed_banks      # dexed's four cartridges, from the library at a pinned commit
 make kit              # groove's drum kit, from pinned CC0 sources
@@ -487,7 +498,7 @@ count CPU cycles with the DWT counter.
 | `objects/braids_osc.axo` | Stand-alone Braids digital macro-oscillator, with inlets: pitch, trig (strike), timbre, colour, shape and `shapecv`. |
 | `third_party/braids/` | Upstream Braids `digital_oscillator.cc` (MIT), adapted to Ksoloti's firmware headers. The changes are listed in its README. |
 | `docs/launchkey_custom_modes.md`, `docs/launchkey49mk3_map.md` | The Launchkey set-up all patches share (what to write in Components, the gestures, each patch on the common ground, the checks) and the MIDI map recorded from the unit. |
-| `docs/cheatsheets.tex`, `.pdf` | All the cheat sheets in one document (`make cheatsheet`): a cover page, then the instruments in the switcher's order. The per-patch sources are `docs/*cheatsheet.tex`; their PDFs are build steps, not tracked. |
+| `docs/cheatsheets.tex`, `.pdf` | All the cheat sheets in one document (`make cheatsheet`): a cover page, then the instruments in the switcher's order. The per-patch sources are `docs/*cheatsheet.tex`; their PDFs are build steps, not tracked. `docs/cheatsheets_ipad.pdf` is the same for an iPad's screen: `docs/sheet_layout.tex` gives each sheet both page layouts, and `tools/check_overfull.sh` fails the build if an iPad page overflows. |
 | `docs/overlays.tex`, `.pdf` | The cut-out overlays (`make overlays`). |
 | `docs/audio/`, `tools/make_demos.sh`, `tests/render_dexed.cpp`, `render_west.cpp`, `render_quartet_presets.cpp` | The sound demos, one per patch (groove: the demo and the style tour), MP3, and how they are made (`make demos`; ffmpeg, bc). |
 | `patches/bench_*` | Silent DSP-load benchmarks. |

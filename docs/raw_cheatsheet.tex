@@ -1,25 +1,33 @@
-% raw cheat sheet: two landscape A4 pages.  Build: make cheatsheet
+% raw manual: four landscape A4 pages (the cheat sheet rewritten as a short
+% manual, as groove's, 2026-12-04).  Build: make cheatsheet
 % Every number here comes from lib/raw_ctl.h and lib/raw_voice.h
-% (dial values printed from that code).
+% (dial values printed from that code; measurements from tests/test_raw.cpp
+% and the board).
 \documentclass{article}
-\usepackage[a4paper,landscape,margin=6mm]{geometry}
+\newcommand{\sheetname}{raw}
+\newcommand{\sheetdate}{v2 \textperiodcentered{} 2026-12-04}
+\newcommand{\sheetpages}{4}
+\input{sheet_layout}% A4 landscape, or the iPad page: make cheatsheet
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage[default]{sourcesanspro}
 \usepackage{amssymb}
 \usepackage{amsmath}
 \usepackage{tikz}
-\usepackage[most]{tcolorbox}
+\usetikzlibrary{arrows.meta}
 \usepackage{array}
 \usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{enumitem}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
+\setlength{\parskip}{1.2mm}
 
 \definecolor{ink}{RGB}{30,30,30}
-\definecolor{snd}{RGB}{20,20,20}       % SOUND-page knob labels
-\definecolor{modc}{RGB}{0,130,120}     % MOD-page knob labels
-\definecolor{fxc}{RGB}{30,90,170}      % FX-page knob labels
-\definecolor{vcoc}{RGB}{170,90,20}     % oscillators
+\definecolor{snd}{RGB}{20,20,20}       % SOUND page (pot mode 1)
+\definecolor{modc}{RGB}{0,130,120}     % MOD page (pot mode 2), the MG
+\definecolor{fxc}{RGB}{30,90,170}      % FX page (pot mode 3), delay, reverb
+\definecolor{vcoc}{RGB}{170,90,20}     % oscillators, the mixer
 \definecolor{fltc}{RGB}{190,40,60}     % filters
 \definecolor{egc}{RGB}{150,60,170}     % envelopes
 \definecolor{freec}{RGB}{170,170,170}  % unassigned
@@ -32,93 +40,87 @@
 \newcommand{\EG}[1]{\textcolor{egc}{#1}}
 \newcommand{\FR}[1]{\textcolor{freec}{#1}}
 \newcommand{\cc}[1]{\textcolor{black!45}{\fontsize{4.6}{5}\selectfont #1}}
+\newcommand{\st}[1]{\\[-0.5mm]{\fontsize{4.4}{5}\selectfont\color{black!50}#1}}
 
-% knob: x, SOUND label (above), MOD and FX labels (below)
+% a section: a coloured bar and a title
+\newcommand{\sect}[2][black!75]{%
+  \par\vspace{1.2mm}{\color{#1}\rule[-0.4mm]{1.2mm}{3.6mm}}\hspace{1.5mm}{\fontsize{10.5}{12}\selectfont\bfseries #2}\par\vspace{0.4mm}}
+% the body text and table style
+\newcommand{\body}{\fontsize{9.2}{11.6}\selectfont}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newenvironment{ctl}{\renewcommand{\arraystretch}{1.18}\tabularx{\linewidth}{@{}>{\raggedright\arraybackslash\bfseries}p{27mm} L@{}}}{\endtabularx}
+\setlist{nosep, leftmargin=4.5mm, itemsep=0.6mm}
+
+% panel pieces
+% \knob{x}{SOUND (pot mode 1), above}{MOD (2), below}{FX (3), below}
 \newcommand{\knob}[4]{%
-  \draw[fill=black!8, draw=black!60, line width=0.4pt] (#1,63) circle (3.4);
-  \draw[black!60, line width=0.5pt] (#1,63) -- ++(110:2.9);
-  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, text=snd, align=center] at (#1,70.2) {#2};
-  \node[font=\fontsize{5.2}{5.8}\selectfont, text=modc, align=center] at (#1,56.6) {#3};
-  \node[font=\fontsize{5.2}{5.8}\selectfont, text=fxc, align=center] at (#1,52.4) {#4};}
+  \draw[fill=black!8, draw=black!60, line width=0.4pt] (#1,62) circle (3.6);
+  \draw[black!60, line width=0.5pt] (#1,62) -- ++(110:3.1);
+  \node[font=\fontsize{5.6}{6.2}\selectfont\bfseries, text=snd, align=center] at (#1,69.8) {#2};
+  \node[font=\fontsize{5.4}{6}\selectfont, text=modc, align=center] at (#1,54.4) {#3};
+  \node[font=\fontsize{5.4}{6}\selectfont, text=fxc, align=center] at (#1,50.3) {#4};}
 \newcommand{\pad}[3]{%
   \draw[rounded corners=0.8mm, fill=padc!35!white, draw=padc!80!black, line width=0.4pt]
-    (36+#1*13.2, 19+#2*13.2) rectangle ++(12,12);
-  \node[font=\fontsize{5.4}{6}\selectfont, text=ink, align=center, text width=11mm]
-    at (36+#1*13.2+6, 19+#2*13.2+6) {#3};}
+    (36+#1*13.2, 21+#2*13.2) rectangle ++(12,12);
+  \node[font=\fontsize{5.2}{5.8}\selectfont, text=ink, align=center, text width=11.5mm]
+    at (36+#1*13.2+6, 21+#2*13.2+6) {#3};}
 \newcommand{\fader}[3]{%
-  \draw[fill=black!12, draw=black!50] (#1-0.7,26) rectangle (#1+0.7,50);
+  \draw[fill=black!12, draw=black!50] (#1-0.7,26) rectangle (#1+0.7,52);
   \draw[fill=#3!60!white, draw=#3!70!black, rounded corners=0.4mm] (#1-2.6,36) rectangle (#1+2.6,40);
-  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, text=#3!70!black, align=center] at (#1,55) {#2};}
+  \node[font=\fontsize{5.2}{5.8}\selectfont\bfseries, text=#3!70!black, align=center] at (#1,56) {#2};}
 \newcommand{\btn}[5]{%
   \draw[rounded corners=0.6mm, fill=#4!25!white, draw=#4!70!black, line width=0.4pt]
     (#1-#5/2,#2-2.6) rectangle (#1+#5/2,#2+2.6);
   \node[font=\fontsize{4.9}{5.4}\selectfont, text=ink, align=center] at (#1,#2) {#3};}
 
-\tcbset{card/.style={enhanced, colback=white, colframe=black!70, boxrule=0.5pt, arc=1.5mm,
-    left=1.6mm, right=1.6mm, top=1.1mm, bottom=1.1mm, toptitle=0.6mm, bottomtitle=0.6mm,
-    fonttitle=\bfseries\fontsize{8.6}{10}\selectfont, coltitle=white, colbacktitle=black!75,
-    fontupper=\fontsize{7.1}{8.5}\selectfont, before skip=0mm, after skip=1.8mm}}
-\newtcolorbox{card}[1]{card, title={#1}}
-\newcolumntype{L}{>{\raggedright\arraybackslash}X}
-
 \begin{document}
+%=========================================================================== 1
+\head{a two-oscillator monosynth: the controls}{1}
+\panel{\begin{tikzpicture}[x=1mm,y=1mm]
+  \draw[rounded corners=3mm, fill=black!3, draw=black!40, line width=0.6pt] (0,0) rectangle (278,78);
 
-{\fontsize{16}{18}\selectfont\bfseries raw}\hspace{3mm}%
-{\fontsize{9.5}{11}\selectfont Axoloti Core + Launchkey 49 MK3 (standalone mode) \textperiodcentered{}
-a two-oscillator monosynth \textperiodcentered{} \texttt{patches/raw/raw\_v1.axp}}\hfill
-{\fontsize{7}{8}\selectfont\color{black!55} v1.2 \textperiodcentered{} 2026-12-01 \textperiodcentered{} page 1 of 2}
-
-\vspace{1.5mm}
-\begin{tikzpicture}[x=1mm,y=1mm]
-  \draw[rounded corners=3mm, fill=black!3, draw=black!40, line width=0.6pt] (0,0) rectangle (284,77);
-
-  % ---- left: screen, track buttons, wheels
-  \draw[fill=black!70, draw=black!80, rounded corners=0.8mm] (4,63) rectangle (30,73);
-  \node[font=\fontsize{5}{6}\selectfont, text=white] at (17,68) {Launchkey screen};
-  \btn{10.5}{55}{\(\blacktriangleleft\) \VC{VCO1}}{vcoc}{12}
-  \btn{23.5}{55}{\VC{WAVE} \(\blacktriangleright\)}{vcoc}{12}
-  \node[font=\fontsize{4.6}{5}\selectfont, text=black!50] at (17,50) {Track \(\blacktriangleleft\) \(\blacktriangleright\) (CC 102/103)};
+  \draw[fill=black!70, draw=black!80, rounded corners=0.8mm] (4,62) rectangle (30,72);
+  \node[font=\fontsize{5}{6}\selectfont, text=white] at (17,67) {Launchkey screen};
+  \btn{10.5}{54}{\(\blacktriangleleft\) \VC{VCO1}}{vcoc}{12}
+  \btn{23.5}{54}{\VC{WAVE} \(\blacktriangleright\)}{vcoc}{12}
   \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (6,8) rectangle (13,40);
   \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (20,8) rectangle (27,40);
   \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center] at (9.5,4.2) {BEND\\[-0.6mm]\(\pm\)2 st};
   \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center, text=modc] at (23.5,4.2) {MOD\\[-0.6mm]vibrato};
 
-  % ---- knobs: pot mode 1 SOUND (top) / 2 MOD (green) / 3 FX (blue)
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,75.5) {KNOBS = pot modes (Shift + top pad 5 / 6 / 7) \quad
-     \textbf{\textcolor{snd}{1 SOUND}} above \quad \MD{2 MOD} and \FX{3 FX} below};
-  \knob{42}{\MD{MG RATE}}{\MD{MG SHAPE}}{\FX{GLIDE}}
-  \knob{55.2}{\MD{LPF<MG}}{\MD{PITCH<MG}}{\FX{DLY TIME}}
-  \knob{68.4}{\VC{VCO2 PITCH}}{\MD{VCO1 LVL}}{\FX{DLY FDBK}}
-  \knob{81.6}{\VC{VCO2 LVL}}{\MD{PW}}{\FX{DLY MIX}}
-  \knob{94.8}{\FL{HPF CUT}}{\MD{HPF<MG}}{\FX{REVERB}}
-  \knob{108}{\FL{HPF PEAK}}{\MD{HPF<EG2}}{\FX{REV TIME}}
-  \knob{121.2}{\FL{LPF CUT}}{\MD{PITCH<EG1}}{\FX{DRIVE}}
-  \knob{134.4}{\FL{LPF PEAK}}{\MD{LPF<EG2}}{\FX{NOISE}}
-  \btn{148}{68}{\FR{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
-  \btn{148}{61}{\FR{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
-  \node[font=\fontsize{4.4}{5}\selectfont, text=black!50, align=center] at (148,55) {pages: Shift +\\top pad 5 / 6 / 7};
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,76) {KNOBS: three pages (Shift + top pad 5 / 6 / 7) \quad
+     \textbf{\textcolor{snd}{1 SOUND}} above each knob \quad \MD{2 MOD} and \FX{3 FX} below};
+  \knob{42}{\MD{MG RATE}}{MG SHAPE}{GLIDE}
+  \knob{55.2}{\MD{LPF<MG}}{PITCH<MG}{DLY TIME}
+  \knob{68.4}{\VC{VCO2 PITCH}}{VCO1 LVL}{DLY FDBK}
+  \knob{81.6}{\VC{VCO2 LVL}}{PW}{DLY MIX}
+  \knob{94.8}{\FL{HPF CUT}}{HPF<MG}{REVERB}
+  \knob{108}{\FL{HPF PEAK}}{HPF<EG2}{REV TIME}
+  \knob{121.2}{\FL{LPF CUT}}{PITCH<EG1}{DRIVE}
+  \knob{134.4}{\FL{LPF PEAK}}{LPF<EG2}{NOISE}
+  \btn{148}{65.5}{\FR{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
+  \btn{148}{58.5}{\FR{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
 
-  % ---- pads
-  \pad{0}{1}{0 round\\lead} \pad{1}{1}{1 soft\\triangle} \pad{2}{1}{2 hollow\\square} \pad{3}{1}{3 s\&h\\bubbles}
-  \pad{4}{1}{4 fifth\\lead} \pad{5}{1}{5 s\&h\\drift} \pad{6}{1}{6 sub\\lead} \pad{7}{1}{7 s\&h\\sparkle}
-  \pad{0}{0}{\FL{SCREAM}\\both peaks\\to the top} \pad{1}{0}{\FL{OPEN}\\LPF up\\4 oct} \pad{2}{0}{\VC{DIVE}\\pitch down\\an octave}
-  \pad{3}{0}{\VC{VIBRATO}\\6 Hz} \pad{4}{0}{\VC{OCTAVE}\\up} \pad{5}{0}{\FL{S\&H}\\LPF steps\\3 oct}
-  \pad{6}{0}{\FX{THROW}\\delay} \pad{7}{0}{\FX{DRIVE}\\up to \(\times\)4}
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,16) {PADS (Drum mode): top = PRESETS 0--7 \quad bottom = only while held, harder = more};
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (36,12) {PATCH pad mode (Shift + bottom pad 5): top = load patch 1--8 \quad bottom = presets 0--7};
-  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,32.2) rectangle ++(12,12);
-  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,19) rectangle ++(12,12);
-  \node[font=\fontsize{4.6}{5}\selectfont, text=freec, align=center] at (147.6,38.2) {--\\[-0.5mm]{\fontsize{4.2}{5}\selectfont\color{black!45}CC 104}};
-  \node[font=\fontsize{4.6}{5}\selectfont, text=freec, align=center] at (147.6,25) {--\\[-0.5mm]{\fontsize{4.2}{5}\selectfont\color{black!45}CC 105}};
+  % pads: top = presets, bottom = performance (while held)
+  \pad{0}{1}{\textbf{0} round\\lead} \pad{1}{1}{\textbf{1} soft\\triangle} \pad{2}{1}{\textbf{2} hollow\\square}
+  \pad{3}{1}{\textbf{3} s\&h\\bubbles} \pad{4}{1}{\textbf{4} fifth\\lead} \pad{5}{1}{\textbf{5} s\&h\\drift}
+  \pad{6}{1}{\textbf{6} sub\\lead} \pad{7}{1}{\textbf{7} s\&h\\sparkle}
+  \pad{0}{0}{\FL{SCREAM}\st{peaks up}} \pad{1}{0}{\FL{OPEN}\st{LPF up}} \pad{2}{0}{\VC{DIVE}\st{pitch down}}
+  \pad{3}{0}{\VC{VIBRATO}\st{6 Hz}} \pad{4}{0}{\VC{OCTAVE}\st{up}} \pad{5}{0}{\FL{S\&H}\st{LPF steps}}
+  \pad{6}{0}{\FX{THROW}\st{delay}} \pad{7}{0}{\FX{DRIVE}\st{harder}}
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,15) {PADS: top = presets 0--7 \quad
+     bottom = only while held, harder = more};
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,34.2) rectangle ++(12,12);
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,21) rectangle ++(12,12);
+  \node[font=\fontsize{5}{5.6}\selectfont, text=freec] at (147.6,40.2) {--};
+  \node[font=\fontsize{5}{5.6}\selectfont, text=freec] at (147.6,27) {--};
 
-  % ---- faders: EG2, EG1
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55, anchor=west] at (160,75.5) {FADERS 1--8 \quad
-     \EG{\textbf{EG2}} A, D, S, R, hold \quad \VC{\textbf{INPUT}} \quad \EG{\textbf{EG1}} attack, release};
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,76) {FADERS \quad
+     \EG{\textbf{EG2}} level and cutoffs \quad \VC{\textbf{INPUT}} audio in \quad \EG{\textbf{EG1}} pitch sweep};
+  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=egc] at (180,61) {EG2};
+  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=egc] at (218,61) {EG1};
   \fader{164}{ATK}{egc} \fader{172}{DEC}{egc} \fader{180}{SUS}{egc} \fader{188}{REL}{egc} \fader{196}{HOLD}{egc}
-  \node[font=\fontsize{5}{6}\selectfont\bfseries, text=egc] at (180,60.5) {EG2 (and the VCA)};
   \fader{206}{INPUT}{vcoc} \fader{214}{ATK}{egc} \fader{222}{REL}{egc}
-  \node[font=\fontsize{4.6}{5}\selectfont, text=vcoc!70!black] at (206,60.5) {audio in};
-  \node[font=\fontsize{5}{6}\selectfont\bfseries, text=egc] at (218,60.5) {EG1};
   \fader{233}{VOL}{black}
   \btn{164}{17}{\VC{VCO1}\\\VC{scale}}{vcoc}{7.4}
   \btn{172}{17}{\VC{VCO2}\\\VC{wave}}{vcoc}{7.4}
@@ -129,139 +131,241 @@ a two-oscillator monosynth \textperiodcentered{} \texttt{patches/raw/raw\_v1.axp
   \btn{214}{17}{VELO}{black}{7.4}
   \btn{222}{17}{\FX{DELAY}\\\FX{on/off}}{fxc}{7.4}
   \btn{233}{17}{\textbf{NEXT}\\PRESET}{black}{7.4}
-  \node[font=\fontsize{4.6}{5}\selectfont, text=black!50, anchor=west] at (160,10.5) {buttons under the faders, each press acts: scales and VCO2's wave step round; the rest toggle};
 
-  % ---- transport (ch 16)
-  \node[font=\fontsize{5}{6}\selectfont, text=black!55] at (263,61) {transport};
-  \btn{249}{53}{\textbf{DICE}\\\cc{74 Capture}}{black}{8.5}
-  \btn{258.5}{53}{\FR{--}\\\cc{75 Quantise}}{freec}{8.5}
-  \btn{268}{53}{\MD{TAP MG}\\\cc{76 Click}}{modc}{8.5}
-  \btn{277.5}{53}{RESET\\\cc{77 Undo}}{black}{8.5}
-  \btn{249}{44}{\textbf{HOLD}\\\cc{115 Play}}{black}{8.5}
-  \btn{258.5}{44}{\FR{--}\\\cc{116 Stop}}{freec}{8.5}
-  \btn{268}{44}{\FR{--}\\\cc{117 Record}}{freec}{8.5}
-  \btn{277.5}{44}{\FR{--}\\\cc{118 Loop}}{freec}{8.5}
-  \node[font=\fontsize{4.6}{5.2}\selectfont, text=black!50, align=left, anchor=north west] at (245,37)
-     {HOLD latches the note (press\\again to release); TAP MG:\\two taps set the MG period};
-\end{tikzpicture}
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60] at (259,62) {TRANSPORT};
+  \btn{245}{54}{\textbf{DICE}\\\cc{Capture}}{black}{8.5}
+  \btn{254.5}{54}{\FR{--}}{freec}{8.5}
+  \btn{264}{54}{\MD{TAP MG}\\\cc{Click}}{modc}{8.5}
+  \btn{273.5}{54}{\textbf{RESET}\\\cc{Undo}}{black}{8.5}
+  \btn{245}{45}{\textbf{HOLD}\\\cc{Play}}{black}{8.5}
+  \btn{254.5}{45}{\FR{--}}{freec}{8.5}
+  \btn{264}{45}{\FR{--}}{freec}{8.5}
+  \btn{273.5}{45}{\FR{--}}{freec}{8.5}
+\end{tikzpicture}}
 
-\vspace{1.2mm}
-\begin{minipage}[t]{72mm}\vspace{0pt}
-\begin{card}{Signal path (in panel order)}
-\VC{VCO1} (triangle, saw, pulse, noise) + \VC{VCO2} (saw, square, narrow pulse, ring) + noise + \VC{INPUT} \(\to\)
-\FL{HPF} \(\to\) \FL{LPF} \(\to\) VCA (\EG{EG2}) \(\to\) delay \(\to\) reverb \(\to\) VOL.
-\MD{MG} (ramp down -- triangle -- ramp up, or S\&H), \EG{EG1} and \EG{EG2} modulate pitch and the two cutoffs.
-\textbf{Mono}: the last key sounds; releasing it returns to the key still held.
-\end{card}
-\begin{card}{The filters}
-Both are one diode Sallen--Key circuit: LPF 12 dB/oct, HPF \textbf{6 dB/oct} (the same circuit fed at
-the other capacitor). Its diodes sit in the signal path: loud input (VCO levels, DRIVE, INPUT)
-distorts at every pitch and holds the resonance down. PEAK past \textbf{91\,\%} (knob 116): the
-filter \textbf{self-oscillates}, a sine at the cutoff. HPF then LPF: two peaks make a band-pass. \FL{KEY TRACK}: both cutoffs follow the keys an octave per
-octave, so a self-oscillating filter plays in tune.
-\end{card}
-\end{minipage}\hfill
-\begin{minipage}[t]{70mm}\vspace{0pt}
-\begin{card}{Oscillators (fader buttons 1, 2, 4; Track)}
-\fontsize{6.8}{8.1}\selectfont
-\begin{tabularx}{\linewidth}{@{}l L@{}}
-\VC{\textbf{VCO1 wave}} & Track \(\blacktriangleleft\blacktriangleright\): triangle, saw, pulse (width: PW), noise \\
-\VC{\textbf{VCO1 scale}} & 32', 16', 8', 4' (8' = the key's pitch) \\
-\VC{\textbf{VCO2 wave}} & saw, square, narrow pulse (15\,\%), ring (VCO1's square \(\times\) VCO2's square) \\
-\VC{\textbf{VCO2 scale}} & 16', 8', 4', 2' \\
-\VC{\textbf{VCO2 PITCH}} & \(\pm\)12 st, fine near the centre (centre = in tune) \\
-\end{tabularx}
-\end{card}
-\begin{card}{Envelopes}
-\EG{EG1}: rises in ATTACK, stays up while the key is held, falls in RELEASE (no delay: fader 6 is INPUT).
-PITCH<EG1: the pitch starts that far off (right of centre: above, a zap; left: below, a scoop) and
-reaches the note as EG1 rises, so held notes stay in tune. \EG{EG2}: attack, decay, sustain, release; HOLD
-keeps it going that long after the key is up. It drives the VCA and the filters' EG2 amounts.
-\textbf{LEGATO}: keys played over a held key do not restart the envelopes.
-\end{card}
-\end{minipage}\hfill
-\begin{minipage}[t]{66mm}\vspace{0pt}
-\begin{card}{Pads}
-\textbf{Top} = presets 0--7. \textbf{Bottom}, while held; strike velocity, then pressure, sets the amount:
-\fontsize{6.6}{7.9}\selectfont
-\begin{tabularx}{\linewidth}{@{}l L@{}}
-\FL{SCREAM} & both PEAKs towards the top \\
-\FL{OPEN} & LPF cutoff up to 4 octaves \\
-\VC{DIVE} & pitch down, up to an octave \\
-\VC{VIBRATO / OCTAVE} & 6 Hz \(\pm\)0.7 st / an octave up \\
-\FL{S\&H} & random LPF steps at the MG rate, up to 3 oct \\
-\FX{THROW} & delay throw (echoes ring on) \\
-\FX{DRIVE} & drive up to \(\times\)4 \\
-\end{tabularx}
-\end{card}
-\begin{card}{Wheels and transport}
-MOD wheel: vibrato from the MG, up to 1 st (on top of PITCH<MG). Bend \(\pm\)2 st.
-DICE rolls waves, scales and the SOUND and MOD pages (envelopes, FX, volume stay). RESET = preset 0.
-\end{card}
-\end{minipage}\hfill
-\begin{minipage}[t]{68mm}\vspace{0pt}
-\begin{card}{Inside}
-\fontsize{6.6}{7.8}\selectfont
-Filters: a Sallen--Key with \(R_1 = R_2/3\), \(C_1 = 3C_2\):
-\(H_{LP} = 1/(S^2 + (\frac73 - K)S + 1)\), \(H_{HP} = (S^2 + \frac43 S)/(\ldots)\), \(S = s/\omega\); the 1N4148 gain
-stage in the forward path, a table of its exact curve. Zero-delay feedback (trapezoidal): each
-sample solves one scalar equation with exactly one root (measured error \(< 6\cdot10^{-5}\)).
-Self-oscillation from \(K = 7/3\). The voice runs at 96 kHz (band-limited oscillators and filters) and a half-band filter
-(\(-79\) dB) brings it to 48 kHz. Envelopes per sample; pitch and cutoffs at 12 kHz.
-Code: \texttt{lib/raw\_voice.h}.
-\end{card}
-\begin{card}{Audio input (fader 6)}
-\VC{INPUT}: the Axoloti's audio input (line level, left + right summed) joins the mixer, so it goes through both
-filters (DRIVE: how hard) and the VCA, as an external signal processor would: a key opens it (EG2), KEY TRACK and the
-EG2 amounts move its cutoffs, HOLD (Play) keeps it open. Upsampled to 96\,kHz by linear interpolation (\(-1\)\,dB at
-10\,kHz). Not part of a preset; 0 at power-on.
-\end{card}
-\begin{card}{Load}
-DSP 72--80\,\% (constant: the voice costs the same with or without a note; most for the ring; measured
-2026-12-03 with the diode filters), patch RAM 23.4 of 44 KB.
-\end{card}
-\end{minipage}
+\vspace{1mm}\body
+\begin{blk}{86mm}
+\sect[fltc]{Quick start}
+\begin{enumerate}
+\item Play a key. raw is mono: one note at a time, the last key you hold. At power-on it plays preset 0, round lead.
+\item Tap a top pad for another preset, or press NEXT PRESET (fader button 9).
+\item Turn \FL{LPF CUT} and \FL{LPF PEAK}, knobs 7 and 8 on the SOUND page (Shift + top pad 5). Past 91 \% the peak
+      sings on its own.
+\item Hold a bottom pad while you play: it acts only while held; press harder for more.
+\item \textbf{DICE} (Capture) makes a random sound; \textbf{RESET} (Undo) brings preset 0 back.
+\end{enumerate}
+\end{blk}\nextblk
+\begin{blk}{86mm}
+\sect[padc!80!black]{Pads}
+\begin{ctl}
+Top row & presets 0--7 (page 2). \\
+Bottom row & only while held; the strike, then the pressure, sets how much: \\
+\quad\FL{SCREAM} & both PEAKs towards the top. \\
+\quad\FL{OPEN} & the low-pass cutoff up, to 4 octaves. \\
+\quad\VC{DIVE} & the pitch down, to an octave. \\
+\quad\VC{VIBRATO} & 6 Hz, to \(\pm\)0.7 semitone. \\
+\quad\VC{OCTAVE} & an octave up. \\
+\quad\FL{S\&H} & random low-pass steps at the MG rate, to \(\pm\)3 octaves. \\
+\quad\FX{THROW} & the delay comes in with more feedback: echoes ring on. \\
+\quad\FX{DRIVE} & the filters' input level, up to \(\times\)4. \\
+PATCH mode & Shift + bottom pad 5: top row loads patch 1--8, bottom row preset 0--7. Shift + Drum pad: back. \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{86mm}
+\sect[black!60]{Faders, buttons, transport}
+\begin{ctl}
+Faders 1--5 & \EG{EG2}: attack, decay, sustain, release, hold. EG2 is the note's level. \\
+Fader 6 & \VC{INPUT}: the audio input into the filters (0 at power-on). \\
+Faders 7--8 & \EG{EG1}: attack, release (for PITCH<EG1). \\
+Fader 9 & volume. \\
+Buttons 1, 2, 4 & step on: \VC{VCO1 scale} 32'--4', \VC{VCO2 wave}, \VC{VCO2 scale} 16'--2'. \\
+Buttons 3, 5--8 & on/off: \MD{MG S\&H}, LEGATO, \FL{KEY TRACK}, VELOCITY, \FX{DELAY}. \\
+Button 9 & next preset. \\
+Transport & \textbf{DICE} a random sound; \MD{TAP MG} tapped twice sets the MG period; \textbf{RESET} preset 0;
+  \textbf{HOLD} keeps the note sounding (again: release). \\
+Wheels & bend \(\pm\)2 semitones; MOD: vibrato from the MG, up to 1 semitone. \\
+\end{ctl}
+Every press of a fader button acts; its light only alternates.
+\end{blk}
 
-%======================================================================
-\newpage
-{\fontsize{16}{18}\selectfont\bfseries raw}\hspace{3mm}%
-{\fontsize{9.5}{11}\selectfont presets, dial values, recipes, troubleshooting}\hfill
-{\fontsize{7}{8}\selectfont\color{black!55} v1.2 \textperiodcentered{} page 2 of 2}
+%=========================================================================== 2
+\pg
+\head{the three knob pages, the presets}{2}
+\body
+Turn a knob on the page you are on: the page is the Launchkey's pot mode (Shift + top pad 5, 6 or 7). After a
+preset or DICE changes a value, the knob takes over smoothly as you turn it. Ranges run from fully left to fully right;
+page 4 has the values in between.
 
-\vspace{1.5mm}
-\begin{minipage}[t]{150mm}\vspace{0pt}
-\begin{card}{Presets: top pads = 0--7; NEXT PRESET (fader button 9) steps; RESET (Undo) = 0 \quad\textmd{\fontsize{6.5}{7}\selectfont (chosen from the parameter meanings, not yet tuned by ear)}}
-\fontsize{7.2}{8.7}\selectfont
-\begin{tabularx}{\linewidth}{@{}>{\bfseries}l L@{}}
-0 round lead & Two saws 5 cents apart, LPF 500 Hz (at C4; KEY TRACK), Q 1.25, EG2 opens it 1.5 octaves; legato, glide 0.08 s. The power-on sound. \\
-1 soft triangle & Triangle + a quiet 16' square, LPF 1 kHz, Q 0.8, 11 cents of vibrato at 5.5 Hz; velocity. \\
-2 hollow square & Two squares 8 cents apart, HPF 230 Hz with a bump (Q 1.1), LPF 910 Hz, Q 1.6. \\
-3 s\&h bubbles & Two saws 11 cents apart; MG on S\&H at 6.8 Hz steps the LPF \(\pm\)1.3 octaves around 590 Hz, Q 2.5. \\
-4 fifth lead & Saw + saw a fifth up, LPF 530 Hz, EG2 opens it 2.5 octaves and decays to 0.7; velocity. \\
-5 s\&h drift & Pulse (39\,\%) + saw; slow S\&H (1.9 Hz) moves the LPF \(\pm\)0.6 octave around 735 Hz, Q 1.8; glide 0.15 s. \\
-6 sub lead & Saw over a 16' square, LPF 420 Hz, Q 1.4, EG2 opens it 2.3 octaves, DRIVE 1.2; velocity. \\
-7 s\&h sparkle & Triangle + saw at 4'; fast S\&H (11 Hz) steps a resonant LPF (Q 3.2) \(\pm\)0.8 octave around 910 Hz. \\
-\end{tabularx}\\[0.3mm]
-A preset sets the waves, scales, toggles, the three knob pages and the seven envelope faders; the volume and INPUT stay. PATCH pad mode: the bottom row recalls them too.
-\end{card}
+\begin{blk}{134mm}
+\sect[snd]{1 \quad SOUND \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5: the MG, VCO2 and the filters}}
+\begin{ctl}
+\MD{MG RATE} & the modulation generator's speed: 0.1 -- 51 Hz. \\
+\MD{LPF<MG} & how far the MG moves the low-pass cutoff: 0 -- 5 octaves. \\
+\VC{VCO2 PITCH} & \(\pm\)12 semitones, fine near the centre; centre: in tune. \\
+\VC{VCO2 LVL} & VCO2's level in the mixer. \\
+\FL{HPF CUT} & the high-pass cutoff: 20 Hz -- 20 kHz. \\
+\FL{HPF PEAK} & the high-pass resonance; past 91 \% (knob at 116) it self-oscillates. \\
+\FL{LPF CUT} & the low-pass cutoff: 20 Hz -- 20 kHz (at middle C, when KEY TRACK is on). \\
+\FL{LPF PEAK} & the low-pass resonance, from Q 0.43; past 91 \% it self-oscillates. \\
+\VC{\(\blacktriangleleft\) \(\blacktriangleright\) VCO1 WAVE} & the Track buttons: triangle, saw, pulse, noise, and round again. \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{134mm}
+\sect[modc]{2 \quad MOD \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 6: modulation amounts and VCO1}}
+\begin{ctl}
+\MD{MG SHAPE} & ramp down (left) -- triangle (centre) -- ramp up (right). \\
+\MD{PITCH<MG} & the MG on the pitch of both oscillators: 0 -- 12 semitones. \\
+\VC{VCO1 LVL} & VCO1's level in the mixer. \\
+\VC{PW} & VCO1's pulse width: 50 \% (square) -- 5 \%. \\
+\MD{HPF<MG} & the MG on the high-pass cutoff: 0 -- 5 octaves. \\
+\MD{HPF<EG2} & EG2 opens the high-pass: 0 -- 6 octaves. \\
+\MD{PITCH<EG1} & the note starts up to 24 semitones off and arrives as EG1 rises. Right of centre it comes from above
+  (a zap), left from below (a scoop); centre: off. \\
+\MD{LPF<EG2} & EG2 opens the low-pass: 0 -- 8 octaves. \\
+\end{ctl}
+\end{blk}
 
-\begin{card}{Recipes}
-\fontsize{7.4}{9.0}\selectfont
-\textbf{Scream}: LPF PEAK past 91\,\%, sweep LPF CUT, then add DRIVE or VCO levels: the input fights the
-resonance.\quad
-\textbf{Two peaks}: HPF and LPF PEAK both at 3/4, cutoffs a few octaves apart: a hollow, talking band.\quad
-\textbf{Zap}: PITCH<EG1 right of centre, EG1 ATTACK at 1/3 (20 ms), legato off.\quad
-\textbf{Filter as oscillator}: VCO levels down, LPF PEAK full, KEY TRACK on; tune with LPF CUT.\quad
-\textbf{Sample and hold}: MG S\&H on, LPF<MG up, MG RATE to taste (or TAP MG).\quad
-\textbf{Filter the input}: VCO levels down, INPUT up, hold a key (or HOLD); LPF PEAK high and sweep LPF CUT, or DRIVE up.
-\end{card}
-\end{minipage}\hfill
-\begin{minipage}[t]{128mm}\vspace{0pt}
-\begin{card}{Where the values fall (knob turned \dots)}
-\fontsize{7.5}{9.2}\selectfont
-\setlength{\tabcolsep}{3pt}
+\begin{blk}{134mm}
+\sect[fxc]{3 \quad FX \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 7: glide, effects, drive, noise}}
+\begin{ctl}
+\FX{GLIDE} & from note to note: 0 -- 2 s. \\
+\FX{DLY TIME} & 10 ms -- 1.5 s. \\
+\FX{DLY FDBK}, \FX{DLY MIX} & the repeats (feedback up to 0.95) and how much delay. The delay sounds only with DELAY on
+  (fader button 8) or THROW. \\
+\FX{REVERB}, \FX{REV TIME} & how much reverb, and how long. \\
+\FX{DRIVE} & the filters' input level, \(\times\)0.5 -- \(\times\)8. More distorts in the filters' diodes and holds the
+  resonance down; the output level stays about the same. \\
+\FX{NOISE} & the noise source's level in the mixer. \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{134mm}
+\sect[black!60]{Presets \quad\textmd{\fontsize{8}{9}\selectfont top pads 0--7; NEXT PRESET steps; RESET (Undo) = 0}}
+\begin{ctl}
+0 round lead & two saws 5 cents apart, LPF 500 Hz, Q 1.25; EG2 opens it 1.5 octaves; glide 0.08 s. The power-on sound. \\
+1 soft triangle & triangle + a quiet 16' square, LPF 1 kHz, Q 0.8; 11 cents of vibrato at 5.6 Hz; velocity. \\
+2 hollow square & two squares 8 cents apart, HPF 230 Hz with a bump (Q 1.1), LPF 910 Hz, Q 1.6. \\
+3 s\&h bubbles & two saws 11 cents apart; S\&H at 6.8 Hz steps the LPF \(\pm\)1.3 octaves around 590 Hz, Q 2.5. \\
+4 fifth lead & saw + a saw a fifth up, LPF 530 Hz; EG2 opens it 2.5 octaves and decays to 0.7; velocity. \\
+5 s\&h drift & pulse (39 \%) + saw; slow S\&H (1.9 Hz) moves the LPF \(\pm\)0.6 octave around 735 Hz, Q 1.8; glide 0.15 s. \\
+6 sub lead & saw over a 16' square, LPF 420 Hz, Q 1.4; EG2 opens it 2.3 octaves; DRIVE 1.2; velocity. \\
+7 s\&h sparkle & triangle + saw at 4'; fast S\&H (11 Hz) steps a resonant LPF (Q 3.2) \(\pm\)0.8 octave around 910 Hz. \\
+\end{ctl}
+{\fontsize{7.8}{9.4}\selectfont\color{black!60}All eight: KEY TRACK and LEGATO on, a short glide, no reverb, the delay off;
+cutoffs at middle C. A preset sets the waves, scales, switches, the three knob pages and the seven envelope faders;
+the volume and INPUT stay. Chosen from the parameter meanings, not yet tuned by ear.}
+\end{blk}
+
+%=========================================================================== 3
+\pg
+\head{how it sounds}{3}
+\body
+\panel{\begin{tikzpicture}[x=1mm,y=1mm,
+  blk/.style={draw=#1!70!black, fill=#1!10!white, rounded corners=0.8mm, minimum height=7mm, minimum width=19mm,
+              inner sep=0.8mm, font=\fontsize{8.5}{9.5}\selectfont\bfseries, text=#1!75!black, align=center},
+  src/.style={draw=vcoc!70!black, fill=vcoc!10!white, rounded corners=0.6mm, minimum height=4.8mm, minimum width=15mm,
+              inner sep=0.5mm, font=\fontsize{7.2}{8}\selectfont\bfseries, text=vcoc!75!black},
+  nt/.style={font=\fontsize{6.8}{8}\selectfont, text=black!60, align=center},
+  ar/.style={-{Stealth[length=1.6mm]}, black!55, line width=0.6pt}]
+  \node[src] (v1) at (10,22.5) {VCO1};
+  \node[src] (v2) at (10,16.5) {VCO2};
+  \node[src] (ns) at (10,10.5) {NOISE};
+  \node[src] (in) at (10,4.5) {INPUT};
+  \node[blk=vcoc] (mx) at (45,13.5) {mixer};
+  \node[blk=fltc] (hp) at (80,13.5) {HPF};
+  \node[blk=fltc] (lp) at (115,13.5) {LPF};
+  \node[blk=egc] (vca) at (150,13.5) {VCA};
+  \node[blk=fxc] (dl) at (185,13.5) {DELAY};
+  \node[blk=fxc] (rv) at (220,13.5) {REVERB};
+  \node[blk=black] (vol) at (255,13.5) {VOL};
+  \foreach \s in {v1,v2,ns,in} \draw[ar] (\s.east) -- (mx.west);
+  \draw[ar] (mx) -- (hp); \draw[ar] (hp) -- (lp); \draw[ar] (lp) -- (vca);
+  \draw[ar] (vca) -- (dl); \draw[ar] (dl) -- (rv); \draw[ar] (rv) -- (vol); \draw[ar] (vol.east) -- ++(9,0);
+  \node[nt] at (45,4.5) {\(\times\) DRIVE};
+  \node[nt] at (80,4.5) {6 dB/oct, PEAK\\cutoff: keys, MG, EG2};
+  \node[nt] at (115,4.5) {12 dB/oct, PEAK\\cutoff: keys, MG, EG2};
+  \node[nt] at (150,4.5) {EG2\\(VELOCITY)};
+  \node[nt] at (185,4.5) {DELAY on, or THROW};
+  \node[nt] at (220,4.5) {REVERB, REV TIME};
+  \node[nt, anchor=west] at (0,30) {pitch: keys, GLIDE, bend, \MD{MG}, \EG{EG1}};
+  \node[nt, anchor=east] at (278,30) {modulators: \quad \MD{\textbf{MG}} ramp -- triangle -- ramp, or S\&H \quad
+     \EG{\textbf{EG1}} attack, release \quad \EG{\textbf{EG2}} attack, decay, sustain, release, hold};
+\end{tikzpicture}}
+
+\begin{blk}{86mm}\raggedright
+\sect[black!60]{Keys and pitch}
+Mono, last-note priority: the newest key sounds. Releasing it returns to the newest key still held, without a new
+attack. A new key restarts both envelopes, unless \textbf{LEGATO} (button 5) is on and another key is held.
+\FX{GLIDE} slides between notes. \textbf{HOLD} (Play) keeps the note sounding with the keys up; a key played then
+starts a new note. \textbf{VELOCITY} (button 7): softer keys play quieter, down to a fifth.
+
+\sect[vcoc]{Oscillators and the mixer}
+\begin{ctl}
+\VC{VCO1} & triangle, saw, pulse (width: PW), noise (Track \(\blacktriangleleft\blacktriangleright\)); 32', 16', 8', 4'
+  (button 1; 8' is the key's pitch). \\
+\VC{VCO2} & saw, square, narrow pulse (15 \%), ring (button 2); 16', 8', 4', 2' (button 4); VCO2 PITCH. \\
+\VC{Ring} & VCO1's square \(\times\) VCO2's square. It sounds at VCO2's level, even with VCO1 at 0. \\
+\VC{Mixer} & VCO1 LVL (MOD 3), VCO2 LVL (SOUND 4), NOISE (FX 8), INPUT (fader 6). \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{86mm}\raggedright
+\sect[fltc]{The filters}
+A high-pass, then a low-pass, both the same diode Sallen--Key circuit: the LPF falls at 12 dB/oct, the HPF at
+\textbf{6 dB/oct} (the same circuit fed at its other capacitor). The diodes sit in the signal path: a loud input
+(VCO levels, NOISE, DRIVE, INPUT) distorts at every pitch and holds the resonance down. PEAK past
+\textbf{91 \%}: the filter \textbf{self-oscillates}, a sine at the cutoff. Two peaks, the HPF below the LPF: a
+hollow band-pass. \FL{KEY TRACK} (button 6): both cutoffs follow the keys an octave per octave around middle C, so a
+self-oscillating filter plays in tune.
+
+\sect[egc]{Envelopes}
+\EG{\textbf{EG2}} (faders 1--5): attack, decay, sustain, release; HOLD keeps the key ``down'' that long after you let
+go. EG2 is the VCA, and it opens the cutoffs by HPF<EG2 and LPF<EG2. \EG{\textbf{EG1}} (faders 7--8) rises in ATTACK,
+stays up while the key is held and falls in RELEASE: no decay, and no delay (fader 6 is INPUT). It moves only the
+pitch, by PITCH<EG1: the note starts off and arrives as EG1 rises, so held notes stay in tune. Times: 1 ms -- 10 s.
+\end{blk}\nextblk
+\begin{blk}{86mm}\raggedright
+\sect[modc]{Modulation}
+The \MD{\textbf{MG}} (modulation generator) is one wave, from ramp down through triangle to ramp up (MG SHAPE), at
+0.1 -- 51 Hz (MG RATE, or two taps on Click 0.1 -- 10 s apart). \MD{\textbf{MG S\&H}} (button 3) makes it a random
+level, new each MG cycle. It moves the pitch, the HPF and the LPF (PITCH<MG, HPF<MG, LPF<MG); the MOD wheel adds up to
+a semitone of it on the pitch. The \FL{S\&H} pad steps the LPF on the same clock, whatever the MG does.
+
+\sect[vcoc]{Audio input}
+\VC{\textbf{INPUT}} (fader 6): the board's audio input (line level, left + right summed) joins the mixer, so it goes
+through both filters (DRIVE: how hard) and the VCA. A key opens it (EG2), KEY TRACK and the EG2 amounts move its
+cutoffs, HOLD keeps it open. Not part of a preset; 0 at power-on.
+
+\sect[black!60]{DICE}
+\textbf{DICE} (Capture) rolls the waves (never VCO1's noise), the scales, MG S\&H and the SOUND and MOD pages within
+playable ranges. The envelopes, the FX page and the volume stay. \textbf{RESET} (Undo): preset 0.
+\end{blk}
+
+\vspace{1mm}
+\sect[black!60]{Recipes}
+\begin{blk}{134mm}
+\begin{ctl}
+Scream & LPF PEAK past 91 \%, sweep LPF CUT, then add DRIVE or VCO levels: the input fights the resonance. \\
+Two peaks & HPF and LPF PEAK both at 3/4, the cutoffs a few octaves apart: a hollow, talking band. \\
+Zap & PITCH<EG1 right of centre, EG1 ATTACK at 1/3 (20 ms), LEGATO off. \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{134mm}
+\begin{ctl}
+Filter as oscillator & VCO levels down, LPF PEAK full, KEY TRACK on; tune with LPF CUT. \\
+Sample and hold & MG S\&H on, LPF<MG up, MG RATE to taste (or TAP MG). \\
+Filter the input & VCO levels down, INPUT up, hold a key (or HOLD); LPF PEAK high and sweep LPF CUT, or DRIVE up. \\
+\end{ctl}
+\end{blk}
+
+%=========================================================================== 4
+\pg
+\head{reference}{4}
+\body
+\begin{blk}{96mm}\raggedright
+\sect[black!60]{Where the values fall \quad\textmd{\fontsize{8}{9}\selectfont knob or fader turned \dots}}
+{\fontsize{8}{9.8}\selectfont\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}l r r r r r@{}}
- & 0 & 1/4 & 1/2 & 3/4 & full \\ \hline
+\toprule
+ & 0 & 1/4 & 1/2 & 3/4 & full \\ \midrule
 \FL{\textbf{HPF / LPF CUT}} (Hz) & 20 & 115 & 660 & 3600 & 20000 \\
 \FL{\textbf{PEAK}} (Q) & 0.43 & 0.59 & 0.95 & 2.4 & self-osc. \\
 \VC{\textbf{VCO2 PITCH}} (st) & \(-12\) & \(-3.1\) & 0 & \(+2.9\) & \(+12\) \\
@@ -276,20 +380,55 @@ resonance.\quad
 \FX{\textbf{DRIVE}} (gain) & 0.5 & 1 & 2 & 4 & 8 \\
 \EG{\textbf{attack, decay, release}} (s) & 0.001 & 0.01 & 0.1 & 1 & 10 \\
 \EG{\textbf{EG2 HOLD}} (s) & 0 & 0.13 & 0.5 & 1.1 & 2 \\
-\VC{\textbf{INPUT}} (gain) & 0 & 0.06 & 0.25 & 0.56 & 1 \\
-\end{tabular}
-\end{card}
+\VC{\textbf{INPUT}} (gain) & 0 & 0.06 & 0.25 & 0.56 & 1 \\ \bottomrule
+\end{tabular}}
 
-\begin{card}{Something seems wrong?}
-\fontsize{7.5}{9.2}\selectfont
-\textbf{Silence}: VCO levels and NOISE at 0, LPF CUT at the bottom (or HPF CUT at the top), EG2 SUSTAIN 0 with a
-short decay, or VOL down.\quad
-\textbf{A note that will not stop}: HOLD is latched (Play).\quad
-\textbf{Out of tune}: VCO2 PITCH off centre, or PITCH<EG1 off centre with a long EG1 ATTACK (the note arrives late).\quad
-\textbf{Knobs on the wrong page}: the page is the pot mode, Shift + top pad 5 SOUND, 6 MOD, 7 FX (modes 2, 3 and the PATCH pads need the set-up in \texttt{docs/launchkey\_custom\_modes.md}).\quad
-\textbf{Lost}: RESET (Undo).\quad
-\textbf{Another patch} (on the SD card): PATCH pad mode (Shift + bottom pad 5) and a top pad, or hold both buttons left of the pads and tap a top pad: 1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast.
-\end{card}
-\end{minipage}
+\sect[black!60]{Inside}
+{\fontsize{8}{9.8}\selectfont
+The filters: a Sallen--Key low-pass with \(R_1 = R_2/3\), \(C_1 = 3C_2\), so
+\(H_{LP} = 1/(S^2 + (\frac73 - K)S + 1)\) and \(H_{HP} = (S^2 + \frac43 S)/(\ldots)\), \(S = s/\omega\); the 1N4148
+gain stage in the forward path, a table of its exact curve. Zero-delay feedback (trapezoidal): each sample solves one
+scalar equation with exactly one root (measured error \(< 6\cdot10^{-5}\)). Self-oscillation from \(K = 7/3\). The
+voice runs at 96 kHz (band-limited oscillators and filters); a half-band filter (\(-79\) dB) brings it to 48 kHz. The
+input is upsampled to 96 kHz by linear interpolation (\(-1\) dB at 10 kHz). Envelopes per sample; pitch and cutoffs
+at 12 kHz. Code: \texttt{lib/raw\_voice.h}; patch: \texttt{patches/raw/raw\_v1.axp}.
+
+\textbf{Load}: DSP 72--80 \% (constant: the voice costs the same with or without a note; most for the ring; measured
+2026-12-03 with the diode filters); patch RAM 23.4 of 44 KB.}
+\end{blk}\nextblk
+\begin{blk}{84mm}\raggedright
+\sect[black!60]{Something seems wrong?}
+\begin{ctl}
+Silence & VCO levels and NOISE at 0; LPF CUT at the bottom (or HPF CUT at the top); EG2 SUSTAIN 0 with a short
+  decay; or VOL down. \\
+A note will not stop & HOLD is latched (Play). \\
+Out of tune & VCO2 PITCH off centre, or PITCH<EG1 off centre with a long EG1 ATTACK (the note arrives late). \\
+No echo, no reverb & DELAY (button 8) is off and REVERB at 0 in every preset. \\
+A knob does nothing & it has not caught up since a preset: keep turning. \\
+Knobs on the wrong page & the page is the pot mode: Shift + top pad 5 SOUND, 6 MOD, 7 FX. Modes 2, 3 and the PATCH
+  pads need the set-up in \texttt{docs/launchkey\_custom\_modes.md}. \\
+Lost & RESET (Undo). \\
+\end{ctl}
+
+\sect[black!60]{Another patch}
+PATCH pad mode (Shift + bottom pad 5) and a top pad, or hold both buttons left of the pads and tap a top pad:
+1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast (on the SD card).
+\end{blk}\nextblk
+\begin{blk}{88mm}\raggedright
+\sect[black!60]{MIDI reference \quad\textmd{\fontsize{8}{9}\selectfont Axoloti Core + Launchkey 49 MK3, standalone}}
+{\fontsize{8}{9.6}\selectfont\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{31mm} L@{}}
+\toprule
+keys, bend, mod & ch 1: notes, pitch bend, CC 1 \\
+knobs: SOUND / MOD / FX & ch 1 CC 21--28 / 41--48 / 51--58 (pot modes 1--3) \\
+faders / fader buttons & ch 1 CC 71--79 / 11--19 \\
+pads (Drum mode) & ch 10 notes 36--51, velocity, poly pressure \\
+PATCH pads: top / bottom & ch 15 / ch 14 notes 60--72, white keys \\
+\(\blacktriangleleft\) \(\blacktriangleright\) VCO1 WAVE (Track) & ch 16 CC 102 / 103 \\
+transport & ch 16 CC 74 DICE, 76 TAP MG, 77 RESET, 115 HOLD; 75, 116--118 free \\
+free buttons & ch 16 CC 51 / 52 (Device Select / Lock), 104 / 105 (right of the pads) \\
+patch switch (both buttons left of the pads) & ch 16 CC 106 / 107 (107 held arms it) \\ \bottomrule
+\end{tabularx}}
+\end{blk}
 
 \end{document}

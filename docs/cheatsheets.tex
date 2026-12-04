@@ -1,10 +1,21 @@
 % All the cheat sheets in one document: a cover page (contents, the
 % Launchkey set-up every patch shares, the common ground) and the eight
-% two-page sheets, in the patch switcher's order. Build: make cheatsheet.
+% manuals (2-5 pages each), in the patch switcher's order. Build: make cheatsheet.
 % The sheets keep their own sources (docs/*cheatsheet.tex, one per patch,
 % each named by its controller header); this file only binds them.
+% With \def\ipad{} first (jobname cheatsheets_ipad) it binds the iPad
+% versions instead (*_ipad.pdf, docs/sheet_layout.tex): the same page as
+% theirs, the cover in two columns, a "contents" link on every page and a
+% bookmark for each chapter.
 \documentclass{article}
-\usepackage[a4paper,landscape,margin=8mm]{geometry}
+\ifdefined\ipad
+  \usepackage[paperwidth=208mm, paperheight=156mm, left=6mm, right=6mm, top=5mm, bottom=9mm,
+    footskip=5.5mm]{geometry}% as sheet_layout.tex
+  \usepackage{multicol}
+  \setlength{\columnsep}{6mm}
+\else
+  \usepackage[a4paper,landscape,margin=8mm]{geometry}
+\fi
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage[default]{sourcesanspro}
@@ -22,18 +33,15 @@
     left=1.8mm, right=1.8mm, top=1.2mm, bottom=1.2mm, toptitle=0.7mm, bottomtitle=0.7mm,
     fonttitle=\bfseries\fontsize{9}{10.5}\selectfont, coltitle=white, colbacktitle=black!75,
     fontupper=\fontsize{7.6}{9.2}\selectfont, before skip=0mm, after skip=2.2mm}}
+\ifdefined\ipad % the screen at its real size: a little larger
+  \tcbset{card/.append style={fontupper=\fontsize{8.4}{10.2}\selectfont, fonttitle=\bfseries\fontsize{9.6}{11}\selectfont}}
+\fi
 \newtcolorbox{card}[1]{card, title={#1}}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 \newcommand{\sheet}[2]{\hyperref[#1]{#2}}
 
-\begin{document}
-\pdfbookmark[1]{Contents and the Launchkey set-up}{cover}
-{\fontsize{18}{20}\selectfont\bfseries axoloti-playground}\hspace{3mm}%
-{\fontsize{10}{12}\selectfont cheat sheets \textperiodcentered{} Axoloti Core + Launchkey 49 MK3 (standalone mode) \textperiodcentered{} eight patches}\hfill
-{\fontsize{7.5}{9}\selectfont\color{black!55} 2026-12-03 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}
-
-\vspace{3mm}
-\begin{minipage}[t]{88mm}\vspace{0pt}
+% ---------------------------------------------------------------- the cards
+\newcommand{\cardcontents}{%
 \begin{card}{Contents (pad = PATCH top-row pad, and the switcher's slot)}
 \renewcommand{\arraystretch}{1.25}
 \begin{tabularx}{\linewidth}{@{}c>{\bfseries}lLr@{}}
@@ -47,19 +55,20 @@ pad & patch & & page \\
 7 & \sheet{sh:aeolian}{aeolian} & wind harp: eight strings driven by the wind & \pageref{sh:aeolian} \\
 8 & \sheet{sh:westcoast}{westcoast} & four complex oscillators into low-pass gates & \pageref{sh:westcoast} \\
 \end{tabularx}
-\end{card}
+\end{card}}
+\newcommand{\cardswitching}{%
 \begin{card}{Switching patches}
 \textbf{PATCH pad mode} (Shift + bottom pad 5): a top pad loads that patch, a bottom pad recalls preset 1--8 of
 the running patch. \textbf{Shift + the pad marked Drum} goes back to playing. Or hold \textbf{both buttons left of
 the pads} and tap a top pad. A patch that is not on the card is ignored. With no card in, freak starts from flash.
-\end{card}
+\end{card}}
+\newcommand{\cardnotyet}{%
 \begin{card}{Not yet tried on the Launchkey (2026-12-03)}
 groove's BEAT page and PERFORM pads (Shift + top pad 8, bottom pad 6: assumed), quartet's POLY 2, UNISON 2 and
 voice cards, raw's new filters and presets; all measured on the board. New pad order (2026-12-03): upload every
 patch again.
-\end{card}
-\end{minipage}\hfill
-\begin{minipage}[t]{90mm}\vspace{0pt}
+\end{card}}
+\newcommand{\cardsetup}{%
 \begin{card}{The Launchkey set-up (Novation Components, once)}
 \renewcommand{\arraystretch}{1.15}
 \begin{tabularx}{\linewidth}{@{}>{\bfseries}l L l l@{}}
@@ -75,7 +84,8 @@ Faders & leave the factory mode & & \\
 \end{tabularx}\\[1mm]
 Set each channel explicitly, not ``Global''. Fader buttons stay \emph{Toggle}: each press acts. Firmware 1.2+:
 Power On Modes pots Custom 1, pads Drum. Details: \texttt{docs/launchkey\_custom\_modes.md}.
-\end{card}
+\end{card}}
+\newcommand{\cardgestures}{%
 \begin{card}{Gestures, the same in every patch}
 \renewcommand{\arraystretch}{1.15}
 \begin{tabularx}{\linewidth}{@{}>{\bfseries}l L@{}}
@@ -88,9 +98,8 @@ Shift + bottom pad 6 & pads = PERFORM mode (pad mode 2; groove) \\
 Shift + Drum pad & pads = playing: presets (top), performance pads (bottom) \\
 fader button & every press acts (the light only alternates) \\
 \end{tabularx}
-\end{card}
-\end{minipage}\hfill
-\begin{minipage}[t]{92mm}\vspace{0pt}
+\end{card}}
+\newcommand{\cardcommon}{%
 \begin{card}{The common ground: what a control means}
 \renewcommand{\arraystretch}{1.15}
 \begin{tabularx}{\linewidth}{@{}>{\bfseries}l L@{}}
@@ -110,32 +119,114 @@ Where an instrument has no such control, the nearest one stands in: raw's MG, ae
 ring, westcoast's drift and LPG bias. groove (a looper), aeolian's strings on the faders and buttons, and
 westcoast's timbre faders are the exceptions. dexed's knobs and faders edit the FM voice (centre = the preset):
 its brightness and feedback stand in for timbre, its operator envelopes for the ADSR.
-\end{card}
+\end{card}}
+% each patch on the common ground: name, SOUND knobs, pot modes 2 / 3, faders, fader buttons
+\newcommand{\patchrows}{%
+\patchrow{quartet}{LFO rate, VCF<LFO, VCO<LFO, VCA<LFO, LFO delay, env > VCF, LPF cut, resonance}{MOD / MOD}{ADSR, HPF, INPUT, detune, portamento}{wave, sub, LFO wave, noise, portamento, kybd, env polarity, ensemble, next}
+\patchrow{raw}{MG rate, LPF<MG, VCO2 pitch, VCO2 level, HPF cut, HPF peak, LPF cut, LPF peak}{MOD / FX}{EG2 A D S R, hold, INPUT, EG1 attack, release}{VCO1 scale, VCO2 wave, MG S\&H, VCO2 scale, legato, key track, velocity, delay, next}
+\patchrow{dexed}{LFO rate, LFO depth, brightness, feedback, detune, velocity, cutoff, resonance}{FX / FX}{carrier ADSR, modulator ADSR}{--, --, LFO wave, --, glide, --, velocity, delay, next}
+\patchrow{groove}{LFO rate, LFO depth, detune, env amt, attack, release, cutoff, resonance}{CHORDS / GROOVE}{drum and chord levels, sends, crush}{mutes, sub, velocity > cutoff, chorus, next synth preset}
+\patchrow{freak}{LFO rate, LFO amount, timbre, color, spice, env amt, cutoff, resonance}{FX / FX}{amp ADSR, mod ADSR}{filter mode, LFO target, LFO wave, mod > timbre, glide, key track, velocity > cutoff, delay, next}
+\patchrow{grains}{LFO rate, LFO amount, position, size, spice, env amt, cutoff, resonance}{GRAIN / FX}{amp ADSR, mod ADSR}{as freak (4 = mod > position)}
+\patchrow{aeolian}{gust rate, gusts, wind, coupling, air, body, bright, ring}{FX / FX}{string diameters}{strings on/off, next}
+\patchrow{westcoast}{drift rate, drift > timbre, func > timbre, func > FM, uncertainty, glide, LPG bias, bend range}{same page}{ratio, FM, shape, timbre, symmetry, rise, fall, LPG decay}{LPG mode, snap, func mode, func response, --, MO track, ping, --, next}}
+\newcommand{\eachtitle}{Each patch on the common ground (SOUND = pot mode 1, MOD = pot mode 2, FX = pot mode 3)}
+
+% ---------------------------------------------------------------- the sheets
+\ifdefined\ipad
+  % every bound page: a link back to the contents, bottom left (the sheet's
+  % own footer is on the right)
+  \makeatletter
+  \def\ps@back{\let\@mkboth\@gobbletwo\let\@oddhead\@empty
+    \def\@oddfoot{{\fontsize{7.5}{9}\selectfont\hyperlink{contents}{\color{black!55}\(\blacktriangleleft\) contents}}\hfill}%
+    \let\@evenfoot\@oddfoot}
+  \makeatother
+  % #1 the sheet, #2 its bookmark, #3 its label; a bookmark for each of its
+  % chapters too (the sheet lists them in #1_ipad.chap: page, title)
+  \newcommand{\bindsheet}[3]{%
+    \def\binditoc{1,section,1,{#2},#3}%
+    \def\ipadchap##1##2{\edef\binditoc{\unexpanded\expandafter{\binditoc},##1,subsection,2,{\unexpanded{##2}},#3-##1}}%
+    \InputIfFileExists{#1_ipad.chap}{}{}%
+    \edef\bindx{\noexpand\includepdf[pages=-, pagecommand={\noexpand\thispagestyle{back}},
+      addtotoc={\unexpanded\expandafter{\binditoc}}]{#1_ipad.pdf}}\bindx}
+\else
+  \newcommand{\bindsheet}[3]{\includepdf[pages=-, addtotoc={1, section, 1, #2, #3}]{#1.pdf}}
+\fi
+
+\begin{document}
+\pdfbookmark[1]{Contents and the Launchkey set-up}{cover}
+\ifdefined\ipad
+%---------------------------------------------------------------- iPad cover
+\hypertarget{contents}{}%
+{\fontsize{18}{20}\selectfont\bfseries axoloti-playground}\hspace{3mm}%
+{\fontsize{10}{12}\selectfont cheat sheets \textperiodcentered{} eight patches}\hfill
+{\fontsize{7.5}{9}\selectfont\color{black!55} 2026-12-03 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}\par
+{\fontsize{8.4}{10}\selectfont\color{black!60} Axoloti Core + Launchkey 49 MK3 (standalone mode). Tap a patch's name to go there;
+\(\blacktriangleleft\) contents, bottom left of every page, comes back here.}\par
+\vspace{0.5mm}
+\begin{multicols}{2}
+\cardcontents
+\cardswitching
+\columnbreak
+\cardsetup
+\cardgestures
+\end{multicols}
+\newpage
+\begin{multicols}{2}
+\cardcommon
+\cardnotyet
+\columnbreak
+\newcommand{\patchrow}[5]{%
+  \begin{card}{#1}
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabularx}{\linewidth}{@{}>{\bfseries}l L@{}}
+  SOUND knobs 1--8 & #2 \\
+  pot modes 2 / 3 & #3 \\
+  faders 1--8 & #4 \\
+  fader buttons 1--9 & #5 \\
+  \end{tabularx}
+  \end{card}}
+{\fontsize{9.6}{11}\selectfont\bfseries \eachtitle\par}\vspace{1.5mm}
+\patchrows
+\end{multicols}
+\else
+%---------------------------------------------------------------- A4 cover
+{\fontsize{18}{20}\selectfont\bfseries axoloti-playground}\hspace{3mm}%
+{\fontsize{10}{12}\selectfont cheat sheets \textperiodcentered{} Axoloti Core + Launchkey 49 MK3 (standalone mode) \textperiodcentered{} eight patches}\hfill
+{\fontsize{7.5}{9}\selectfont\color{black!55} 2026-12-03 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}
+
+\vspace{3mm}
+\begin{minipage}[t]{88mm}\vspace{0pt}
+\cardcontents
+\cardswitching
+\cardnotyet
+\end{minipage}\hfill
+\begin{minipage}[t]{90mm}\vspace{0pt}
+\cardsetup
+\cardgestures
+\end{minipage}\hfill
+\begin{minipage}[t]{92mm}\vspace{0pt}
+\cardcommon
 \end{minipage}
 
 \vspace{1mm}
-\begin{card}{Each patch on the common ground (SOUND = pot mode 1, MOD = pot mode 2, FX = pot mode 3)}
+\begin{card}{\eachtitle}
 \fontsize{7}{8.4}\selectfont
 \renewcommand{\arraystretch}{1.2}
+\newcommand{\patchrow}[5]{#1 & #2 & #3 & #4 & #5 \\}
 \begin{tabularx}{\linewidth}{@{}>{\bfseries}l >{\raggedright\arraybackslash}p{78mm} >{\raggedright\arraybackslash}p{40mm} L L@{}}
  & SOUND knobs 1--8 & pot modes 2 / 3 & faders 1--8 & fader buttons 1--9 \\
-quartet & LFO rate, VCF<LFO, VCO<LFO, VCA<LFO, LFO delay, env > VCF, LPF cut, resonance & MOD / MOD & ADSR, HPF, INPUT, detune, portamento & wave, sub, LFO wave, noise, portamento, kybd, env polarity, ensemble, next \\
-raw & MG rate, LPF<MG, VCO2 pitch, VCO2 level, HPF cut, HPF peak, LPF cut, LPF peak & MOD / FX & EG2 A D S R, hold, INPUT, EG1 attack, release & VCO1 scale, VCO2 wave, MG S\&H, VCO2 scale, legato, key track, velocity, delay, next \\
-dexed & LFO rate, LFO depth, brightness, feedback, detune, velocity, cutoff, resonance & FX / FX & carrier ADSR, modulator ADSR & --, --, LFO wave, --, glide, --, velocity, delay, next \\
-groove & LFO rate, LFO depth, detune, env amt, attack, release, cutoff, resonance & CHORDS / GROOVE & drum and chord levels, sends, crush & mutes, sub, velocity > cutoff, chorus, next synth preset \\
-freak & LFO rate, LFO amount, timbre, color, spice, env amt, cutoff, resonance & FX / FX & amp ADSR, mod ADSR & filter mode, LFO target, LFO wave, mod > timbre, glide, key track, velocity > cutoff, delay, next \\
-grains & LFO rate, LFO amount, position, size, spice, env amt, cutoff, resonance & GRAIN / FX & amp ADSR, mod ADSR & as freak (4 = mod > position) \\
-aeolian & gust rate, gusts, wind, coupling, air, body, bright, ring & FX / FX & string diameters & strings on/off, next \\
-westcoast & drift rate, drift > timbre, func > timbre, func > FM, uncertainty, glide, LPG bias, bend range & same page & ratio, FM, shape, timbre, symmetry, rise, fall, LPG decay & LPG mode, snap, func mode, func response, --, MO track, ping, --, next \\
+\patchrows
 \end{tabularx}
 \end{card}
+\fi
 
-\includepdf[pages=-, addtotoc={1, section, 1, 1 quartet, sh:quartet}]{quartet_cheatsheet.pdf}
-\includepdf[pages=-, addtotoc={1, section, 1, 2 raw, sh:raw}]{raw_cheatsheet.pdf}
-\includepdf[pages=-, addtotoc={1, section, 1, 3 dexed, sh:dexed}]{dexed_cheatsheet.pdf}
-\includepdf[pages=-, addtotoc={1, section, 1, 4 groove, sh:groove}]{groove_cheatsheet.pdf}
-\includepdf[pages=-, addtotoc={1, section, 1, 5 freak, sh:freak}]{cheatsheet.pdf}
-\includepdf[pages=-, addtotoc={1, section, 1, 6 grains, sh:grains}]{grains_cheatsheet.pdf}
-\includepdf[pages=-, addtotoc={1, section, 1, 7 aeolian, sh:aeolian}]{aeolian_cheatsheet.pdf}
-\includepdf[pages=-, addtotoc={1, section, 1, 8 westcoast, sh:westcoast}]{westcoast_cheatsheet.pdf}
+\bindsheet{quartet_cheatsheet}{1 quartet}{sh:quartet}
+\bindsheet{raw_cheatsheet}{2 raw}{sh:raw}
+\bindsheet{dexed_cheatsheet}{3 dexed}{sh:dexed}
+\bindsheet{groove_cheatsheet}{4 groove}{sh:groove}
+\bindsheet{cheatsheet}{5 freak}{sh:freak}
+\bindsheet{grains_cheatsheet}{6 grains}{sh:grains}
+\bindsheet{aeolian_cheatsheet}{7 aeolian}{sh:aeolian}
+\bindsheet{westcoast_cheatsheet}{8 westcoast}{sh:westcoast}
 \end{document}

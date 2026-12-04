@@ -56,8 +56,8 @@ const int kSegA = 256;                // nut-side round trip (la <= 254 > 0.28 *
 const int kMaskA = kSegA - 1;
 const int kSegB = 1024;               // bridge-side round trip (lb <= fs / 55 Hz = 873); a power of 2
 const int kMaskB = kSegB - 1;
-const float kHarpLowHz = 55.0f;       // string fundamentals are folded into
-const float kHarpHighHz = 1760.0f;    // [55, 1760] Hz by octaves
+const float kHarpLowHz = 55.0f;       // string fundamentals are clamped to [55, 1760] Hz
+const float kHarpHighHz = 1760.0f;    // (hz()); roots below A1 are raised by octaves first (aeolian_ctl.h)
 const float kStrouhal = 0.2f;
 const float kWakeEps = 0.3f;
 const float kWakeEpsTheta = 0.1f;     // cap on eps W dt
