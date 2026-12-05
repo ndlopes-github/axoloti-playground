@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# The sound demos in docs/audio/ (one per patch; groove has two): every
+# The sound demos in docs/audio/ (per patch: its presets, then a tour of its
+# controls, *_tour; groove also perform and jazz): every
 # patch rendered on the host with the board's code (tests/render_*), the
 # presets joined in pad order, each file normalised to a -1 dBFS peak
 # (levels between presets kept) and encoded as MP3 (LAME VBR quality 4).
@@ -12,16 +13,14 @@ trap 'rm -rf "$S"' EXIT
 cd "$R"
 make -s render render_grains render_groove render_aeolian render_raw render_dexed render_west render_quartet_presets \
   render_pads render_strings render_duo render_soliton render_dream render_plate render_howl render_colony
-mkdir -p "$S/raw" "$S/grains" "$S/aeolian" "$S/soliton" docs/audio
+mkdir -p "$S/raw" "$S/grains" "$S/grains_tour" "$S/aeolian" "$S/soliton" docs/audio
 
 ./tests/render_quartet_presets "$S/quartet.wav" > /dev/null
 ./tests/render_raw "$S/raw" > /dev/null
 ./tests/render_dexed "$S/dexed.wav" > /dev/null
 ./tests/render_groove "$S/groove_demo.wav" objects/kit_bb 0 demo > /dev/null
 ./tests/render_groove "$S/groove_tour.wav" objects/kit_bb 0 tour > /dev/null
-# freak seeds each voice's noise from its address (lib/freak_voice.h): fixed on
-# the board, random per run here unless address randomisation is off.
-setarch "$(uname -m)" -R ./tests/render_freak "$S/freak.wav" presets > /dev/null
+./tests/render_freak "$S/freak.wav" presets > /dev/null  # seeds by voice order (lib/freak_voice.h): repeatable
 ./tests/render_grains "$S/grains" > /dev/null
 ./tests/render_aeolian "$S/aeolian" > /dev/null
 ./tests/render_west "$S/westcoast.wav" > /dev/null
@@ -33,6 +32,25 @@ setarch "$(uname -m)" -R ./tests/render_freak "$S/freak.wav" presets > /dev/null
 ./tests/render_plate "$S/plate.wav" > /dev/null
 ./tests/render_howl "$S/howl.wav" > /dev/null
 ./tests/render_colony "$S/colony.wav" > /dev/null  # prism left the switcher (make demo_prism keeps its demo)
+# The tours: one take per patch, the controls moving as a hand moves them
+# (every move the MIDI the Launchkey sends, through the controller).
+./tests/render_quartet_presets "$S/quartet_tour.wav" tour > /dev/null
+./tests/render_raw "$S/raw" tour > /dev/null                     # raw/raw_tour.wav
+./tests/render_duo "$S/duo_tour.wav" tour > /dev/null
+./tests/render_strings "$S/strings_tour.wav" tour > /dev/null
+./tests/render_dexed "$S/dexed_tour.wav" tour > /dev/null          # needs the repo root: objects/dexed_syx
+./tests/render_freak "$S/freak_tour.wav" tour > /dev/null
+./tests/render_west "$S/westcoast_tour.wav" tour > /dev/null
+./tests/render_pads "$S/pads_tour.wav" tour > /dev/null
+./tests/render_groove "$S/groove_perform.wav" objects/kit_bb 0 perform > /dev/null
+./tests/render_groove "$S/groove_jazz.wav" objects/kit_bb 0 jazz > /dev/null
+./tests/render_grains "$S/grains_tour" objects/grains_wav tour > /dev/null  # grains_tour/grains_tour.wav
+./tests/render_aeolian "$S/aeolian" tour > /dev/null             # aeolian/aeolian_tour.wav
+./tests/render_soliton "$S/soliton" tour > /dev/null             # soliton/soliton_tour.wav
+./tests/render_dream "$S/dream_tour.wav" tour > /dev/null
+./tests/render_plate "$S/plate_tour.wav" tour > /dev/null
+./tests/render_howl "$S/howl_tour.wav" tour > /dev/null
+./tests/render_colony "$S/colony_tour.wav" tour > /dev/null
 
 join() {  # out.wav, seconds kept of each (0: all), files...
     local out=$1 trim=$2; shift 2
@@ -77,3 +95,21 @@ encode "$S/dream.wav" dream
 encode "$S/plate.wav" plate
 encode "$S/howl.wav" howl
 encode "$S/colony.wav" colony
+encode "$S/quartet_tour.wav" quartet_tour
+encode "$S/raw/raw_tour.wav" raw_tour
+encode "$S/duo_tour.wav" duo_tour
+encode "$S/strings_tour.wav" strings_tour
+encode "$S/dexed_tour.wav" dexed_tour
+encode "$S/freak_tour.wav" freak_tour
+encode "$S/westcoast_tour.wav" westcoast_tour
+encode "$S/pads_tour.wav" pads_tour
+encode "$S/groove_perform.wav" groove_perform
+encode "$S/groove_jazz.wav" groove_jazz
+encode "$S/grains_tour/grains_tour.wav" grains_tour
+encode "$S/aeolian/aeolian_tour.wav" aeolian_tour
+encode "$S/soliton/soliton_tour.wav" soliton_tour
+encode "$S/dream_tour.wav" dream_tour
+encode "$S/plate_tour.wav" plate_tour
+encode "$S/howl_tour.wav" howl_tour
+encode "$S/colony_tour.wav" colony_tour
+tools/make_peaks.sh  # the listening page's waveforms and durations (docs/index.html)

@@ -476,12 +476,69 @@ static void test_delay_slew() {
     CHECK(r < 4.0, "a click in the echoes while the time moves: %.1f", r);
 }
 
+// The filter's mode changed under a sounding note (FILTER MODE, or a preset
+// that changes it while notes ring; found by the tours, 2026-12-05). The
+// three outputs share one state update, so switching the output at once
+// stepped the signal (a held chaotic drone: 67.7 to 112.5 on the click
+// measure). SvfModes crossfades the outputs over kSvfFadeXf samples. Here a
+// bright tone (20 harmonics of 110 Hz, 1/n) through fc 800 Hz, Q 4: every
+// change of mode, and a second change in the middle of a fade, switched at
+// once (printed: the failure) and crossfaded (required under 4); the fade
+// settles in exactly kSvfFadeXf / kBlock blocks, after which the output is
+// bit for bit the one of a filter switched at once (same state, same mode).
+static void test_svf_modes() {
+    const int n = 48000, at = 24000 - 8;  // the change inside a block, as a MIDI message lands
+    std::vector<float> x(n);
+    for (int i = 0; i < n; i++) {
+        double s = 0.0;
+        for (int h = 1; h <= 20; h++) s += std::sin(2.0 * 3.14159265358979 * 110.0 * h * i / 48000.0) / h;
+        x[i] = (float)(0.4 * s);
+    }
+    double worst_at_once = 0.0, worst_fade = 0.0;
+    int settle_blocks = 0, mismatches = 0;
+    for (int m0 = 0; m0 < 3; m0++)
+        for (int m1 = 0; m1 < 3; m1++) {
+            if (m1 == m0) continue;
+            for (int twice = 0; twice < 2; twice++) {  // twice: on to the third mode 7 blocks later
+                const int m2 = 3 - m0 - m1;
+                Svf a, b;
+                a.init(); b.init();
+                a.set(800.0f, 4.0f); b.set(800.0f, 4.0f);
+                SvfModes sm;
+                sm.init(m0);
+                std::vector<float> ya(n), yb(n);
+                int blocks = 0;
+                for (int i0 = 0; i0 < n; i0 += kBlock) {
+                    // the mode a block uses: the one asked at its start (block-rate control, as the voice)
+                    const int mode = i0 + kBlock <= at ? m0 : (twice && i0 >= at + 7 * kBlock ? m2 : m1);
+                    for (int i = i0; i < i0 + kBlock; i++) ya[i] = a.process(x[i], mode);
+                    if (sm.settled(mode)) {
+                        for (int i = i0; i < i0 + kBlock; i++) yb[i] = b.process(x[i], mode);
+                    } else {
+                        sm.block(b, mode, &x[i0], &yb[i0]);
+                        blocks++;
+                    }
+                }
+                worst_at_once = std::max(worst_at_once, click_ratio(ya.data(), n, at - 960, at + 7 * kBlock + kSvfFadeXf + 960));
+                worst_fade = std::max(worst_fade, click_ratio(yb.data(), n, at - 960, at + 7 * kBlock + kSvfFadeXf + 960));
+                if (!twice) settle_blocks = std::max(settle_blocks, blocks);
+                for (int i = at + 8 * kBlock + 2 * kSvfFadeXf; i < n; i++) mismatches += ya[i] != yb[i];
+            }
+        }
+    std::printf("filter mode changes: switched at once %.1f, crossfaded %.1f (click measure); the fade %d blocks, then %d samples differ\n",
+                worst_at_once, worst_fade, settle_blocks, mismatches);
+    CHECK(worst_fade < 4.0, "a crossfaded filter-mode change clicks: %.1f", worst_fade);
+    CHECK(settle_blocks == kSvfFadeXf / kBlock, "the fade took %d blocks, not %d", settle_blocks, kSvfFadeXf / kBlock);
+    CHECK(mismatches == 0, "after the fade %d samples differ from the filter switched at once", mismatches);
+}
+
 int main() {
     test_fast_math();
     test_env();
     test_svf();
     test_lfo_glide_delay();
     test_delay_slew();
+    test_svf_modes();
     test_launchkey();
     test_knobs_never_dead();
     test_scaled_pickup_map();

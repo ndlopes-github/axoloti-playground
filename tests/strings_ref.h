@@ -2,6 +2,12 @@
 // 2026-12-05 speed-ups (the board measured the full bench at 100.5 % DSP),
 // in namespace freak::sref: tests/test_strings.cpp renders it next to the
 // current engine and requires the same samples (test_engine_ref).
+// One part was changed after the freeze: SEnsemble carries the depth slew
+// of lib/strings_voice.h (2026-12-05, kSEnsDepthSlew: an ENS MODE change
+// glitched), copied so that the comparison keeps checking the voices bit
+// for bit through mode changes; the slew itself is tested on its own
+// (test_ensemble_slew, test_ens_switch_clicks). Without mode changes and
+// DEPTH jumps the old ensemble and this one give the same samples.
 // strings_voice.h: the "strings" patch's sound engine, a divide-down string
 // ensemble (every key sounds, as on the string machines of the 1970s).
 //
@@ -116,6 +122,10 @@ const float kSEnsFadeStep = 1.0f / 60.0f;       // per block: 20 ms
 // Max delay: 240 + 1.5 (76.8 + 8.64) (DEPTH 1.5, the WIDE pad) = 368 < 510;
 // min 240 - 128 = 112 >= 1.
 const float kSEnsMaxDepth = 1.5f;
+// Copied from lib/strings_voice.h after the freeze (2026-12-05), with the
+// ensemble below: the depths' slew is a deliberate change to the ensemble,
+// not part of the speed-ups this copy checks (see the header).
+const float kSEnsDepthSlew = 1.0f;
 
 // What the engine reads, set by the controller once per block.
 struct StringsParams {
@@ -229,6 +239,8 @@ struct SEnsemble {
     float slow, fast;          // LFO phases in [0, 1)
     float d[3];                // the taps' delays at the end of the last block
     float wg, lpi, lp[3];      // wet gain (crossfade), input one-pole, tap one-poles
+    float sd, fd;              // the slow and fast depths in use (samples), see kSEnsDepthSlew
+    bool primed;               // false until the first block: the depths start at their targets
 
     void init() {
         for (int i = 0; i < kSEnsLen; i++) buf[i] = 0.0f;
@@ -236,6 +248,8 @@ struct SEnsemble {
         slow = fast = 0.0f;
         for (int t = 0; t < 3; t++) { d[t] = kSEnsCentre; lp[t] = 0.0f; }
         wg = lpi = 0.0f;
+        sd = fd = 0.0f;
+        primed = false;
     }
     float read(float dl) const {  // dl samples ago, 1 <= dl <= kSEnsLen - 2
         float rp = (float)w - dl;
@@ -245,18 +259,29 @@ struct SEnsemble {
         const int j = i + 1 < kSEnsLen ? i + 1 : 0;
         return buf[i] + f * (buf[j] - buf[i]);
     }
+    // x towards its target by at most kSEnsDepthSlew; within one step, the
+    // target exactly
+    static float slew(float x, float target) {
+        const float e = target - x;
+        if (e > kSEnsDepthSlew) return x + kSEnsDepthSlew;
+        if (e < -kSEnsDepthSlew) return x - kSEnsDepthSlew;
+        return target;
+    }
     // The taps' delays after the LFOs advanced one block.
     void step_lfos(int mode, float depth, float speed, float out[3]) {
         slow += kSEnsSlowHz * speed * (kBlock / kSampleRate);
         fast += kSEnsFastHz * speed * (kBlock / kSampleRate);
         if (slow >= 1.0f) slow -= 1.0f;
         if (fast >= 1.0f) fast -= 1.0f;
-        const float ds = kSEnsSlowD[mode] * depth, df = kSEnsFastD[mode] * depth;
+        const float ds = kSEnsSlowD[mode] * depth, df = kSEnsFastD[mode] * depth;  // the targets
+        if (!primed) { sd = ds; fd = df; primed = true; }
+        sd = slew(sd, ds);
+        fd = slew(fd, df);
         for (int t = 0; t < 3; t++) {
             float ps = slow + (float)t * (1.0f / 3.0f), pf = fast + (float)t * (1.0f / 3.0f);
             if (ps >= 1.0f) ps -= 1.0f;
             if (pf >= 1.0f) pf -= 1.0f;
-            out[t] = kSEnsCentre + ds * s_sin01(ps) + df * s_sin01(pf);
+            out[t] = kSEnsCentre + sd * s_sin01(ps) + fd * s_sin01(pf);
         }
     }
     void process(const StringsParams &P, const float *in, float *l, float *r) {

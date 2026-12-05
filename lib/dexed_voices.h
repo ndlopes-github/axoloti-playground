@@ -4,15 +4,33 @@
 //
 // Per 16-sample block:
 //  1. A new voice on the bus (version) is copied; the notes keep a pointer to
-//     that copy (Dx7Note stores it), so it changes only here.
+//     that copy (Dx7Note stores it), so it changes only here. Another voice
+//     chosen (DexedBus::program) re-voices nothing: the notes sounding then
+//     keep the voice they started with (msfa reads the voice data only in
+//     init and update; compute and keyup use the note's own state), and the
+//     new voice plays from the next note. Re-voicing a ringing note with
+//     another voice changed its levels and frequencies at once: a click
+//     (tests/test_dexed.cpp, test_clicks: 69 to 592 on the click measure).
+//     The shared LFO takes the new voice's speed, delay and wave.
 //  2. Note-ons: at most kDxNoteOnsPerBlock per block, the rest wait a block
-//     (333 us each). Measured on the board (patches/bench_dexed): a note-on
+//     (333 us each). A key that takes a voice still audible (its last block
+//     above kDxAudible, about -78 dB) waits while that voice fades out over
+//     kDxStealBlocks (2 ms, linear), then starts: msfa's init restarts the
+//     envelopes from 0, which cut the sounding note at once (8 notes on 6
+//     voices: 125 to 184 on the click measure). The cost: a 2 ms delay, only
+//     for such keys. The allocator (DexedCtl::key_on) takes the quietest
+//     voice, from the levels published here (dxlevel()). Measured on the board (patches/bench_dexed): a note-on
 //     costs 2,700-3,900 cycles and one voice 2,400-5,900 cycles per block, of
 //     56,000; eight note-ons and eight voices in one block would overrun.
 //  3. Releases (the bus gate fell): Dx7Note::keyup.
 //  4. Notes that started before the last edit of the voice are re-voiced
 //     (Dx7Note::update: frequencies, levels, envelope targets; the envelope
-//     state and phases carry on), one per block for the same reason.
+//     state and phases carry on), one per block for the same reason; only
+//     notes of the current voice (1.), and each keeps the algorithm and the
+//     feedback it started with: a new routing, or a step of the feedback
+//     shift (a factor of 2), changes a sounding note's waveform at once
+//     (Track > on a held chord: 552 on the click measure; a FEEDBACK step on
+//     a held bass: 6.6). Those two act from the next note.
 //  5. Every sounding voice (Dx7Note::isPlaying: a carrier envelope active)
 //     renders into its own int32 buffer, converted as Dexed does (>> 4, Q24
 //     = 1.0, clipped to +-1 per voice) and summed in float. Separate buffers:
@@ -23,7 +41,10 @@
 //     scale (host render); this keeps it out of the delay, reverb and
 //     headroom. Then the output low-pass (a zero-delay-feedback state-variable filter,
 //     Zavalishin's TPT form: stable for every cutoff and Q > 0) unless the
-//     controls bypass it, then the gain kDxGain.
+//     controls bypass it, then the gain kDxGain. The filter comes in and goes
+//     out by a crossfade of kDxFilterXf samples: started from rest under a
+//     sounding chord, its first samples were a transient (up to 2195 on the
+//     click measure); its start now has weight 0, rising linearly.
 //
 // Engine objects live in raw storage built with placement new and are never
 // destroyed (CLAUDE.md: no static objects with non-trivial destructors).
@@ -41,11 +62,20 @@
 namespace freak {
 
 const int kDxNoteOnsPerBlock = 2;
+// Taking a sounding voice: audible above 2^11 of Q24 full scale (-78 dB; the
+// level is an OR of magnitudes, within a factor 2 of the peak), faded out
+// over 6 blocks (96 samples, 2 ms) before the new note starts.
+const uint32_t kDxAudible = 1u << 11;
+const int kDxStealBlocks = 6;
 // Output gain: one voice peaks at 0.15..0.37 (C4, velocity 100, host
 // render); 0.5 leaves room for chords before the outlet's clamp at +-1.
 const float kDxGain = 0.5f;
 // DC blocker pole: R = 1 - 2 pi fc / fs, fc = 5 Hz (0 < R < 1: stable).
 const float kDxDcR = 1.0f - 2.0f * kPi * 5.0f / kSampleRate;
+// The output filter's crossfade: 240 samples (5 ms, the click rule's switch
+// time; duo crossfades its filters as long), 15 blocks of 1/15 each.
+const int kDxFilterXf = 240;
+const float kDxFilterStep = (float)kBlock / (float)kDxFilterXf;
 
 struct DxSvf {
     float ic1, ic2, a1, a2, a3;
@@ -98,10 +128,16 @@ struct DexedVoices {
     uint32_t trig_seen[kDxVoices];
     bool started[kDxVoices], released[kDxVoices], stale[kDxVoices];
     uint8_t key[kDxVoices], vel[kDxVoices];  // as started (key after the voice's transpose)
+    uint32_t program_seen, prog;             // DexedBus::program last seen; voices chosen so far
+    uint32_t note_prog[kDxVoices];           // the voice (prog) each note started on
+    uint8_t note_alg[kDxVoices], note_fb[kDxVoices];  // the algorithm and feedback it started with
+    uint8_t revoice[156];                    // a re-voiced note's data: the voice, its own algorithm and feedback
+    uint8_t fade[kDxVoices];                 // blocks left of a taken voice's fade-out (0: none)
+    bool hushed[kDxVoices];                  // faded out: silent until its new note starts
     int last_started, rr_on, rr_upd;
     DxSvf svf;
     float dc_x1, dc_y1;
-    bool filter_was_on;
+    float fw;              // the filtered path's weight: 0 bypassed .. 1 filtered
     int32_t ibuf[16];
     uint32_t deferred;  // note-ons that waited a block (statistics)
 
@@ -137,12 +173,16 @@ struct DexedVoices {
         version_seen = 0;
         for (int i = 0; i < kDxVoices; i++) {
             trig_seen[i] = 0; started[i] = false; released[i] = true; stale[i] = false; key[i] = 60; vel[i] = 100;
+            note_prog[i] = 0; note_alg[i] = 0; note_fb[i] = 0;
+            fade[i] = 0; hushed[i] = false; dxlevel()[i] = 0;
         }
+        program_seen = 0;
+        prog = 0;
         last_started = -1;
         rr_on = rr_upd = 0;
         svf.init();
         dc_x1 = dc_y1 = 0.0f;
-        filter_was_on = false;
+        fw = 0.0f;
         deferred = 0;
     }
 
@@ -154,10 +194,15 @@ struct DexedVoices {
 
     void block(const DexedBus &b, float *out) {
         // 1. the voice
+        if (b.program != program_seen) {  // another voice: the notes sounding keep theirs
+            program_seen = b.program;
+            prog++;
+            for (int i = 0; i < kDxVoices; i++) stale[i] = false;
+        }
         if (b.version != version_seen) {
             memcpy(voice, b.voice, 156);
             lfo.reset(voice + 137);
-            for (int i = 0; i < kDxVoices; i++) stale[i] = started[i];
+            for (int i = 0; i < kDxVoices; i++) stale[i] = started[i] && note_prog[i] == prog;
             version_seen = b.version;
         }
         for (int e = 0; e < NUM_DX_ENGINES; e++) {
@@ -175,14 +220,27 @@ struct DexedVoices {
         for (int j = 0; j < kDxVoices; j++) {
             const int i = (on0 + j) % kDxVoices;
             if (b.vtrig[i] == trig_seen[i]) continue;
+            if (fade[i]) continue;  // fading out for this key
+            const bool stealing = started[i] && note[i]->isPlaying();
+            if (!hushed[i] && stealing && dxlevel()[i] >= kDxAudible) {
+                fade[i] = kDxStealBlocks;  // still audible: fade it out first
+                continue;
+            }
             if (ons == kDxNoteOnsPerBlock) { deferred++; continue; }
             const int k = dx_clampi((int)b.vnote[i] + (int)voice[144] - 24, 0, 127);
-            if (note_engine[i] != engine) {  // the other engine: a fresh note (see above)
+            // A fresh note for the other engine (see above), and for a voice
+            // faded out: the faded note ran on at full level inside, and msfa
+            // interpolates each operator's gain across the first block from the
+            // last one (gain_out), so its gains burst into the new note (127 on
+            // the click measure). A fresh note starts as a voice never used:
+            // gains, feedback memory and phases 0. (A voice taken under
+            // kDxAudible keeps msfa's init, as before: its burst is under -78 dB.)
+            if (note_engine[i] != engine || hushed[i]) {
                 memset(note_mem[i], 0, sizeof note_mem[i]);
                 note[i] = new (note_mem[i]) msfa::Dx7Note(&ts, nullptr);
                 note_engine[i] = engine;
             }
-            const bool stealing = started[i] && note[i]->isPlaying();
+            hushed[i] = false;
             if (!any_gate(b, i)) lfo.keydown();
             note[i]->init(voice, k, b.vvel[i], 1, &ctrls_e[engine]);
             if (voice[136] && !stealing) note[i]->oscSync();
@@ -191,6 +249,7 @@ struct DexedVoices {
             trig_seen[i] = b.vtrig[i];
             started[i] = true; released[i] = false; stale[i] = false;
             key[i] = (uint8_t)k; vel[i] = b.vvel[i];
+            note_prog[i] = prog; note_alg[i] = voice[134]; note_fb[i] = voice[135];
             last_started = i;
             rr_on = (i + 1) % kDxVoices;
             ons++;
@@ -208,20 +267,35 @@ struct DexedVoices {
             if (!stale[i]) continue;
             stale[i] = false;
             rr_upd = (i + 1) % kDxVoices;
-            if (note[i]->isPlaying()) { note[i]->update(voice, key[i], vel[i], 1); break; }
+            if (note[i]->isPlaying()) {
+                const uint8_t *v = voice;
+                if (voice[134] != note_alg[i] || voice[135] != note_fb[i]) {
+                    memcpy(revoice, voice, 156);
+                    revoice[134] = note_alg[i];
+                    revoice[135] = note_fb[i];
+                    v = revoice;  // (msfa keeps the pointer for MTS retuning only, unused here)
+                }
+                note[i]->update(v, key[i], vel[i], 1);
+                break;
+            }
         }
         // 5. render
         for (int s = 0; s < 16; s++) out[s] = 0.0f;
         const int32_t lv = lfo.getsample(), ld = lfo.getdelay();
+        uint32_t *lev = dxlevel();
         for (int i = 0; i < kDxVoices; i++) {
-            if (!started[i] || !note[i]->isPlaying()) continue;
+            if (!started[i] || !note[i]->isPlaying() || hushed[i]) { lev[i] = 0; continue; }
             for (int s = 0; s < 16; s++) ibuf[s] = 0;
             note[i]->compute(ibuf, lv, ld, &ctrls_e[note_engine[i]]);
+            if (fade[i]) { fade_out(i, out); continue; }
+            int32_t acc = 0;  // the level: OR of |v| (v ^ (v >> 31) = |v| - [v < 0])
             for (int s = 0; s < 16; s++) {
                 const int32_t v = ibuf[s] >> 4;
+                acc |= v ^ (v >> 31);
                 const float f = (float)v * (1.0f / 16777216.0f);
                 out[s] += f > 1.0f ? 1.0f : (f < -1.0f ? -1.0f : f);
             }
+            lev[i] = (uint32_t)acc;
         }
         // 6. DC blocker, filter, gain
         {
@@ -234,13 +308,45 @@ struct DexedVoices {
             }
             dc_x1 = x1; dc_y1 = y1;
         }
-        if (b.filter_on) {
-            if (!filter_was_on) { svf.ic1 = svf.ic2 = 0.0f; }
+        // The filter: settled in (fw 1) as before; settled out (fw 0) bypassed;
+        // between, dry + w (filtered - dry), w moving by 1/kDxFilterXf a
+        // sample. A switch in starts the filter from rest, under w = 0.
+        if (b.filter_on || fw > 0.0f) {
+            if (fw == 0.0f) { svf.ic1 = svf.ic2 = 0.0f; }
             svf.set(b.cutoff_hz, b.q);
-            svf.process(out, 16);
+            if (b.filter_on && fw == 1.0f) svf.process(out, 16);
+            else filter_fade(b.filter_on, out);
         }
-        filter_was_on = b.filter_on;
         for (int s = 0; s < 16; s++) out[s] *= kDxGain;
+    }
+
+    // One block of a taken voice's fade-out (ibuf holds its block): the gain
+    // falls linearly, 1 - n/96 at its n-th sample, to 0 at the last; then the
+    // voice is hushed until its new note starts. Cold: out of line, for size.
+    __attribute__((noinline, optimize("Os"))) void fade_out(int i, float *out) {
+        const float dg = -1.0f / (float)(16 * kDxStealBlocks);
+        float g = (float)fade[i] * (1.0f / (float)kDxStealBlocks);
+        for (int s = 0; s < 16; s++) {
+            const float f = (float)(ibuf[s] >> 4) * (1.0f / 16777216.0f);
+            g += dg;
+            out[s] += g * (f > 1.0f ? 1.0f : (f < -1.0f ? -1.0f : f));
+        }
+        dxlevel()[i] = kDxAudible;  // (only read for keys: this voice is taken)
+        if (--fade[i] == 0) hushed[i] = true;
+    }
+
+    // One block of the filter's crossfade (15 blocks after a switch): compiled
+    // for size, out of line (cold: SRAM1 is the scarce memory).
+    __attribute__((noinline, optimize("Os"))) void filter_fade(bool on, float *out) {
+        float y[16];
+        for (int s = 0; s < 16; s++) y[s] = out[s];
+        svf.process(y, 16);
+        float w1 = on ? fw + kDxFilterStep : fw - kDxFilterStep;
+        w1 = w1 > 1.0f ? 1.0f : (w1 < 0.0f ? 0.0f : w1);
+        const float dw = (w1 - fw) * (1.0f / 16.0f);
+        float w = fw;
+        for (int s = 0; s < 16; s++) { w += dw; out[s] += w * (y[s] - out[s]); }
+        fw = w1;
     }
 };
 

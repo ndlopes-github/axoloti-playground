@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>axoloti-playground · listen</title>
+<meta name="description" content="Sixteen instruments for one Axoloti Core, played from a Launchkey 49: host renders of every patch (made on a computer, not recorded from the board).">
+<meta name="color-scheme" content="light dark">
+<!--
+  The listening page (GitHub Pages, served from docs/ on main). One file:
+  the patches and their demos are the DATA list below; the waveforms and
+  durations come from audio/peaks.js (tools/make_peaks.sh, run by
+  tools/make_demos.sh). A demo's chapters are [seconds, label]; P() builds a
+  preset demo's chapters from the seconds each preset plays (its renderer's
+  `per`). No external requests: system fonts, no libraries.
+-->
+<style>
+:root {
+  --bg: #f6f6f3; --bg2: #ecece6; --card: #ffffff; --ink: #18181b; --ink2: #52525b; --ink3: #8a8a93;
+  --line: #e4e4de; --wave: #d6d6cf; --shadow: 0 1px 2px rgb(0 0 0 / .05), 0 8px 24px -12px rgb(0 0 0 / .12);
+  --l: 46%; --s: 62%; --radius: 18px; --chipbg: #efefe9; --padink: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f0f12; --bg2: #17171c; --card: #18181d; --ink: #f3f3f5; --ink2: #b4b4bd; --ink3: #7c7c86;
+    --line: #2a2a31; --wave: #34343c; --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 12px 30px -16px rgb(0 0 0 / .7);
+    --l: 64%; --s: 70%; --chipbg: #26262d; --padink: #121216;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f0f12; --bg2: #17171c; --card: #18181d; --ink: #f3f3f5; --ink2: #b4b4bd; --ink3: #7c7c86;
+  --line: #2a2a31; --wave: #34343c; --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 12px 30px -16px rgb(0 0 0 / .7);
+  --l: 64%; --s: 70%; --chipbg: #26262d; --padink: #121216;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  background-image: radial-gradient(60rem 30rem at 85% -10%, hsl(280 60% 60% / .10), transparent 70%),
+                    radial-gradient(50rem 26rem at -10% 0%, hsl(190 70% 50% / .10), transparent 70%);
+  background-repeat: no-repeat; padding-bottom: 96px;
+}
+a { color: inherit; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 16px; }
+header.hero { padding: 56px 0 28px; }
+.eyebrow { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink3); margin: 0 0 10px; }
+h1 { font-size: clamp(34px, 6vw, 60px); line-height: 1.02; letter-spacing: -.03em; margin: 0 0 14px; font-weight: 750; }
+h1 .grad { background: linear-gradient(90deg, hsl(190 75% var(--l)), hsl(265 70% var(--l)) 55%, hsl(330 75% var(--l)));
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lede { font-size: clamp(17px, 2.2vw, 20px); color: var(--ink2); max-width: 46rem; margin: 0 0 22px; }
+.links { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.links a { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-size: 14px; font-weight: 550;
+  padding: 9px 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.links a:hover { border-color: var(--ink3); }
+.links a.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.notice { margin: 20px 0 0; max-width: 52rem; padding: 12px 16px; border-radius: 12px; background: var(--card); border: 1px solid var(--line);
+  border-left: 4px solid hsl(38 90% 52%); font-size: 14.5px; color: var(--ink2); box-shadow: var(--shadow); }
+.notice strong { color: var(--ink); }
+.notice.alt { margin-top: 10px; border-left-color: hsl(265 65% 58%); }
+.time .src { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; }
+section.row { margin: 34px 0 0; }
+.rowhead { display: flex; align-items: baseline; gap: 12px; margin: 0 0 14px; }
+.rowhead h2 { font-size: 20px; letter-spacing: -.01em; margin: 0; }
+.rowhead span { color: var(--ink3); font-size: 14px; }
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.card {
+  --accent: hsl(var(--h) var(--s) var(--l)); --tint: hsl(var(--h) var(--s) var(--l) / .12);
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; scroll-margin-top: 16px;
+  transition: border-color .2s, box-shadow .2s;
+}
+.card.yl { --padink: #18181b; } /* dark digits on the yellows and greens, both themes */
+.card.playing { border-color: var(--accent); box-shadow: 0 0 0 3px var(--tint), var(--shadow); }
+.card.flash { animation: flash 1.6s ease-out; }
+@keyframes flash { 0% { box-shadow: 0 0 0 6px var(--accent); } 100% { box-shadow: var(--shadow); } }
+@media (prefers-reduced-motion: reduce) { .card.flash { animation: none; } }
+.top { display: flex; align-items: center; gap: 12px; }
+.pad { flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-weight: 700;
+  font-variant-numeric: tabular-nums; color: var(--padink); background: var(--accent);
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / .18), 0 4px 14px -6px var(--accent); }
+.top h3 { margin: 0; font-size: 19px; letter-spacing: -.01em; line-height: 1.2; }
+.chip { font-size: 12px; color: var(--ink2); background: var(--chipbg); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+.line { margin: 0; color: var(--ink2); font-size: 14.5px; line-height: 1.45; }
+.insp { margin: 0; font-size: 13px; color: var(--ink2); line-height: 1.45; padding-left: 10px; border-left: 2px solid var(--accent); }
+.insp b { font-weight: 600; color: var(--ink); }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tabs button { font: inherit; font-size: 13px; font-weight: 550; padding: 4px 11px; border-radius: 999px; cursor: pointer;
+  color: var(--ink2); background: transparent; border: 1px solid var(--line); }
+.tabs button[aria-selected="true"] { color: var(--ink); background: var(--tint); border-color: var(--accent); }
+.player { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; align-items: center; }
+.play { width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center;
+  background: var(--accent); color: var(--padink); box-shadow: 0 6px 16px -8px var(--accent); }
+.play:focus-visible, .tabs button:focus-visible, .chapters button:focus-visible, .wave:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.play svg { width: 18px; height: 18px; }
+.wavebox { position: relative; min-width: 0; }
+.wave { display: block; width: 100%; height: 44px; cursor: pointer; touch-action: manipulation; border-radius: 6px; }
+.time { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink3); font-variant-numeric: tabular-nums; margin-top: 2px; }
+.note { margin: 0; font-size: 13px; color: var(--ink3); line-height: 1.45; }
+.chapters { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.chapters button { font: inherit; font-size: 12.5px; color: var(--ink2); background: var(--chipbg); border: 1px solid transparent;
+  border-radius: 8px; padding: 2px 8px; cursor: pointer; text-align: left; }
+.chapters button b { font-weight: 600; color: var(--ink3); font-variant-numeric: tabular-nums; margin-right: 5px; }
+.chapters button:hover { border-color: var(--line); }
+.chapters button.on { background: var(--tint); color: var(--ink); border-color: var(--accent); }
+.chapters button.on b { color: var(--accent); }
+#now { position: fixed; left: 50%; bottom: 14px; transform: translate(-50%, 140%); transition: transform .25s ease;
+  width: min(720px, calc(100% - 24px)); display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px;
+  align-items: center; padding: 10px 14px 10px 10px; border-radius: 16px; background: color-mix(in srgb, var(--card) 88%, transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid var(--line); box-shadow: var(--shadow); z-index: 10; }
+#now.show { transform: translate(-50%, 0); }
+#now .play { width: 40px; height: 40px; }
+#now .t1 { font-weight: 650; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#now .t2 { font-size: 12.5px; color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#now .bar { grid-column: 1 / -1; height: 3px; border-radius: 3px; background: var(--wave); overflow: hidden; margin-top: -2px; }
+#now .bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+#now a { font-size: 13px; color: var(--ink2); text-decoration: none; white-space: nowrap; }
+footer { margin: 48px 0 0; padding: 22px 0 0; border-top: 1px solid var(--line); color: var(--ink3); font-size: 13px; }
+footer p { margin: 0 0 8px; max-width: 60rem; }
+.theme { position: absolute; top: 16px; right: 16px; font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink2); cursor: pointer; }
+</style>
+</head>
+<body>
+<button class="theme" id="theme" type="button" aria-label="Switch light or dark theme">◐ theme</button>
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">Axoloti Core · Launchkey 49 · sixteen patches</p>
+    <h1>axoloti-<span class="grad">playground</span></h1>
+    <p class="lede">A portable, versatile instrument for rehearsal, experiments, live and studio work: one Axoloti Core
+      and a Launchkey 49, sixteen instruments on the SD card, switched from the pads, no laptop. Press play on any of them:
+      every demo has its moments marked, so you can jump straight to a preset or a scene.</p>
+    <ul class="links">
+      <li><a class="primary" href="https://github.com/ndlopes-github/axoloti-playground">Source on GitHub</a></li>
+      <li><a href="cheatsheets.pdf">Manuals (PDF)</a></li>
+      <li><a href="cheatsheets_ipad.pdf">iPad edition</a></li>
+      <li><a href="overlays_strips.pdf">Label strips</a></li>
+      <li><a href="overlays.pdf">Overlays</a></li>
+    </ul>
+    <p class="notice"><strong>Host sound, not the board.</strong> Every demo here is rendered on a computer from the
+      patches' own code: the same C++, sample rate and block size the board runs. None is a recording of the Axoloti.
+      On the board the sound also passes through its converter and output stage, a patch with effects has them (most
+      demos here are dry), and the levels between patches differ (each file here is normalised to a −1 dBFS peak).</p>
+    <p class="notice alt"><strong>Inspired, not replicas.</strong> Each patch names what inspired it: an instrument, a
+      technique or an idea. None is meant as an exact replica. Each keeps what makes the original worth playing and
+      changes the rest to suit one small board and the Launchkey’s controls.</p>
+  </header>
+  <section class="row" aria-labelledby="r1"><div class="rowhead"><h2 id="r1">Top row</h2><span>PATCH pads 1–8</span></div><div class="grid" id="g1"></div></section>
+  <section class="row" aria-labelledby="r2"><div class="rowhead"><h2 id="r2">Bottom row</h2><span>PATCH pads 9–16</span></div><div class="grid" id="g2"></div></section>
+  <footer>
+    <p>Host renders, made on a computer with <code>make demos</code> (tools/make_demos.sh), not recorded from the board: every patch through its own controller and engine, the
+      MIDI a Launchkey would send, written to WAV and encoded as MP3 (VBR). Waveforms: tools/make_peaks.sh.</p>
+    <p>Dexed's engines are Apache-2.0 (msfa) and GPL-3.0 (Mark I); the oscillator shapes in freak and grains come from
+      Mutable Instruments' code. Licences and credits are in the repository.</p>
+  </footer>
+</div>
+<div id="now" role="region" aria-label="Now playing">
+  <button class="play" type="button" aria-label="Pause"></button>
+  <div style="min-width:0"><div class="t1"></div><div class="t2"></div></div>
+  <a href="#">show ↑</a>
+  <div class="bar"><i></i></div>
+</div>
+<script src="audio/peaks.js"></script>
+<script>
+"use strict";
+// A preset demo: the k-th preset starts at k * per seconds.
+const P = (per, names, extra) => names.map((n, i) => [Math.round(i * per * 100) / 100, n]).concat(extra || []);
+const DATA = [
+  { slot: 1, id: "quartet", voices: "4 voices", insp: "the Roland Jupiter-4 (four voices, its ensemble, S&H and assign modes), with the VCA gate switch of the Juno",
+    line: "Warm four-voice analog-style polysynth: a resonant four-pole filter, an ensemble, the audio input through its filters. The startup patch.",
+    demos: [{ file: "quartet", title: "Presets", note: "Each preset plays C minor 7, F minor 7 and a four-note line, with the ensemble where the preset has it.",
+      ch: P(5.6, ["power-on chord", "sweep pad", "pwm strings", "unison lead", "s&h burble", "pluck bass", "resonance keys", "gate stabs"]) },
+      { file: "quartet_tour", title: "Tour", note: "One take from power-on: the controls named move as a hand moves them, with the MIDI the Launchkey sends. Dry.",
+        ch: [[0, "WAVE through the waves, then SUB"], [10, "LPF, RES into self-oscillation, ENV>VCF, DECAY"], [23, "ENSEMBLE off and on, VCF<LFO, LFO RATE"], [34, "S&H: TRIG RATE, S&H DEPTH"], [45, "UNISON 1, DETUNE, PORTA"], [55, "UNISON 2: one, two, three keys"], [62, "stabs on VCA GATE, ENV flipped, HPF up"]] }] },
+  { slot: 2, id: "raw", voices: "mono", insp: "the Korg MS-20: its two screaming filters, after T. E. Stinchcombe's study of the MS-10/MS-20 circuits",
+    line: "Two-oscillator monosynth with a high-pass and a low-pass that scream at high resonance; filters the audio input.",
+    demos: [{ file: "raw", title: "Presets", note: "Each preset plays eight overlapping keys and a held one.",
+      ch: P(8, ["round lead", "soft triangle", "hollow square", "s&h bubbles", "fifth lead", "s&h drift", "sub lead", "s&h sparkle"]) },
+      { file: "raw_tour", title: "Tour", note: "One take from power-on: the controls named move as a hand moves them, with the MIDI the Launchkey sends. Dry.",
+        ch: [[0, "LPF CUT, LPF PEAK to the edge"], [9, "HPF PEAK and CUT against a falling LPF"], [18, "MG S&H stepping the low-pass"], [27, "DRIVE, then the SCREAM pad harder"], [36, "GLIDE, VCO2 PITCH: fifth, unison, minor third"], [45, "PITCH<EG1 zaps, then RING"]] }] },
+  { slot: 3, id: "dexed", voices: "6 voices", insp: "the Yamaha DX7, through the engines of the Dexed plugin; the voices are DX7 patches",
+    line: "Six-operator FM on Dexed's engines: 136 voices of electric pianos, brass and FM basses, eight favourites on the pads.",
+    demos: [{ file: "dexed", title: "Favourites", note: "The eight favourites (top pads), each Fm9, B♭13 and a short line, on the Modern engine.",
+      ch: P(5.2, ["E.PIANO 1", "E.PIANO 2", "E.PIANO 3", "RHODES---", "RHODES  8", "F.RHODES 2", "PROPHET-1", "PROPHET-1 (other)"]) },
+      { file: "dexed_tour", title: "Tour", note: "One take from power-on: the controls named move as a hand moves them, with the MIDI the Launchkey sends. Cartridge voices beyond the favourites; dry.",
+        ch: [[0, "WURLIZER 1 comping (E-PIANOS)"], [11, "'Rhodes!!! with BRIGHT up and down"], [22, "PROPHET 5 stabs, then swells (ATTACK, RELEASE)"], [34, "SYN.BASS 1: a line, DECAY, BRIGHT"], [45, "Prophet 8 chords: RESONANCE, CUTOFF"]] }] },
+  { slot: 4, id: "groove", voices: "4 voices + drums", insp: "MPC-style pads, swing and loop recording, and West London broken beat (4hero, Bugz in the Attic, Mark de Clive-Lowe, Domu, Seiji, Dego, Kaidi Tatham); the chord synth after the Juno and the Prophet",
+    line: "Real-time looper: a drum-machine kit in sixteen broken-beat styles, a chord synth, and pages that vary what you recorded.",
+    demos: [
+      { file: "groove_demo", title: "Loop", note: "Chords recorded over “broken beat” in the first loop, then one 4-bar loop per setting; delay and reverb on the chords.",
+        ch: [[0, "recording the chords"], [8, "as written"], [16, "SPARSE"], [24, "BUSY"], [32, "EVOLVE"], [40, "a variation"],
+             [48, "CHORDS rhythm, short length"], [56, "arp up an octave"], [64, "transpose, chord variation, lay back"]] },
+      { file: "groove_tour", title: "16 styles", note: "The sixteen styles in pad order, one loop each at its own tempo, drums only.",
+        ch: [[0, "bruk"], [8.12, "bruk rim"], [16.36, "bruk stepper"], [24.36, "bruk toms"], [32.48, "broken shuffle"],
+             [41.12, "broken drag"], [49.89, "broken triplet"], [58.39, "broken dusty"], [67.32, "broken ride"],
+             [75.69, "broken congas"], [83.93, "broken half time"], [92.17, "broken house"], [100.41, "broken beat"],
+             [108.91, "broken clap"], [117.16, "broken 3-3-2"], [125.79, "broken swing"]] },
+      { file: "groove_perform", title: "Perform", note: "Chords recorded in the first loop, then the synth and the performance controls; delay and reverb on the chords.",
+        ch: [[0, "recording the chords"], [8, "WAVE triangle"], [12, "pulse, SHAPE 2"], [16, "sine, SHAPE 3, LFO RATE"], [24, "saw, LFO DEPTH on the cutoff"], [28, "CRUSH"], [32, "BEAT page: KICK and SNARE TUNE, HAT DECAY"], [40, "REPEAT 1/4, 1/8, 1/16"], [44, "KILL KICK and SNARE, then FILL"], [48, "SCENE 1 stored, broken congas"], [56, "SCENE 1 back"], [60, "SCENE 2"]] },
+      { file: "groove_jazz", title: "Jazz", note: "Four progressions in four-note voicings, each recorded in the first loop of a broken-beat style and played back varied; delay and reverb on the chords.",
+        ch: [[0, "ii–V–I–VI: Dm9 G13 Cmaj9 A7alt (broken ride)"], [8, "back with CHORDS RHYTHM pushes"], [16, "Cm9 Fm9 B♭13 E♭maj9 (broken swing)"], [24, "back as an ARP"], [33, "Fmaj9♯11 Em9 Dm9 G13sus (broken triplet)"], [41, "back with SHAPE 2"], [49, "E♭maj9 Dm7 D♭9♯11 Cm9 (broken dusty)"], [57, "back with CRUSH rising"]] }] },
+  { slot: 5, id: "freak", voices: "3 voices", insp: "the Arturia MicroFreak; its oscillators are Mutable Instruments Braids (the original code)",
+    line: "Multi-engine digital synth: 34 oscillator shapes, a filter, two envelopes, an LFO, delay and reverb, for strange sounds.",
+    demos: [{ file: "freak", title: "Presets", note: "Each preset plays two three-note chords and a line. Dry, so the presets made for the delay and reverb sound thin here.",
+      ch: P(5.6, ["init", "vowel pad", "FM bass", "glass mallets", "chord stabs", "granular weather", "pitched rain", "chaotic drone"]) },
+      { file: "freak_tour", title: "Tour", note: "One take from power-on: the controls named move as a hand moves them, with the MIDI the Launchkey sends. Dry.",
+        ch: [[0, "saw swarm: TIMBRE, RESONANCE, CUTOFF"], [11, "vowel pad: TIMBRE through the vowels, COLOR"], [22, "FM bass: MOD > TIMBRE, TIMBRE, COLOR"], [32, "glass mallets: an arpeggio, SPICE"], [43, "wavetables: TIMBRE sweeping the table, the LFO"], [54, "chaotic drone: LFO RATE, DIVE and VIBRATO pads"]] }] },
+  { slot: 6, id: "grains", voices: "mono · 20 grains", insp: "the MicroFreak's granular engines, and granular synthesis in general",
+    line: "Granular synth on samples from the SD card: clouds, stretches, frozen choirs and particle rain.",
+    demos: [{ file: "grains", title: "Presets", note: "The eight presets on the starter bank, each C4 held with a short phrase over it.",
+      ch: P(4, ["init cloud", "time stretch", "frozen choir", "glass hits", "reverse swarm", "particle rain", "octave shimmer", "scrub drone"]) },
+      { file: "grains_tour", title: "Tour", note: "One take from power-on: the controls named move as a hand moves them, with the MIDI the Launchkey sends. Dry.",
+        ch: [[0, "POSITION through source 1 (vowels)"], [12, "SIZE short then long, DENSITY, SPRAY"], [24, "source 2: a legato line through the chords"], [38, "HIT on the bells: SPICE, the REVERSE pad"], [51, "SCAN the arpeggio: real time, slow, FREEZE, backwards"]] }] },
+  { slot: 7, id: "aeolian", voices: "8 strings", insp: "the aeolian harp, a string instrument played by the wind (the wake-oscillator model of Facchinetti and de Langre)",
+    line: "Wind harp: eight strings driven by a gusting wind, drones that never repeat.",
+    demos: [{ file: "aeolian", title: "Presets", note: "The first 12 s of each preset: the wind on its tuning, a new key at 8 s.",
+      ch: P(12, ["breeze", "still air", "gale", "weather", "fifths tower", "glass strings", "low cables", "chord field"]) },
+      { file: "aeolian_tour", title: "Tour", note: "One take from power-on: the controls named move as a hand moves them, with the MIDI the Launchkey sends. Dry.",
+        ch: [[0, "STEADY air, WIND up and back"], [16, "GUSTY: GUSTS, GUST RATE, the GUST pad"], [32, "GLIDE, TUNING HARMONIC, keys retune it, FIFTHS"], [50, "CHORD, strings off and on, thicker and thinner"], [66, "LORENZ, COUPLING, HOLD WIND, PLUCK ALL, the bend"], [80, "RING longer, CALM: the wind dies"]] }] },
+  { slot: 8, id: "westcoast", voices: "4 voices", insp: "Buchla's 259 complex oscillator, 292 low-pass gate, 281 function generator and 266 Source of Uncertainty",
+    line: "Complex oscillators (FM, wavefolding) into low-pass gates: plucked, rubbery, organic.",
+    demos: [{ file: "westcoast", title: "Presets", note: "Each preset plays a five-note line and a held fifth.",
+      ch: P(4.3, ["bongo", "marimba", "bell", "folded lead", "bouncing cycle", "metal drone", "uncertain plonk", "low thump"]) },
+      { file: "westcoast_tour", title: "Tour", note: "One take from power-on: the controls named move as a hand moves them, with the MIDI the Launchkey sends. Dry.",
+        ch: [[0, "folded lead: TIMBRE (the fold), SYMMETRY"], [11, "bell: RATIO free, then SNAP through simple ratios, FM"], [22, "marimba: the gate struck, DECAY"], [32, "PING off, FUNC MODE CYCLE: FALL, FUNC>TIMBRE"], [42, "uncertain plonk: UNCERTAINTY, the RANDOM pad"], [52, "low thump: the FOLD and FM pads"], [62, "metal drone (HOLD): TIMBRE, LPG BIAS"]] }] },
+  { slot: 9, id: "pads", voices: "5 voices", insp: "the PADsynth algorithm of Nasca Octavian Paul (ZynAddSubFX)",
+    line: "Spectral pads from wavetables the board builds itself; bandwidth and brightness move live.",
+    demos: [{ file: "pads", title: "Presets", note: "The usual phrase played slower (2 s chords), dry.",
+      ch: P(7.6, ["warm pad", "choir", "strings", "organ", "bell", "hollow", "wind", "dark drone"]) },
+      { file: "pads_tour", title: "Tour", note: "One take from power-on: the controls named move as a hand moves them, with the MIDI the Launchkey sends. Dry.",
+        ch: [[0, "warm pad: CUTOFF, RESONANCE"], [11, "BANDWIDTH narrow, then very wide (the board rebuilds the sound)"], [26, "BRIGHT up, HARMONICS down"], [42, "PROFILE CHOIR, then BELL with STRETCH"], [61, "dark drone: LFO>CUTOFF, the TREMOLO pad"]] }] },
+  { slot: 10, id: "strings", voices: "12 keys", insp: "the divide-down string ensembles of the 1970s as a family (the Solina, the Korg Delta and their kin), not one machine",
+    line: "Divide-down string ensemble: every key sounds, four sections as drawbars, a shimmering three-phase ensemble.",
+    demos: [{ file: "strings", title: "Presets", note: "Each preset plays C minor 7, F minor 7 and a line, dry.",
+      ch: P(5.6, ["full ensemble", "violins", "low strings", "slow swell", "pizzicato", "bright machine", "dark pad", "octave strings"]) },
+      { file: "strings_tour", title: "Tour", note: "One take from power-on: the controls named move as a hand moves them, with the MIDI the Launchkey sends. Dry.",
+        ch: [[0, "the sections as drawbars"], [14, "ENSEMBLE off and on, ENS MODE SLOW, FAST, DEPTH"], [27, "BASS below SPLIT, then on every key"], [38, "RES and ENV>CUT, a shorter ATTACK"], [51, "accents by VELOCITY, a longer DECAY"], [59, "VIBRATO, the SWELL pad"]] }] },
+  { slot: 11, id: "duo", voices: "2 voices", insp: "the ARP Odyssey: its duophonic keyboard, sync, ring modulator, S/H and both filter revisions, after Paul Till's notes on them",
+    line: "Duophonic two-oscillator synth: sync, a ring modulator, sample and hold, a filter in two types; biting leads.",
+    demos: [{ file: "duo", title: "Presets", note: "Each preset plays the lowest and highest keys of two chords, then a line, dry.",
+      ch: P(5.6, ["two voices", "sync sweep", "brass", "string chorus", "flute", "bass", "S/H percussion", "ring bells"]) },
+      { file: "duo_tour", title: "Tour", note: "One take from power-on: the controls named move as a hand moves them, with the MIDI the Launchkey sends. Dry.",
+        ch: [[0, "a held low key under a line, PORTAMENTO"], [11, "SYNC: VCO 2 COARSE swept"], [21, "ring-modulator bells, VCO 2 FINE swept"], [31, "S/H on the VCF: LFO FREQ, LAG, DECAY"], [41, "VCF TYPE II to a whistle, then TYPE I"]] }] },
+  { slot: 12, id: "soliton", voices: "3 voices", insp: "soliton physics: the Korteweg–de Vries, Burgers, Kuramoto–Sivashinsky and nonlinear Schrödinger equations",
+    line: "Three voices, each a wave field evolving under a nonlinear equation: shifting, unstable timbres.",
+    demos: [{ file: "soliton", title: "Presets", note: "Each preset plays C3, then G3 and C4 over it, dry.",
+      ch: P(5, ["init", "shock pluck", "driven saw", "soliton train", "bump fission", "turbulence", "cells", "rogue breather"]) },
+      { file: "soliton_tour", title: "Tour", note: "One take from power-on: the controls named move as a hand moves them, with the MIDI the Launchkey sends. Dry.",
+        ch: [[0, "SOLITON: TIMBRE, COLOR, RATE"], [12, "SHOCK under the held chord"], [22, "CHAOS: COLOR, TIMBRE"], [33, "ROGUE: TIMBRE, COLOR"], [44, "one note: FREEZE, REWIND, FAST, KICK"], [55, "shock pluck, SPICE: a line in C minor"]] }] },
+  { slot: 13, id: "dream", voices: "12 voices", insp: "music from loops of unrelated lengths that never line up again, the idea behind Brian Eno's Music for Airports",
+    line: "Generative: plays by itself, slowly and with no beat; your keys set the harmony.",
+    demos: [{ file: "dream", title: "Presets", note: "The presets playing by themselves, through the patch's delay and reverb (a generative patch is mostly its tails).",
+      ch: P(10.5, ["slow tide", "glass garden", "deep water", "morning mist", "drifting bells", "open sky", "aurora", "night pool"], [[84, "the tail"]]) },
+      { file: "dream_tour", title: "Tour", note: "One take from power-on: the controls named move as a hand moves them, with the MIDI the Launchkey sends. Through the delay and reverb.",
+        ch: [[0, "one key: C lydian"], [7, "Track ▶: C dorian"], [14, "a chord becomes the harmony, DENSITY, CYCLE"], [28, "a new chord, MUTATE, RANGE"], [42, "MID and HIGH off, TIMBRE, COLOR to a bell"], [49, "MID back"], [56, "the SHIMMER, SCATTER, WARBLE, BLOOM pads"], [70, "FREEZE with SWELL"], [78, "PAUSE: it rings out"]] }] },
+  { slot: 14, id: "plate", voices: "3 voices", insp: "modal synthesis (an object as a sum of ringing modes) and sound sculpture",
+    line: "Resonant objects by modal synthesis (plates, bells, bars, drums, wire), struck, bowed, scraped or fed back.",
+    demos: [{ file: "plate", title: "Presets", note: "The eight presets, dry.",
+      ch: P(5.6, ["glass plate", "temple bell", "wood bars", "bowed bowl", "frame drum", "feedback gong", "scraped wire", "chaos sculpture"]) },
+      { file: "plate_tour", title: "Tour", note: "One take from power-on: the controls named move as a hand moves them, with the MIDI the Launchkey sends. Dry.",
+        ch: [[0, "the eight GEOMETRIES"], [13, "a bell chord while MORPH bends it"], [23, "bars: MATERIAL wood to metal, POSITION, CRACK"], [35, "a drum: PLACE, MALLET bounce and roll, GRIT, HARDNESS"], [45, "a plate bowed (BOW, BOW SPEED, PRESSURE), then SCRAPE"], [56, "a bell fifth that sings by itself (FEED), MORPH on the wheel"]] }] },
+  { slot: 15, id: "howl", voices: "6 loops", insp: "feedback delay networks and feedback instruments: sound that sustains itself through a loop",
+    line: "A feedback network that sings by itself: six loops tuned by the keys.",
+    demos: [{ file: "howl", title: "Presets", note: "The eight presets, dry, each fading in and out.",
+      ch: P(8, ["singing wire", "feedback choir", "ring of fire", "spiral stair", "breathing machine", "struck room", "warp storm", "low hum"]) },
+      { file: "howl_tour", title: "Tour", note: "One take from power-on: the controls named move as a hand moves them, with the MIDI the Launchkey sends. Dry.",
+        ch: [[0, "gestures: one key, two, three"], [17, "struck room: FEEDBACK up until it howls"], [30, "DRONE: LINK, MATRIX, MOTION"], [44, "SPREAD to a fifth, SPIRAL, WARP"], [57, "DRIVE, the four SATURATORS, BREATHE"], [69, "FLIP pad (an octave down), SHORT, SMEAR, OCTAVE, SCREAM"], [81, "SILENCE"]] }] },
+  { slot: 16, id: "colony", voices: "8 tracks", insp: "Conway's Game of Life and its relatives (HighLife, Seeds, Day & Night) as a sequencer, Euclidean rhythms (Toussaint) as anchors, and the groovebox",
+    line: "A groovebox whose patterns live: a cellular automaton plays eight synthesized tracks and keeps evolving.",
+    demos: [{ file: "colony", title: "Presets", note: "The eight presets from their top pads, 9 s each, dry.",
+      ch: P(9, ["first colony", "highlife", "seeds", "day and night", "slow moss", "thirty four", "sparse light", "pulse colony"], [[72, "stop: the tail"]]) },
+      { file: "colony_tour", title: "Tour", note: "One take from power-on: the controls named move as a hand moves them, with the MIDI the Launchkey sends. Dry.",
+        ch: [[0, "first colony, GENERATION every bar"], [12, "DICE, LIFE up"], [25, "RULE: HIGHLIFE, SEEDS, DAY & NIGHT"], [37, "gliders, FREEZE, KICK and BASS muted"], [50, "back in: ANCHOR hits, new bass notes, BASS tone"], [62, "TEMPO 140, SWING, RULE SPARSE, PULSE with the MOD wheel"]] }] },
+];
+
+const PEAKS = window.PEAKS || {}, DURS = window.DURATIONS || {};
+const ICON = {
+  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
+};
+const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+let current = null;   // the card that owns the sound
+const cards = [];
+const now = document.getElementById("now");
+const nowBtn = now.querySelector(".play");
+
+function makeCard(p) {
+  const c = { p, demo: p.demos[0], audio: null, hover: -1 };
+  const a = el("article", "card");
+  a.id = p.id;
+  const hue = Math.round((p.slot - 1) * 22.5 + 8) % 360;
+  a.style.setProperty("--h", String(hue));
+  if (hue >= 35 && hue <= 175) a.classList.add("yl");
+  const top = el("div", "top");
+  top.append(el("span", "pad", String(p.slot)));
+  const t = el("div", "", `<h3>${esc(p.id)}</h3>`);
+  t.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0";
+  t.append(el("span", "chip", esc(p.voices)));
+  top.append(t);
+  a.append(top, el("p", "line", esc(p.line)), el("p", "insp", "<b>Inspired by</b> " + esc(p.insp) + "."));
+  if (p.demos.length > 1) {
+    const tabs = el("div", "tabs");
+    tabs.setAttribute("role", "tablist");
+    tabs.setAttribute("aria-label", p.id + " demos");
+    c.tabs = p.demos.map(d => {
+      const b = el("button", "", esc(d.title));
+      b.type = "button"; b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", d === c.demo ? "true" : "false");
+      b.addEventListener("click", () => selectDemo(c, d));
+      tabs.append(b);
+      return b;
+    });
+    a.append(tabs);
+  }
+  const pl = el("div", "player");
+  c.btn = el("button", "play", ICON.play);
+  c.btn.type = "button";
+  c.btn.addEventListener("click", () => toggle(c));
+  const box = el("div", "wavebox");
+  c.canvas = el("canvas", "wave");
+  c.canvas.tabIndex = 0;
+  c.canvas.setAttribute("role", "slider");
+  c.canvas.setAttribute("aria-valuemin", "0");
+  c.time = el("div", "time", "<span>0:00</span><span class=\"src\">host render</span><span></span>");
+  box.append(c.canvas, c.time);
+  pl.append(c.btn, box);
+  a.append(pl);
+  c.note = el("p", "note");
+  c.chapters = el("ol", "chapters");
+  a.append(c.note, c.chapters);
+  c.el = a;
+  const frac = e => { const r = c.canvas.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); };
+  c.canvas.addEventListener("click", e => seek(c, frac(e) * dur(c)));
+  c.canvas.addEventListener("pointermove", e => { if (e.pointerType === "mouse") { c.hover = frac(e); draw(c); } });
+  c.canvas.addEventListener("pointerleave", () => { c.hover = -1; draw(c); });
+  c.canvas.addEventListener("keydown", e => {
+    const t0 = c.audio ? c.audio.currentTime : 0;
+    if (e.key === "ArrowRight") { seek(c, Math.min(dur(c), t0 + 5)); e.preventDefault(); }
+    else if (e.key === "ArrowLeft") { seek(c, Math.max(0, t0 - 5)); e.preventDefault(); }
+    else if (e.key === " " || e.key === "Enter") { toggle(c); e.preventDefault(); }
+  });
+  showDemo(c);
+  return c;
+}
+
+const dur = c => (c.audio && isFinite(c.audio.duration) && c.audio.duration > 0) ? c.audio.duration : (DURS[c.demo.file] || 0);
+
+function showDemo(c) {
+  const d = c.demo;
+  c.btn.setAttribute("aria-label", `Play ${c.p.id}, ${d.title}`);
+  c.canvas.setAttribute("aria-label", `${c.p.id} ${d.title}: position`);
+  c.note.textContent = d.note;
+  c.chapters.innerHTML = "";
+  c.chButtons = d.ch.map(([t, label]) => {
+    const li = el("li"), b = el("button", "", `<b>${fmt(t)}</b>${esc(label)}`);
+    b.type = "button";
+    b.addEventListener("click", () => seek(c, t));
+    li.append(b); c.chapters.append(li);
+    return b;
+  });
+  update(c);
+}
+
+function selectDemo(c, d) {
+  if (c.demo === d) return;
+  const wasPlaying = c.audio && !c.audio.paused;
+  if (c.audio) { c.audio.pause(); c.audio.removeAttribute("src"); c.audio.load(); c.audio = null; }
+  c.demo = d;
+  c.tabs.forEach((b, i) => b.setAttribute("aria-selected", c.p.demos[i] === d ? "true" : "false"));
+  showDemo(c);
+  if (wasPlaying) play(c);
+}
+
+function ensureAudio(c) {
+  if (c.audio) return c.audio;
+  const au = new Audio();
+  au.preload = "none";
+  au.src = "audio/" + c.demo.file + ".mp3";
+  au.addEventListener("play", () => onPlay(c));
+  au.addEventListener("pause", () => update(c));
+  au.addEventListener("ended", () => update(c));
+  au.addEventListener("loadedmetadata", () => update(c));
+  c.audio = au;
+  return au;
+}
+
+function onPlay(c) {
+  if (current && current !== c && current.audio) current.audio.pause();
+  current = c;
+  if ("mediaSession" in navigator && window.MediaMetadata) {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: `${c.p.id} · ${c.demo.title}`, artist: "axoloti-playground (host render)", album: `pad ${c.p.slot}` });
+  }
+  now.style.setProperty("--accent", getComputedStyle(c.el).getPropertyValue("--accent"));
+  now.classList.add("show");
+  loop();
+}
+
+function play(c) { const au = ensureAudio(c); const pr = au.play(); if (pr && pr.catch) pr.catch(() => {}); }
+function toggle(c) { if (c.audio && !c.audio.paused) c.audio.pause(); else play(c); }
+
+function seek(c, t) {
+  const au = ensureAudio(c);
+  const go = () => { try { au.currentTime = t; } catch (e) {} update(c); };
+  if (au.readyState >= 1) go(); else au.addEventListener("loadedmetadata", go, { once: true });
+  if (au.paused) play(c); else update(c);
+}
+
+function update(c) {
+  const playing = c.audio && !c.audio.paused;
+  const t = c.audio ? c.audio.currentTime : 0, D = dur(c);
+  c.btn.innerHTML = playing ? ICON.pause : ICON.play;
+  c.btn.setAttribute("aria-label", `${playing ? "Pause" : "Play"} ${c.p.id}, ${c.demo.title}`);
+  c.el.classList.toggle("playing", !!playing);
+  c.time.firstChild.textContent = fmt(t);
+  c.time.lastChild.textContent = fmt(D);
+  c.canvas.setAttribute("aria-valuemax", String(Math.round(D)));
+  c.canvas.setAttribute("aria-valuenow", String(Math.round(t)));
+  c.canvas.setAttribute("aria-valuetext", `${fmt(t)} of ${fmt(D)}`);
+  let k = -1;
+  if (c.audio && (playing || t > 0)) c.demo.ch.forEach(([s], i) => { if (s <= t + 0.05) k = i; });
+  c.chButtons.forEach((b, i) => b.classList.toggle("on", i === k));
+  if (c === current) {
+    nowBtn.innerHTML = playing ? ICON.pause : ICON.play;
+    nowBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
+    now.querySelector(".t1").textContent = `${c.p.slot} · ${c.p.id} — ${c.demo.title}`;
+    now.querySelector(".t2").textContent = `host render · ${fmt(t)} / ${fmt(D)}${k >= 0 ? "  ·  " + c.demo.ch[k][1] : ""}`;
+    now.querySelector(".bar i").style.width = (D ? 100 * t / D : 0) + "%";
+    now.querySelector("a").href = "#" + c.p.id;
+  }
+  draw(c);
+}
+
+function draw(c) {
+  const cv = c.canvas, dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const g = cv.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const css = getComputedStyle(c.el);
+  const on = css.getPropertyValue("--accent").trim(), off = css.getPropertyValue("--wave").trim();
+  // bars 2 px wide with a 1 px gap: each the peak of its share of the file's bars
+  const pk = PEAKS[c.demo.file] || [], m = pk.length, D = dur(c);
+  const n = Math.max(1, Math.min(m || 1, Math.floor(w / 3)));
+  const prog = c.audio && D ? c.audio.currentTime / D : 0;
+  const step = w / n, bw = Math.max(1, step - 1);
+  for (let i = 0; i < n; i++) {
+    let v = 0;
+    for (let j = Math.floor(i * m / n), e = Math.max(j + 1, Math.floor((i + 1) * m / n)); j < e && j < m; j++) v = Math.max(v, pk[j]);
+    const bh = Math.max(2, v * (h - 6));
+    g.fillStyle = (i + 0.5) / n <= prog ? on : off;
+    g.fillRect(i * step, (h - bh) / 2, bw, bh);
+  }
+  // chapter ticks along the bottom edge
+  g.fillStyle = off;
+  if (D) c.demo.ch.forEach(([s]) => { if (s > 0) g.fillRect(Math.round(s / D * w), h - 3, 1, 3); });
+  if (c.hover >= 0) {
+    g.fillStyle = on; g.globalAlpha = 0.5; g.fillRect(Math.round(c.hover * w), 0, 1, h); g.globalAlpha = 1;
+  }
+}
+
+let raf = 0;
+function loop() {
+  if (raf) return;
+  const tick = () => {
+    raf = 0;
+    if (current) update(current);
+    if (current && current.audio && !current.audio.paused) raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+}
+
+nowBtn.addEventListener("click", () => { if (current) toggle(current); });
+now.querySelector("a").addEventListener("click", e => {
+  if (!current) return;
+  e.preventDefault();
+  current.el.scrollIntoView({ behavior: "smooth", block: "center" });
+});
+
+const g1 = document.getElementById("g1"), g2 = document.getElementById("g2");
+DATA.forEach(p => { const c = makeCard(p); cards.push(c); (p.slot <= 8 ? g1 : g2).append(c.el); });
+const redraw = () => cards.forEach(draw);
+if (window.ResizeObserver) new ResizeObserver(redraw).observe(g1); else window.addEventListener("resize", redraw);
+window.addEventListener("load", redraw);
+if (window.matchMedia) matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", redraw);
+
+// theme toggle: follows the system until pressed; remembered per browser when storage works
+const root = document.documentElement;
+try { const s = localStorage.getItem("theme"); if (s === "light" || s === "dark") root.dataset.theme = s; } catch (e) {}
+document.getElementById("theme").addEventListener("click", () => {
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+  redraw();
+});
+
+function flashHash() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  const c = cards.find(x => x.p.id === id);
+  if (!c) return;
+  c.el.scrollIntoView({ block: "center" });
+  c.el.classList.remove("flash"); void c.el.offsetWidth; c.el.classList.add("flash");
+}
+window.addEventListener("hashchange", flashHash);
+if (location.hash) setTimeout(flashHash, 50);
+</script>
+</body>
+</html>

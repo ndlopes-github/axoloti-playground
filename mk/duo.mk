@@ -9,7 +9,7 @@ DUO_DEPS = lib/duo_ctl.h lib/duo_voice.h lib/raw_voice.h lib/quartet_voice.h lib
 
 NEW_TESTS += test_duo
 
-tests/run_duo: tests/test_duo.cpp tests/duo_ctl_ref.h tests/duo_osc_ref.h $(DUO_DEPS)
+tests/run_duo: tests/test_duo.cpp tests/duo_ctl_ref.h tests/duo_osc_ref.h $(DUO_DEPS) tests/click_metric.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 test_duo: tests/run_duo

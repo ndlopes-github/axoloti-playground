@@ -9,7 +9,8 @@
 // and printed: the howl's tuning from C1 to C7 (each loop on its key), the
 // output bound and the line bound over random settings, no DC, no dead
 // state (noise start, NaN recovery, CHOKE, breathing), determinism, every
-// preset's level with a firm and a soft key, the controller.
+// preset's level with a firm and a soft key, FLIP (an octave down, hollow, in
+// every preset, without a click), the controller.
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -441,6 +442,131 @@ static void test_live() {
 
 // Every preset sounds: a key at velocity 0.8 reaches -20 dBFS within 2 s,
 // a soft key (0.3) -26 dBFS.
+// FLIP (2026-12-05): an inverted loop (g < 0) of delay fs/h resonates at
+// the odd multiples of h/2, where a band-pass left on h passes at most
+// 1/sqrt(1 + 2.25 Q^2): every preset fell silent (rms 0.035-0.228 down to
+// 0.0003 or less). The flipped band-pass now sits on h/2 and the delay is
+// a period of h there (half a period of h/2): the same |g| howls an
+// octave down. One loop, DAMP 0 and 0.25, the gains that howl unflipped
+// (test_tuning): on h/2 within 3 cents, and hollow: the odd harmonics of
+// h/2 only (the even ones, multiples of h, are the comb's zeros).
+static double dft_pow(const std::vector<float> &x, double f) {
+    double re = 0, im = 0;
+    const size_t n = x.size();
+    for (size_t i = 0; i < n; i++) {
+        const double w = 0.5 - 0.5 * std::cos(2 * kPiD * i / (n - 1));
+        re += w * x[i] * std::cos(2 * kPiD * f * i / 48000.0);
+        im -= w * x[i] * std::sin(2 * kPiD * f * i / 48000.0);
+    }
+    return re * re + im * im;
+}
+
+static void test_flip_tuning() {
+    double worst[2] = {0, 0}, even = 0;
+    for (int dmp = 0; dmp < 2; dmp++) {
+        std::printf("FLIP tuning, an octave down (DAMP %.2f), cents:", dmp ? 0.25 : 0.0);
+        for (int note = 36; note <= 96; note += 6) {
+            const float hz = 440.0f * std::pow(2.0f, (note - 69) / 12.0f);
+            static HowlNet n;
+            n.init(g_mem);
+            HowlParams P = plain(hz, dmp ? -1.3f : -1.06f);  // test_tuning's gains, inverted
+            P.damp = dmp ? 0.25f : 0.0f;
+            P.strike[0] = 0.5f;
+            P.strikes = 1;
+            std::vector<float> x;
+            const int settle = (int)(2.0f * kControlRate), meas = (int)(2.0f * kControlRate);
+            for (int b = 0; b < settle + meas; b++) {
+                float l[kBlock], r[kBlock];
+                n.render(P, nullptr, l, r);
+                if (b >= settle) for (int i = 0; i < kBlock; i++) x.push_back(l[i]);
+            }
+            const double f = zc_freq(x), c = 1200 * std::log2(f / (0.5 * hz));
+            std::printf(" %d:%+.2f", note, c);
+            worst[dmp] = std::fmax(worst[dmp], std::fabs(c));
+            if (note <= 72) {  // hollow: the 2nd harmonic of h/2 (= h) against the 3rd
+                x.resize(48000);
+                even = std::fmax(even, dft_pow(x, hz) / dft_pow(x, 1.5 * hz));
+            }
+        }
+        std::printf("\n");
+    }
+    std::printf("FLIP: the even harmonics of h/2 at most %.1f dB under the 3rd (notes 36-72)\n", 10 * std::log10(even));
+    CHECK(worst[0] < 3.0 && worst[1] < 3.0, "a flipped loop is off h/2: %.2f / %.2f cents", worst[0], worst[1]);
+    CHECK(even < 0.01, "a flipped loop is not hollow: the 2nd harmonic %.1f dB under the 3rd", 10 * std::log10(even));
+}
+
+// Every preset with a key held (C3; FEEDBACK at least 100, so struck room
+// howls too): FLIP (button 1) on at 3 s, off at 7 s. Flipped (5-7 s: the
+// coupled presets take a second or two to settle), the output keeps its
+// level (rms between half and twice the unflipped one), every channel that
+// sings (at least a quarter of the loudest channel's band-pass level) sits
+// on its pitch / 2 within 10 % (h/2 against anything else the network could
+// sing, h or a fifth, at least 33 % away; WARP and the coupled presets pull
+// by up to about 5 %; the channels' band-pass states read once per block,
+// zero crossings), and switching either way does not click (the measure at
+// floor 0.002: a howl is too smooth for the tests' 0.01 to see anything).
+static void test_flip_presets() {
+    double rmin = 1e9, rmax = 0, fworst = 0, cworst = 0;
+    int fp = -1, fc = -1;
+    for (int p = 0; p < kNumHPresets; p++) {
+        static HowlCtl c;
+        static HowlNet n;
+        c.init();
+        c.apply_preset(p);
+        n.init(g_mem);
+        if (c.fader[HF_FEEDBACK] < 100) c.fader[HF_FEEDBACK] = 100;
+        c.midi(0x90, 48, 100);
+        std::vector<float> L, R, ch[kHCh];
+        float hz[kHCh];
+        for (long b = 0; b < (long)(7.5f * kControlRate); b++) {
+            if (b == (long)(3 * kControlRate)) c.midi(0xB0, 11, 127);
+            if (b == (long)(7 * kControlRate)) c.midi(0xB0, 11, 0);
+            c.tick();
+            float l[kBlock], r[kBlock];
+            n.render(hbus().P, nullptr, l, r);
+            for (int i = 0; i < kHCh; i++) ch[i].push_back(n.ic1[i]);
+            for (int i = 0; i < kBlock; i++) { L.push_back(l[i]); R.push_back(r[i]); }
+            if (b == 100) for (int i = 0; i < kHCh; i++) hz[i] = hbus().P.hz[i];
+        }
+        auto orms = [&](double t0, double t1) {
+            double s = 0;
+            for (size_t i = (size_t)(t0 * 48000); i < (size_t)(t1 * 48000); i++) s += 0.5 * ((double)L[i] * L[i] + (double)R[i] * R[i]);
+            return std::sqrt(s / ((t1 - t0) * 48000));
+        };
+        const double ratio = orms(5.0, 7.0) / orms(1.0, 3.0);
+        rmin = std::fmin(rmin, ratio);
+        rmax = std::fmax(rmax, ratio);
+        double crms[kHCh], cf[kHCh], top = 0;
+        for (int i = 0; i < kHCh; i++) {
+            const size_t a = (size_t)(5.0 * kControlRate), e = (size_t)(7.0 * kControlRate);
+            double s = 0;
+            int z = 0;
+            for (size_t k = a; k < e; k++) {
+                s += (double)ch[i][k] * ch[i][k];
+                if (k > a && (ch[i][k] >= 0) != (ch[i][k - 1] >= 0)) z++;
+            }
+            crms[i] = std::sqrt(s / (double)(e - a));
+            cf[i] = z / (2.0 * 2.0);
+            top = std::fmax(top, crms[i]);
+        }
+        for (int i = 0; i < kHCh; i++) {
+            if (crms[i] < 0.25 * top) continue;
+            const double err = std::fabs(cf[i] / (0.5 * hz[i]) - 1.0);
+            if (err > fworst) { fworst = err; fp = p; fc = i; }
+        }
+        for (double t : {3.0, 7.0}) {
+            const size_t a = (size_t)((t - 0.01) * 48000), e = (size_t)((t + 0.3) * 48000);
+            cworst = std::fmax(cworst, std::fmax(click_ratio(L.data(), L.size(), a, e, 0.002f), click_ratio(R.data(), R.size(), a, e, 0.002f)));
+        }
+    }
+    std::printf("FLIP, every preset: output rms flipped / unflipped %.2f-%.2f; singing channels within %.1f %% of pitch / 2 "
+                "(worst: preset %d channel %d); click measure at the switches %.1f\n",
+                rmin, rmax, 100 * fworst, fp + 1, fc, cworst);
+    CHECK(rmin > 0.5 && rmax < 2.0, "FLIP changed the level: rms ratio %.2f-%.2f", rmin, rmax);
+    CHECK(fworst < 0.10, "a flipped channel is off its pitch / 2 by %.1f %% (preset %d channel %d)", 100 * fworst, fp + 1, fc);
+    CHECK(cworst < 4.0, "FLIP clicks: %.1f", cworst);
+}
+
 static void test_presets() {
     for (float vel : {0.8f, 0.3f}) {
         std::printf("presets, one key (C3) at velocity %.1f, peak in the first 2 s:\n", vel);
@@ -643,6 +769,8 @@ int main() {
     test_topologies();
     test_hilbert();
     test_tuning();
+    test_flip_tuning();
+    test_flip_presets();
     test_bounds();
     test_no_dc();
     test_no_dead();

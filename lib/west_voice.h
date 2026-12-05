@@ -80,6 +80,20 @@ const float kWPingFloor = 0.6f;
 const float kWMinDecay = 0.02f;                       // s: keeps the vactrol's Euler step stable
 const float kWMaxInc = 0.45f;                         // phase increment clamp (|inc| < 1/2)
 const float kWHpG = 0.000490633f;                     // one-pole TPT G for 15 Hz at 96 kHz: g/(1 + g), g = tan(pi 15/96000)
+// LPG MODE crossfaded: the gate's gain is v^2 + lw (1 - v^2) and its cutoff
+// 20 Hz 2^(10 v + vw (kWLogMax - 10 v)), with lw (1 in LP, else 0) and vw (1
+// in VCA, else 0) moving by at most kWModeStep per sub-block: 30 sub-blocks,
+// 5 ms (the click rule's switch time). At once, a mode change stepped the
+// gate's gain (LP's 1 against COMBO's v^2) or opened its cutoff in 8 samples
+// (a metal drone's tail, LP to VCA: 36.8 on the click measure). Settled, the
+// formulas are the old ones exactly. kWLogMax = log2(kRawMaxCut / 20). The
+// same fade ends an LP-mode note: a closed light leaves LP's gain at 1 and
+// its cutoff at 20 Hz, and the voice used to stop rendering there, cutting
+// the low-passed rest at once (LPG BIAS 0, low thump: 13175); now lw falls
+// to 0 over 5 ms first (silent(), idle()).
+const float kWModeStep = 1.0f / 30.0f;
+const float kWModeLand = kWModeStep + 1e-5f;          // 30 float steps leave about 2e-6: land within this
+const float kWLogMax = 10.10360746f;
 
 enum { WF_TRANSIENT, WF_SUSTAIN, WF_CYCLE, NUM_WF };
 enum { WR_LOG, WR_LIN, WR_EXP, NUM_WR };
@@ -207,6 +221,8 @@ struct WestVoice {
     bool primed;
     float dtp, dtm, beta, amix, G, gain;  // values at the end of the last sub-block
     float rnd;               // this note's stored random
+    float lw, vw;            // the gate's LP and VCA weights (kWModeStep)
+    int mcur;                // the mode they sit on, -1 while they move
     RawRng rng;
     // set by the allocator
     uint8_t note;
@@ -227,12 +243,18 @@ struct WestVoice {
         beta = 1.5707963f; amix = 0.0f;
         G = 0.0f; gain = 0.0f;
         rnd = 0.0f;
+        lw = vw = 0.0f;
+        mcur = WL_COMBO;
         rng.s = 0x2545F491u ^ (seed * 0x9E3779B9u);
         if (!rng.s) rng.s = 1;
         note = 60; gate = false; trig = trig_seen = 0; vel = 0.8f;
     }
 
-    bool idle() const { return !gate && fstage == F_IDLE && strike == 0 && v < 1e-4f; }
+    // silent: the last block made no sound (the light out and, in LP mode,
+    // the gate's gain faded: LP's gain is 1, its cutoff never under 20 Hz, so
+    // a closed light alone does not silence it); idle: silent with no key
+    bool silent() const { return fstage == F_IDLE && strike == 0 && v < 1e-4f && lw == 0.0f; }
+    bool idle() const { return !gate && silent(); }
 
     // the function's shaped output
     static float shape(float x, int resp) {
@@ -288,6 +310,13 @@ struct WestVoice {
     // otherwise force member reloads).
     void render(const WestParams &P, float drift, float *out96) {
         if (trig != trig_seen) {
+            // a note from silence takes the LPG MODE at once: out of LP mode the
+            // gate's gain is v^2, under 1e-4 (-80 dB) for v < 0.01
+            if (fstage == F_IDLE && strike == 0 && lw == 0.0f && v < 1e-2f) {
+                lw = P.lpg_mode == WL_LP ? 1.0f : 0.0f;
+                vw = P.lpg_mode == WL_VCA ? 1.0f : 0.0f;
+                mcur = P.lpg_mode;
+            }
             trig_seen = trig;
             fstage = F_RISE;
             strike = kWStrike;
@@ -336,8 +365,23 @@ struct WestVoice {
             float na, nb;
             w_timbre(t, na, nb);
             const float nfm = P.fm + P.f_fm * f + 2.0f * P.rnd_note * rnd;
-            const float nG = mode == WL_VCA ? raw_G(kRawMaxCut) : raw_G(20.0f * fast_exp2(10.0f * vv));
-            const float ng = mode == WL_LP ? 1.0f : vv * vv;
+            // LP mode's end: no key, the function and the strike done, the light
+            // out: the gate's gain fades (lw to 0) before the voice goes idle
+            const bool lp_end = mode == WL_LP && !key && st == F_IDLE && sk == 0 && vv < 1e-4f;
+            float nG, ng;
+            if (mode == mcur && !lp_end) {
+                nG = mode == WL_VCA ? raw_G(kRawMaxCut) : raw_G(20.0f * fast_exp2(10.0f * vv));
+                ng = mode == WL_LP ? 1.0f : vv * vv;
+            } else {  // crossfading to a new LPG MODE (or out, at LP's end)
+                const float tl = mode == WL_LP && !lp_end ? 1.0f : 0.0f, tv = mode == WL_VCA ? 1.0f : 0.0f;
+                const float dl = tl - lw, dv = tv - vw;
+                lw = dl > kWModeLand ? lw + kWModeStep : (dl < -kWModeLand ? lw - kWModeStep : tl);
+                vw = dv > kWModeLand ? vw + kWModeStep : (dv < -kWModeLand ? vw - kWModeStep : tv);
+                const float o = 10.0f * vv;
+                nG = raw_G(20.0f * fast_exp2(o + vw * (kWLogMax - o)));
+                ng = vv * vv + lw * (1.0f - vv * vv);
+                mcur = lw == tl && vw == tv && !lp_end ? mode : -1;  // settled: the exact formulas next
+            }
             if (cdtp <= 0.0f) { cdtp = ndtp; cdtm = ndtm; cb = nb; ca = na; cG = nG; cg = ng; }
             const float ddtp = (ndtp - cdtp) * inv, ddtm = (ndtm - cdtm) * inv;
             const float db = (nb - cb) * inv, da = (na - ca) * inv;

@@ -18,14 +18,6 @@
       <params/>
       <attribs/>
    </obj>
-   <obj type="gain/vca" name="master_l" x="168" y="196">
-      <params/>
-      <attribs/>
-   </obj>
-   <obj type="gain/vca" name="master_r" x="168" y="266">
-      <params/>
-      <attribs/>
-   </obj>
    <obj type="audio/out stereo" name="dac" x="280" y="196">
       <params/>
       <attribs/>
@@ -41,20 +33,7 @@
       </net>
       <net>
          <source obj="mono" outlet="out"/>
-         <dest obj="master_l" inlet="a"/>
-         <dest obj="master_r" inlet="a"/>
-      </net>
-      <net>
-         <source obj="ctl" outlet="master"/>
-         <dest obj="master_l" inlet="v"/>
-         <dest obj="master_r" inlet="v"/>
-      </net>
-      <net>
-         <source obj="master_l" outlet="o"/>
          <dest obj="dac" inlet="left"/>
-      </net>
-      <net>
-         <source obj="master_r" outlet="o"/>
          <dest obj="dac" inlet="right"/>
       </net>
    </nets>
@@ -62,5 +41,5 @@
       <subpatchmode>no</subpatchmode>
       <MidiChannel>1</MidiChannel>
    </settings>
-   <notes><![CDATA[bench (worst2) of duo v1: a duophonic two-oscillator synth. duo_voice (lib/duo_voice.h): two VCOs (saw, pulse, PWM, sync), a digital ring modulator, white/pink noise, the external input, a resonant low-pass (2-pole or 4-pole), a fixed high-pass, a VCA on the AR or the ADSR, LFO, sample and hold, portamento; lowest key on VCO1, highest on VCO2; 96 kHz inside -> master (no effects). All control from the Launchkey 49 MK3 via duo_ctl (lib/duo_ctl.h); docs/duo_cheatsheet.pdf documents it.]]></notes>
+   <notes><![CDATA[bench (worst2) of duo v1: a duophonic two-oscillator synth. duo_voice (lib/duo_voice.h): two VCOs (saw, pulse, PWM, sync), a digital ring modulator, white/pink noise, the external input, a resonant low-pass (2-pole or 4-pole), a fixed high-pass, a VCA on the AR or the ADSR, LFO, sample and hold, portamento; lowest key on VCO1, highest on VCO2; 96 kHz inside; the volume and a soft limiter inside the voice, straight to audio/out (no gain/vca, no effects). All control from the Launchkey 49 MK3 via duo_ctl (lib/duo_ctl.h); docs/duo_cheatsheet.pdf documents it.]]></notes>
 </patch-1.0>

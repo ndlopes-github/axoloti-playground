@@ -55,8 +55,14 @@ struct SolVoice {
         prev_gate = false;
         prev_gain = 0.0f;
         kicks_seen = 0;
-        offset = g_sol_voices++ % kTicksPerItem;
-        rng = 0x9E3779B9u ^ (uint32_t)(uintptr_t)this;
+        const int idx = g_sol_voices++;
+        offset = idx % kTicksPerItem;
+        // SPICE and KICK draw from rng, seeded by the voice's init order (0,
+        // 1, 2 in the polyphonic subpatch), so every run and every build
+        // draws the same. It was the voice's address: random per run on the
+        // host under address randomisation, changed by any rebuild that
+        // moved the voices (2026-12-05).
+        rng = 0x9E3779B9u ^ (0x85EBCA6Bu * (uint32_t)(idx + 1));
         if (rng == 0) rng = 1;
         sp_pitch = sp_timbre = sp_rate = sp_cut = 0.0f;
     }
@@ -102,6 +108,15 @@ struct SolVoice {
             const float ph[3] = {kPi * sp * rnd_unit(), kPi * sp * rnd_unit(), kPi * sp * rnd_unit()};
             f.note_on(c, A, c.engine == ENG_SOLITON ? c.color : 0.0f, g.seed, ph, was_idle);
             kicks_seen = g.kicks;
+            // From silence the field's tables start empty (note_on), so the
+            // filter must too: idle, the voice stops running it, and the state
+            // it held then (a full-level sample of the last note's field: the
+            // amp envelope comes after the filter) rang out through the first
+            // block's gain ramp, a 0.3 ms blip up to -40 dB before the note
+            // (2026-12-05). The other state is fresh already (prev_gain is 0
+            // while idle, the envelopes restart, glide from the last note is
+            // portamento).
+            if (was_idle) svf.ic1 = svf.ic2 = 0.0f;
         } else if (idle(gate)) {
             for (int i = 0; i < kBlock; i++) out[i] = 0.0f;
             prev_gain = 0.0f;

@@ -40,6 +40,10 @@
 //    (four band-passes per channel) mixed in by BODY, a DC blocker, and a
 //    slow level control (peak follower, attack 5 ms, release 2 s, gain at
 //    most 6) into a soft clip: the wind's level swings are ~40 dB.
+//  - A string switched off (its button) loses its drive in 40 ms and rings
+//    out on its own decay; only once its whole waveguide is below -100 dB
+//    is it cleared and skipped (HarpString::listen, with the argument), so
+//    it is never cut while it sounds and a switch on starts it from rest.
 //
 // Every struct is a POD; the delay lines live in the object (CCM), 40 KB.
 #ifndef AEOLIAN_HARP_H
@@ -66,6 +70,13 @@ const float kLiftScale = 0.01f;       // lift per (U / 5 m/s)^2 per mm of diamet
 const float kCouplingNorm = 0.05f;    // c in the coupling K W dt c v / L: K = 0.01 locks in over a few % of f1 (tests)
 const float kLevelTarget = 0.35f;     // output peak the level control aims at
 const float kLevelMaxGain = 6.0f;
+// A switched-off string is skipped once its whole waveguide is below this
+// (HarpString::listen): -100 dB of full scale. Playing strings are 0.05 to
+// 0.3, so it is 75-90 dB under them; the level control's top gain (6)
+// leaves what is dropped below -84 dB. A string at RING T60 takes about
+// 1.3 T60 to fall from 0.1 to it, so strings switched off still save their
+// cost, later.
+const float kHarpSilence = 1e-5f;
 const int kHarpTurn = kHarpStrings;   // ticks between a string's parameter updates (one string per tick)
 
 enum { WX_STEADY, WX_GUSTY, WX_LORENZ, NUM_WEATHER };
@@ -173,6 +184,11 @@ struct HarpString {
     uint32_t plucks_seen;
     float local;            // the string's own turbulence (OU, unit variance)
     float theta;            // W dt this block (tests, logs)
+    // Switched off, a string rings out on its own decay and is skipped only
+    // once it is silent (process(), kHarpSilence): idle = skipped, quiet =
+    // samples in a row its waveguide has stayed below the threshold.
+    bool idle;
+    int quiet;
 
     void init(float beta_, float pan, float note0) {
         for (int i = 0; i < kSegA; i++) a[i] = 0.0f;
@@ -193,6 +209,8 @@ struct HarpString {
         plucks_seen = 0;
         local = 0.0f;
         theta = 0.0f;
+        idle = false;
+        quiet = 0;
         la = 1; lb = 2.0f;
         set_la();
     }
@@ -274,6 +292,7 @@ struct HarpString {
     // common loop: on the board the first version took 265 cycles per
     // string and sample.
     void process(float *out_l, float *out_r, int n, HarpRng &rng) {
+        const int wa0 = wa;
         Run R;
         R.cq = q; R.cp = p; R.v1 = vprev; R.f = lp; R.nl = nlp;
         R.gg = g * (1.0f - bc); R.bb = bc;
@@ -295,6 +314,55 @@ struct HarpString {
         q = R.cq; p = R.cp; vprev = R.v1; lp = R.f; nlp = R.nl;
         wa = R.iwa; wb = R.iwb; pluck_n = R.pn;
         rng.s = R.rs;
+        listen(wa0, n);
+    }
+
+    static uint32_t bits(float x) {
+        union { float f; uint32_t u; } v;
+        v.f = x;
+        return v.u;
+    }
+
+    // Is the switched-off string silent yet? Undriven (the level snapped to
+    // 0 by Harp::tick, so lift = air = 0 from the string's next
+    // update_string: d = 0 exactly; no pluck burst), the loop only moves
+    // values: a B write is an A read (a copy), an A write is the loss
+    // filter's output f = gg x + bb f', x a convex combination of two B
+    // values (phi in [0, 1)), gg, bb >= 0 and gg + bb = g (1 - bc) + bc <= 1
+    // (g < 1, bc in [0, 0.95]: loss_coef). So once every value in a, b and
+    // lp is below kHarpSilence in magnitude it stays below for good, and so
+    // does the string's output (inB = -f). The A writes are f; when they have
+    // stayed below for kSegA + kSegB samples, all of b (each B write is an A
+    // value at most kSegA old, and b is rewritten every kSegB samples), all of
+    // a and lp (the last A write) are below: the string is cleared and
+    // skipped (idle). Skipping it changes the output by less than
+    // kHarpSilence per sample (before the pan, the body and the level
+    // control's gain of at most 6); clearing it makes a switch back on start
+    // from rest. The test is integer compares on the float bits (no VMRS
+    // stall) and runs only while the string is off and undriven.
+    void listen(int wa0, int n) {
+        if (((bits(level) | bits(lift) | bits(air)) & 0x7FFFFFFFu) != 0u || pluck_n != 0) {  // zeros of either sign
+            quiet = 0;
+            return;
+        }
+        const uint32_t thr = bits(kHarpSilence);
+        uint32_t m = 0;
+        for (int i = 0; i < n; i++) {
+            const uint32_t u = bits(a[(wa0 + i) & kMaskA]) & 0x7FFFFFFFu;
+            m = u > m ? u : m;
+        }
+        if (m >= thr) {
+            quiet = 0;
+            return;
+        }
+        quiet += n;
+        if (quiet < kSegA + kSegB) return;
+        for (int i = 0; i < kSegA; i++) a[i] = 0.0f;
+        for (int i = 0; i < kSegB; i++) b[i] = 0.0f;
+        lp = 0.0f;
+        vprev = 0.0f;
+        quiet = 0;
+        idle = true;
     }
 };
 
@@ -420,6 +488,12 @@ struct Harp {
             }
             s.note += c_glide * (s.target - s.note);
             s.level += fade * ((bus.on[i] ? 1.0f : 0.0f) - s.level);
+            // off: below 1e-4 (40 ms after the button) the drive is cut for
+            // good (level exactly 0, so lift and air are 0 from the next
+            // update_string) and the string rings out until listen() finds
+            // it silent; on: it plays again, from rest if it was idle
+            if (bus.on[i]) s.idle = false;
+            else if (s.level < 1e-4f) s.level = 0.0f;
             if (bus.plucks[i] != s.plucks_seen) {
                 s.plucks_seen = bus.plucks[i];
                 s.pluck = 0.06f * bus.pluck_amt * s.level;
@@ -433,8 +507,8 @@ struct Harp {
     // One block of stereo output, nominally within [-2/3, 2/3].
     void render(const AeoBus &bus, float *outl, float *outr) {
         for (int i = 0; i < kBlock; i++) bufl[i] = bufr[i] = 0.0f;
-        for (int k = 0; k < kHarpStrings; k++)
-            if (st[k].level > 1e-4f || st[k].pluck_n > 0 || bus.on[k]) st[k].process(bufl, bufr, kBlock, rng);
+        for (int k = 0; k < kHarpStrings; k++)  // a switched-off string rings out, then idles (listen)
+            if (!st[k].idle) st[k].process(bufl, bufr, kBlock, rng);
         const float body = clampf(bus.body, 0.0f, 1.0f);
         const float ra = 1.0f - 0.99583749f;  // attack 5 ms: 1 - e^{-1/240}
         const float rr = 1.0f - 0.99998958f;  // release 2 s: 1 - e^{-1/96000}

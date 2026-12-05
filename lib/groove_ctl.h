@@ -632,6 +632,22 @@ inline void groove_drums_block(Drums &d, const GrooveBus &b, float *dl, float *d
     }
     d.render(b.group_gain, b.drum_send, dl, dr, sl, sr);
 }
+// No step on a ringing chord (2026-12-05: NEXT PRESET stepped the chords by
+// 0.033). The wave, its shape level, the sub, the sustain levels (only a
+// preset sets them) and the chorus switch through a dip: the chords fade out
+// on the parameters they had (kDipBlocks, 2 ms), the voices take the new
+// ones in silence and fade back in (2 ms). A chorus change also waits at the
+// bottom until its line holds only silence: kChorusFlush blocks = 256
+// samples, past its longest read (254.4 samples ago, i.e. samples 254 and
+// 255 back). Continuous parameters (knobs, the LFO, bend) pass at once
+// outside a dip and wait during one (at most 2 + 5.3 + 2 ms). The chords'
+// level (fader 5, mute, KILL CHORDS) moves with tau 5 ms (kGrooveGainSlew,
+// as the drum groups); level x dip is ramped per sample from the last
+// block's end, so the gain is continuous.
+const int kDipBlocks = 6, kChorusFlush = 16;
+inline bool synth_switches(const SynthParams &a, int ca, const SynthParams &b, int cb) {
+    return a.osc != b.osc || a.mod != b.mod || a.sub != b.sub || a.a_s != b.a_s || a.f_s != b.f_s || ca != cb;
+}
 inline void groove_synth_block(Synth &s, Chorus &ch, const GrooveBus &b, float *mono, float *l, float *r,
                                float *sl, float *sr) {
     if (b.out.all_off) s.all_off();
@@ -639,13 +655,28 @@ inline void groove_synth_block(Synth &s, Chorus &ch, const GrooveBus &b, float *
         if (b.out.ntype[i] == EV_ON) s.note_on(b.out.nnote[i], b.out.nvel[i]);
         else s.note_off(b.out.nnote[i]);
     }
-    s.render(b.synth, mono);
+    if (!s.primed) { s.cur = b.synth; s.cur_chorus = b.chorus; s.gain_s = b.chords_gain; s.dipn = kDipBlocks; s.hold = 0; s.primed = true; }
+    const float dip0 = (float)s.dipn * (1.0f / kDipBlocks);
+    if (synth_switches(s.cur, s.cur_chorus, b.synth, b.chorus)) {
+        if (s.dipn > 0) s.dipn--;
+        else if (s.cur_chorus != b.chorus && s.hold < kChorusFlush) s.hold++;
+        else { s.cur = b.synth; s.cur_chorus = b.chorus; s.hold = 0; }
+    } else {
+        s.cur = b.synth;
+        if (s.dipn < kDipBlocks) s.dipn++;
+    }
+    const float dip1 = (float)s.dipn * (1.0f / kDipBlocks);
+    s.render(s.cur, mono);
     // Four loud voices can sum past 1: the soft clip bounds them by 2/3.
     // CRUSH works on the full-scale sum, before the chords' level.
     for (int i = 0; i < kBlock; i++) mono[i] = soft_clip(mono[i]);
     s.crush(b.crush, mono);
-    for (int i = 0; i < kBlock; i++) mono[i] *= b.chords_gain;
-    ch.process(b.chorus, mono, l, r);
+    const float g0 = s.gain_s * dip0;
+    s.gain_s += kGrooveGainSlew * (b.chords_gain - s.gain_s);
+    const float dg = (s.gain_s * dip1 - g0) * (1.0f / kBlock);
+    float g = g0;
+    for (int i = 0; i < kBlock; i++) { g += dg; mono[i] *= g; }
+    ch.process(s.cur_chorus, mono, l, r);
     for (int i = 0; i < kBlock; i++) { sl[i] = b.chord_send * l[i]; sr[i] = b.chord_send * r[i]; }
 }
 

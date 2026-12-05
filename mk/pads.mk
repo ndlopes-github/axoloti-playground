@@ -17,7 +17,7 @@ test_pads: tests/run_pads
 	./tests/run_pads
 
 render_pads: tests/render_pads
-tests/render_pads: tests/render_pads.cpp $(PADS_DEPS)
+tests/render_pads: tests/render_pads.cpp $(PADS_DEPS) tests/click_metric.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 # The sheet: A4 landscape and the iPad page (also bound in docs/cheatsheets*.pdf).

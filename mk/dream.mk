@@ -21,7 +21,7 @@ test_dream: tests/run_dream
 # the patch plays: a generative patch is mostly its tails. TEST: stmlib's
 # portable C instead of its ARM saturation instructions.
 render_dream: tests/render_dream
-tests/render_dream: tests/render_dream.cpp $(DREAM_DEPS)
+tests/render_dream: tests/render_dream.cpp $(DREAM_DEPS) tests/click_metric.h
 	$(CXX) -std=c++11 -O2 -w -DTEST -I$(FW) -I$(FW)/mutable_instruments -o $@ $<
 
 # The sheet: A4 landscape and the iPad page (also bound in docs/cheatsheets*.pdf).

@@ -22,11 +22,16 @@
 
 namespace freak {
 
+// Voices initialised so far (their SPICE seeds): one per patch, a
+// namespace-scope POD as g_bus (zero at load).
+static uint32_t g_freak_voices;
+
 struct Voice {
     alignas(braids::DigitalOscillator) uint8_t osc_mem[sizeof(braids::DigitalOscillator)];
     braids::DigitalOscillator *osc;
     Env amp, mod;
     Svf svf;
+    SvfModes modes;  // the filter's output mode, crossfaded at a change
     Glide glide;
     uint8_t sync[kBlock];
     int16_t buf[kBlock];
@@ -71,12 +76,16 @@ struct Voice {
         osc = new (osc_mem) braids::DigitalOscillator();
         delay_ok = init_braids(osc);
         saw_phase = 0.0f;
-        rng = 0x9E3779B9u ^ (uint32_t)(uintptr_t)this;  // each voice its own sequence
+        // each voice its own sequence, by the order the voices are initialised in
+        // (it was the voice's address: host renders then differed from run to run
+        // and from build to build; the patch inits its voices once, in order)
+        rng = 0x9E3779B9u ^ (++g_freak_voices * 0x85EBCA6Bu);  // odd multiplier: distinct counts, distinct seeds
         if (rng == 0) rng = 1;
         sp_pitch = sp_timbre = sp_color = sp_cut = 0.0f;
         amp.init();
         mod.init();
         svf.init();
+        modes.init(0);
         glide.init();
         memset(sync, 0, sizeof(sync));
         prev_gate = false;
@@ -123,12 +132,35 @@ struct Voice {
         // for 3 voices, ramped across the block to avoid zipper noise.
         const float gain = aenv * (0.25f + 0.75f * vel) * 0.25f;
         const float step = (gain - prev_gain) * (1.0f / kBlock);
+        // A new filter mode is crossfaded (freak_dsp.h, SvfModes): the hot
+        // path costs one integer compare.
+        if (!modes.settled(b.fmode)) {
+            render_fade(b.fmode, gain, step, out);
+        } else {
+            float g = prev_gain;
+            for (int i = 0; i < kBlock; i++) {
+                g += step;
+                out[i] = g * soft_clip(svf.process(buf[i] * (1.0f / 32768.0f), b.fmode));
+            }
+        }
+        prev_gain = gain;
+    }
+
+    // The block above while the filter's mode is not settled: a silent voice
+    // takes the new mode at once; a sounding one crossfades (15 blocks). Cold
+    // code (FREAK_COLD: SRAM3 on the board; freak's SRAM1 is full), so the
+    // soft clip is written out here (an out-of-line copy would land in SRAM1).
+    FREAK_COLD void render_fade(int mode, float gain, float step, float *out) {
+        if (prev_gain == 0.0f && gain == 0.0f) modes.init(mode);
+        float x[kBlock];
+        for (int i = 0; i < kBlock; i++) x[i] = buf[i] * (1.0f / 32768.0f);
+        modes.block(svf, mode, x, x);  // exact for a settled mode too
         float g = prev_gain;
         for (int i = 0; i < kBlock; i++) {
             g += step;
-            out[i] = g * soft_clip(svf.process(buf[i] * (1.0f / 32768.0f), b.fmode));
+            const float c = x[i] > 1.0f ? 1.0f : (x[i] < -1.0f ? -1.0f : x[i]);  // soft_clip
+            out[i] = g * (c - c * c * c * (1.0f / 3.0f));
         }
-        prev_gain = gain;
     }
 };
 

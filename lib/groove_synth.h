@@ -238,11 +238,20 @@ struct Synth {
     SynthVoice v[kSynthVoices];
     uint32_t clock;
     float crush_ph, crush_y;  // the crusher's hold phase and held sample
+    // groove_synth_block's state (groove_ctl.h): the parameters the voices
+    // play (the bus's, held during a switch's dip), the chorus mode they go
+    // through, the chords' level and the dip at the last block's end, the
+    // blocks spent at the bottom of a dip.
+    SynthParams cur;
+    int cur_chorus, hold, dipn;  // dipn: the dip, 0 (silent) .. kDipBlocks (full)
+    float gain_s;
+    bool primed;
 
     void init() {
         for (int i = 0; i < kSynthVoices; i++) v[i].init();
         clock = 0;
         crush_ph = crush_y = 0.0f;
+        primed = false;
     }
     // CRUSH (fader 8, 0..1; 2026-12-03, in place of DECAY): the chords held
     // at a lower rate (each sample kept for 1 .. 22.6 samples: 48 down to
@@ -310,17 +319,31 @@ struct Chorus {
     int w;
     float phase;
     void init() { for (int i = 0; i < kChorusLen; i++) buf[i] = 0.0f; w = 0; phase = 0.0f; }
-    float read(float d) {  // d samples ago, 1 <= d <= kChorusLen - 2
+    // d samples ago, 1 <= d <= kChorusLen - 2 (N = kChorusLen; the modes
+    // read 81.6 .. 254.4). With w in [0, N - 1], rp = w - d rounds into
+    // [-(N - 2), N - 2]; a negative rp plus N rounds into [2, N], and to N
+    // itself when -rp is under half an ulp of N (2026-12-05: w = 100,
+    // d = 100.00001f read buf[512], past the array, once in about ten
+    // minutes of play). So i = (int)rp is in [0, N], f = rp - i is exact
+    // (Sterbenz) and in [0, 1), and f = 0 when i = N. The masks (N a power
+    // of two) keep both indices in [0, N - 1] for any i, and map i = N to 0,
+    // the same point of the circle.
+    float read(float d) {
+        static_assert((kChorusLen & (kChorusLen - 1)) == 0, "the masks need a power of two");
         float rp = (float)w - d;
         if (rp < 0.0f) rp += (float)kChorusLen;
         const int i = (int)rp;
         const float f = rp - (float)i;
-        const int j = i + 1 < kChorusLen ? i + 1 : 0;
-        return buf[i] + f * (buf[j] - buf[i]);
+        const int i0 = i & (kChorusLen - 1), j = (i + 1) & (kChorusLen - 1);
+        return buf[i0] + f * (buf[j] - buf[i0]);
     }
     void process(int mode, const float *in, float *l, float *r) {
-        if (mode <= 0) {
-            for (int i = 0; i < kBlock; i++) l[i] = r[i] = in[i];
+        if (mode <= 0) {  // off; the line keeps filling, so a switch to on reads the last 10 ms, never stale samples
+            for (int i = 0; i < kBlock; i++) {
+                l[i] = r[i] = in[i];
+                buf[w] = in[i];
+                if (++w >= kChorusLen) w = 0;
+            }
             return;
         }
         const float rate = mode == 1 ? 0.513f : mode == 2 ? 0.863f : 9.75f;

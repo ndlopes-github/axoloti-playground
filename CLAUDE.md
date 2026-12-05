@@ -1,23 +1,33 @@
 # axoloti-playground: context for Claude
 
-Standalone synth on an **original Axoloti Core** (not a Ksoloti board), played
-from a **Launchkey 49 MK3** (not an MK2) on the board's USB host port. Nuno's
-direction: a **Freak-style synth** (multi-engine digital oscillator, filter,
-modulation, effects, "strange" sounds), at most 3 voices. Do not frame it
-with musical styles or genres in docs or the cheat sheet. No Rhodes and no
-drums, since other gear covers them (freak's brief; dexed, below, plays
-e-pianos and Rhodes at Nuno's request). The README has the setup and
-measurements.
+Standalone instrument on an **original Axoloti Core** (not a Ksoloti board),
+played from a **Launchkey 49 MK3** (not an MK2) on the board's USB host
+port. **The goal** (Nuno, 2026-12-05): "take full advantage of the board and
+novation controller. Making this a portable, and very versatile instrument
+for rehearsal, experimentations, live and studio works": sixteen patches on
+one SD card, switched from the Launchkey, no laptop. It began as a
+**Freak-style synth** (multi-engine digital oscillator, filter, modulation,
+effects, "strange" sounds; freak, at most 3 voices; no Rhodes and no drums
+there, other gear covers them: dexed and groove have them at Nuno's request).
+Do not frame it with
+musical styles or genres in docs or the cheat sheet (groove's broken beat
+is Nuno's own brief). The README has the setup and measurements.
 
-**User-facing texts name no known synth** (Nuno, 2026-12-03: "the patches
-are inspired but not really imitations"): the README, cheat sheets,
-overlays, guides and the objects' descriptions say "four-voice analog-style
-polysynth", not "after the Jupiter-4"; no MS-20, Juno, Prophet, Buchla,
-MicroFreak, MPC. What stays: code credits where a licence or honesty needs
-them (Braids, Elements, Dexed/msfa in the licence and developer sections),
-the dexed voices' own names (data: RHODES 8, PROPHET-1) and the source
-library's name, the drum kit's sample names. Code comments and this file
-keep the engineering sources (service notes, papers) as they are.
+**Inspirations, by name, only in the README and the listening page**
+(docs/index.html), always as inspiration with no exact replica intended
+(Nuno, 2026-12-05: "state the inspirations for each patch but not exact
+replica is intended"; until then, 2026-12-03, "the patches are inspired
+but not really imitations" meant naming none). The cheat sheets, overlays,
+guides and the objects' descriptions stay neutral: "four-voice analog-style
+polysynth", not "after the Jupiter-4". Name only what the code or Nuno's
+requests support (the lib/*.h headers' "after the ..."); for a patch with
+no instrument behind it, the idea and its lineage (incommensurate loops,
+cellular automata, feedback delay networks), never an invented model. What
+stays everywhere: code credits where a licence or honesty needs them
+(Braids, Elements, Dexed/msfa), the dexed voices' own names (data: RHODES
+8, PROPHET-1), the source library's name, the drum kit's sample names. Code
+comments and this file keep the engineering sources (service notes,
+papers) as they are.
 
 ## Toolchain (identical layout on both machines)
 
@@ -52,12 +62,31 @@ keep the engineering sources (service notes, papers) as they are.
 - **Controller MIDI:** with `patches/dev/midi_monitor.axp` live, log the
   laptop side with `aseqdump -p "Axoloti Core"`.
 - **Sound demos** (README, `docs/audio/*.mp3`, Nuno asked 2026-12-03): host
-  renders of every patch's presets with the board's code, dry unless the
-  README says so, each file normalised to a -1 dBFS peak. After changing a
-  patch's sound or presets, `make demos` (tools/make_demos.sh; ffmpeg, bc)
-  and commit the MP3s with it. freak seeds each voice's noise from its
-  address (`lib/freak_voice.h`), so its host render runs with address
-  randomisation off (`setarch -R`), or every run differs.
+  renders with the board's code, labelled as host sound, not the board
+  (Nuno, 2026-12-05), dry unless the README says so, each file normalised
+  to a -1 dBFS peak. Per patch two (2026-12-05, Nuno: "more sound
+  examples"): `<patch>.mp3`, every preset on one phrase, and
+  `<patch>_tour.mp3`, one take from power-on where the controls move as a
+  hand moves them, every move the MIDI the Launchkey sends (CC ramps
+  through the controller's own pickup, fader buttons, pads with pressure);
+  groove also `groove_perform` and `groove_jazz` (Nuno: "groove loops with
+  some jazzy chord progressions": four 4-note voicings over four styles).
+  After changing a patch's sound or presets, `make demos`
+  (tools/make_demos.sh; ffmpeg, bc) and commit the MP3s with it; it also
+  runs tools/make_peaks.sh (the waveforms and durations of the listening
+  page). Every renderer is repeatable run to run and across rebuilds: no
+  seed may come from an address (`this`): freak and soliton seeded from
+  their addresses until 2026-12-05 (four presets each changed with every
+  build); now from the voices' init order.
+- **The listening page** `docs/index.html` (GitHub Pages from main /docs;
+  Nuno asked 2026-12-05: GitHub plays no MP3 in a README): one file, the
+  patches and demos in its DATA list (chapters [seconds, label]: keep them in
+  step with the renderers' scene times and the README's scene lists), the
+  waveforms from `docs/audio/peaks.js`. The README's banner is
+  `docs/img/banner-{light,dark}.svg` (tools/make_banner.sh, names from
+  patches/slots.txt). Edit these files with Edit or UTF-8-aware tools: a
+  perl one-liner without -CSD double-encoded every non-ASCII character
+  once (repaired byte for byte).
 
 ## Rules learned the hard way
 
@@ -82,6 +111,31 @@ keep the engineering sources (service notes, papers) as they are.
   each patch's test has click scenes that failed on the code before.
   A demo renderer that cuts a ringing preset dead clicks in the demo, not in
   the patch: fade the section's end (render_plate).
+  The tours (2026-12-05) found more, all fixed with a failing test each:
+  aeolian skipped a switched-off string 40 ms after the button while its
+  waveguide still rang (now it rings out and is skipped only once its
+  stored values are below -100 dB, proved to stay there undriven); groove's
+  chorus read buf[512] when w - d rounded to exactly 512 (masked index),
+  a retriggered drum or a choked open hat cut dead (a fade slot per pad,
+  2 / 4 ms), drum group, mute, KILL and chords levels per block (5 ms
+  one-pole + ramp), a preset on a ringing chord (dip 2 ms, switch, rise);
+  dexed's output filter switched in from rest (5 ms crossfade), a new
+  voice, algorithm or FEEDBACK re-voiced ringing notes (now from the next
+  note: sounding notes keep what they started with); freak's FILTER MODE
+  switched at once (LP/BP/HP weights over 15 blocks, the fade code in
+  .sram3); westcoast's LPG MODE switched at once (5 ms) and LP mode cut
+  its own low-passed tail when the light closed (gain fades first);
+  strings' ENS MODE moved the delays 7 samples a sample (depths slew 1
+  sample a block: <= 0.229 per sample); soliton played its stale SVF
+  state before a fresh note. Not clicks but bugs of the same hunt: howl's
+  FLIP silenced every preset (negative gain puts the resonances at odd
+  multiples of h/2; the band-pass stays at h: now it moves to h/2, loop
+  length at the new centre), duo's TYPE I reached 4.4 x full scale at VOL
+  127 and audio/out hard-clips: the volume now multiplies inside
+  duo_voice, then a soft limiter (bit-identical below 0.8, < 0.995 always;
+  duo_v1.axp has no gain/vca any more). Lesson: a scripted tour through
+  every control finds what preset demos never touch; measure each control
+  change on a sounding note.
 
 - Objects used in **polyphonic subpatches** must be trivially destructible.
   Otherwise the generated `static voice v[N]` calls newlib `atexit()`, which
@@ -813,6 +867,21 @@ keep the engineering sources (service notes, papers) as they are.
     does not know that slot: adding one means re-uploading the others.
 
 ## Open items
+
+- After the tours' fixes (2026-12-05, evening; not on the card yet): upload
+  strings, duo, aeolian, howl, soliton, groove, dexed, freak and westcoast
+  again (restart the patcher first: duo_voice.axo changed, and duo_v1.axp
+  lost its gain/vca; freak's flash copy too if the no-card fallback should
+  have the fix). Measure on the board (all estimated): groove (fade slots,
+  ramps; +0.5-1 %, SRAM1 98.35 %, 744 B free), freak (FILTER MODE fade from
+  .sram3, about +6 % for 5 ms with three voices; SRAM1 98.53 %, 664 B
+  free), dexed (steal fade, level per voice; about +0.5 %; SRAM1 92.9 %),
+  aeolian (a switched-off string now computed until silent: up to +0.9 %),
+  howl, strings, duo, westcoast (each estimated +0.1-0.3 %). Open choice:
+  dexed's steal starts the new note from a zeroed note (operator phases at
+  0); a three-line Dx7Note::hush() in third_party/msfa would keep the
+  phases (vendored code: ask Nuno). GitHub Pages is not enabled yet
+  (Settings -> Pages, main, /docs) until the listening page is pushed.
 
 - 16 slots (2026-12-05): Nuno uploaded all 16 with Upload to SD Card
   (18:44-18:48, patcher log: every patch.bin and patch.bin_sram3, no

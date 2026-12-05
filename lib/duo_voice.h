@@ -159,6 +159,9 @@
 // is one sample late. Sync resets VCO2 at VCO1's edge time with the height
 // it has there.
 //
+// The volume (the master gain) is applied inside, and the output passes a
+// soft limiter (duo_limit) that keeps it below 0.995: no setting clips.
+//
 // Header-only, C++11, no libm, every struct a POD (trivially destructible).
 #ifndef DUO_VOICE_H
 #define DUO_VOICE_H
@@ -281,6 +284,42 @@ struct DuoEvent {
 inline uint32_t duo_bits(float x) { union { float f; uint32_t u; } b; b.f = x; return b.u; }
 inline bool duo_ge(float a, float b) { return duo_bits(a) >= duo_bits(b); }
 inline bool duo_lt(float a, float b) { return duo_bits(a) < duo_bits(b); }
+
+// The master gain and the output limiter (2026-12-05). audio/out saturates
+// at full scale (__SSAT(x, 28), +-1 in Q27, and the firmware's codec copy
+// again): a hard clip. TYPE I keeps its pass band at every RESONANCE and
+// whistles loudly, so the voice reached 2.0 on the brass preset's mixer at
+// RESONANCE 70 and up, and 4.4 with every source and the input at full
+// (tests/test_duo.cpp test_output_level), clipped at any volume. So the
+// master gain (VOL, duo_ctl's (VOL/127)^2, the `master` argument of
+// render) is applied here, inside the VCA's per-sample level ramp, as
+// gain/vca ramped it across the block (the patch has no gain/vca since),
+// and after it the output passes a memoryless soft limiter:
+// y = x for |x| <= k = kDuoLimKnee (bit for bit: every preset at the
+// power-on volume stays below it and is unchanged), above it
+//     y = sign(x) (L - (L - k)^2 / (|x| + L - 2k)),   L = kDuoLimCeil.
+// Continuous with slope 1 at |x| = k (y = k there, dy/dx = (L - k)^2 / D^2
+// = 1 with D = |x| + L - 2k = L - k), increasing, and |y| < L for every
+// finite x: D > L - k > 0 when |x| > k, so the subtracted term is
+// positive. In float y = fl(L - q) with q >= 0, so |y| <= fl(L) = 0.995
+// (rounding is monotone and exact at L): below 1 at any VOL, so
+// (int32_t)(y 2^27) < 2^27 and audio/out never saturates. (Infinity gives
+// L and NaN stays NaN in the host build; the board compiles with
+// -ffast-math, where only finite inputs are promised.) TYPE I keeps being
+// the louder filter, its peaks above k rounded off; the limiter adds
+// harmonics only while it acts (at 48 kHz: aliasing there is accepted).
+// Cost: an integer test of the bits per output sample, a division only
+// above the knee; the master gain rides on the level ramp at no cost.
+const float kDuoLimKnee = 0.8f;      // its bits are 0x3F4CCCCD (the test below)
+const float kDuoLimCeil = 0.995f;
+const float kDuoLimC = (kDuoLimCeil - kDuoLimKnee) * (kDuoLimCeil - kDuoLimKnee);
+const float kDuoLimD = kDuoLimCeil - 2.0f * kDuoLimKnee;
+inline float duo_limit(float x) {
+    const uint32_t u = raw_fbits(x);
+    if ((u & 0x7FFFFFFFu) <= 0x3F4CCCCDu) return x;  // |x| <= 0.8 (+-0, denormals included)
+    const float y = kDuoLimCeil - kDuoLimC / (__builtin_fabsf(x) + kDuoLimD);
+    return raw_bitsf(raw_fbits(y) | (u & 0x80000000u));  // y > 0: the sign of x
+}
 
 struct DuoOsc {
     float p1, p2;      // phases [0, 1)
@@ -513,7 +552,9 @@ struct DuoVoice {
     }
 
     // One block of kBlock samples at 48 kHz; in: the external input (48 kHz).
-    void render(const DuoBus &b, const float *in, float *out) {
+    // master: the volume (duo_ctl's bus().master, 0..1), applied before the
+    // output limiter (see duo_limit); 1 where no controller sets it
+    void render(const DuoBus &b, const float *in, float *out, float master = 1.0f) {
         // ---- per block: triggers, envelope coefficients, constants
         const bool key_trig = b.trig != trig_seen;
         trig_seen = b.trig;
@@ -552,7 +593,7 @@ struct DuoVoice {
         const float mixc = 2.0f * kPi * 5.0f / kDuoRate;                 // coupling: 5 Hz
         const float dc_r = 1.0f - 2.0f * kPi * 5.0f / kSampleRate;
         const bool audio_fm2 = b.fm2_mix != 0.0f, audio_fv = b.f_shmix != 0.0f;
-        const float lvl = clampf(b.level, 0.0f, 4.0f);
+        const float lvl = clampf(b.level, 0.0f, 4.0f) * clampf(master, 0.0f, 1.0f);  // the volume rides on the level ramp
         if (!gains_primed) {
             c_l1 = l1; c_l2 = l2; c_lnr = lnr; c_lin = lin;
             c_vad = b.vca_adsr; c_var = b.vca_ar; c_vg = b.vca_gain; c_lvl = lvl;
@@ -692,7 +733,7 @@ struct DuoVoice {
                 const float oo = y - dc_x + dc_r * dc_y;
                 dc_x = y;
                 dc_y = oo;
-                out[i] = oo;
+                out[i] = duo_limit(oo);  // below the board's clip at any volume
             }
         }
         in_prev = xin;

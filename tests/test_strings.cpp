@@ -20,6 +20,7 @@
 #include "../lib/quartet_voice.h"  // q_saw, the reference for s_saw
 #include "../lib/strings_ctl.h"
 #include "strings_ref.h"     // the engine before the 2026-12-05 speed-ups
+#include "click_metric.h"
 
 using namespace freak;
 
@@ -288,13 +289,15 @@ static void test_ensemble() {
     CHECK(same, "ensemble off is not the dry signal");
     // the taps 120 degrees apart: the slow offsets sum to 0 (SLOW mode)
     double sum = 0, lo = 1e9, hi = -1e9;
+    static SEnsemble em[NUM_ENS];  // one per mode at the deepest and fastest: its depths stay at that mode's
     en.init();
+    for (int m = 0; m < NUM_ENS; m++) em[m].init();
     for (int b = 0; b < 20000; b++) {
         float d[3];
         en.step_lfos(ENS_SLOW, 1.0f, 1.0f, d);
         sum = std::max(sum, std::fabs((double)(d[0] - kSEnsCentre) + (d[1] - kSEnsCentre) + (d[2] - kSEnsCentre)));
         for (int m = 0; m < NUM_ENS; m++) {
-            en.step_lfos(m, kSEnsMaxDepth, 4.0f, d);
+            em[m].step_lfos(m, kSEnsMaxDepth, 4.0f, d);
             for (int t = 0; t < 3; t++) { lo = std::min(lo, (double)d[t]); hi = std::max(hi, (double)d[t]); }
         }
     }
@@ -524,6 +527,90 @@ static void test_bounds() {
     CHECK(worst < 8.0, "random settings: peak %.2f", worst);
 }
 
+// The ensemble's read points (2026-12-05, after the tour's ENS MODE scene):
+// a mode change or a depth jump (a preset, the WIDE pad) moved the three
+// delays to their new depths within one block, up to 94 samples in 16
+// (FULL -> FAST at DEPTH 1.5), the read point racing at 5.9 samples a
+// sample. The rule (CLAUDE.md, clicks): a delay's read point moves at most
+// kDelaySlew = 0.25 samples a sample. Here every tap's delay at each block
+// end (SEnsemble::d, interpolated linearly across the block) against the
+// one before, over mode changes, depth jumps 0 <-> kSEnsMaxDepth and the
+// fastest SPEED (the LFOs' own motion is part of the bound); then the
+// depths must have arrived: once settled, the delays equal the unslewed
+// formula's, exactly. The code before the slew: 7.0 samples a sample; now
+// 0.153 (the bound in lib/strings_voice.h, kSEnsDepthSlew: 0.229).
+static void test_ensemble_slew() {
+    static SEnsemble en;
+    StringsParams P = quiet_bus().P;
+    en.init();
+    P.ensemble = true;
+    P.ens_speed = 4.0f;
+    P.width = 1.0f;
+    float in[kBlock], l[kBlock], r[kBlock];
+    for (int i = 0; i < kBlock; i++) in[i] = 0.0f;
+    double worst = 0.0, settled = 0.0;
+    float prev[3];
+    for (int b = 0; b < 12000; b++) {
+        P.ens_mode = (b / 400) % NUM_ENS;                          // a mode change every 400 blocks
+        P.ens_depth = ((b / 1300) % 2) ? kSEnsMaxDepth : (b / 650) % 2 ? 0.0f : 1.0f;  // depth jumps
+        en.process(P, in, l, r);
+        if (b > 0)
+            for (int t = 0; t < 3; t++) worst = std::max(worst, std::fabs((double)en.d[t] - prev[t]) / kBlock);
+        for (int t = 0; t < 3; t++) prev[t] = en.d[t];
+        if (b % 400 == 399 && b % 650 >= 120) {  // 120+ blocks after the last change of either: arrived
+            const float ds = kSEnsSlowD[P.ens_mode] * P.ens_depth, df = kSEnsFastD[P.ens_mode] * P.ens_depth;
+            for (int t = 0; t < 3; t++) {
+                float ps = en.slow + (float)t * (1.0f / 3.0f), pf = en.fast + (float)t * (1.0f / 3.0f);
+                if (ps >= 1.0f) ps -= 1.0f;
+                if (pf >= 1.0f) pf -= 1.0f;
+                const float want = kSEnsCentre + ds * s_sin01(ps) + df * s_sin01(pf);
+                settled = std::max(settled, std::fabs((double)en.d[t] - want));
+            }
+        }
+    }
+    std::printf("ensemble: read points move at most %.3f samples a sample over mode changes and depth jumps (rule 0.25);"
+                " settled delays off the formula by %g\n", worst, settled);
+    CHECK(worst <= 0.25, "an ensemble read point moves %.3f samples a sample (rule: 0.25)", worst);
+    CHECK(settled == 0.0, "the settled ensemble delays differ from the formula by %g", settled);
+}
+
+// The same as heard: ENS MODE FULL -> FAST (Track >) and back (Track <)
+// with a chord held, ENS DEPTH at the top, at 14 phases of the slow LFO
+// (one cycle at 0.6 Hz), click measure (tests/click_metric.h) around the
+// switch against the same window with no switch: the code before the slew
+// measured 5.24 (no switch 1.38); now 1.37.
+static double s_ens_switch(int track_cc, double ts, bool sw) {
+    static StringsCtl c;
+    static StringsEngine e;
+    c.init();
+    e.init();
+    c.midi(0xB0, 23, 127);                         // ENS DEPTH to the top (the power-on page: it jumps)
+    if (track_cc == 102) c.midi(0xBF, 103, 127);   // start in FAST, switch back to FULL
+    std::vector<float> L, R;
+    const long at = (long)(ts * kControlRate), blocks = at + (long)(0.5 * kControlRate);
+    for (long b = 0; b < blocks; b++) {
+        if (b == 300) for (int n : {36, 60, 63, 67}) c.midi(0x90, (uint8_t)n, 100);
+        if (sw && b == at) c.midi(0xBF, (uint8_t)track_cc, 127);
+        c.tick();
+        float l[kBlock], r[kBlock];
+        e.render(sbus(), l, r);
+        for (int i = 0; i < kBlock; i++) { L.push_back(l[i]); R.push_back(r[i]); }
+    }
+    const size_t a = (size_t)(at - 30) * kBlock, z = (size_t)(at + 300) * kBlock;
+    return std::max(click_ratio(L.data(), L.size(), a, z), click_ratio(R.data(), R.size(), a, z));
+}
+static void test_ens_switch_clicks() {
+    double worst = 0.0, base = 0.0;
+    for (int track_cc : {103, 102})
+        for (int k = 0; k < 14; k++) {
+            const double ts = 1.0 + 0.119 * k;
+            worst = std::max(worst, s_ens_switch(track_cc, ts, true));
+            base = std::max(base, s_ens_switch(track_cc, ts, false));
+        }
+    std::printf("clicks: ENS MODE FULL <-> FAST with a chord held, 14 LFO phases each way: %.2f (no switch %.2f)\n", worst, base);
+    CHECK(worst < 2.5, "an ENS MODE switch clicks: %.2f (no switch %.2f)", worst, base);
+}
+
 // The engine against its frozen pre-speed-up copy (tests/strings_ref.h):
 // the same buses in, the same samples out (difference exactly 0), through
 // every preset, sections switched on and off, BASS split/all, key slots
@@ -588,6 +675,8 @@ int main() {
     test_envelope();
     test_sections();
     test_ensemble();
+    test_ensemble_slew();
+    test_ens_switch_clicks();
     test_keys();
     test_controls();
     test_presets();

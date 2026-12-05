@@ -1,30 +1,71 @@
-# axoloti-playground
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/banner-dark.svg">
+    <img alt="axoloti-playground: sixteen instruments on the Launchkey's PATCH pads, top row 1 to 8, bottom row 9 to 16" src="docs/img/banner-light.svg" width="100%">
+  </picture>
+</p>
 
-Instruments for an original **Axoloti Core**, played from a **Novation
-Launchkey 49 MK3** plugged into the board's USB host port. No computer is
-needed to play: the patches live on the SD card, and the Launchkey switches
-between them, sixteen slots on the PATCH pads (top row 1–8, bottom row
-9–16). Every control of the Launchkey is mapped, and all the instruments
-share one layout.
+<p align="center">
+  <b>A portable, versatile instrument for rehearsal, experiments, live and studio work.</b><br>
+  An original Axoloti Core and a Novation Launchkey 49 MK3: sixteen instruments on the SD card,<br>
+  switched from the pads, every control mapped, one layout for all. No laptop on stage.
+</p>
 
-| Slot | Patch | What it is | Voices | Demo |
-|---|---|---|---|---|
-| 1 | **quartet** | four-voice analog-style polysynth; filters the audio input; the startup patch | 4 | [listen](docs/audio/quartet.mp3) |
-| 2 | **raw** | two-oscillator monosynth with a high-pass and a low-pass that scream; filters the audio input | mono | [listen](docs/audio/raw.mp3) |
-| 3 | **dexed** | 6-operator FM on Dexed's engines: 136 voices of electric pianos, poly brass and FM basses | 6 | [listen](docs/audio/dexed.mp3) |
-| 4 | **groove** | real-time looper: a drum-machine kit and a chord synth | 4 + drums | [listen](docs/audio/groove_demo.mp3) |
-| 5 | **freak** | multi-engine digital synth: 34 oscillator shapes, filter, two envelopes, LFO, delay, reverb | 3 | [listen](docs/audio/freak.mp3) |
-| 6 | **grains** | granular synth on samples from the SD card | mono, up to 20 grains | [listen](docs/audio/grains.mp3) |
-| 7 | **aeolian** | wind harp: eight strings driven by the wind | 8 strings | [listen](docs/audio/aeolian.mp3) |
-| 8 | **westcoast** | complex oscillators into low-pass gates, west-coast style | 4 | [listen](docs/audio/westcoast.mp3) |
-| 9 | **pads** | spectral pads: wavetables the board builds itself (the PADsynth algorithm), bandwidth and brightness live | 5 | [listen](docs/audio/pads.mp3) |
-| 10 | **strings** | divide-down string ensemble: every key sounds, four sections as drawbars, a three-phase ensemble | 12 keys | [listen](docs/audio/strings.mp3) |
-| 11 | **duo** | duophonic two-oscillator synth: sync, a ring modulator, sample and hold, a filter in two types | 2 | [listen](docs/audio/duo.mp3) |
-| 12 | **soliton** | three voices, each a wave field under a nonlinear equation | 3 | [listen](docs/audio/soliton.mp3) |
-| 13 | **dream** | generative: plays by itself, slowly, with no beat; a touch sets the harmony | 12 | [listen](docs/audio/dream.mp3) |
-| 14 | **plate** | resonant objects by modal synthesis: struck, bowed, scraped, fed the input or fed back | 4 | [listen](docs/audio/plate.mp3) |
-| 15 | **howl** | a feedback network that sings by itself: six loops tuned by the keys | 6 loops | [listen](docs/audio/howl.mp3) |
-| 16 | **colony** | a groovebox whose patterns live: a cellular automaton plays eight synthesized tracks | 8 tracks | [listen](docs/audio/colony.mp3) |
+<p align="center">
+  <a href="https://ndlopes-github.github.io/axoloti-playground/"><b>▶&nbsp;Listen in the browser</b></a> &nbsp;·&nbsp;
+  <a href="docs/cheatsheets.pdf">Manuals (PDF)</a> &nbsp;·&nbsp;
+  <a href="docs/cheatsheets_ipad.pdf">iPad edition</a> &nbsp;·&nbsp;
+  <a href="docs/overlays_strips.pdf">Label strips</a> &nbsp;·&nbsp;
+  <a href="docs/overlays.pdf">Overlays</a>
+</p>
+
+> [!NOTE]
+> **The demos are host sound, not the board.** Every file in `docs/audio/` is
+> rendered on a computer from the patch's own code (the same C++, sample rate
+> and block size the board runs; `make demos`, `tools/make_demos.sh`). None is
+> a recording of the Axoloti: on the board the sound also passes through its
+> converter and output stage, and a patch with effects has them. The presets
+> demos play every preset in turn, in pad order; the tours move the controls
+> as a hand would, with the MIDI the Launchkey sends. All are dry (no delay or
+> reverb) unless said, each file normalised to a peak of -1 dBFS (the levels
+> within a file as the patch plays them, not between patches).
+
+> [!TIP]
+> **Inspired, not replicas.** Each patch names what inspired it: an
+> instrument, a technique or an idea. None is meant as an exact replica:
+> each keeps what makes the original worth playing and changes the rest to
+> suit one small board and the Launchkey's controls.
+
+## Built for
+
+| | |
+|---|---|
+| 🎛️ **Rehearsal**<br>Power on and play: quartet starts from the card; the other fifteen are one gesture away on the PATCH pads. | 🧪 **Experiments**<br>dream composes by itself, howl sings through feedback, colony's patterns live, plate, soliton and aeolian are physics you play. |
+| 🎤 **Live**<br>One layout for every instrument, presets on the Drum pads, HOLD on Play, two grooveboxes that loop and vary what you play. | 🎚️ **Studio**<br>The audio input runs through quartet's and raw's filters and into plate's and howl's resonances; 136 FM voices, spectral pads, string ensembles. |
+
+## The sixteen instruments
+
+Pads 1–8 are the top row of the PATCH pads, 9–16 the bottom row.
+**▶** opens the instrument on the listening page; *presets* and *tour* are the MP3s (host renders).
+
+| Pad | Instrument | Voices | Listen |
+|:-:|---|:-:|---|
+| **1** | **quartet**: four-voice analog-style polysynth; filters the audio input; the startup patch<br><sub>Inspired by the Roland Jupiter-4 (four voices, its ensemble, S&H and assign modes), with the VCA gate switch of the Juno</sub> | 4 | [▶](https://ndlopes-github.github.io/axoloti-playground/#quartet) [presets](docs/audio/quartet.mp3) · [tour](docs/audio/quartet_tour.mp3) |
+| **2** | **raw**: two-oscillator monosynth with a high-pass and a low-pass that scream; filters the audio input<br><sub>Inspired by the Korg MS-20: its two filters, after T. E. Stinchcombe's study of the MS-10/MS-20 circuits</sub> | mono | [▶](https://ndlopes-github.github.io/axoloti-playground/#raw) [presets](docs/audio/raw.mp3) · [tour](docs/audio/raw_tour.mp3) |
+| **3** | **dexed**: 6-operator FM on Dexed's engines, 136 voices of electric pianos, poly brass and FM basses<br><sub>Inspired by the Yamaha DX7, through the engines of the Dexed plugin; the voices are DX7 patches</sub> | 6 | [▶](https://ndlopes-github.github.io/axoloti-playground/#dexed) [presets](docs/audio/dexed.mp3) · [tour](docs/audio/dexed_tour.mp3) |
+| **4** | **groove**: real-time looper, a drum-machine kit in 16 broken-beat styles and a chord synth<br><sub>Inspired by MPC-style pads, swing and loop recording, and West London broken beat (4hero, Bugz in the Attic, Mark de Clive-Lowe, Domu, Seiji, Dego, Kaidi Tatham); the chord synth after the Juno and the Prophet</sub> | 4 + drums | [▶](https://ndlopes-github.github.io/axoloti-playground/#groove) [loop](docs/audio/groove_demo.mp3) · [16 styles](docs/audio/groove_tour.mp3) · [perform](docs/audio/groove_perform.mp3) · [jazz](docs/audio/groove_jazz.mp3) |
+| **5** | **freak**: multi-engine digital synth, 34 oscillator shapes, filter, two envelopes, LFO, delay, reverb<br><sub>Inspired by the Arturia MicroFreak; its oscillators are Mutable Instruments Braids (the original code)</sub> | 3 | [▶](https://ndlopes-github.github.io/axoloti-playground/#freak) [presets](docs/audio/freak.mp3) · [tour](docs/audio/freak_tour.mp3) |
+| **6** | **grains**: granular synth on samples from the SD card<br><sub>Inspired by the MicroFreak's granular engines, and granular synthesis in general</sub> | mono, 20 grains | [▶](https://ndlopes-github.github.io/axoloti-playground/#grains) [presets](docs/audio/grains.mp3) · [tour](docs/audio/grains_tour.mp3) |
+| **7** | **aeolian**: wind harp, eight strings driven by the wind<br><sub>Inspired by the aeolian harp, a string instrument played by the wind (the wake-oscillator model of Facchinetti and de Langre)</sub> | 8 strings | [▶](https://ndlopes-github.github.io/axoloti-playground/#aeolian) [presets](docs/audio/aeolian.mp3) · [tour](docs/audio/aeolian_tour.mp3) |
+| **8** | **westcoast**: complex oscillators into low-pass gates<br><sub>Inspired by Buchla's 259 complex oscillator, 292 low-pass gate, 281 function generator and 266 Source of Uncertainty</sub> | 4 | [▶](https://ndlopes-github.github.io/axoloti-playground/#westcoast) [presets](docs/audio/westcoast.mp3) · [tour](docs/audio/westcoast_tour.mp3) |
+| **9** | **pads**: spectral pads from wavetables the board builds itself, bandwidth and brightness live<br><sub>Inspired by the PADsynth algorithm of Nasca Octavian Paul (ZynAddSubFX)</sub> | 5 | [▶](https://ndlopes-github.github.io/axoloti-playground/#pads) [presets](docs/audio/pads.mp3) · [tour](docs/audio/pads_tour.mp3) |
+| **10** | **strings**: divide-down string ensemble, every key sounds, four sections as drawbars, a three-phase ensemble<br><sub>Inspired by the divide-down string ensembles of the 1970s as a family (the Solina, the Korg Delta and their kin), not one machine</sub> | 12 keys | [▶](https://ndlopes-github.github.io/axoloti-playground/#strings) [presets](docs/audio/strings.mp3) · [tour](docs/audio/strings_tour.mp3) |
+| **11** | **duo**: duophonic two-oscillator synth, sync, a ring modulator, sample and hold, a filter in two types<br><sub>Inspired by the ARP Odyssey: its duophonic keyboard, sync, ring modulator, S/H and both filter revisions, after Paul Till's notes on them</sub> | 2 | [▶](https://ndlopes-github.github.io/axoloti-playground/#duo) [presets](docs/audio/duo.mp3) · [tour](docs/audio/duo_tour.mp3) |
+| **12** | **soliton**: three voices, each a wave field under a nonlinear equation<br><sub>Inspired by soliton physics: the Korteweg–de Vries, Burgers, Kuramoto–Sivashinsky and nonlinear Schrödinger equations</sub> | 3 | [▶](https://ndlopes-github.github.io/axoloti-playground/#soliton) [presets](docs/audio/soliton.mp3) · [tour](docs/audio/soliton_tour.mp3) |
+| **13** | **dream**: generative, it plays by itself, slowly, with no beat; a touch sets the harmony<br><sub>Inspired by music from loops of unrelated lengths that never line up again, the idea behind Brian Eno's <i>Music for Airports</i></sub> | 12 | [▶](https://ndlopes-github.github.io/axoloti-playground/#dream) [presets](docs/audio/dream.mp3) · [tour](docs/audio/dream_tour.mp3) |
+| **14** | **plate**: resonant objects by modal synthesis, struck, bowed, scraped, fed the input or fed back<br><sub>Inspired by modal synthesis (an object as a sum of ringing modes) and sound sculpture</sub> | 3 | [▶](https://ndlopes-github.github.io/axoloti-playground/#plate) [presets](docs/audio/plate.mp3) · [tour](docs/audio/plate_tour.mp3) |
+| **15** | **howl**: a feedback network that sings by itself, six loops tuned by the keys<br><sub>Inspired by feedback delay networks and feedback instruments: sound that sustains itself through a loop</sub> | 6 loops | [▶](https://ndlopes-github.github.io/axoloti-playground/#howl) [presets](docs/audio/howl.mp3) · [tour](docs/audio/howl_tour.mp3) |
+| **16** | **colony**: a groovebox whose patterns live, a cellular automaton plays eight synthesized tracks<br><sub>Inspired by Conway's Game of Life and its relatives (HighLife, Seeds, Day & Night) as a sequencer, Euclidean rhythms (Toussaint) as anchors, and the groovebox</sub> | 8 tracks | [▶](https://ndlopes-github.github.io/axoloti-playground/#colony) [presets](docs/audio/colony.mp3) · [tour](docs/audio/colony_tour.mp3) |
 
 The printed reference is [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf): a
 cover page with the shared layout, then a short manual for each instrument.
@@ -34,12 +75,8 @@ the same text on pages the size of the screen (landscape).
 the controls on the Launchkey itself; [`docs/overlays_strips.pdf`](docs/overlays_strips.pdf)
 has the same labels as strips that lie between the rows of controls.
 
-The demos (`docs/audio/`) are host renders of each patch's own code, not
-recordings of the board (`make demos`, `tools/make_demos.sh`): every preset in
-turn, in pad order, dry (no delay or reverb) unless said (dream's is not), each file normalised
-to a peak of -1 dBFS (the levels between presets as the patch plays them).
-
-**Contents**
+<details>
+<summary><b>Contents</b></summary>
 
 1. [What you need](#1-what-you-need)
 2. [One-time set-up](#2-one-time-set-up)
@@ -48,6 +85,8 @@ to a peak of -1 dBFS (the levels between presets as the patch plays them).
 5. [Troubleshooting](#5-troubleshooting)
 6. [For developers](#6-for-developers)
 7. [Licence](#7-licence)
+
+</details>
 
 ---
 
@@ -60,7 +99,7 @@ to a peak of -1 dBFS (the levels between presets as the patch plays them).
   powers it.
 - A microSD card in the Axoloti. Its other contents are left alone: uploads
   only add files.
-- An audio output. raw and quartet also use the audio input.
+- An audio output. quartet, raw, plate and howl also use the audio input.
 - Optional: a sustain pedal on the Launchkey (dexed and groove use it).
 
 **Software, on a computer, for setting up only**
@@ -242,6 +281,8 @@ Each instrument has a full map on its cheat-sheet pages. Presets marked
 
 ### 1 quartet
 
+> **Inspired by** the Roland Jupiter-4 (four voices, its ensemble, S&H and assign modes), with the VCA gate switch of the Juno. Not a replica.
+
 `patches/quartet/quartet_v1.axp`, the startup patch. A four-voice
 analog-style polysynth: a VCO (triangle at power-on, square, pulse in four widths,
 PWM, saw), a sub-oscillator in four levels, noise and the audio input (the
@@ -255,11 +296,15 @@ the Ensemble (a stereo chorus), POLY or UNISON, portamento. No arpeggiator
 (the Launchkey has one) and no delay or reverb (an external pedal). Presets
 2–8 not tuned by ear.
 
-Listen: [`docs/audio/quartet.mp3`](docs/audio/quartet.mp3) (0:45): the eight
+Listen (host render): [`docs/audio/quartet.mp3`](docs/audio/quartet.mp3) (0:45): the eight
 presets, each C minor 7, F minor 7 and a four-note line, with the Ensemble
 where the preset has it.
 
+Tour (host render): [`docs/audio/quartet_tour.mp3`](docs/audio/quartet_tour.mp3) (1:12): 0:00 WAVE stepped through triangle, square, pulse, PWM and saw, then SUB; 0:10 LPF, RES into self-oscillation, ENV>VCF and DECAY on a bass line; 0:23 ENSEMBLE off, then on, with VCF<LFO and LFO RATE; 0:34 S&H: TRIG RATE slower and faster, S&H DEPTH deeper, then S&H off; 0:45 UNISON 1 with DETUNE wider and PORTA longer; 0:55 UNISON 2: one key, two keys, three keys; 1:02 stabs on VCA GATE, ENV polarity flipped, VCA GATE off, HPF up.
+
 ### 2 raw
+
+> **Inspired by** the Korg MS-20: its two filters, after T. E. Stinchcombe's study of the MS-10/MS-20 circuits. Not a replica.
 
 `patches/raw/raw_v1.axp`. A two-oscillator monosynth. VCO1 (triangle,
 saw, pulse with width, noise) and VCO2 (saw, square, narrow pulse, ring)
@@ -274,10 +319,14 @@ presets and gestures (scream, open, dive, S&H). The presets are eight round
 leads (2026-12-03), three of them with the LPF on the MG's sample and hold,
 all without reverb and with the delay off; not tuned by ear.
 
-Listen: [`docs/audio/raw.mp3`](docs/audio/raw.mp3) (1:04): the eight presets,
+Listen (host render): [`docs/audio/raw.mp3`](docs/audio/raw.mp3) (1:04): the eight presets,
 each eight overlapping keys and a held one.
 
+Tour (host render): [`docs/audio/raw_tour.mp3`](docs/audio/raw_tour.mp3) (0:55): 0:00 LPF CUT closed and opened, LPF PEAK to the edge of self-oscillation; 0:09 HPF PEAK and HPF CUT against a falling LPF CUT: two peaks, legato; 0:18 MG S&H stepping the low-pass: MG RATE slower then fast, LPF<MG deeper; 0:27 DRIVE up, then the SCREAM pad pressed harder; 0:36 GLIDE longer, VCO2 PITCH from a fifth to unison to a minor third; 0:45 PITCH<EG1 zaps with a longer EG1 ATTACK, then VCO2 on RING.
+
 ### 3 dexed
+
+> **Inspired by** the Yamaha DX7, through the engines of the Dexed plugin; the voices are DX7 patches. Not a replica.
 
 `patches/dexed/dexed_v1.axp`. Six voices of 6-operator FM on the engines of
 Dexed, with two engines to choose from (**fader button 1**, for new notes):
@@ -308,10 +357,14 @@ Dexed, with two engines to choose from (**fader button 1**, for new notes):
   that use amplitude modulation (AMS): each such operator costs about a
   voice's worth of processing, and six notes can overload the board.
 
-Listen: [`docs/audio/dexed.mp3`](docs/audio/dexed.mp3) (0:42): the eight
-favourites (top pads), each Fm9, Bb13 and a short line, on Mark I.
+Listen (host render): [`docs/audio/dexed.mp3`](docs/audio/dexed.mp3) (0:42): the eight
+favourites (top pads), each Fm9, Bb13 and a short line, on the Modern engine (the power-on engine).
+
+Tour (host render): [`docs/audio/dexed_tour.mp3`](docs/audio/dexed_tour.mp3) (0:57): cartridge voices beyond the favourites: 0:00 WURLIZER 1 (E-PIANOS) comping with a bass and a line, 0:11 'Rhodes!!! (E-PIANOS 2) with BRIGHT up, then down, 0:22 "PROPHET 5" (POLY BRASS) stabs, then the carriers' ATTACK and RELEASE faders up for swells, 0:34 SYN.BASS 1 (FM BASSES): a bass line, then the modulators' DECAY fader and BRIGHT up, 0:45 "Prophet 8" (POLY BRASS) chords under the output filter: RESONANCE up, CUTOFF down and up again.
 
 ### 4 groove
+
+> **Inspired by** MPC-style pads, swing and loop recording, and West London broken beat (4hero, Bugz in the Attic, Mark de Clive-Lowe, Domu, Seiji, Dego, Kaidi Tatham); the chord synth after the Juno and the Prophet. Not a replica.
 
 `patches/groove/groove_v1.axp`. A real-time looper for drums and chords. The
 pads play a kit of 16 dry drum-machine sounds (TR-808, 909, 707, 727; CC0,
@@ -330,7 +383,7 @@ evolve, ghosts, accent, hat swing, kick and snare tune, hat decay) and the
 PERFORM pads (pad mode 2: busy, sparse, beat repeat, fill, kills, four
 scenes, variation).
 
-Listen (the kit and the synth as on the board, with delay and reverb on the
+Listen (host renders: the kit and the synth as the board computes them, with delay and reverb on the
 chords):
 
 - [`docs/audio/groove_demo.mp3`](docs/audio/groove_demo.mp3) (1:14): chords
@@ -342,8 +395,14 @@ chords):
 - [`docs/audio/groove_tour.mp3`](docs/audio/groove_tour.mp3) (2:15): the 16
   styles in pad order, one loop each, drums only.
   (`./tests/render_groove out.wav objects/kit_bb 0 tour`)
+- [`docs/audio/groove_perform.mp3`](docs/audio/groove_perform.mp3) (1:06): chords recorded over broken beat in the first loop, then the synth and the performance controls: 0:08 WAVE triangle, 0:12 pulse with SHAPE 2 (the LFO moves its width), 0:16 sine with SHAPE 3 and LFO RATE rising, 0:24 saw with LFO DEPTH on the cutoff, 0:28 CRUSH; 0:32 BEAT page: KICK TUNE down, SNARE TUNE up, HAT DECAY short; 0:40 PERFORM pads: REPEAT 1/4, 1/8, 1/16, 0:44 KILL KICK and SNARE, then FILL; 0:48 SCENE 1 stored and broken congas written, 0:56 SCENE 1 back on the bar line, 1:00 SCENE 2.
+  (`./tests/render_groove out.wav objects/kit_bb 0 perform`)
+- [`docs/audio/groove_jazz.mp3`](docs/audio/groove_jazz.mp3) (1:08): four progressions in four-note rootless or shell voicings, each recorded in the first loop of a broken-beat style and played back in the second: 0:00 ii–V–I–VI (Dm9 G13 Cmaj9 A7alt) over broken ride, synth dark keys, 0:08 back with CHORDS RHYTHM pushes and a short LENGTH; 0:16 Cm9 Fm9 B♭13 E♭maj9 over broken swing, soft pad, 0:24 back as an ARP up and down on eighths; 0:33 Fmaj9♯11 Em9 Dm9 G13sus over broken triplet, reso sweep, 0:41 back with SHAPE 2; 0:49 E♭maj9 Dm7 D♭9♯11 Cm9 over broken dusty, warm brass, 0:57 back with CRUSH rising.
+  (`./tests/render_groove out.wav objects/kit_bb 0 jazz`)
 
 ### 5 freak
+
+> **Inspired by** the Arturia MicroFreak; its oscillators are Mutable Instruments Braids (the original code). Not a replica.
 
 `patches/freak/freak_v1.axp`. Three voices, each a digital
 oscillator with 34 shapes (Track ◀ ▶) into a state-variable filter (low,
@@ -353,11 +412,15 @@ waves and four targets, a delay and a reverb. SOUND knobs: LFO
 rate, LFO amount, timbre, colour, spice (per-note variation), envelope
 amount, cutoff, resonance. Also stored in the board's flash.
 
-Listen: [`docs/audio/freak.mp3`](docs/audio/freak.mp3) (0:45): the eight
+Listen (host render): [`docs/audio/freak.mp3`](docs/audio/freak.mp3) (0:45): the eight
 presets, each two three-note chords and a line; dry, so the presets made for
 the delay and reverb (granular weather, chord stabs) sound thin here.
 
+Tour (host render): [`docs/audio/freak_tour.mp3`](docs/audio/freak_tour.mp3) (1:05): 0:00 the power-on saw swarm under chords: TIMBRE (detune) up, RESONANCE up, CUTOFF down and up, 0:11 vowel pad: TIMBRE through the vowels and back, COLOR up, a line over a held fifth, 0:22 FM bass: a line, then MOD > TIMBRE on, TIMBRE and COLOR up, 0:32 glass mallets: an arpeggio, SPICE up, 0:43 Track ▶ to wavetables: chords, TIMBRE sweeping the table, then the LFO on it, 0:54 chaotic drone: a low chord, LFO RATE up, the DIVE and VIBRATO pads.
+
 ### 6 grains
+
+> **Inspired by** the MicroFreak's granular engines, and granular synthesis in general. Not a replica.
 
 `patches/grains/grains_v1.axp`. A mono granular synth: up to 20 grains (SCAN, CLOUD or HIT) from a sample in SDRAM,
 into a stereo filter and amp, with freak's envelopes, LFO and effects and a
@@ -366,10 +429,14 @@ starter bank of 8, rendered with freak's oscillators, is in
 `objects/grains_wav/` and goes to the card with the patch. Presets not
 tuned by ear.
 
-Listen: [`docs/audio/grains.mp3`](docs/audio/grains.mp3) (0:32): the eight
+Listen (host render): [`docs/audio/grains.mp3`](docs/audio/grains.mp3) (0:32): the eight
 presets on the starter bank, each C4 held with a short phrase over it.
 
+Tour (host render): [`docs/audio/grains_tour.mp3`](docs/audio/grains_tour.mp3) (1:08): 0:00 init cloud on source 1 (vowels), POSITION from start to end; 0:12 SIZE short (9 ms) then long (0.6 s), DENSITY up, SPRAY up; 0:24 source 2 (chords), a legato line with POSITION drifting through the chords; 0:38 HIT on source 4 (bells): a burst per note, SPICE up, the REVERSE pad; 0:51 SCAN on source 7 (arpeggio): 0:52 real time, 0:56 a fifth of it, 0:59 FREEZE with the OCTAVE pad, 1:03 backwards.
+
 ### 7 aeolian
+
+> **Inspired by** the aeolian harp, a string instrument played by the wind (the wake-oscillator model of Facchinetti and de Langre). Not a replica.
 
 `patches/aeolian/aeolian_v1.axp`. A wind harp. Eight waveguide strings are
 never played directly: a wind blows across them. Each string sheds vortices
@@ -381,10 +448,14 @@ wake locks in and that harmonic sings. The wind is steady, gusty
 diameters, the pads are gusts, calm, storm, pluck and mute. Presets not
 tuned by ear.
 
-Listen: [`docs/audio/aeolian.mp3`](docs/audio/aeolian.mp3) (1:36): the eight
+Listen (host render): [`docs/audio/aeolian.mp3`](docs/audio/aeolian.mp3) (1:36): the eight
 presets, the first 12 s of each (the wind on its tuning, a new key at 8 s).
 
+Tour (host render): [`docs/audio/aeolian_tour.mp3`](docs/audio/aeolian_tour.mp3) (1:28): the wind and your hands, from the power-on preset (breeze): 0:00 STEADY air, WIND up from 2.5 to 11 m/s and back (the strings climb their harmonics and come down), 0:16 GUSTY, GUSTS and GUST RATE up, the GUST pad pressed harder and harder, then CALM, 0:32 GLIDE up, TUNING HARMONIC, keys D2 G2 A2 retune it gliding, then FIFTHS, 0:50 CHORD with four more keys, strings 8 to 3 off (each rings out), strings 1 and 2 thicker and thinner, the strings back on, 1:06 LORENZ, COUPLING up, the mod wheel, HOLD WIND, PLUCK ALL, the bend slackens the strings, 1:20 RING longer and CALM held: the wind dies, a last PLUCK ALL rings out.
+
 ### 8 westcoast
+
+> **Inspired by** Buchla's 259 complex oscillator, 292 low-pass gate, 281 function generator and 266 Source of Uncertainty. Not a replica.
 
 `patches/westcoast/westcoast_v1.axp`. Four voices of west-coast style
 synthesis: a complex oscillator (a modulation oscillator morphing sine,
@@ -394,10 +465,14 @@ generator (rise, fall; transient, sustain or cycle), with random values per
 note and a slow random drift. The faders play the timbre: ratio, FM, shape,
 fold, symmetry, rise, fall, gate decay. Presets not tuned by ear.
 
-Listen: [`docs/audio/westcoast.mp3`](docs/audio/westcoast.mp3) (0:34): the
+Listen (host render): [`docs/audio/westcoast.mp3`](docs/audio/westcoast.mp3) (0:34): the
 eight presets, each a five-note line and a held fifth.
 
+Tour (host render): [`docs/audio/westcoast_tour.mp3`](docs/audio/westcoast_tour.mp3) (1:13): 0:00 folded lead: TIMBRE (the fold) and SYMMETRY moving over a line, 0:11 bell arpeggio: RATIO free (inharmonic), then RATIO SNAP on and RATIO up through the simple ratios, FM up, 0:22 marimba: the gate struck by each key, DECAY longer, 0:32 PING off and FUNC MODE to CYCLE: the function pulses the gate, FALL and FUNC>TIMBRE moving, 0:42 uncertain plonk: UNCERTAINTY off then full, the RANDOM pad, 0:52 low thump: a bass line with the FOLD and FM pads pressed harder and softer, 1:02 metal drone held (HOLD): TIMBRE up, LPG BIAS open and back.
+
 ### 9 pads
+
+> **Inspired by** the PADsynth algorithm of Nasca Octavian Paul (ZynAddSubFX).
 
 `patches/pads/pads_v1.axp`. Five voices of spectral pads. Each sound is a
 set of long wavetables the board builds itself: every partial of a harmonic
@@ -414,10 +489,14 @@ reads two tables; six voices took 68.5 % and 95 %, eight would pass 100 %);
 a rebuild crossfades at most two voices at once. A table takes about 0.6 s
 to build while playing, the whole sound about 4 s.
 
-Listen: [`docs/audio/pads.mp3`](docs/audio/pads.mp3) (1:01): the eight
+Listen (host render): [`docs/audio/pads.mp3`](docs/audio/pads.mp3) (1:01): the eight
 presets, the usual phrase played slower (2 s chords), dry.
 
+Tour (host render): [`docs/audio/pads_tour.mp3`](docs/audio/pads_tour.mp3) (1:12): 0:00 warm pad chords: CUTOFF down and up, RESONANCE up, 0:11 BANDWIDTH narrow (clear), then very wide (wind), each time under a held chord that morphs as the board rebuilds the sound, 0:26 BRIGHT up, then HARMONICS down to a few partials, 0:42 PROFILE to CHOIR, then BELL with STRETCH and a struck envelope, 1:01 dark drone: LFO>CUTOFF up, the TREMOLO pad.
+
 ### 10 strings
+
+> **Inspired by** the divide-down string ensembles of the 1970s as a family (the Solina, the Korg Delta and their kin), not one machine. Not a replica.
 
 `patches/strings/strings_v1.axp`. A divide-down string ensemble: every key
 sounds (12 at once, releases included), each with its own envelope; twelve
@@ -430,10 +509,14 @@ ear. Board (2026-12-05): idle 49.5 %, a chord 59.5 %, 8 keys 72 %, all 12
 key slots with every section, the deepest ensemble and the delay 83 % (16
 slots took 93.5 %).
 
-Listen: [`docs/audio/strings.mp3`](docs/audio/strings.mp3) (0:45): the eight
+Listen (host render): [`docs/audio/strings.mp3`](docs/audio/strings.mp3) (0:45): the eight
 presets, dry.
 
+Tour (host render): [`docs/audio/strings_tour.mp3`](docs/audio/strings_tour.mp3) (1:09): 0:00 the sections as drawbars: VIOLA and CELLO down and back, VIOLIN down; 0:14 ENSEMBLE off, then on, ENS MODE SLOW, then FAST, ENS DEPTH up; 0:27 BASS below SPLIT under a left-hand line, then BASS on every key; 0:38 RES and ENV>CUT up, then a shorter ATTACK; 0:51 accents by VELOCITY, then a longer DECAY (pizzicato); 0:59 VIBRATO deeper and slower, the SWELL pad on the last note.
+
 ### 11 duo
+
+> **Inspired by** the ARP Odyssey: its duophonic keyboard, sync, ring modulator, S/H and both filter revisions, after Paul Till's notes on them. Not a replica.
 
 `patches/duo/duo_v1.axp`. A duophonic two-oscillator synth: the lowest key
 plays VCO1, the highest VCO2 (one key plays both). Saw and pulse with PWM,
@@ -450,10 +533,14 @@ original's slider switches. No effects, no velocity. Presets not tuned by
 ear. Board (2026-12-05, the new filters): idle and two keys 57 %, the
 costliest settings 71–71.5 %.
 
-Listen: [`docs/audio/duo.mp3`](docs/audio/duo.mp3) (0:45): the eight
+Listen (host render): [`docs/audio/duo.mp3`](docs/audio/duo.mp3) (0:45): the eight
 presets, dry.
 
+Tour (host render): [`docs/audio/duo_tour.mp3`](docs/audio/duo_tour.mp3) (0:52): 0:00 a held low key on VCO 1 under a line on VCO 2, then PORTAMENTO on and the low part glides; 0:11 SYNC: VCO 2 COARSE swept, its ADSR sweep deeper, VCO 1's saw faded in; 0:21 ring-modulator bells with VCO 2 FINE swept, then a held low key: the ring of two notes; 0:31 S/H on the VCF: LFO FREQ slower then fast, LAG, DECAY; 0:41 VCF TYPE II with RESONANCE up to a whistle, then TYPE I with RESONANCE and VCF FREQ.
+
 ### 12 soliton
+
+> **Inspired by** soliton physics: the Korteweg–de Vries, Burgers, Kuramoto–Sivashinsky and nonlinear Schrödinger equations.
 
 `patches/soliton/soliton_v1.axp` (slot 4 until 2026-12-02, back as slot 12 on
 2026-12-05). Three voices whose oscillator is a wave field on a ring
@@ -463,10 +550,14 @@ speed up or strike it. Track ◀ ▶ picks the equation; the FIELD page sets
 its time, size, seed and damping. Play is free here (no HOLD: the keys go
 straight to the voices). Presets not tuned by ear.
 
-Listen: [`docs/audio/soliton.mp3`](docs/audio/soliton.mp3) (0:40): the eight
+Listen (host render): [`docs/audio/soliton.mp3`](docs/audio/soliton.mp3) (0:40): the eight
 presets, each C3 and then G3 and C4 over it, dry.
 
+Tour (host render): [`docs/audio/soliton_tour.mp3`](docs/audio/soliton_tour.mp3) (1:07): the four equations under one held chord, then the time pads and a line: 0:00 SOLITON, TIMBRE up, the chord again from a bump (COLOR), RATE up, 0:12 SHOCK under the held chord (COLOR is now DRIVE: a steady saw), TIMBRE down and up, 0:22 CHAOS, COLOR down (the pulses break into chaos), TIMBRE down (fewer cells), 0:33 ROGUE (the notes start again), TIMBRE up, COLOR to carrier 3, 0:44 one note: FREEZE, REWIND, FAST, KICK, 0:55 preset shock pluck, SPICE: a line in C minor.
+
 ### 13 dream
+
+> **Inspired by** music from loops of unrelated lengths that never line up again, the idea behind Brian Eno's *Music for Airports*.
 
 `patches/dream/dream_v1.axp`. A generative patch that plays by itself,
 slowly, with no beat. Eight loops in four layers (deep, mid, high, air)
@@ -481,11 +572,15 @@ reverb. Stop pauses it; Quantise freezes it. Presets not tuned by ear.
 Board (2026-12-05): idle 48 %, densest 57 %, every voice sounding 79 %
 (sixteen voices took 91.5 %; the presets never keep more than 11 busy).
 
-Listen: [`docs/audio/dream.mp3`](docs/audio/dream.mp3) (1:28): the presets
+Listen (host render): [`docs/audio/dream.mp3`](docs/audio/dream.mp3) (1:28): the presets
 playing by themselves, rendered **through the patch's delay and reverb**
 (unlike the other demos: a generative patch is mostly its tails).
 
+Tour (host render): [`docs/audio/dream_tour.mp3`](docs/audio/dream_tour.mp3) (1:26): through its delay and reverb: 0:00 slow tide; one key (C) sets C lydian, 0:07 Track ▶ C dorian; 0:14 a chord (A♭ C E♭ G) becomes the harmony, DENSITY up, CYCLE shorter; 0:28 a new chord (F A♭ C E♭ G), MUTATE up, RANGE wider; 0:42 MID and HIGH off (DEEP and AIR alone), TIMBRE up, COLOR to 3.5 (bell), 0:49 MID back; 0:56 the pads SHIMMER, SCATTER, WARBLE and BLOOM held in turn; 1:10 FREEZE with SWELL held, 1:18 PAUSE: it rings out.
+
 ### 14 plate
+
+> **Inspired by** modal synthesis (an object as a sum of ringing modes) and sound sculpture.
 
 `patches/plate/plate_v1.axp`. A resonant-object sculpture by modal
 synthesis: each key strikes its own copy of an object tuned to it (three
@@ -498,10 +593,14 @@ audio input, or fed back into itself until it sings. Presets not tuned by
 ear. Board (2026-12-05): idle 41.5 %, three struck 64 %, bowed 76 %, every
 exciter on all three 81.5 % (four copies of 20 partials overloaded it).
 
-Listen: [`docs/audio/plate.mp3`](docs/audio/plate.mp3) (0:45): the eight
+Listen (host render): [`docs/audio/plate.mp3`](docs/audio/plate.mp3) (0:45): the eight
 presets, dry.
 
+Tour (host render): [`docs/audio/plate_tour.mp3`](docs/audio/plate_tour.mp3) (1:11): 0:00 the eight GEOMETRIES (string to chaos), the same three notes on each, 0:13 a bell chord rings while MORPH bends it and back, 0:23 bars: an arpeggio while MATERIAL goes from wood to metal, POSITION from the edge to the middle, CRACK up, 0:35 a drum: PLACE (the keys strike one object from edge to middle), MALLET bounce, then roll, GRIT and HARDNESS up, 0:45 a plate bowed (BOW fader, BOW SPEED, PRESSURE), then SCRAPE, 0:56 a bell fifth that sings by itself (FEED), FEED TONE down and up, MORPH on the mod wheel.
+
 ### 15 howl
+
+> **Inspired by** feedback delay networks and feedback instruments: sound that sustains itself through a loop.
 
 `patches/howl/howl_v1.axp`. A feedback network that sings by itself, as a
 mixing desk patched back into its own inputs. Six channels, each a delay
@@ -516,10 +615,14 @@ FLIP (an octave down, hollow), the audio input through the loops. No
 reverb: the network makes its own space. Presets not tuned by ear. Board
 (2026-12-05): 69.5 % droning, 84.5 % at the costliest settings.
 
-Listen: [`docs/audio/howl.mp3`](docs/audio/howl.mp3) (1:04): the eight
+Listen (host render): [`docs/audio/howl.mp3`](docs/audio/howl.mp3) (1:04): the eight
 presets, dry, each fading in and out.
 
+Tour (host render): [`docs/audio/howl_tour.mp3`](docs/audio/howl_tour.mp3) (1:23): 0:00 gestures: one key (its octave and twelfth), two keys, three, one, each blooming while held and dying on release, 0:17 struck room: a chord struck, then held while FEEDBACK comes up until it howls, 0:30 DRONE: it sings alone; LINK up, MATRIX from PAIRS through RING and ALL to RANDOM, MOTION, 0:44 SPREAD to a fifth, SPIRAL (a rising stair), WARP, 0:57 DRIVE, the four SATURATORS, BREATHE (it pumps), 1:09 a new gesture, the FLIP pad (an octave down, hollow), SHORT and SMEAR, OCTAVE down, SCREAM, 1:21 SILENCE.
+
 ### 16 colony
+
+> **Inspired by** Conway's Game of Life and its relatives (HighLife, Seeds, Day & Night) as a sequencer, Euclidean rhythms (Toussaint) as anchors, and the groovebox.
 
 `patches/colony/colony_v1.axp`. A groovebox whose patterns live. The 8
 tracks × 16 steps grid is a cellular automaton on a torus: every 1, 2, 4 or
@@ -537,8 +640,10 @@ row (harder: a roll), Capture rolls a new colony, Quantise freezes it.
 Presets not tuned by ear. Measured on the board: stopped 37 %, preset 1
 58.5 %, every track on every step at 180 BPM 67.5 %.
 
-Listen: [`docs/audio/colony.mp3`](docs/audio/colony.mp3) (1:14): the eight
+Listen (host render): [`docs/audio/colony.mp3`](docs/audio/colony.mp3) (1:14): the eight
 presets from their top pads, 9 s each, dry.
+
+Tour (host render): [`docs/audio/colony_tour.mp3`](docs/audio/colony_tour.mp3) (1:18): one groove living for 38 bars: 0:00 first colony from its top pad, GENERATION every bar; 0:12 DICE (a new colony) and LIFE up on six tracks; 0:25 RULE ▶ HIGHLIFE, SEEDS, DAY & NIGHT; 0:37 gliders into SNARE and CLAP (bottom pads), FREEZE, KICK and BASS muted for two bars; 0:50 back in, more ANCHOR hits, new bass notes from the keys (A1 C2 E2 G2), the BASS tone opening; 1:02 FREEZE off, TEMPO up to 140, SWING, RULE to SPARSE, then PULSE with the MOD wheel up.
 
 prism (slot 16 until 2026-12-05, a spectral sculpture: an STFT that pulls
 noise and the input onto the keys' harmonics) left the switcher: to Nuno it
@@ -591,6 +696,9 @@ There are host renderers for most instruments (`make render_grains`,
 
 ### 6.2 Measuring on the board
 
+<details>
+<summary>Measured DSP load and memory, patch by patch</summary>
+
 `Ksoloti -runTest <patch.axp | dir>` compiles, uploads, runs for 1 s and
 logs the DSP load. Close the GUI patcher first, since it holds the USB
 connection. `patches/bench_*` are silent benchmarks; `objects/dev/*_cycles`
@@ -635,7 +743,12 @@ count CPU cycles with the DWT counter.
 | Warps | 46 % | ~0 |
 | Clouds | 79–103 % | ~0, too heavy next to voices |
 
+</details>
+
 ### 6.3 Repository layout
+
+<details>
+<summary>Every file and folder</summary>
 
 | Path | What |
 |---|---|
@@ -673,7 +786,7 @@ count CPU cycles with the DWT counter.
 | `lib/pads_ctl.h`, `lib/pads_voice.h`, `lib/pads_build.h`, `lib/pads_build_board.h`, `lib/pad_fft.h`, `objects/pads_*.axo`, `tests/test_pads.cpp`, `tests/render_pads.cpp`, `patches/bench_pads/`, `mk/pads.mk` | The pads patch: the controller, the voices, the PADsynth table builder (spectrum, a real inverse FFT of 2^17 points, the board thread), tests and the demo render. |
 | `lib/strings_ctl.h`, `lib/strings_voice.h`, `objects/strings_*.axo`, `objects/dev/strings_cycles.axo`, `tests/test_strings.cpp`, `tests/render_strings.cpp`, `patches/bench_strings/`, `mk/strings.mk` | The strings patch: the divide-down clocks, the per-key envelopes, the sections, the three-phase ensemble; tests and the demo render. |
 | `lib/duo_voice.h`, `lib/duo_ctl.h`, `lib/ladder_nl.h`, `objects/duo_*.axo`, `tests/test_duo.cpp`, `tests/duo_ctl_ref.h`, `tests/duo_osc_ref.h`, `tests/render_duo.cpp`, `mk/duo.mk` | The duo patch: two oscillators with time-ordered BLEP events (saw, pulse, sync, the XOR ring), noise, sample and hold, the two filter types (lib/ladder_nl.h: the 2-pole OTA filter and the transistor ladder, shared with quartet's OTA cascade), AR and ADSR, the duophonic keyboard and portamento memory; tests (with frozen copies of the controller and the oscillators, which the current ones must match bit for bit) and the demo render. |
-| `lib/plate_voice.h`, `lib/plate_ctl.h`, `objects/plate_*.axo`, `objects/dev/plate_cycles.axo`, `tests/test_plate.cpp`, `tests/render_plate.cpp`, `patches/bench_plate/`, `mk/plate.mk` | The plate patch: four voices of twenty modes as decaying phasors (geometries, morph, the exciters: mallet, bow, scrape, input, feedback), its controller; tests and the demo render. |
+| `lib/plate_voice.h`, `lib/plate_ctl.h`, `objects/plate_*.axo`, `objects/dev/plate_cycles.axo`, `tests/test_plate.cpp`, `tests/render_plate.cpp`, `patches/bench_plate/`, `mk/plate.mk` | The plate patch: three voices of twelve modes as decaying phasors (geometries, morph, the exciters: mallet, bow, scrape, input, feedback), its controller; tests and the demo render. |
 | `lib/colony_seq.h`, `lib/colony_voice.h`, `lib/colony_ctl.h`, `objects/colony_*.axo`, `objects/dev/colony_cycles.axo`, `tests/test_colony.cpp`, `tests/render_colony.cpp`, `patches/bench_colony/`, `mk/colony.mk` | The colony groovebox (slot 16): the cellular automaton (bit-sliced, eight rules, the guard), the Euclidean anchors and the sample-exact clock; the eight synthesized tracks, declicked by construction; the controller (Launchkey mapping, presets, the bass from the keys); tests and the demo render. |
 | `lib/prism_fft.h`, `lib/prism_engine.h`, `lib/prism_ctl.h`, `objects/prism_*.axo`, `objects/dev/prism_cycles.axo`, `tests/test_prism.cpp`, `tests/render_prism.cpp`, `patches/bench_prism/`, `mk/prism.mk` | The prism patch (out of the switcher since 2026-12-05): the STFT (1024 points, hop 256), the bin-by-bin engine (tune to the comb, freeze, blur, smear, gate, shift, stretch), the sources and controller; tests and the demo render. |
 | `lib/howl_net.h`, `lib/howl_ctl.h`, `objects/howl_*.axo`, `objects/dev/howl_cycles.axo`, `tests/test_howl.cpp`, `tests/render_howl.cpp`, `patches/bench_howl/`, `mk/howl.mk` | The howl patch: six feedback channels (delay line, damping, band-pass at the note, saturator) coupled by a morphing matrix, the output limiter and DC blocker; its controller; tests and the demo render. |
@@ -692,7 +805,12 @@ count CPU cycles with the DWT counter.
 | `patches/dev/midi_monitor.axp`, `objects/dev/` | Forwards the USB-host controller's MIDI to the laptop, for mapping controllers. |
 | `tools/axo_dfu.c` | Puts the board into Rescue Mode (DFU) over USB, without pressing S1. |
 
+</details>
+
 ### 6.4 Notes and pitfalls
+
+<details>
+<summary>Lessons learned the hard way</summary>
 
 - **No SD card access, and no logging, in a MIDI handler.** The MIDI handlers
   run in firmware threads with 256-byte stacks (USB device MIDI, serial
@@ -750,6 +868,8 @@ count CPU cycles with the DWT counter.
   `./tests/render_freak out.wav <shape> <note>` renders the same voice code
   with the real Braids oscillator, under AddressSanitizer, and prints level
   and fundamental.
+
+</details>
 
 ### `tools/axo_dfu`
 

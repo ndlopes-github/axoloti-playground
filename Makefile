@@ -26,7 +26,7 @@ test: tests/run_tests tests/run_grains tests/run_grains_ctl tests/run_groove tes
 	./tests/run_west
 	./tests/run_dexed
 
-tests/run_tests: tests/test_freak.cpp lib/freak_dsp.h lib/launchkey_ctl.h lib/patch_pads.h
+tests/run_tests: tests/test_freak.cpp lib/freak_dsp.h lib/launchkey_ctl.h lib/patch_pads.h tests/click_metric.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 tests/run_grains: tests/test_grains.cpp lib/grains.h lib/freak_dsp.h
@@ -35,7 +35,7 @@ tests/run_grains: tests/test_grains.cpp lib/grains.h lib/freak_dsp.h
 tests/run_grains_ctl: tests/test_grains_ctl.cpp lib/grains_voice.h lib/grains_ctl.h lib/grains_bank.h lib/wav.h lib/grains.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
-tests/run_groove: tests/test_groove.cpp lib/groove_ctl.h lib/groove_seq.h lib/groove_synth.h lib/groove_drums.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
+tests/run_groove: tests/test_groove.cpp lib/groove_ctl.h lib/groove_seq.h lib/groove_synth.h lib/groove_drums.h lib/grains.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h tests/click_metric.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 SOLITON_DEPS = lib/soliton_voice.h lib/soliton_ctl.h lib/soliton_field.h lib/pde_fft.h third_party/cmsis_fft/cmsis_cfft.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
@@ -45,7 +45,7 @@ tests/run_soliton: tests/test_soliton.cpp $(SOLITON_DEPS)
 
 AEOLIAN_DEPS = lib/aeolian_ctl.h lib/aeolian_harp.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
 
-tests/run_aeolian: tests/test_aeolian.cpp $(AEOLIAN_DEPS)
+tests/run_aeolian: tests/test_aeolian.cpp $(AEOLIAN_DEPS) tests/click_metric.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 tests/run_switch: tests/test_switch.cpp lib/patch_switch.h lib/patch_pads.h
@@ -105,7 +105,7 @@ docs/grains_cheatsheet.pdf: docs/grains_cheatsheet.tex
 FW ?= $(HOME)/.local/opt/ksoloti-1.1.0/ksoloti-1.1.0/firmware
 render: tests/render_freak
 
-tests/render_freak: tests/render_freak.cpp lib/freak_voice.h lib/freak_dsp.h lib/launchkey_ctl.h lib/patch_pads.h lib/braids_init.h third_party/braids/digital_oscillator.cc
+tests/render_freak: tests/render_freak.cpp lib/freak_voice.h lib/freak_dsp.h lib/launchkey_ctl.h lib/patch_pads.h lib/braids_init.h third_party/braids/digital_oscillator.cc tests/click_metric.h
 	$(CXX) -std=c++11 -O1 -g -fsanitize=address -w -I$(FW) -I$(FW)/mutable_instruments -o $@ tests/render_freak.cpp third_party/braids/digital_oscillator.cc $(FW)/mutable_instruments/braids/braids_resources.cpp $(FW)/mutable_instruments/stmlib/utils/random.cpp
 
 .PHONY: render
@@ -130,7 +130,7 @@ kit:
 #   make render_grains && ./tests/render_grains <out dir>
 render_grains: tests/render_grains
 
-tests/render_grains: tests/render_grains.cpp lib/grains_voice.h lib/grains_ctl.h lib/grains_bank.h lib/wav.h lib/grains.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
+tests/render_grains: tests/render_grains.cpp lib/grains_voice.h lib/grains_ctl.h lib/grains_bank.h lib/wav.h lib/grains.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h tests/click_metric.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 .PHONY: render_grains
@@ -139,7 +139,7 @@ tests/render_grains: tests/render_grains.cpp lib/grains_voice.h lib/grains_ctl.h
 # reverb): make render_groove && ./tests/render_groove out.wav [kit dir] [preset]
 render_groove: tests/render_groove
 
-tests/render_groove: tests/render_groove.cpp lib/groove_mix.h lib/groove_ctl.h lib/groove_seq.h lib/groove_synth.h lib/groove_drums.h lib/grains_bank.h lib/wav.h
+tests/render_groove: tests/render_groove.cpp lib/groove_mix.h lib/groove_ctl.h lib/groove_seq.h lib/groove_synth.h lib/groove_drums.h lib/grains_bank.h lib/grains.h lib/wav.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h tests/click_metric.h
 	$(CXX) -std=c++11 -O1 -g -fsanitize=address -w -DTEST -I$(FW) -I$(FW)/mutable_instruments -o $@ tests/render_groove.cpp
 
 .PHONY: render_groove
@@ -152,7 +152,7 @@ docs/groove_cheatsheet.pdf: docs/groove_cheatsheet.tex
 #   ./tests/render_soliton <out dir> probe    the numbers dev/probe logs on the board
 render_soliton: tests/render_soliton
 
-tests/render_soliton: tests/render_soliton.cpp $(SOLITON_DEPS)
+tests/render_soliton: tests/render_soliton.cpp $(SOLITON_DEPS) tests/click_metric.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 .PHONY: render_soliton
@@ -165,7 +165,7 @@ docs/soliton_cheatsheet.pdf: docs/soliton_cheatsheet.tex
 #   ./tests/render_aeolian <out dir> probe    the numbers dev/probe logs on the board
 render_aeolian: tests/render_aeolian
 
-tests/render_aeolian: tests/render_aeolian.cpp $(AEOLIAN_DEPS)
+tests/render_aeolian: tests/render_aeolian.cpp $(AEOLIAN_DEPS) tests/click_metric.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 .PHONY: render_aeolian
@@ -193,7 +193,7 @@ docs/raw_cheatsheet.pdf: docs/raw_cheatsheet.tex
 
 QUARTET_DEPS = lib/quartet_ctl.h lib/quartet_voice.h lib/ladder_nl.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
 
-tests/run_quartet: tests/test_quartet.cpp $(QUARTET_DEPS)
+tests/run_quartet: tests/test_quartet.cpp $(QUARTET_DEPS) tests/click_metric.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 # Host render of the quartet voice (dry), for comparing by ear:
@@ -234,10 +234,10 @@ dexed_banks:
 # Host renders of dexed's favourites, westcoast's and quartet's presets (dry),
 # and the sound demos in docs/audio/ (tools/make_demos.sh: ffmpeg, bc).
 render_dexed: tests/render_dexed
-tests/render_dexed: tests/render_dexed.cpp $(DEXED_DEPS)
+tests/render_dexed: tests/render_dexed.cpp $(DEXED_DEPS) tests/click_metric.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 render_west: tests/render_west
-tests/render_west: tests/render_west.cpp $(WEST_DEPS)
+tests/render_west: tests/render_west.cpp $(WEST_DEPS) tests/click_metric.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 render_quartet_presets: tests/render_quartet_presets
 tests/render_quartet_presets: tests/render_quartet_presets.cpp $(QUARTET_DEPS)

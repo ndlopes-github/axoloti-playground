@@ -15,6 +15,8 @@
 //    its attractor.
 //  - Every preset and weather, the loudest wind: finite and bounded.
 //  - The mapping the cheat sheet documents.
+//  - String buttons: no click at off or on, in every preset under wind; a
+//    string switched off rings out, then idles once silent.
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -22,6 +24,7 @@
 #include <vector>
 
 #include "../lib/aeolian_ctl.h"
+#include "click_metric.h"
 
 using namespace freak;
 
@@ -370,6 +373,104 @@ static void test_ctl() {
     }
 }
 
+
+// String buttons (2026-12-05, found by the tour render): a string switched
+// off was cut dead about 40 ms later, when the harp stopped computing it
+// while it still rang, and a string switched on resumed its frozen waves
+// at once: steps of 0.08-0.11 of full scale, click measure 7.7-62. Now a
+// string switched off rings out on its own decay and is skipped only once
+// its whole waveguide is below kHarpSilence (HarpString::listen), cleared,
+// so a switch on starts it from rest.
+struct AeoRun {
+    std::vector<float> L, R;
+    void push(const float *l, const float *r) {
+        for (int i = 0; i < kBlock; i++) { L.push_back(l[i]); R.push_back(r[i]); }
+    }
+    // the click measure around a press at t seconds: 10 ms before to 300 ms after
+    double click(double t) const {
+        const size_t a = (size_t)((t - 0.01) * kSampleRate), b = (size_t)((t + 0.3) * kSampleRate);
+        return std::fmax(click_ratio(L.data(), L.size(), a, b), click_ratio(R.data(), R.size(), a, b));
+    }
+    double rms(double t0, double t1) const {
+        double s = 0;
+        const size_t a = (size_t)(t0 * kSampleRate), b = (size_t)(t1 * kSampleRate);
+        for (size_t i = a; i < b; i++) s += 0.5 * ((double)L[i] * L[i] + (double)R[i] * R[i]);
+        return std::sqrt(s / (double)(b - a));
+    }
+};
+
+// Every preset under its wind: buttons 8, 7, 6, 5 off 0.4 s apart, then on.
+static void test_string_buttons() {
+    static AeolianCtl c;
+    static Harp h;
+    double worst = 0.0;
+    int worst_p = -1;
+    for (int p = 0; p < kNumAeoPresets; p++) {
+        c.init();
+        c.apply_preset(p);
+        c.tick();
+        h.init();
+        AeoRun run;
+        const double ev[8] = {3.0, 3.4, 3.8, 4.2, 6.0, 6.4, 6.8, 7.2};
+        const int btn[8] = {7, 6, 5, 4, 7, 6, 5, 4};
+        uint8_t tog[8] = {0, 0, 0, 0, 0, 0, 0, 0};  // the factory toggle: 127, then 0; each message acts
+        int next = 0;
+        for (long k = 0; k < (long)(8.0f * kControlRate); k++) {
+            if (next < 8 && k == (long)(ev[next] * kControlRate)) {
+                const int b = btn[next++];
+                tog[b] ^= 127;
+                c.midi(0xB0, (uint8_t)(11 + b), tog[b]);
+            }
+            c.tick();
+            h.tick(aeobus());
+            float l[kBlock], r[kBlock];
+            h.render(aeobus(), l, r);
+            run.push(l, r);
+        }
+        for (int e = 0; e < 8; e++) {
+            const double cr = run.click(ev[e]);
+            if (cr > worst) { worst = cr; worst_p = p; }
+        }
+    }
+    printf("string buttons: worst click measure over the presets %.1f (preset %d), 4 off and 4 on each\n", worst, worst_p);
+    CHECK(worst < 4.0, "a string button clicks: measure %.1f (preset %d)", worst, worst_p);
+}
+
+// Breeze with RING short (T60 1.1 s): all eight strings off at once. They
+// ring out (the output 0.3-0.4 s later is the decay, about -18 dB, not
+// silence), go idle once silent (the DSP saving), and switched on again
+// from idle start from rest: no click.
+static void test_string_ringout() {
+    static AeolianCtl c;
+    static Harp h;
+    c.init();
+    c.knob[APAGE_SOUND][AK_RING] = 40;  // aeo_ring: 1.08 s
+    c.tick();
+    h.init();
+    AeoRun run;
+    double idle_at = -1.0;
+    for (long k = 0; k < (long)(8.0f * kControlRate); k++) {
+        const double t = (double)k / kControlRate;
+        if (k == (long)(3.0f * kControlRate) || k == (long)(7.0f * kControlRate))
+            for (int b = 0; b < 8; b++) c.midi(0xB0, (uint8_t)(11 + b), k < 20000 ? 127 : 0);
+        c.tick();
+        h.tick(aeobus());
+        float l[kBlock], r[kBlock];
+        h.render(aeobus(), l, r);
+        run.push(l, r);
+        bool all = true;
+        for (int i = 0; i < kHarpStrings; i++) all = all && h.st[i].idle;
+        if (all && idle_at < 0.0) idle_at = t;
+    }
+    const double before = run.rms(2.8, 3.0), after = run.rms(3.3, 3.4), cr_off = run.click(3.0), cr_on = run.click(7.0);
+    printf("ring-out: all strings off at 3 s (T60 %.2f s): rms %.4f before, %.4f 0.3 s after (%.1f dB); all idle %.2f s after; "
+           "click measure %.1f off, %.1f on from idle\n",
+           aeo_ring(40), before, after, 20 * std::log10(after / before), idle_at - 3.0, cr_off, cr_on);
+    CHECK(after > 0.05 * before, "the strings did not ring out: rms %.4f after, %.4f before", after, before);
+    CHECK(idle_at > 3.5 && idle_at < 6.5, "idle %.2f s after the strings went off (want 0.5-3.5 s)", idle_at - 3.0);
+    CHECK(cr_off < 4.0 && cr_on < 4.0, "a click: %.1f off, %.1f on from idle", cr_off, cr_on);
+}
+
 int main() {
     test_tuning();
     test_ring_time();
@@ -378,6 +479,8 @@ int main() {
     test_wind();
     test_presets();
     test_ctl();
+    test_string_buttons();
+    test_string_ringout();
     if (failures) {
         printf("%d failure(s)\n", failures);
         return 1;

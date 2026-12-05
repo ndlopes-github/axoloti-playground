@@ -9,14 +9,14 @@ HOWL_DEPS = lib/howl_ctl.h lib/howl_net.h lib/launchkey_ctl.h lib/patch_pads.h l
 
 NEW_TESTS += test_howl
 
-tests/run_howl: tests/test_howl.cpp $(HOWL_DEPS)
+tests/run_howl: tests/test_howl.cpp $(HOWL_DEPS) tests/click_metric.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 test_howl: tests/run_howl
 	./tests/run_howl
 
 render_howl: tests/render_howl
-tests/render_howl: tests/render_howl.cpp $(HOWL_DEPS)
+tests/render_howl: tests/render_howl.cpp $(HOWL_DEPS) tests/click_metric.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 # The sheet: A4 landscape and the iPad page (also bound in docs/cheatsheets*.pdf: SHEETS).

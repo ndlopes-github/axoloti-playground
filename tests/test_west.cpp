@@ -9,8 +9,10 @@
 #include <cstdio>
 #include <cstdlib>
 #include <utility>
+#include <algorithm>
 #include <vector>
 
+#include "click_metric.h"
 #include "../lib/west_ctl.h"
 
 using namespace freak;
@@ -432,6 +434,85 @@ static void test_presets_audible(float vel, double min_peak) {
     }
 }
 
+// LPG MODE pressed while a chord rings (found 2026-12-05): the gate's gain
+// (LP's 1 against v^2) and cutoff (VCA's open filter) changed within one
+// sub-block. Worst scenes on the old code, a C minor chord released after
+// 0.1 s and the button pressed 0.1 s later: metal drone twice (LP -> VCA)
+// 36.8, low thump twice (COMBO -> LP) 28.9, bell once (VCA -> LP) 3.7. Now the
+// weights move over kWModeStep sub-blocks (5 ms): every scene under 4.
+static double west_lpg_scene(int preset, int presses, long at) {
+    static WestCtl c;
+    c.init();
+    c.apply_preset(preset);
+    WestVoice v[kWVoices];
+    for (int i = 0; i < kWVoices; i++) v[i].init((uint32_t)i + 1);
+    WestMix mix;
+    mix.init();
+    std::vector<float> y;
+    for (long b = 0; b < at + 1500; b++) {
+        if (b == 30) { c.midi(0x90, 48, 110); c.midi(0x90, 55, 110); c.midi(0x90, 63, 110); }
+        if (b == 330) { c.midi(0x80, 48, 0); c.midi(0x80, 55, 0); c.midi(0x80, 63, 0); }
+        if (b == at) for (int k = 0; k < presses; k++) c.midi(0xB0, 11, 127);
+        c.tick();
+        WestBus &B = wbus();
+        float o96[2 * kBlock] = {0}, o[kBlock];
+        for (int i = 0; i < kWVoices; i++) {
+            v[i].note = B.note[i];
+            v[i].gate = B.gate[i];
+            if (B.trig[i] != v[i].trig_seen) v[i].vel = B.vel[i];
+            v[i].trig = B.trig[i];
+            v[i].render(B.P, 0, o96);
+        }
+        mix.process(o96, o);
+        y.insert(y.end(), o, o + kBlock);
+    }
+    return click_ratio(y.data(), y.size(), (size_t)(at - 30) * kBlock, (size_t)(at + 300) * kBlock);
+}
+static void test_lpg_mode_switch() {
+    double worst = 0.0;
+    for (int p = 0; p < kNumWPresets; p++)
+        for (int presses = 1; presses <= 2; presses++)
+            for (long at : {90L, 330L, 630L, 1230L}) worst = std::max(worst, west_lpg_scene(p, presses, at));
+    std::printf("LPG MODE pressed while a chord rings: worst click measure %.1f over the presets\n", worst);
+    CHECK(worst < 4.0, "an LPG MODE change clicks: %.1f", worst);
+    // LP mode with LPG BIAS 0 (LPG MODE pressed twice from COMBO before the
+    // key): the released voice used to stop rendering once the light was out,
+    // cutting its low-passed rest (low thump 13175, uncertain plonk 10488)
+    double end = 0.0;
+    for (int p : {6, 7}) {
+        static WestCtl c;
+        c.init();
+        c.apply_preset(p);
+        c.midi(0xB0, 11, 127);
+        c.midi(0xB0, 11, 0);
+        WestVoice v[kWVoices];
+        for (int i = 0; i < kWVoices; i++) v[i].init((uint32_t)i + 1);
+        WestMix mix;
+        mix.init();
+        std::vector<float> y;
+        for (long b = 0; b < 15000; b++) {
+            if (b == 30) c.midi(0x90, 36, 110);
+            if (b == 3030) c.midi(0x80, 36, 0);
+            c.tick();
+            WestBus &B = wbus();
+            float o96[2 * kBlock] = {0}, o[kBlock];
+            for (int i = 0; i < kWVoices; i++) {
+                v[i].note = B.note[i];
+                v[i].gate = B.gate[i];
+                if (B.trig[i] != v[i].trig_seen) v[i].vel = B.vel[i];
+                v[i].trig = B.trig[i];
+                v[i].render(B.P, 0, o96);
+            }
+            mix.process(o96, o);
+            y.insert(y.end(), o, o + kBlock);
+        }
+        CHECK(wbus().P.lpg_mode == WL_LP && v[0].idle(), "preset %d: not in LP mode, or the voice not idle after 4 s", p + 1);
+        end = std::max(end, click_ratio(y.data(), y.size(), (size_t)3030 * kBlock, y.size() - 1000));
+    }
+    std::printf("LP mode, a note's end: worst click measure %.1f\n", end);
+    CHECK(end < 4.0, "an LP-mode note's end clicks: %.1f", end);
+}
+
 int main() {
     wtab().init();
     test_sine();
@@ -446,6 +527,7 @@ int main() {
     test_presets_audible(0.8f, 0.1);
     test_presets_audible(0.5f, 0.0);
     test_presets_audible(0.3f, 0.05);  // a soft key: -26 dBFS at least
+    test_lpg_mode_switch();
     if (failures) {
         std::printf("%d failure(s)\n", failures);
         return 1;

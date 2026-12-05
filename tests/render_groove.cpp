@@ -7,11 +7,24 @@
 //      (Fm9, Bb13, Gm9, Cm9, 3 + 5 beats each pair, as apc-chord's broken
 //      beat progression), Record off
 //   3. the loop plays on: drums and the recorded chords
-//   make render_groove && ./tests/render_groove out.wav [kit dir] [preset] [drums|chords|tour]
+//   make render_groove && ./tests/render_groove out.wav [kit dir] [preset] [drums|chords|tour|demo|perform|jazz]
 // "tour": instead, each of the 16 styles for one lap, drums only, with its levels.
 // "demo": the chords recorded over broken beat in lap 1, then one lap per
 // setting: as written, SPARSE, BUSY, EVOLVE, a variation, and the CHORDS
 // page (rhythm, arp, transpose + variation + lay back).
+// "perform": the chords recorded over broken beat in lap 1, then the synth
+// (WAVE and SHAPE on Track < >, LFO RATE and DEPTH, CRUSH), the BEAT page's
+// KICK TUNE, SNARE TUNE and HAT DECAY, the PERFORM pads (REPEAT 1/4 1/8
+// 1/16, KILL KICK and SNARE, FILL) and the scenes (SCENE 1 stored, a new
+// style, SCENE 1 and SCENE 2 recalled on bar lines). Every control is the
+// MIDI message the Launchkey sends; knobs and faders move as a hand turns
+// them, through the controller's pickup.
+// "jazz": four sections, each a broken-beat style with a 4-bar progression
+// of 4-note voicings recorded in its first loop and played back in its
+// second, with one CHORDS page or synth setting (ii-V-I-VI over broken
+// ride, a minor one over broken swing, a modal one over broken triplet, a
+// descending one over broken dusty).
+// Both print each scene's start, peak, rms and tests/click_metric.h's ratio.
 #include <cmath>
 #include <cstdio>
 #include <algorithm>
@@ -21,8 +34,245 @@
 
 #include "../lib/grains_bank.h"
 #include "../lib/groove_mix.h"
+#include "click_metric.h"
 
 using namespace freak;
+
+// ---- perform and jazz: a script of Launchkey messages at loop beats
+// (beats since Play, so a style's new tempo keeps the script on the beat).
+struct TMsg { double beat; uint8_t s, d1, d2; };
+// A knob or fader turned from b0 to b1 towards target (see plan_turn).
+struct TTurn { double b0, b1; uint8_t cc; int target, from, end, last, state; };
+struct TScene { double beat; const char *name; };
+struct TChord { double at, len; uint8_t n[4]; };
+struct Script {
+    std::vector<TMsg> msg;
+    std::vector<TTurn> turn;
+    std::vector<TScene> scene;
+    uint8_t fbtn[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0};  // fader buttons toggle 127 / 0 (factory mode)
+    void cc(double b, uint8_t s, uint8_t d1, uint8_t d2) { msg.push_back({b, s, d1, d2}); }
+    void press(double b, uint8_t d1) { cc(b, 0xBF, d1, 127); cc(b, 0xBF, d1, 0); }  // a ch 16 button
+    void button(double b, int n) { fbtn[n - 1] ^= 127; cc(b, 0xB0, (uint8_t)(10 + n), fbtn[n - 1] ? 127 : 0); }
+    void hold(double b0, double b1, uint8_t on, uint8_t note) { cc(b0, on, note, 100); cc(b1, (uint8_t)(on - 0x10), note, 0); }
+    void tap(double b, uint8_t on, uint8_t note) { hold(b, b, on, note); }
+    void knob(double b0, double b1, uint8_t c, int target) { turn.push_back({b0, b1, c, target, 0, 0, -1, 0}); }
+    void at(double b, const char *name) { scene.push_back({b, name}); }
+    void chords(double base, const TChord *ch, int n) {
+        for (int i = 0; i < n; i++)
+            for (int j = 0; j < 4; j++) {
+                cc(base + ch[i].at, 0x90, ch[i].n[j], (uint8_t)(92 - 6 * j));
+                cc(base + ch[i].at + ch[i].len, 0x80, ch[i].n[j], 0);
+            }
+    }
+};
+
+// The Drum-mode pad note of kit pad k (inverse of GrooveCtl::drum_pad).
+static uint8_t kit_pad_note(int k) {
+    for (int n = 36; n <= 51; n++)
+        if (GrooveCtl::drum_pad((uint8_t)n) == k) return (uint8_t)n;
+    return 36;
+}
+// STYLE (the upper button right of the pads) held + Drum pad st + 1.
+static void style_msgs(Script &s, double b, int st) {
+    s.cc(b, 0xBF, 104, 127);
+    s.cc(b, 0x99, kit_pad_note(st), 100);
+    s.cc(b, 0x99, kit_pad_note(st), 0);
+    s.cc(b, 0xBF, 104, 0);
+}
+
+// Which page and knob (or fader) a ch 1 CC moves in groove; false if neither.
+static bool groove_slot(uint8_t cc, int &pg, int &k, bool &fader) {
+    fader = false;
+    const int pc = pot_cc(cc);
+    if (pc >= 0) { const int m = pc >> 3; pg = m == POT_SOUND ? GV_SYNTH : m == POT_MOD ? GV_CHORDS : GV_GROOVE; k = pc & 7; return true; }
+    if (cc >= kBeatCC0 && cc < kBeatCC0 + 8) { pg = GV_BEAT; k = cc - kBeatCC0; return true; }
+    if (cc >= 71 && cc <= 79) { pg = 0; k = cc - 71; fader = true; return true; }
+    return false;
+}
+
+// The sweep a hand makes to bring knob k of page pg (or fader k) to target:
+// it starts where the physical control is (never moved: at the stored
+// value, so the pickup catches at once) and ends on the CC value at which
+// the controller's pickup (Launchkey::follow, after the reanchoring a page
+// change does) lands on target, found by simulating the sweep through every
+// value for each candidate end. The renderer checks where it really landed.
+template <class C>
+static void plan_turn(const C &c, int pg, int k, bool fader, int target, int &from, int &end) {
+    uint8_t val0, aval0;
+    bool picked0;
+    int16_t anc0;
+    if (fader) {
+        val0 = c.fader[k]; picked0 = c.fpicked[k]; anc0 = c.fanchor_phys[k]; aval0 = c.fanchor_val[k];
+        from = c.fphys_known[k] ? c.fphys[k] : val0;
+    } else {
+        val0 = c.knob[pg][k];
+        if (pg != c.page) {  // set_page's reanchor_knobs
+            const int d = (int)c.phys[k] - (int)val0;
+            picked0 = c.phys_known[k] && d >= -2 && d <= 2;
+            anc0 = c.phys_known[k] ? c.phys[k] : -1;
+            aval0 = val0;
+        } else {
+            picked0 = c.picked[pg][k]; anc0 = c.anchor_phys[pg][k]; aval0 = c.anchor_val[pg][k];
+        }
+        from = c.phys_known[k] ? c.phys[k] : val0;
+    }
+    int best = 1 << 30;
+    end = from;
+    for (int e = 0; e < 128; e++) {
+        uint8_t v = val0, av = aval0;
+        bool p = picked0;
+        int16_t a = anc0;
+        const int dir = e >= from ? 1 : -1;
+        for (int x = from;; x += dir) {
+            Launchkey::follow(v, p, a, av, (uint8_t)x);
+            if (x == e) break;
+        }
+        const int score = 256 * std::abs((int)v - target) + std::abs(e - target);
+        if (score < best) { best = score; end = e; }
+    }
+}
+
+static void script_perform(Script &s) {
+    static const TChord prog[4] = {{0.0, 2.75, {56, 60, 63, 67}},    // Fm9, as the default render
+                                   {3.0, 4.75, {56, 62, 67, 72}},    // Bb13
+                                   {8.0, 2.75, {58, 62, 65, 69}},    // Gm9
+                                   {11.0, 4.75, {51, 55, 58, 62}}};  // Cm9
+    const uint8_t top = 0x9C, bot = 0x9B;  // PERFORM pads: note on, ch 13 / ch 12
+    // lap 1 (beats 0-16): broken beat, Record, the chords, Record off
+    s.at(0, "chords recorded over broken beat (WAVE saw)");
+    style_msgs(s, 0, kStyleBrokenBeat);
+    s.press(0, 117);
+    s.chords(0, prog, 4);
+    s.press(16, 117);
+    // lap 2: Track < steps the wave; Track > the shape level
+    s.at(16, "WAVE triangle");
+    s.press(16, 102);
+    s.at(24, "WAVE pulse, SHAPE 2 (the LFO moves its width), LFO RATE slower");
+    s.press(24, 102); s.press(24, 103); s.press(24, 103);
+    s.knob(24, 26, 21, 70);
+    // lap 3
+    s.at(32, "WAVE sine, SHAPE 3 (the LFO moves its brightness), LFO RATE rising");
+    s.press(32, 102); s.press(32, 103);
+    s.knob(32, 44, 21, 105);
+    // lap 4
+    s.at(48, "WAVE saw, SHAPE 0, LFO DEPTH on the cutoff");
+    s.press(48, 102); s.press(48, 103);
+    s.knob(48, 49, 21, 60);
+    s.knob(48, 52, 22, 55);
+    s.at(56, "CRUSH up (fader 8)");
+    s.knob(56, 62, 78, 95);
+    // lap 5: CRUSH and LFO DEPTH back, then the BEAT page (pot mode 4)
+    s.at(64, "BEAT: KICK TUNE down, SNARE TUNE up, HAT DECAY short");
+    s.knob(64, 64.5, 78, 0);
+    s.knob(64, 64.5, 22, 0);
+    s.knob(64.5, 66.5, kBeatCC0 + BK_KICKTUNE, 16);
+    s.knob(68, 70, kBeatCC0 + BK_SNARETUNE, 110);
+    s.knob(72, 74, kBeatCC0 + BK_HATDECAY, 0);
+    s.knob(78.5, 79.5, kBeatCC0 + BK_KICKTUNE, 64);
+    s.knob(78.5, 79.5, kBeatCC0 + BK_SNARETUNE, 64);
+    s.knob(78.5, 79.5, kBeatCC0 + BK_HATDECAY, 127);
+    // lap 6: the PERFORM pads, held
+    s.at(80, "PERFORM: REPEAT 1/4, REPEAT 1/8, REPEAT 1/16");
+    s.hold(82, 84, top, patch_pad_note(PT_REP4));
+    s.hold(85, 86, top, patch_pad_note(PT_REP8));
+    s.hold(86, 87, top, patch_pad_note(PT_REP16));
+    s.at(88, "PERFORM: KILL KICK, KILL SNARE, then FILL");
+    s.hold(88, 92, top, patch_pad_note(PT_KILLKICK));
+    s.hold(90, 92, top, patch_pad_note(PT_KILLSNARE));
+    s.hold(92, 95.85, top, patch_pad_note(PT_FILL));
+    // laps 7-8: STYLE held + SCENE 1 stores the loop, + Drum pad 10 writes
+    // broken congas (124 BPM); SCENE 2 stores that; SCENE 1 and 2 recalled
+    // (each on the next bar line); Stop
+    s.at(96, "SCENE 1 stored, STYLE broken congas");
+    s.cc(95.9, 0xBF, 104, 127);
+    s.tap(95.9, bot, patch_pad_note(PB_SCENE1));
+    s.cc(95.9, 0x99, kit_pad_note(9), 100);
+    s.cc(95.9, 0x99, kit_pad_note(9), 0);
+    s.cc(95.9, 0xBF, 104, 0);
+    s.cc(100, 0xBF, 104, 127);
+    s.tap(100, bot, patch_pad_note(PB_SCENE2));
+    s.cc(100, 0xBF, 104, 0);
+    s.tap(110, bot, patch_pad_note(PB_SCENE1));
+    s.at(112, "SCENE 1 back on the bar line");
+    s.tap(118, bot, patch_pad_note(PB_SCENE2));
+    s.at(120, "SCENE 2 on the bar line");
+    s.press(128, 116);
+}
+
+// Rootless or shell 4-note voicings around middle C, led by step.
+static void script_jazz(Script &s, int preset) {
+    struct Sec { int style, synth; bool pushed; const char *rec, *play; uint8_t n[4][4]; };
+    static const Sec sec[4] = {
+        // ii-V-I-VI in C: Dm9 (F A C E), G13 (F A B E), Cmaj9 (E G B D), A7alt (F G Bb C#: b13 7 b9 3)
+        {8, 5, true, "ii-V-I-VI (Dm9 G13 Cmaj9 A7alt) recorded over broken ride, synth dark keys",
+         "played back: CHORDS RHYTHM pushes, LENGTH short",
+         {{53, 57, 60, 64}, {53, 57, 59, 64}, {52, 55, 59, 62}, {53, 55, 58, 61}}},
+        // C minor: Cm9 (Bb D Eb G), Fm9 (Ab C Eb G), Bb13 (Ab C D G), Ebmaj9 (G Bb D F)
+        {15, 2, false, "Cm9 Fm9 Bb13 Ebmaj9 recorded over broken swing, synth soft pad",
+         "played back: CHORDS RHYTHM eighths, ARP up and down",
+         {{58, 62, 63, 67}, {56, 60, 63, 67}, {56, 60, 62, 67}, {55, 58, 62, 65}}},
+        // modal: Fmaj9#11 (A B E G), Em9 (G B D F#), Dm9 (F A C E), G13sus (F G C E)
+        {6, 7, true, "Fmaj9#11 Em9 Dm9 G13sus recorded over broken triplet, synth reso sweep",
+         "played back: SHAPE 2 (a second saw sliding against the first)",
+         {{57, 59, 64, 67}, {55, 59, 62, 66}, {53, 57, 60, 64}, {53, 55, 60, 64}}},
+        // descending: Ebmaj9 (G Bb D F), Dm7 (F A C D), Db9#11 (F G B Eb), Cm9 (Eb G Bb D)
+        {7, 0, false, "Ebmaj9 Dm7 Db9#11 Cm9 recorded over broken dusty, synth warm brass",
+         "played back: CRUSH up (fader 8)",
+         {{55, 58, 62, 65}, {53, 57, 60, 62}, {53, 55, 59, 63}, {51, 55, 58, 62}}},
+    };
+    int cur = preset;
+    for (int k = 0; k < 4; k++) {
+        const Sec &q = sec[k];
+        const double S = 32.0 * k, t = k == 0 ? 0.0 : S - 0.1;
+        if (k > 0) {  // the last loop's chords out (ERASE held + a key)
+            s.cc(t, 0xBF, 105, 127);
+            s.cc(t, 0x90, 60, 64);
+            s.cc(t, 0x80, 60, 0);
+            s.cc(t, 0xBF, 105, 0);
+        }
+        for (; cur != q.synth; cur = (cur + 1) % kNumSynthPresets) s.button(t, 9);  // NEXT PRESET
+        style_msgs(s, t, q.style);
+        s.press(t, 117);  // Record (from stopped it starts the loop; running, it punches in)
+        TChord ch[4];
+        for (int i = 0; i < 4; i++) {
+            ch[i].at = q.pushed ? (i == 0 ? 0.0 : 4.0 * i - 0.5) : 4.0 * i;
+            const double next = i == 3 ? 16.0 : (q.pushed ? 4.0 * (i + 1) - 0.5 : 4.0 * (i + 1));
+            ch[i].len = next - ch[i].at - (q.pushed && i == 3 ? 0.5 : 0.25);
+            for (int j = 0; j < 4; j++) ch[i].n[j] = q.n[i][j];
+        }
+        s.chords(S, ch, 4);
+        s.press(S + 16, 117);  // Record off
+        s.at(S, q.rec);
+        s.at(S + 16, q.play);
+        // The CHORDS fader (5) evens the presets out: dark keys decays and
+        // is dark (chords rms about 0.02 at 100), soft pad sustains bright
+        // (0.15 at 100); the others about 0.05 at 100 (measured on this render).
+        if (k == 0) s.knob(-1, 0, 75, 127);
+        if (k == 1) s.knob(S - 0.45, S - 0.15, 75, 50);    // in the gap before the section
+        if (k == 2) s.knob(S - 0.08, S, 75, 100);          // after the preset change
+        switch (k) {  // the second loop's setting, and back before the next section
+        case 0:
+            s.knob(S + 15.6, S + 15.9, 41 + CK_RHYTHM, 100);   // zone 6: pushes
+            s.knob(S + 15.6, S + 15.9, 41 + CK_LENGTH, 55);    // 364 ticks: about a dotted 1/8
+            s.knob(S + 31, S + 31.7, 41 + CK_RHYTHM, 0);
+            s.knob(S + 31, S + 31.7, 41 + CK_LENGTH, 127);
+            break;
+        case 1:
+            s.knob(S + 15.6, S + 15.9, 41 + CK_RHYTHM, 40);    // zone 2: eighths
+            s.knob(S + 15.6, S + 15.9, 41 + CK_ARP, 90);       // zone 3: up and down
+            s.knob(S + 31, S + 31.7, 41 + CK_RHYTHM, 0);
+            s.knob(S + 31, S + 31.7, 41 + CK_ARP, 0);
+            break;
+        case 2:
+            s.press(S + 16, 103); s.press(S + 16, 103);         // SHAPE 0 -> 2 (the next preset resets it)
+            break;
+        case 3:
+            s.knob(S + 16, S + 20, 78, 64);                    // CRUSH over the first bar
+            break;
+        }
+    }
+    s.press(128, 116);  // Stop
+}
 
 struct FileReader {
     FILE *f;
@@ -161,6 +411,83 @@ int main(int argc, char **argv) {
         }
         write_wav2(path, L, R);
         printf("%s: %.1f s, NaN %d, peak %.3f\n", path, L.size() / kSampleRate, nan, peak);
+        return 0;
+    }
+
+    if (!strcmp(solo, "perform") || !strcmp(solo, "jazz")) {
+        Script s;
+        if (!strcmp(solo, "perform")) script_perform(s);
+        else script_jazz(s, preset);
+        std::stable_sort(s.msg.begin(), s.msg.end(), [](const TMsg &a, const TMsg &b) { return a.beat < b.beat; });
+        std::stable_sort(s.scene.begin(), s.scene.end(), [](const TScene &a, const TScene &b) { return a.beat < b.beat; });
+        std::vector<size_t> mark;  // the sample where each scene starts
+        size_t next = 0, sc = 0;
+        bool started = false;
+        int missed = 0;
+        const long tail = (long)(2.0f * kControlRate);
+        long after_stop = -1;
+        for (long blk = 0; after_stop < tail; blk++) {
+            const bool run = c.g.clock.running;
+            if (run) started = true;
+            const double nb = (double)c.g.now() / kPPQ;
+            // before the first Play only beat 0 is due; after Stop nothing is
+            auto due = [&](double b) { return run ? nb >= b : (!started && b <= 0.0); };
+            for (TTurn &t : s.turn) {  // where the last block's final value landed
+                if (t.state != 2) continue;
+                int pg, k;
+                bool fd;
+                groove_slot(t.cc, pg, k, fd);
+                const int v = fd ? c.fader[k] : c.knob[pg][k];
+                if (v != t.target) { printf("  turn CC %d at beat %.2f landed on %d, not %d\n", t.cc, t.b1, v, t.target); missed++; }
+                t.state = 3;
+            }
+            while (sc < s.scene.size() && due(s.scene[sc].beat)) { mark.push_back(L.size()); sc++; }
+            while (next < s.msg.size() && due(s.msg[next].beat)) {
+                c.midi(s.msg[next].s, s.msg[next].d1, s.msg[next].d2);
+                next++;
+            }
+            for (TTurn &t : s.turn) {
+                const bool pre = !started && t.b1 <= 0.0;  // set before Play: at once, in silence
+                if (t.state >= 2 || (!run && !pre) || (run && nb < t.b0)) continue;
+                int pg, k;
+                bool fd;
+                groove_slot(t.cc, pg, k, fd);
+                if (t.state == 0) { plan_turn(c, pg, k, fd, t.target, t.from, t.end); t.state = 1; }
+                const double u = pre ? 1.0 : t.b1 > t.b0 ? std::min(1.0, (nb - t.b0) / (t.b1 - t.b0)) : 1.0;
+                const int v = t.from + (int)std::lround((t.end - t.from) * u);
+                if (v != t.last) { c.midi(0xB0, t.cc, (uint8_t)v); t.last = v; }
+                if (u >= 1.0) t.state = 2;
+            }
+            block();
+            if (started && !c.g.clock.running) after_stop++;
+            if (blk > 10 * 60 * (long)kControlRate) break;  // safety
+        }
+        // the tail's last 0.3 s fade out: the file ends while the reverb rings
+        const size_t nf = (size_t)(0.3f * kSampleRate);
+        for (size_t i = 0; i < nf && i < L.size(); i++) {
+            const float g = (float)i / (float)nf;
+            L[L.size() - 1 - i] *= g;
+            R[R.size() - 1 - i] *= g;
+        }
+        mark.push_back(L.size());
+        int clamped = 0;
+        for (size_t i = 0; i < L.size(); i++) clamped += std::fabs(L[i]) >= 0.9989f || std::fabs(R[i]) >= 0.9989f;
+        for (size_t i = 0; i + 1 < mark.size(); i++) {
+            const size_t a = mark[i], b = mark[i + 1];
+            double s2 = 0;
+            float pk = 0;
+            for (size_t j = a; j < b; j++) {
+                s2 += 0.5 * (L[j] * L[j] + R[j] * R[j]);
+                pk = std::fmax(pk, std::fmax(std::fabs(L[j]), std::fabs(R[j])));
+            }
+            const double cl = std::max(click_ratio(L.data(), L.size(), a, b), click_ratio(R.data(), R.size(), a, b));
+            const double t0 = a / kSampleRate;
+            printf("%2d:%04.1f %-82s peak %.3f rms %.3f click %5.1f\n", (int)(t0 / 60), std::fmod(t0, 60.0),
+                   i < s.scene.size() ? s.scene[i].name : "tail", pk, std::sqrt(s2 / (double)(b > a ? b - a : 1)), cl);
+        }
+        write_wav2(path, L, R);
+        printf("%s: %.1f s, synth preset %s, %d drum hits, %d note-ons, peak %.3f, NaN %d, clamped %d, turns off target %d\n",
+               path, L.size() / kSampleRate, kSynthPresets[c.preset].name, drum_hits, note_ons, peak, nan, clamped, missed);
         return 0;
     }
 

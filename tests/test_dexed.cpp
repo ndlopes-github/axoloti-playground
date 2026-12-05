@@ -18,8 +18,10 @@
 #include <cstdlib>
 #include <cstring>
 #include <algorithm>
+#include <functional>
 #include <vector>
 
+#include "click_metric.h"
 #include "../lib/dexed_voices.h"
 #include "dexed_render.h"
 
@@ -523,6 +525,117 @@ static void test_library() {
     l.count = 0;
 }
 
+// Clicks the tours found (2026-12-05), each scene scored on the old code and
+// required under 4 now (tests/click_metric.h; the clicks found anywhere
+// scored 20-1600):
+//  - the output filter switched in under a held chord (RESONANCE off 0, or
+//    CUTOFF off 127): it started from rest, a transient (favourite 8 1886 /
+//    2195, E.PIANO 1 35.9 / 41.6); now crossfaded in over kDxFilterXf;
+//  - a voice chosen while a note rings: the note was re-voiced at once
+//    (PROPHET 5 with a long release: 69 to 592); now it keeps its voice;
+//  - the algorithm (Track >) on held notes (favourite 8: 552) and a FEEDBACK
+//    step on a held bass (SYN.BASS 1): both are now kept by the sounding
+//    notes and apply from the next note.
+static std::vector<float> dx_scene(int voice, const int *keys, int nk, int vel, long on_b, long off_b, long blocks,
+                                   const std::function<void(DexedCtl &, long)> &act) {
+    static DexedVoices dv;
+    static DexedCtl c;
+    dv.init();
+    c.init();
+    c.apply_preset(voice);
+    c.tick();
+    std::vector<float> y;
+    for (long b = 0; b < blocks; b++) {
+        if (b == on_b) for (int k = 0; k < nk; k++) c.midi(0x90, (uint8_t)keys[k], (uint8_t)vel);
+        if (b == off_b) for (int k = 0; k < nk; k++) c.midi(0x80, (uint8_t)keys[k], 0);
+        act(c, b);
+        c.tick();
+        float o[16];
+        dv.block(dxbus(), o);
+        y.insert(y.end(), o, o + 16);
+    }
+    return y;
+}
+static double dx_click(const std::vector<float> &y, long at) { return click_ratio(y.data(), y.size(), (at - 30) * 16, (at + 300) * 16); }
+
+static void test_clicks() {
+    DxLibrary &l = dxlib();
+    l.carts = &g_carts[0][0];
+    l.count = 4;
+    const int cm9[5] = {36, 51, 55, 58, 62};
+    // 1. the filter switched in, 0.4 s into the chord; and out again 0.5 s later
+    double fin = 0.0, fout = 0.0, none = 0.0;
+    const int fv[2] = {7, 0};
+    for (int vi : fv)
+        for (int cc = 27; cc <= 28; cc++) {
+            const long at = 1200;
+            const uint8_t rest = cc == 27 ? 127 : 0, moved = cc == 27 ? 126 : 1;
+            const std::vector<float> y = dx_scene(vi, cm9, 5, 92, 30, 1000000, at + 1800, [&](DexedCtl &c, long b) {
+                if (b == at - 3) c.midi(0xB0, (uint8_t)cc, rest);  // the knob where it is: picked up
+                if (b == at) c.midi(0xB0, (uint8_t)cc, moved);
+                if (b == at + 1500) c.midi(0xB0, (uint8_t)cc, rest);
+            });
+            const std::vector<float> y0 = dx_scene(vi, cm9, 5, 92, 30, 1000000, at + 1800, [](DexedCtl &, long) {});
+            fin = std::max(fin, dx_click(y, at));
+            fout = std::max(fout, dx_click(y, at + 1500));
+            none = std::max(none, dx_click(y0, at));
+        }
+    std::printf("clicks: output filter in %.1f, out %.1f (no move %.1f)\n", fin, fout, none);
+    CHECK(fin < 4.0 && fout < 4.0, "the output filter clicks: in %.1f, out %.1f", fin, fout);
+
+    // 2. PROPHET 5 (cartridge 3, pad 3), carriers' ATTACK 118 and RELEASE 104, an E flat
+    // chord held 2.2 s; another voice chosen 0.3 to 1.5 s after the release
+    double vch = 0.0;
+    const int eb[4] = {51, 58, 63, 67};
+    const long rel = 30 + 6600;
+    for (double wait : {0.3, 1.0, 1.5})
+        for (int pad : {47, 44}) {
+            const long at = rel + (long)(wait * 3000);
+            const std::vector<float> y = dx_scene(74, eb, 4, 96, 30, rel, at + 600, [&](DexedCtl &c, long b) {
+                if (b == 1) { c.midi(0xB0, 71, 64); c.midi(0xB0, 71, 118); c.midi(0xB0, 74, 64); c.midi(0xB0, 74, 104); }
+                if (b == at) { c.midi(0x99, (uint8_t)pad, 100); c.midi(0x99, (uint8_t)pad, 0); }
+            });
+            vch = std::max(vch, dx_click(y, at));
+        }
+    std::printf("clicks: a voice chosen while a note rings %.1f\n", vch);
+    CHECK(vch < 4.0, "a voice chosen while a note rings clicks: %.1f", vch);
+
+    // 3. Track > on a held chord (favourite 8), and FEEDBACK one step down on a held
+    // E2 of SYN.BASS 1 (voice 130, transposed two octaves down: key E4)
+    const int k3[3] = {48, 55, 63};
+    const std::vector<float> ya = dx_scene(7, k3, 3, 100, 30, 1000000, 3000, [](DexedCtl &c, long b) {
+        if (b == 1500) c.midi(0xBF, 103, 127);
+    });
+    const int e4[1] = {64};
+    double fb = 0.0;
+    for (int f = 2; f <= 6; f++) {  // FEEDBACK f -> f + 1 (knob 16 f + 8 -> 16 f + 24) on the held note
+        const std::vector<float> yf = dx_scene(130, e4, 1, 100, 30, 1000000, 3000, [&](DexedCtl &c, long b) {
+            if (b == 1) { c.midi(0xB0, 24, c.ed.knob[DXK_FEEDBACK]); c.midi(0xB0, 24, (uint8_t)(16 * f + 8)); }
+            if (b == 1500) c.midi(0xB0, 24, (uint8_t)(16 * f + 24));
+        });
+        fb = std::max(fb, dx_click(yf, 1500));
+    }
+    const double alg = dx_click(ya, 1500);
+    std::printf("clicks: algorithm on held notes %.1f, a FEEDBACK step on a held bass %.1f\n", alg, fb);
+    CHECK(alg < 4.0 && fb < 4.0, "an algorithm or feedback change on held notes clicks: %.1f, %.1f", alg, fb);
+
+    // 4. eight notes on six voices: PROPHET 5 with ATTACK 118 and RELEASE 80, a
+    // D flat chord (4 notes) held 2.2 s, an E flat chord (4 notes) struck in the
+    // block the first is released: two voices of the first chord are taken
+    // while loud. msfa restarts a taken voice's envelopes from 0, a cut (the
+    // tour: 184.4); now such a voice fades out over 2 ms first.
+    const int db4[4] = {49, 56, 60, 65}, eb4[4] = {51, 58, 63, 67};
+    const long sw = 30 + 6600;
+    const std::vector<float> ys = dx_scene(74, db4, 4, 96, 30, sw, sw + 1500, [&](DexedCtl &c, long b) {
+        if (b == 1) { c.midi(0xB0, 71, 64); c.midi(0xB0, 71, 118); c.midi(0xB0, 74, 64); c.midi(0xB0, 74, 80); }
+        if (b == sw) for (int k = 0; k < 4; k++) c.midi(0x90, (uint8_t)eb4[k], 96);
+    });
+    const double steal = dx_click(ys, sw);
+    std::printf("clicks: 8 notes on 6 voices, two loud voices taken %.1f\n", steal);
+    CHECK(steal < 4.0, "taking a sounding voice clicks: %.1f", steal);
+    l.count = 0;
+}
+
 int main() {
     msfa::msfa_init(48000.0);
     test_sin_exact();
@@ -537,6 +650,7 @@ int main() {
     test_library();
     test_engines();
     test_mki_onsets();
+    test_clicks();
     if (failures) {
         std::printf("%d failure(s)\n", failures);
         return 1;

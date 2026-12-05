@@ -28,6 +28,23 @@
 // purpose (each channel its own way, up to 25 %), and the howl then hunts
 // between the band-pass and the comb.
 //
+// FLIP (g_i < 0). An inverted loop of delay fs/h_i resonates at the odd
+// multiples of h_i/2 (the loop phase there is pi, the inversion another
+// pi); left on h_i, the band-pass passed h_i/2 by 1/sqrt(1 + 2.25 Q^2) <=
+// 0.69 (Q >= 0.7), so no preset could howl flipped (2026-12-05: silence).
+// Flipped, the band-pass sits on h_i/2 and the low-pass delay tau is taken
+// there: L_i = fs/h_i - tau(h_i/2) makes the loop half a period of h_i/2
+// exactly, with the band-pass at unit gain and zero phase. Loop gain: at
+// h_i/2 it is |g_i| |D(h_i/2)| |I(h_i/2)| S'(0), against |g_i| |D(h_i)|
+// |I(h_i)| S'(0) unflipped at h_i, where D (the damping one-pole) and I
+// (the linear interpolation) have magnitudes decreasing with frequency:
+// whatever |g_i| howls unflipped (LINK 0) howls flipped, an octave down;
+// with SKEW the comb sits off the band-pass by the same relative amount
+// in both cases. The comb's zeros are the multiples of h_i, so an odd
+// saturator (SOFT, HARD, FOLD) feeds only the odd harmonics of h_i/2: the
+// hollow octave. The band-pass moves in about 5 ms (bpr, a one-pole per
+// block): coefficients only, nothing per sample.
+//
 // Bounds (proved here, checked by the tests):
 //  - Every saturator is bounded: |S| <= 1.5 (SOFT c - 4/27 c^3 on c clamped
 //    to +-1.5: <= 1; HARD: <= 1; DIODE: (soft(x + b) - soft(b)) / soft'(b)
@@ -92,7 +109,7 @@ static const float kHSkewDir[kHCh] = {0.37f, -0.61f, 0.83f, -0.29f, 0.55f, -0.91
 
 // What the controller publishes, once per block.
 struct HowlParams {
-    float hz[kHCh];         // loop pitch (band-pass centre), clamped to [kHMinHz, kHMaxHz]
+    float hz[kHCh];         // loop pitch (the band-pass centre; with FLIP the centre is hz / 2), clamped to [kHMinHz, kHMaxHz]
     float g[kHCh];          // own loop gain, [-2, 2] (negative: FLIP)
     float M[kHCh][kHCh];    // coupling, zero diagonal, rows sum to <= 1.5 in absolute value
     float skew;             // 0..1
@@ -287,6 +304,8 @@ struct HowlNet {
     float dip;                  // the output's gain for that: 0 in 2 ms, the switch, 1 in 2 ms
     uint16_t skn[kHCh];         // a key's strike: samples still to add to the low-pass state
     float skd[kHCh];            // the amount added per sample
+    float bpr[kHCh];            // band-pass centre / loop pitch: 1, or 1/2 with FLIP (smoothed, about 5 ms)
+    float bpt[kHCh];            // its target: from the sign of the loop gain (a zero gain keeps it)
 
     void clear_states() {
         for (int i = 0; i < kHCh; i++) {
@@ -301,7 +320,7 @@ struct HowlNet {
         env = 0.0f;
         duck = 1.0f;
         choked = false;
-        for (int i = 0; i < kHCh; i++) { skn[i] = 0; skd[i] = 0.0f; }
+        for (int i = 0; i < kHCh; i++) { skn[i] = 0; skd[i] = 0.0f; bpr[i] = bpt[i] = 1.0f; }
         dip = 1.0f;
         sm_primed = false;
     }
@@ -387,11 +406,20 @@ struct HowlNet {
             const float hz = clampf(P.hz[i], kHMinHz, kHMaxHz);
             pc[i] += cg * (h_log2(hz) - pc[i]);
             const float h = fast_exp2(pc[i]);
-            const float g = fast_tan_pi(h / fs);
+            // FLIP (a negative loop gain): the loop's resonances move to the
+            // odd multiples of h/2, so the band-pass moves to h/2 (in about
+            // 5 ms, a switch must not click; a zero gain keeps the last place)
+            const float gi = P.g[i];
+            bpt[i] = gi < 0.0f ? 0.5f : (gi > 0.0f ? 1.0f : bpt[i]);
+            bpr[i] = primed ? bpr[i] + 0.07f * (bpt[i] - bpr[i]) : bpt[i];
+            const float hb = h * bpr[i];  // the band-pass centre
+            const float g = fast_tan_pi(hb / fs);
             a1[i] = 1.0f / (1.0f + g * (g + kq));
             a2[i] = g * a1[i];
             a3[i] = g * a2[i];
-            const float om = 2.0f * kPi * h / fs;
+            // the damping's phase delay at the band-pass centre: the loop
+            // (delay + damping) is a period of h there, half a period of h/2
+            const float om = 2.0f * kPi * hb / fs;
             const float tau = ad > 0.0f ? h_atan(ad * fast_sin(om) / (1.0f - ad * fast_sin(0.5f * kPi - om))) / om : 0.0f;
             const float Lt = fs / h * (1.0f + skew * kHSkewDir[i]) - tau;
             if (!primed) L[i] = Lt;
@@ -415,7 +443,7 @@ struct HowlNet {
             for (int i = 0; i < kHCh; i++) {
                 const float amt = clampf(P.strike[i], 0.0f, 1.0f) * q;
                 if (amt <= 0.0f) continue;
-                const float h = fast_exp2(pc[i]);
+                const float h = fast_exp2(pc[i]) * bpr[i];  // where the band-pass rings
                 int n = (int)(0.25f * fs / h);
                 n = n < 2 ? 2 : n > 96 ? 96 : n;
                 const float x1 = kPi * h / fs;

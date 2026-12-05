@@ -14,6 +14,8 @@
 //    and the mass sum |psi_k|^2 does not grow.
 //  - Every engine over the knob corners at the highest rate: finite,
 //    bounded, and resolved (little energy in the top modes).
+//  - A strike from silence is silent until the field sounds (no stale
+//    filter state); the voices' random seeds follow their init order.
 #include <cmath>
 #include <complex>
 #include <cstdio>
@@ -448,6 +450,62 @@ static void test_rewind_rules() {
     }
 }
 
+// A fresh strike (2026-12-05, found by the tour render): from silence the
+// field's tables start empty, so until the first table is built the voice
+// must be silent. The filter state the voice held when it went idle used
+// to ring out through the first block (a 0.3 ms blip, up to -40 dB, 2-3 ms
+// before the note). Every preset: a note, released until idle, a second of
+// silence, a new note; while the field's buffer is all zeros the output
+// must be exactly zero.
+static void test_fresh_strike() {
+    static SolitonCtl c;
+    static SolVoice v;
+    int bad = 0, empty_blocks = 0;
+    float worst = 0.0f;
+    for (int p = 0; p < kNumSolPresets; p++) {
+        c.init();
+        c.apply_preset(p);
+        c.tick();
+        v.init();
+        float o[kBlock];
+        int k = 0;
+        for (; k < (int)(1.0f * kControlRate); k++) { c.tick(); v.render(48, true, 0.8f, o); }
+        int quiet = 0;
+        for (; quiet < (int)(1.0f * kControlRate) && k < (int)(60.0f * kControlRate); k++) {
+            c.tick();
+            v.render(48, false, 0.8f, o);
+            quiet = v.idle(false) ? quiet + 1 : 0;
+        }
+        for (int b = 0; b < 40; b++) {
+            c.tick();
+            v.render(60, true, 0.8f, o);
+            bool field_silent = true;
+            for (int j = 0; j < kBlock; j++) field_silent = field_silent && v.buf[j] == 0.0f;
+            if (!field_silent) break;
+            empty_blocks++;
+            for (int j = 0; j < kBlock; j++)
+                if (o[j] != 0.0f) { bad++; worst = std::fmax(worst, std::fabs(o[j])); }
+        }
+    }
+    printf("fresh strikes, every preset: %d blocks before the first table, %d samples not silent (largest %.2g)\n", empty_blocks, bad, worst);
+    CHECK(empty_blocks > 0 && bad == 0, "a fresh strike sounded before its field: %d samples, up to %g", bad, worst);
+}
+
+// SPICE and KICK draw from each voice's own xorshift: its seed must depend
+// on the voice's init order only, not on where the voice sits in memory
+// (it was the address: host renders differed per run and per build).
+static void test_seed() {
+    static SolVoice a, b[2];
+    g_sol_voices = 0;
+    a.init();
+    g_sol_voices = 0;
+    b[1].init();
+    CHECK(a.rng == b[1].rng && a.offset == b[1].offset, "the first voice's seed depends on its address: %08x / %08x", a.rng, b[1].rng);
+    b[0].init();  // the second in init order
+    CHECK(b[0].rng != a.rng && b[0].rng != 0, "two voices drew the same seed: %08x", b[0].rng);
+    printf("seeds: by init order (%08x, %08x), not by address\n", a.rng, b[0].rng);
+}
+
 int main() {
     test_fft();
     test_kdv_energy();
@@ -460,6 +518,8 @@ int main() {
     test_rewind_rules();
     test_ctl();
     test_voices();
+    test_fresh_strike();
+    test_seed();
     if (failures) {
         printf("%d failure(s)\n", failures);
         return 1;

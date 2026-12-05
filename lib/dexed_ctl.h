@@ -6,7 +6,10 @@
 // A DX7 voice has no filter and no single envelope: six operators, each with
 // its own four-rate / four-level envelope, in one of 32 algorithms. So the
 // controls edit the preset's voice data (dx_edit below), and the voices play
-// the edited voice:
+// the edited voice; held notes follow the edits, except the algorithm and
+// FEEDBACK, which act from the next note (a new routing or feedback step on a
+// sounding note is a click), and a voice chosen leaves the notes sounding
+// with the voice they started with (lib/dexed_voices.h):
 //   SOUND (pot mode 1): 1 LFO RATE (the voice's LFO speed), 2 LFO DEPTH (its
 //     pitch modulation depth; vibrato needs the voice's PMS > 0), 3
 //     BRIGHTNESS (every modulator's output level, +-24 steps around the
@@ -40,8 +43,9 @@
 //     cartridges. (The PATCH pad mode's bottom row loads patches 9-16.)
 //
 // Keys: six voices (kDxVoices), allocated here (the voices object follows the bus):
-// a free voice (oldest released first), else the oldest; a key already
-// sounding takes its own voice back. Releases wait for the sustain pedal,
+// the quietest voice, a released one first (dxlevel(); ties: the oldest); a key
+// already sounding takes its own voice back. A voice taken while still audible
+// fades out first (2 ms), then the new note starts (lib/dexed_voices.h). Releases wait for the sustain pedal,
 // HOLD and the SUSTAIN pad.
 //
 // Results go on two buses: freak's Bus (delay, reverb, volume: so fx_delay
@@ -78,6 +82,8 @@ static const uint8_t kDxCarriers[32] = {
 struct DexedBus {
     uint8_t voice[156];            // the edited voice (unpacked)
     uint32_t version;              // bumps whenever voice changes
+    uint32_t program;              // bumps when another voice is chosen (not at an edit):
+                                   // the notes then sounding keep the voice they started with
     uint8_t vnote[kDxVoices];      // per voice: the key (before the voice's transpose)
     uint8_t vvel[kDxVoices];
     bool vgate[kDxVoices];
@@ -93,6 +99,13 @@ struct DexedBus {
 
 static DexedBus g_dxbus;  // one per patch, as freak's g_bus
 inline DexedBus &dxbus() { return g_dxbus; }
+
+// Each voice's level in its last block, written by the voices
+// (lib/dexed_voices.h) and read by the allocator (DexedCtl::key_on): a bound
+// of max |sample| in Q24 (1 << 24 = a voice at full scale) within a factor
+// of 2 (the OR of the magnitudes), 0 = silent or not playing.
+static uint32_t g_dxlevel[kDxVoices];
+inline uint32_t *dxlevel() { return g_dxlevel; }
 
 // The edits the controls make to a preset's voice. 64 = the preset as is,
 // for the relative ones.
@@ -215,6 +228,7 @@ struct DexedCtl {
     uint32_t vtrig[kDxVoices], vstamp[kDxVoices], stamp;
     bool dirty;                  // the voice needs dx_edit again
     uint32_t version;
+    uint32_t program;            // +1 at each voice chosen (load): DexedBus::program
     Event events[kEventQueue];
     uint8_t ev_head, ev_count;
     uint32_t unmapped_seen[16][4];
@@ -244,12 +258,14 @@ struct DexedCtl {
 
     void load(int i) {
         preset = i;
+        program++;
         dx7_unpack(dx_voice_packed(dxlib(), i), preset_voice);
         dx_neutral(preset_voice, ed);
         dirty = true;
     }
 
     void init() {
+        program = 0;
         for (int g = 0; g < NUM_DXPAGES; g++)
             for (int k = 0; k < 8; k++) { picked[g][k] = (g == DXPAGE_SOUND); anchor_phys[g][k] = -1; }
         for (int k = 0; k < 8; k++) { phys[k] = 0; phys_known[k] = false; fx[k] = kDxFxInit[k]; }
@@ -271,6 +287,7 @@ struct DexedCtl {
             vnote[i] = 60; vvel[i] = 100; vgate[i] = false; vsus[i] = false; vtrig[i] = 0; vstamp[i] = 0;
         }
         stamp = 0;
+        for (int i = 0; i < kDxVoices; i++) dxlevel()[i] = 0;
         version = 0;
         ev_head = ev_count = 0;
         for (int c = 0; c < 16; c++)
@@ -413,12 +430,15 @@ struct DexedCtl {
         const int v = velocity ? vel : 100;
         for (int i = 0; i < kDxVoices; i++)
             if (vgate[i] && vnote[i] == n) { voice_on(i, n, v); return; }
+        // the quietest voice: a released one if any, the lowest level (the
+        // voices' last block), then the one released or struck longest ago
+        const uint32_t *lev = dxlevel();
         int best = -1;
         for (int i = 0; i < kDxVoices; i++)
-            if (!vgate[i] && (best < 0 || vstamp[i] < vstamp[best])) best = i;
+            if (!vgate[i] && (best < 0 || lev[i] < lev[best] || (lev[i] == lev[best] && vstamp[i] < vstamp[best]))) best = i;
         if (best < 0)
             for (int i = 0; i < kDxVoices; i++)
-                if (best < 0 || vstamp[i] < vstamp[best]) best = i;
+                if (best < 0 || lev[i] < lev[best] || (lev[i] == lev[best] && vstamp[i] < vstamp[best])) best = i;
         voice_on(best, n, v);
     }
     // Release the voices whose key is up, unless held by HOLD or sustained.
@@ -516,6 +536,7 @@ struct DexedCtl {
             memcpy(x.voice, v, 156);
             x.version = ++version;
         }
+        x.program = program;
         dirty = false;
     }
 

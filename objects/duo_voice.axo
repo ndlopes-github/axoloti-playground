@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="duo_voice" uuid="2d950660-cb1b-418a-b005-08e8cd403c9c">
-      <sDescription>The duo patch's sound: a duophonic two-oscillator synth. Two band-limited VCOs (saw and pulse with width and PWM; VCO2 hard-synced to VCO1 on demand; VCO1 low-frequency mode), a digital ring modulator (the XOR of the two pulses), white and pink noise, a three-slider mixer with source switches and the external input (inlets inl, inr from audio/in stereo, at INPUT), a resonant low-pass in two types (2-pole 12 dB, 4-pole 24 dB; self-oscillating from RESONANCE 1/2), a fixed high-pass, a VCA on the AR or the ADSR plus a GAIN offset; an LFO (sine, square) that restarts at each key, a sample and hold of the S/H mixer with lag, the duophonic keyboard (lowest key on VCO1, highest on VCO2) and portamento. Oscillators, mixer and filter at 96 kHz, decimated to 48 kHz. Mono out. Settings come from the duo_ctl bus, so it only works next to one. The code is lib/duo_voice.h, shared with the host tests and renderer.</sDescription>
+      <sDescription>The duo patch's sound: a duophonic two-oscillator synth. Two band-limited VCOs (saw and pulse with width and PWM; VCO2 hard-synced to VCO1 on demand; VCO1 low-frequency mode), a digital ring modulator (the XOR of the two pulses), white and pink noise, a three-slider mixer with source switches and the external input (inlets inl, inr from audio/in stereo, at INPUT), a resonant low-pass in two types (2-pole 12 dB, 4-pole 24 dB; self-oscillating from RESONANCE 1/2), a fixed high-pass, a VCA on the AR or the ADSR plus a GAIN offset; an LFO (sine, square) that restarts at each key, a sample and hold of the S/H mixer with lag, the duophonic keyboard (lowest key on VCO1, highest on VCO2) and portamento. Oscillators, mixer and filter at 96 kHz, decimated to 48 kHz. Mono out, the volume (duo_ctl's master) applied inside and soft-limited below full scale: wire it straight to audio/out (no gain/vca). Settings come from the duo_ctl bus, so it only works next to one. The code is lib/duo_voice.h, shared with the host tests and renderer.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets>
@@ -21,7 +21,7 @@ float buf[BUFSIZE], ext[BUFSIZE];]]></code.declaration>
       <code.init><![CDATA[dv.init();]]></code.init>
       <code.krate><![CDATA[// the external input, mono (left + right; Q27 -> +-1 at full scale)
 for (int i = 0; i < BUFSIZE; i++) ext[i] = (float)(inlet_inl[i] + inlet_inr[i]) * (1.0f / (1 << 27));
-dv.render(freak::duobus(), ext, buf);
+dv.render(freak::duobus(), ext, buf, freak::bus().master);  // the volume inside: the soft limiter after it keeps the output below full scale
 for (int i = 0; i < BUFSIZE; i++)
    outlet_out[i] = (int32_t)(freak::clampf(buf[i], -15.9f, 15.9f) * (1 << 27));]]></code.krate>
    </obj.normal>

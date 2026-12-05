@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="plate_voices" uuid="f6db033b-86e4-40d2-9c46-1f9f48cd7cc8">
-      <sDescription>The plate patch's sound: four resonant objects by modal synthesis, 32 modes each (rotating phasors with decay), shaped by a geometry (string, bar, drum, plate, bell, stretch, squeeze, chaos), a morph towards the next one, a material, a strike point, a crack and a slow breath, and excited by a mallet (single, bounce, roll), a bow (stick-slip friction), a scrape (noise in bursts), the audio input and their own feedback. Stereo out (even modes left, odd right, WIDTH blends). Settings and keys come from the plate_ctl bus, so it only works next to one. The code is lib/plate_voice.h, shared with the host tests and renderer.</sDescription>
+      <sDescription>The plate patch's sound: three resonant objects by modal synthesis, 12 modes each (rotating phasors with decay), shaped by a geometry (string, bar, drum, plate, bell, stretch, squeeze, chaos), a morph towards the next one, a material, a strike point, a crack and a slow breath, and excited by a mallet (single, bounce, roll), a bow (stick-slip friction), a scrape (noise in bursts), the audio input and their own feedback. Stereo out (even modes left, odd right, WIDTH blends). Settings and keys come from the plate_ctl bus, so it only works next to one. The code is lib/plate_voice.h, shared with the host tests and renderer.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets>

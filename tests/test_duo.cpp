@@ -855,6 +855,112 @@ static void test_bounds() {
     CHECK(bad == 0 && worst < 8.0f, "bounds: peak %.2f, %d non-finite", worst, bad);
 }
 
+// The output against the board's clip (2026-12-05). audio/out saturates at
+// full scale (__SSAT(x, 28) in Q27): a hard clip. TYPE I keeps its pass band
+// at every RESONANCE and whistles loudly: at the brass preset's mixer it
+// peaked at 2.0 (RESONANCE 70 and up), with every source and the input at
+// full at 4.4, clipped at any volume through the patch's gain/vca. Now the
+// volume is applied inside the voice and a soft limiter follows it
+// (duo_limit, below 0.995), and the patch wires the voice straight to
+// audio/out. Here the worst case at audio/out (the voice's float output
+// converted to Q27 as objects/duo_voice.axo does, against 2^27) over VOL
+// 64, 100 (power-on) and 127, both TYPEs, RESONANCE, VCF FREQ and three
+// mixers (the brass preset's, every source at full on the ring modulator,
+// the audio input at full with a full-scale square), fifths struck and
+// held: below full scale. And TYPE I keeps its character: at RESONANCE 100
+// on the brass mixer, at the power-on volume, it is still louder than TYPE
+// II. The code before: worst 4.38 at VOL 127 (2.72 of full scale at the
+// power-on volume); now below 0.995 at every VOL.
+static double duo_level_scene(int type, int res, int freq, int mix, int vol, double *rms, int32_t *q27) {
+    static DuoCtl c;
+    static DuoVoice v;
+    c.init();
+    c.apply_preset(2);  // brass
+    v.init();
+    c.vcf_type = type;
+    c.knob[DPAGE_SOUND][DK_RES] = (uint8_t)res;
+    c.knob[DPAGE_SOUND][DK_FREQ] = (uint8_t)freq;
+    if (mix >= 1) { c.fader[DF_NR] = 127; c.fader[DF_V1] = 127; c.fader[DF_V2] = 127; c.nr_src = DUO_RING; }
+    if (mix == 2) c.knob[DPAGE_MOD][DM_INPUT] = 127;
+    c.fader[DF_VOL] = (uint8_t)vol;
+    c.publish();
+    float in[kBlock];
+    double pk = 0.0, s2 = 0.0;
+    int32_t qmax = 0;
+    long n = 0;
+    for (long b = 0; b < (long)(0.4 * kControlRate); b++) {
+        if (b % 600 == 0) { c.key_on(48); c.key_on(55); }
+        if (b % 600 == 450) c.all_off();
+        c.tick();
+        for (int i = 0; i < kBlock; i++) in[i] = ((b * kBlock + i) / 55) % 2 ? 1.0f : -1.0f;  // L + R at full: 2 x 436 Hz square
+        float o[kBlock];
+        v.render(duobus(), mix == 2 ? in : kRawSilence, o, bus().master);
+        for (int i = 0; i < kBlock; i++) {
+            pk = std::max(pk, (double)std::fabs(o[i]));
+            s2 += (double)o[i] * o[i];
+            const int32_t q = (int32_t)(clampf(o[i], -15.9f, 15.9f) * (1 << 27));  // objects/duo_voice.axo
+            qmax = std::max(qmax, q < 0 ? -q : q);
+            n++;
+        }
+    }
+    if (rms) *rms = std::sqrt(s2 / n);
+    if (q27) *q27 = qmax;
+    return pk;
+}
+static void test_output_level() {
+    // the limiter itself (duo_limit): x itself up to the knee, bit for bit;
+    // odd, increasing and within the ceiling (below 1) above it; slope 1 at
+    // the knee
+    bool same = true, odd = true, rising = true, within = true;
+    for (int k = 0; k <= 100000; k++) {  // |x| <= 0.8, the denormals and +-0 among them
+        const float x = k == 0 ? 0.0f : k == 1 ? 1e-40f : kDuoLimKnee * ((float)k / 100000.0f);
+        same = same && duo_bits(duo_limit(x)) == duo_bits(x) && duo_bits(duo_limit(-x)) == duo_bits(-x);
+    }
+    float prev = kDuoLimKnee;
+    for (int k = 1; k <= 4000; k++) {  // 0.8 .. 1e38, logarithmically
+        const float x = kDuoLimKnee * std::pow(10.0f, (float)k * (38.0f / 4000.0f)), y = duo_limit(x);
+        odd = odd && duo_limit(-x) == -y;
+        rising = rising && y >= prev;
+        within = within && y <= kDuoLimCeil && y < 1.0f;
+        prev = y;
+    }
+    prev = kDuoLimKnee;
+    for (uint32_t u = 0x3F4CCCCEu; u < 0x3F4CCCCEu + 100000u; u++) {  // the first 100000 floats past the knee: increasing, below x
+        const float y = duo_limit(raw_bitsf(u));
+        rising = rising && y >= prev && y <= raw_bitsf(u);
+        prev = y;
+    }
+    const float inf = 1e38f * 10.0f, d = 1e-4f;  // the curvature at the knee is -2/(L - k): 1e-4 takes 5e-4 off the slope
+    const double slope = ((double)duo_limit(kDuoLimKnee + d) - kDuoLimKnee) / d;
+    std::printf("output limiter: identity to the knee %s, odd %s, increasing %s, within %.3f (< 1) %s (at infinity %.4f), slope %.4f just past the knee\n",
+                same ? "yes" : "NO", odd ? "yes" : "NO", rising ? "yes" : "NO", kDuoLimCeil, within ? "yes" : "NO",
+                duo_limit(inf), slope);
+    CHECK(same && odd && rising && within, "the limiter: identity %d odd %d increasing %d within %d", same, odd, rising, within);
+    CHECK(duo_limit(inf) == kDuoLimCeil && std::isnan(duo_limit(std::nanf(""))), "the limiter at infinity or NaN");
+    CHECK(std::fabs(slope - 1.0) < 2e-3, "the limiter's slope past the knee %.4f", slope);
+    double worst = 0.0;
+    int32_t qworst = 0;
+    int wt = 0, wr = 0, wf = 0, wm = 0, wv = 0;
+    for (int vol : {64, 100, 127})
+        for (int type = 0; type < NUM_DUO_TYPES; type++)
+            for (int res : {0, 40, 64, 90, 127})
+                for (int freq : {30, 70, 110, 127})
+                    for (int mix = 0; mix < 3; mix++) {
+                        int32_t q;
+                        const double p = duo_level_scene(type, res, freq, mix, vol, nullptr, &q);
+                        qworst = std::max(qworst, q);
+                        if (p > worst) { worst = p; wt = type; wr = res; wf = freq; wm = mix; wv = vol; }
+                    }
+    double r1, r2;
+    const double p1 = duo_level_scene(DUO_TYPE1, 100, 44, 0, kDVolumeInit, &r1, nullptr);
+    const double p2 = duo_level_scene(DUO_TYPE2, 100, 44, 0, kDVolumeInit, &r2, nullptr);
+    std::printf("output: worst peak at audio/out %.4f (VOL %d, TYPE %s, RES %d, FREQ %d, mixer %d), Q27 %d of %d (full scale);"
+                " brass at RES 100, power-on volume: TYPE I peak %.3f rms %.3f, TYPE II peak %.3f rms %.3f\n",
+                worst, wv, wt == DUO_TYPE1 ? "I" : "II", wr, wf, wm, (int)qworst, 1 << 27, p1, r1, p2, r2);
+    CHECK(worst < 1.0 && qworst < (1 << 27), "the output reaches %.4f of full scale (Q27 %d)", worst, (int)qworst);
+    CHECK(r1 > 1.5 * r2 && p1 > p2, "TYPE I is no longer louder than TYPE II at high RESONANCE: rms %.3f vs %.3f", r1, r2);
+}
+
 // Clicks (2026-12-05, Nuno: "they are very click"): with two keys held, a
 // preset change, the filter-type switch (button 4) and a sweep of the VCA
 // source knob over its centre must not step the output. The code before the
@@ -914,6 +1020,7 @@ int main() {
     test_osc_frozen();
     test_presets();
     test_bounds();
+    test_output_level();
     if (failures) {
         std::printf("duo: %d FAILED\n", failures);
         return 1;

@@ -1,4 +1,6 @@
-// strings_voice.h: the "strings" patch's sound engine, a divide-down string
+// |S| <= 1.00001 and |dS/dx| <= 2 pi (s_sin01: its polynomial's derivative
+// stays within [0, 1] on [-pi/2, pi/2]), phase steps|S| <= 1.00001 and |dS/dx| <= 2 pi (s_sin01: its polynomial's derivative
+// stays within [0, 1] on [-pi/2, pi/2])strings_voice.h: the "strings" patch's sound engine, a divide-down string
 // ensemble (every key sounds, as on the string machines of the 1970s).
 //
 // Oscillators (divide-down). The hardware has a top-octave generator (12
@@ -54,7 +56,9 @@
 // |d'(t)| = 2 pi f D: slow 6.0e-3 (10 cents), fast 6.8e-3 (12 cents), at
 // DEPTH 1 and SPEED 1x. Stereo: L = a dry + b (w0 + w1/2), R = a dry +
 // b (w2 + w1/2), a = 0.3, b = 0.45, then WIDTH blends L and R. Switching
-// the ensemble crossfades over 20 ms.
+// the ensemble crossfades over 20 ms; a mode change or a DEPTH jump glides
+// the taps' depths, their read points at most 0.25 samples a sample
+// (kSEnsDepthSlew, at most 39 ms).
 //
 // Bounds. A saw with its BLEP is within [-1.2, 1.2] (the residual's
 // tail is at most 1/2 and only one edge is near; tested). The section
@@ -112,6 +116,21 @@ const float kSEnsFadeStep = 1.0f / 60.0f;       // per block: 20 ms
 // Max delay: 240 + 1.5 (76.8 + 8.64) (DEPTH 1.5, the WIDE pad) = 368 < 510;
 // min 240 - 128 = 112 >= 1.
 const float kSEnsMaxDepth = 1.5f;
+// The depths in use follow the mode's and DEPTH's at most kSEnsDepthSlew
+// samples a block each (2026-12-05: an ENS MODE change or a depth jump moved
+// the read points up to 94 samples in one block, 5.9 samples a sample, a
+// glitch at FULL <-> FAST). Bound on a tap's read point per block, with
+// |S| <= 1.00001 and |dS/dx| <= 2 pi (s_sin01: its polynomial's derivative
+// stays within [0, 1] on [-pi/2, pi/2]), phase steps at SPEED 4 of 8.0e-4
+// (slow) and 8.0e-3 (fast), depths at most 115.2 and 21.6 samples (DEPTH
+// 1.5): 2 pi (115.2 * 8.0e-4 + 21.6 * 8.0e-3) + 2.00002 kSEnsDepthSlew =
+// 1.665 + 2 = 3.665 samples, interpolated over the block's 16: 0.229 a sample,
+// within the 0.25 of CLAUDE.md's click rule (kDelaySlew). The longest glide
+// (115.2 samples) takes 116 blocks, 39 ms. Within one step of its target a
+// depth takes the target exactly, so a settled ensemble is the formula
+// bit for bit, as before; a DEPTH knob step (0.6 samples) still arrives at
+// once.
+const float kSEnsDepthSlew = 1.0f;
 
 // What the engine reads, set by the controller once per block.
 struct StringsParams {
@@ -235,6 +254,8 @@ struct SEnsemble {
     float slow, fast;          // LFO phases in [0, 1)
     float d[3];                // the taps' delays at the end of the last block
     float wg, lpi, lp[3];      // wet gain (crossfade), input one-pole, tap one-poles
+    float sd, fd;              // the slow and fast depths in use (samples), see kSEnsDepthSlew
+    bool primed;               // false until the first block: the depths start at their targets
 
     void init() {
         for (int i = 0; i < kSEnsLen; i++) buf[i] = 0.0f;
@@ -242,6 +263,8 @@ struct SEnsemble {
         slow = fast = 0.0f;
         for (int t = 0; t < 3; t++) { d[t] = kSEnsCentre; lp[t] = 0.0f; }
         wg = lpi = 0.0f;
+        sd = fd = 0.0f;
+        primed = false;
     }
     float read(float dl) const {  // dl samples ago, 1 <= dl <= kSEnsLen - 2
         float rp = (float)w - dl;
@@ -251,18 +274,29 @@ struct SEnsemble {
         const int j = i + 1 < kSEnsLen ? i + 1 : 0;
         return buf[i] + f * (buf[j] - buf[i]);
     }
+    // x towards its target by at most kSEnsDepthSlew; within one step, the
+    // target exactly
+    static float slew(float x, float target) {
+        const float e = target - x;
+        if (e > kSEnsDepthSlew) return x + kSEnsDepthSlew;
+        if (e < -kSEnsDepthSlew) return x - kSEnsDepthSlew;
+        return target;
+    }
     // The taps' delays after the LFOs advanced one block.
     void step_lfos(int mode, float depth, float speed, float out[3]) {
         slow += kSEnsSlowHz * speed * (kBlock / kSampleRate);
         fast += kSEnsFastHz * speed * (kBlock / kSampleRate);
         if (slow >= 1.0f) slow -= 1.0f;
         if (fast >= 1.0f) fast -= 1.0f;
-        const float ds = kSEnsSlowD[mode] * depth, df = kSEnsFastD[mode] * depth;
+        const float ds = kSEnsSlowD[mode] * depth, df = kSEnsFastD[mode] * depth;  // the targets
+        if (!primed) { sd = ds; fd = df; primed = true; }
+        sd = slew(sd, ds);
+        fd = slew(fd, df);
         for (int t = 0; t < 3; t++) {
             float ps = slow + (float)t * (1.0f / 3.0f), pf = fast + (float)t * (1.0f / 3.0f);
             if (ps >= 1.0f) ps -= 1.0f;
             if (pf >= 1.0f) pf -= 1.0f;
-            out[t] = kSEnsCentre + ds * s_sin01(ps) + df * s_sin01(pf);
+            out[t] = kSEnsCentre + sd * s_sin01(ps) + fd * s_sin01(pf);
         }
     }
     void process(const StringsParams &P, const float *in, float *l, float *r) {

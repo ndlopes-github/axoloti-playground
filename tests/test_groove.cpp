@@ -10,6 +10,7 @@
 #include <initializer_list>
 
 #include "../lib/groove_ctl.h"
+#include "click_metric.h"
 
 using namespace freak;
 
@@ -1073,6 +1074,141 @@ static void test_ctl() {
     CHECK(b.crush == 1.0f, "fader 8 = CRUSH (%g)", b.crush);
 }
 
+// Clicks found in the host renders (2026-12-05), each a scene that failed
+// on the code before:
+// 1. the chorus read buf[512] (past its line) when w - d was just below 0
+//    and w - d + 512 rounded to 512: a dropout of one sample in one channel;
+// 2. a retriggered pad and a choked open hat were cut dead;
+// 3. the drum group gains (faders, mutes, KILL) and the chords' level
+//    stepped once per block;
+// 4. NEXT PRESET, WAVE and the chorus switched at once on a ringing chord.
+// The steps are measured with tests/click_metric.h on a source with no
+// edges of its own (a sine), so a step stands out; 3 is a wide margin under
+// the ratios the old code gave (printed).
+static void test_no_steps() {
+    // 1: the rounding case, then the long runs that hit it from power-on
+    {
+        static Chorus ch;
+        ch.init();
+        for (int i = 0; i < kChorusLen; i++) ch.buf[i] = 1.0f;
+        ch.w = 100;
+        const float d = 100.00001f;
+        CHECK((float)ch.w - d + (float)kChorusLen == (float)kChorusLen, "premise: w - d + N rounds to N");
+        const float y = ch.read(d);
+        CHECK(std::fabs(y - 1.0f) < 1e-6f, "chorus read at w - d just under 0: %g, want 1", y);
+        // from init, a constant 1: each tap reads 1, the output is 0.7 (1 + 1)
+        // exactly; on the old code mode 1 failed at 46.489 s, mode 2 at 143.695 s,
+        // mode 3 at 152.046 s
+        const double secs[3] = {50.0, 145.0, 153.0};
+        for (int mode = 1; mode <= 3; mode++) {
+            ch.init();
+            float in[kBlock], l[kBlock], r[kBlock];
+            for (int i = 0; i < kBlock; i++) in[i] = 1.0f;
+            long bad = 0, first = -1;
+            const long blocks = (long)(secs[mode - 1] * kControlRate);
+            for (long b = 0; b < blocks; b++) {
+                ch.process(mode, in, l, r);
+                if (b < 64) continue;  // the line filling
+                for (int i = 0; i < kBlock; i++)
+                    if (l[i] != 1.4f || r[i] != 1.4f) { bad++; if (first < 0) first = b * kBlock + i; }
+            }
+            CHECK(bad == 0, "chorus mode %d: %ld wrong samples, the first at %.5f s", mode, bad, first / kSampleRate);
+        }
+    }
+    static int16_t mem[200000];
+    Kit &k = kit();
+    kit_init(k, mem);
+    static int16_t sine[48000], zero[64];
+    for (int i = 0; i < 48000; i++) sine[i] = (int16_t)(30000.0 * std::sin(2.0 * M_PI * 200.0 * i / 48000.0));
+    for (int i = 0; i < 64; i++) zero[i] = 0;
+    const GrainSource s_sine = {sine, 48000, 1.0f}, s_zero = {zero, 64, 1.0f};
+    float dl[kBlock], dr[kBlock], sl[kBlock], sr[kBlock];
+    // a pad's sound for 100 blocks (sample 1600: the sine at -0.87 of its
+    // peak), then an event, then 100 blocks; the worst click ratio around it
+    auto drum_scene = [&](int pad, int event_pad, int kill_group, double &peak) {
+        static Drums d;
+        d.init();
+        float gg[NUM_DRUM_GROUPS] = {1, 1, 1, 1};
+        kit_publish(k, pad, s_sine);
+        d.trigger(k, pad, 127);
+        if (event_pad >= 0) kit_publish(k, event_pad, s_zero);  // the new hit is silent: only the old one is heard
+        std::vector<float> y;
+        peak = 0;
+        for (int b = 0; b < 200; b++) {
+            if (b == 100 && event_pad >= 0) d.trigger(k, event_pad, 127);
+            if (b == 100 && kill_group >= 0) gg[kill_group] = 0.0f;
+            d.render(gg, 0.0f, dl, dr, sl, sr);
+            for (int i = 0; i < kBlock; i++) { y.push_back(dl[i]); peak = std::fmax(peak, std::fabs(dl[i])); }
+        }
+        return click_ratio(y.data(), y.size(), 1500, 1800);
+    };
+    double pk;
+    const double r_re = drum_scene(P_KICK, P_KICK, -1, pk);
+    std::printf("info: drum retrigger click ratio %.1f (peak %.2f)\n", r_re, pk);
+    CHECK(r_re < 3.0, "a retriggered pad: click ratio %.1f", r_re);
+    const double r_ch = drum_scene(P_OHAT, P_CHAT, -1, pk);
+    std::printf("info: open hat choke click ratio %.1f (peak %.2f)\n", r_ch, pk);
+    CHECK(r_ch < 3.0, "a choked open hat: click ratio %.1f", r_ch);
+    const double r_kill = drum_scene(P_KICK, -1, G_KICK, pk);
+    std::printf("info: KILL KICK (group gain 1 -> 0) click ratio %.1f\n", r_kill);
+    CHECK(r_kill < 3.0, "a group gain to 0: click ratio %.1f", r_kill);
+    {  // the fade ends: every voice silent soon after
+        static Drums d;
+        d.init();
+        float gg[NUM_DRUM_GROUPS] = {1, 1, 1, 1};
+        kit_publish(k, P_OHAT, s_sine);
+        d.trigger(k, P_OHAT, 127);
+        for (int b = 0; b < 10; b++) d.render(gg, 0.0f, dl, dr, sl, sr);
+        d.trigger(k, P_OHAT, 127);  // retrigger: the old hit in the fade slot
+        d.trigger(k, P_CHAT, 127);  // choke the new one too
+        int on = 0;
+        for (int b = 0; b < 30; b++) d.render(gg, 0.0f, dl, dr, sl, sr);  // 480 samples > 4 ms
+        for (int p = 0; p < kNumPads; p++) on += d.v[p].on && p != P_CHAT;
+        CHECK(on == 0, "fades end: %d pads still on", on);
+    }
+    // 3 and 4: a held chord of sines through the controller, the synth
+    // block and the chorus (preset 0 with sine waves: no edges); events at
+    // 1.0 s, each measured over 0.1 s before to 0.2 s after
+    auto chord_scene = [&](uint8_t s1, uint8_t d1, uint8_t d2, bool chorus_off, int presses) {
+        static GrooveCtl c;
+        static Synth sy;
+        static Chorus ch;
+        c.init();
+        sy.init();
+        ch.init();
+        c.midi(0xBF, 102, 127); c.midi(0xBF, 102, 127); c.midi(0xBF, 102, 127);  // WAVE: saw -> sine
+        if (chorus_off) for (int i = 0; i < 3; i++) c.midi(0xB0, 18, 127);  // CHORUS I -> II -> I+II -> off
+        c.midi(0xB0, 16, 127);                                   // SUB off (its square has edges)
+        c.knob[GV_SYNTH][SK_CUTOFF] = 127;                       // open: the chord's own shape
+        for (uint8_t n : {48, 55, 60, 64}) c.midi(0x90, n, 100);
+        std::vector<float> y;
+        float mono[kBlock], l[kBlock], r[kBlock], ssl[kBlock], ssr[kBlock];
+        for (int b = 0; b < 4500; b++) {
+            if (b == 3000)
+                for (int i = 0; i < presses; i++) c.midi(s1, d1, d2);
+            c.tick();
+            groove_synth_block(sy, ch, gbus_groove(), mono, l, r, ssl, ssr);
+            for (int i = 0; i < kBlock; i++) y.push_back(l[i]);
+        }
+        return click_ratio(y.data(), y.size(), (size_t)2700 * kBlock, (size_t)3600 * kBlock);
+    };
+    // The level scenes with the chorus off: through it a cut is two steps
+    // (the dry, then the delayed tap 1.7 - 5.3 ms later), which the measure,
+    // made for isolated spikes, scores near 2 (1.9 on the old code).
+    const double r_kc = chord_scene(0x9B, 72, 100, true, 1);   // bottom PERFORM pad 8: KILL CHORDS
+    const double r_f5 = chord_scene(0xB0, 75, 0, true, 1);     // fader 5 (chords) from 100 to 0 at once
+    const double r_pr = chord_scene(0xB0, 19, 127, false, 1);  // NEXT PRESET: warm brass -> poly brass (chorus I -> off)
+    const double r_cr = chord_scene(0xB0, 18, 127, false, 2);  // CHORUS pressed twice: I -> I+II (the taps move)
+    // WAVE sine -> saw: a step before the filter looks like the saw's own
+    // edges to the measure (1.7 on the old code); checked, not a failing case
+    const double r_wv = chord_scene(0xBF, 102, 127, false, 1);
+    std::printf("info: chords click ratios: KILL CHORDS %.1f, fader 5 to 0 %.1f, NEXT PRESET %.1f, WAVE %.1f, CHORUS %.1f\n",
+                r_kc, r_f5, r_pr, r_wv, r_cr);
+    CHECK(r_kc < 3.0 && r_f5 < 3.0, "the chords' level steps: KILL %.1f, fader %.1f", r_kc, r_f5);
+    CHECK(r_pr < 3.0 && r_wv < 3.0 && r_cr < 3.0, "switches on a ringing chord: preset %.1f, wave %.1f, chorus %.1f", r_pr,
+          r_wv, r_cr);
+}
+
 int main() {
     test_clock();
     test_swing_drunk();
@@ -1090,6 +1226,7 @@ int main() {
     test_drum_tune();
     test_perform_ctl();
     test_chords();
+    test_no_steps();
     if (failures) {
         std::printf("%d check(s) failed\n", failures);
         return 1;

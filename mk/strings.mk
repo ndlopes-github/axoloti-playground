@@ -9,7 +9,7 @@ STRINGS_DEPS = lib/strings_ctl.h lib/strings_voice.h lib/launchkey_ctl.h lib/pat
 
 NEW_TESTS += test_strings
 
-tests/run_strings: tests/test_strings.cpp $(STRINGS_DEPS) lib/quartet_voice.h
+tests/run_strings: tests/test_strings.cpp tests/strings_ref.h tests/click_metric.h $(STRINGS_DEPS) lib/quartet_voice.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 test_strings: tests/run_strings

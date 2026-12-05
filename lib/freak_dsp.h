@@ -182,6 +182,65 @@ struct Svf {
     }
 };
 
+// A change of an Svf's output mode, crossfaded (freak's FILTER MODE, and
+// presets that change it while notes ring). The three outputs share one state
+// update, so switching the output at once stepped the signal by the outputs'
+// difference at that sample (a held chaotic drone, band-pass to high-pass:
+// 67.7 on tests/click_metric.h's measure). Here the output is
+//   y = w0 LP + w1 BP + w2 HP,
+// each weight moving linearly toward 1 for the mode asked and 0 for the
+// others, by at most kSvfFadeStep per block: kSvfFadeXf samples (5 ms, the
+// click rule's switch time) from one mode to another, continuous for any
+// sequence of changes (a change during a fade turns the weights from where
+// they are). A weight lands on its target exactly (the step is clamped), so
+// settled() then holds and the caller runs Svf::process again, bit for bit
+// (with the weights at a mode's 1, 0, 0, block() itself is exact too: 0 x a
+// finite output adds 0).
+const int kSvfFadeXf = 240;
+// Cold code (a fade, run 15 blocks after a change): compiled for size, out of
+// line, and on the board in SRAM3, as patch_switch.h's SLOT_CODE (freak's
+// SRAM1 is full).
+#if defined(__arm__)
+#define FREAK_COLD __attribute__((noinline, optimize("Os"), section(".sram3")))
+#else
+#define FREAK_COLD __attribute__((noinline, optimize("Os")))
+#endif
+const float kSvfFadeStep = (float)kBlock / (float)kSvfFadeXf;
+// A weight within this of its target lands on it: 15 float steps of 1/15
+// leave up to about 1e-6 (rounding), and the fade must end in 15 blocks.
+const float kSvfFadeLand = kSvfFadeStep + 1e-5f;
+struct SvfModes {
+    float w[3];
+    int cur;  // the mode the weights sit on, -1 while they move
+    void init(int mode) { w[0] = w[1] = w[2] = 0.0f; w[mode] = 1.0f; cur = mode; }
+    bool settled(int mode) const { return cur == mode; }  // an integer compare in the hot path
+    // One block: y[i] from x[i] (n = kBlock; y may be x), the weights moved
+    // one step.
+    FREAK_COLD void block(Svf &f, int mode, const float *x, float *y) {
+        float w1[3], dw[3], c[3];
+        for (int m = 0; m < 3; m++) {
+            const float t = m == mode ? 1.0f : 0.0f, d = t - w[m];
+            w1[m] = d > kSvfFadeLand ? w[m] + kSvfFadeStep : (d < -kSvfFadeLand ? w[m] - kSvfFadeStep : t);
+            dw[m] = (w1[m] - w[m]) * (1.0f / kBlock);
+            c[m] = w[m];
+        }
+        for (int i = 0; i < kBlock; i++) {
+            c[0] += dw[0]; c[1] += dw[1]; c[2] += dw[2];
+            const float v0 = x[i], v3 = v0 - f.ic2;
+            const float v1 = f.a1 * f.ic1 + f.a2 * v3;
+            const float v2 = f.ic2 + f.a2 * f.ic1 + f.a3 * v3;
+            f.ic1 = 2.0f * v1 - f.ic1;
+            f.ic2 = 2.0f * v2 - f.ic2;
+            const float bp = f.k * v1;
+            y[i] = c[0] * v2 + c[1] * bp + c[2] * (v0 - bp - v2);
+        }
+        w[0] = w1[0]; w[1] = w1[1]; w[2] = w1[2];
+        bool on = true;
+        for (int m = 0; m < 3; m++) on = on && w[m] == (m == mode ? 1.0f : 0.0f);
+        cur = on ? mode : -1;
+    }
+};
+
 // Low-frequency oscillator at the control rate, output in [-1, 1].
 // Waves: 0 sine, 1 triangle, 2 saw up, 3 square, 4 sample & hold.
 struct Lfo {

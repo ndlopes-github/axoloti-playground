@@ -17,7 +17,7 @@ test_plate: tests/run_plate
 	./tests/run_plate
 
 render_plate: tests/render_plate
-tests/render_plate: tests/render_plate.cpp $(PLATE_DEPS)
+tests/render_plate: tests/render_plate.cpp $(PLATE_DEPS) tests/click_metric.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 # The sheet: A4 landscape and the iPad page.

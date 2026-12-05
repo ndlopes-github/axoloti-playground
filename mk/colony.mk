@@ -17,7 +17,7 @@ test_colony: tests/run_colony
 	./tests/run_colony
 
 render_colony: tests/render_colony
-tests/render_colony: tests/render_colony.cpp $(COLONY_DEPS)
+tests/render_colony: tests/render_colony.cpp $(COLONY_DEPS) tests/click_metric.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 # The sheet: A4 landscape and the iPad page (also bound in docs/cheatsheets*.pdf).
