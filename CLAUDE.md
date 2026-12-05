@@ -814,15 +814,17 @@ keep the engineering sources (service notes, papers) as they are.
 
 ## Open items
 
-- 16 slots (2026-12-05): upload every patch again (quartet both ways),
-  then try the PATCH bottom row and the gesture with a bottom pad, and a
-  switch reading /slots.txt (the reader runs from SRAM3: first code
-  there; tested over USB 2026-12-05: a tap on a missing slot logged and
-  went on). pads, strings, duo and dream were measured with -runTest
-  (2026-12-05; voice counts lowered to fit: pads 5, strings 12 keys, dream
-  12): Nuno to play them and judge the voice counts by ear. plate (14),
-  howl (15) are not yet measured (`patches/bench_plate/`,
-  `patches/bench_howl/`). colony (16) measured with -runTest (2026-12-05), not yet played.
+- 16 slots (2026-12-05): Nuno uploaded all 16 with Upload to SD Card
+  (18:44-18:48, patcher log: every patch.bin and patch.bin_sram3, no
+  errors; /slots.txt written by the first, skipped as identical by the
+  rest) and quartet as Startup (/start.bin + /start.bin_sram3). To try:
+  the PATCH bottom row and the gesture with a bottom pad, and a switch
+  reading /slots.txt (the reader runs from SRAM3: first code there;
+  tested over USB 2026-12-05: a tap on a missing slot logged and went
+  on). pads, strings, duo, dream, plate, howl and colony were measured
+  with -runTest (2026-12-05; worst cases 85, 83, 71.5, 81, 81.5, 84.5,
+  67.5 %; voice counts lowered to fit: pads 5, strings 12 keys, dream 12,
+  plate 3 x 12): Nuno to play them and judge the voice counts by ear.
 
 - SD card: `/start.bin` is quartet (2026-11-13); grains' bank is `/grains/01..08.wav`. Standalone boot
   from the card was confirmed by Nuno on 2026-11-05. Reach the card via *Board →
