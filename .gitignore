@@ -48,6 +48,8 @@ tests/run_duo
 tests/render_duo
 tests/run_prism
 tests/render_prism
+tests/run_colony
+tests/render_colony
 tests/run_plate
 tests/render_plate
 tests/run_howl

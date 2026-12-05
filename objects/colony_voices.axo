@@ -1,0 +1,26 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="colony_voices" uuid="3d187adf-2a04-48d5-9948-dadca39d5563">
+      <sDescription>The colony groovebox's sound: eight synthesized tracks, no samples (KICK, SNARE, CLAP, HAT and OPEN HAT on a shared metallic cluster, PERC, METAL, a mono BASS), each hit at its exact sample in the block, declicked by construction (attack ramps, 2 ms fades on retrigger, a 4 ms choke of the open hat, track gains smoothed), a soft limiter on the mix. Stereo out. The hits come from colony_ctl's sequencer, so it only works next to one. The code is lib/colony_voice.h, shared with the host tests and renderer.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets>
+         <frac32buffer name="l"/>
+         <frac32buffer name="r"/>
+      </outlets>
+      <displays/>
+      <params/>
+      <attribs/>
+      <includes>
+         <include>../lib/colony_ctl.h</include>
+      </includes>
+      <code.declaration><![CDATA[freak::ColonyEngine eng;
+float bl[BUFSIZE], br[BUFSIZE];]]></code.declaration>
+      <code.init><![CDATA[eng.init();]]></code.init>
+      <code.krate><![CDATA[eng.render(freak::cbus(), bl, br);
+for (int i = 0; i < BUFSIZE; i++) {
+   outlet_l[i] = (int32_t)(freak::clampf(bl[i], -1.0f, 1.0f) * (1 << 27));
+   outlet_r[i] = (int32_t)(freak::clampf(br[i], -1.0f, 1.0f) * (1 << 27));
+}]]></code.krate>
+   </obj.normal>
+</objdefs>

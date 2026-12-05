@@ -20,4 +20,4 @@ soliton_v1
 dream_v1
 plate_v1
 howl_v1
-prism_v1
+colony_v1

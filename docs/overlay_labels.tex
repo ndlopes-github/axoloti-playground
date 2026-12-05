@@ -526,36 +526,30 @@
 \def\Ppotkey{SOUND \sm{(pot 1)}\\\GR{NET \sm{(pot 2)}}\\\FX{FX \sm{(pot 3)}}}
 }
 
-%======================================================================== prism
-\newcommand{\Labprism}{%
-\def\Pname{prism}
-\def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \GR{green = SPECTRAL (pot 2)} \quad \FX{blue = FX (pot 3)}}
+%======================================================================== colony
+% (slot 16 since 2026-12-05; prism's labels are in git history)
+\newcommand{\Labcolony}{%
+\def\Pname{colony}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5--8): \quad black = knob $n$ is track $n$: TONE (1), \GR{LIFE (2)}, \CKo{ANCHOR (4)} \quad \FX{blue = GROOVE (3)}}
 \def\Pknobs{%
-  {\textcolor{lfoc}{LFO RATE}\\\GR{BLUR}\\\FX{GLIDE}}, {\textcolor{lfoc}{LFO DEPTH}\\\GR{SUSTAIN}\\\FX{DLY TIME}}, {\textcolor{engc}{TUNE}\\\GR{SMEAR}\\\FX{DLY FDBK}},
-  {\textcolor{engc}{FOCUS}\\\GR{GATE}\\\FX{DLY MIX}}, {SHIFT\\\GR{TILT}\\\FX{REV AMT}},
-  {STRETCH\\\GR{WIDTH}\\\FX{REV TIME}}, {\textcolor{fltc}{CUTOFF}\\\GR{DUST RATE}\\\FX{REV DIFF}},
-  {\textcolor{fltc}{RESO}\\\GR{DETUNE}\\\FX{REV LP}}}
-\def\Ptop{{\sm{1}\\noise choir}, {\sm{2}\\glass rain}, {\sm{3}\\frozen strings}, {\sm{4}\\shifted metal}, {\sm{5}\\whistle wind},
-  {\sm{6}\\octave cloud}, {\sm{7}\\underwater}, {\sm{8}\\stiff bells}}
+  {KICK\\\FX{TEMPO}}, {SNARE\\\FX{DLY TIME}}, {CLAP\\\FX{DLY FDBK}}, {HAT\\\FX{DLY MIX}},
+  {OPEN HAT\\\FX{REVERB}}, {PERC\\\FX{REV TIME}}, {METAL\\\FX{SWING}}, {BASS\\\FX{GENERATION}}}
+\def\Ptop{{\sm{1}\\first colony}, {\sm{2}\\highlife}, {\sm{3}\\seeds}, {\sm{4}\\day and night}, {\sm{5}\\slow moss},
+  {\sm{6}\\thirty four}, {\sm{7}\\sparse light}, {\sm{8}\\pulse colony}}
 \def\Pbottom{%
-  {\GR{FREEZE}}, {\GR{BLUR}}, {\GR{SMEAR}}, {DIVE},
-  {\GR{GATE}}, {\textcolor{engc}{TUNE}}, {SCATTER}, {\FX{THROW}\\\sm{delay}}}
-\def\Ptopcap{presets}
-\def\Pbotcap{performance, while held (pressure = amount)}
+  {KICK}, {SNARE}, {CLAP}, {HAT}, {OPEN HAT}, {PERC}, {METAL}, {BASS}}
+\def\Ptopcap{presets (they start the music)}
+\def\Pbotcap{a glider into that track's row; harder = a roll}
 \def\Ppatchrow{patches 9--16}
 \def\Pupper{\free}
 \def\Plower{\free}
-\def\Ptrack{\textcolor{engc}{comb}: harmonic, odd, octaves, fifths, bell, stiff}
-\def\Pbend{bend \(\pm\)2 st}
-\def\Pmodw{+LFO}
-\def\Pfaders{%
-  \textcolor{ampc}{ATK}, \textcolor{ampc}{DEC}, \textcolor{ampc}{SUS}, \textcolor{ampc}{REL},
-  \textcolor{modc}{NOISE}, \textcolor{modc}{DUST}, \textcolor{modc}{SAWS}, \textcolor{modc}{INPUT}, VOL}
-\def\Pfadercap{\textcolor{ampc}{the envelope}, \textcolor{modc}{the sources: noise, clicks, six saws, audio input}, volume}
+\def\Ptrack{\GR{rule}: life, highlife, seeds, day \& night, move, 34 life, sparse, pulse}
+\def\Pbend{bend: the bass \(\pm\)2 st}
+\def\Pmodw{\GR{more life}}
+\def\Pfaders{KICK, SNARE, CLAP, HAT, OPEN HAT, PERC, METAL, BASS, VOL}
+\def\Pfadercap{the eight tracks' levels; volume}
 \def\Pbuttons{%
-  {\GR{KEYS}\\\sm{tune+play/tune/play}}, {\textcolor{lfoc}{LFO}\\\sm{target}}, {\textcolor{lfoc}{LFO}\\\sm{wave}}, {\FX{DELAY}},
-  {\textcolor{modc}{NOISE}\\\sm{drone / keyed}}, {\textcolor{modc}{DUST}\\\sm{rain/pulse/keyed}}, {\textcolor{modc}{SAWS}\\\sm{saw / square}},
-  {\textcolor{modc}{INPUT}\\\sm{dry}}, {NEXT\\\sm{preset}}}
-\def\Ptransport{{\GR{DICE}}{\GR{FREEZE}}{\FX{TAP DLY}}{RESET}{HOLD}{\GR{CLEAR}}{\free}{\free}}
-\def\Ppotkey{SOUND \sm{(pot 1)}\\\GR{SPECTRAL \sm{(pot 2)}}\\\FX{FX \sm{(pot 3)}}}
+  {mute}, {mute}, {mute}, {mute}, {mute}, {mute}, {mute}, {mute}, {NEXT\\\sm{preset}}}
+\def\Ptransport{{\GR{DICE}}{\GR{FREEZE}}{\FX{TAP}}{RESET}{PLAY}{STOP}{\free}{\free}}
+\def\Ppotkey{track \sm{(pot 1, \GR{2}, \CKo{4})}\\\FX{GROOVE \sm{(pot 3)}}}
 }

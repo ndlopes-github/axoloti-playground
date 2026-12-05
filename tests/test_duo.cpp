@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "../lib/duo_ctl.h"
+#include "click_metric.h"
 #include "duo_ctl_ref.h"
 #include "duo_osc_ref.h"
 
@@ -854,8 +855,52 @@ static void test_bounds() {
     CHECK(bad == 0 && worst < 8.0f, "bounds: peak %.2f, %d non-finite", worst, bad);
 }
 
+// Clicks (2026-12-05, Nuno: "they are very click"): with two keys held, a
+// preset change, the filter-type switch (button 4) and a sweep of the VCA
+// source knob over its centre must not step the output. The code before the
+// fixes measured in these scenes (tests/click_metric.h) 309 at bass -> S/H
+// percussion, 72 at string chorus -> flute (the HPF switched out at once),
+// 90 at the filter switch on flute (the new filter started from rest, the
+// old one cut) and 6 on the VCA knob (its weights stepped per block). Now: gains ramped per
+// sample, the sustain level and the HPF corner smoothed, the filters
+// crossfaded in 5 ms.
+static double duo_click_scene(int preset, int change, int kind) {
+    static DuoCtl c;
+    static DuoVoice v;
+    static const float in[kBlock] = {0.0f};
+    c.init();
+    c.apply_preset(preset);
+    v.init();
+    std::vector<float> X;
+    const long blocks = (long)(2.0f * kControlRate), at = (long)(1.0f * kControlRate);
+    for (long b = 0; b < blocks; b++) {
+        if (b == 10) { c.midi(0x90, 48, 100); c.midi(0x90, 63, 100); }
+        if (kind == 0 && b == at) c.apply_preset(change);
+        if (kind == 1 && b == at) c.midi(0xB0, 14, 127);  // button 4: VCF TYPE
+        if (kind == 2 && b >= at && (b - at) % 60 == 0 && (b - at) / 60 <= 30) {  // CC 25 64 -> 0 -> 127 -> 64, a step every 20 ms
+            const long k = (b - at) / 60;
+            const long val = k <= 10 ? 64 - 64 * k / 10 : k <= 20 ? 127 * (k - 10) / 10 : 127 - 63 * (k - 20) / 10;
+            c.midi(0xB0, 25, (uint8_t)val);
+        }
+        c.tick();
+        float o[kBlock];
+        v.render(duobus(), in, o);
+        for (int i = 0; i < kBlock; i++) X.push_back(o[i]);
+    }
+    const long span = kind == 2 ? 31 * 60 + 300 : 300;
+    return click_ratio(X.data(), X.size(), (size_t)(at - 30) * kBlock, (size_t)(at + span) * kBlock);
+}
+
+static void test_clicks() {
+    const double r1 = duo_click_scene(5, 6, 0), r2 = duo_click_scene(3, 4, 0);
+    const double r3 = duo_click_scene(4, 0, 1), r4 = duo_click_scene(0, 0, 2);
+    std::printf("clicks: preset changes %.1f and %.1f, filter switch %.1f, VCA knob sweep %.1f (click measure)\n", r1, r2, r3, r4);
+    CHECK(r1 < 4.0 && r2 < 4.0 && r3 < 4.0 && r4 < 4.0, "a click: presets %.1f %.1f, filter switch %.1f, VCA knob %.1f", r1, r2, r3, r4);
+}
+
 int main() {
     test_log2();
+    test_clicks();
     test_keyboard();
     test_osc();
     test_alias();

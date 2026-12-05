@@ -221,6 +221,25 @@ inline void h_topologies(float T[NUM_HTOP][kHCh][kHCh], uint32_t seed) {
 
 #pragma GCC push_options
 #pragma GCC optimize("Os")
+// Everything the slow part of HowlCtl::publish reads (the knobs, faders,
+// pads and settings): when none of it changed since the last tick, the slow
+// part's outputs on the bus are still right and are not recomputed. The key
+// is zero-filled before it is filled, so padding compares equal, and it is
+// compared word by word. (The board's controller tick cost 3730 cycles a
+// block, 6.7 % DSP, most of it this part recomputed every tick; 2026-12-05.)
+struct HSlowKey {
+    uint8_t knob[NUM_HPAGES][8];
+    uint8_t fader[NUM_HF];
+    float perf[NUM_HPERF];
+    float note[kHNotes];
+    float smear[kHCh];
+    float bend, tap_s;
+    int32_t octave, sat, trim;
+    uint8_t flip, delay_on, thru, bfast;
+};
+const int kHSlowWords = (int)((sizeof(HSlowKey) + 3) / 4);
+union HSlowBuf { HSlowKey k; uint32_t w[kHSlowWords]; };
+
 struct HowlCtl {
     HMidi ring[kHRing];
     volatile uint8_t rhead, rtail;
@@ -255,6 +274,16 @@ struct HowlCtl {
     Env fenv;
     Lfo lfo;
     float lfo_out;
+    // caches of pure functions of their inputs (identical results; the test
+    // compares the bus with a frozen copy of the controller, tick by tick)
+    HSlowBuf skey;
+    bool skey_valid;
+    float tl_c[kHCh];          // each channel's TILT factor (from its pitch)
+    float fbk_c;               // h_feedback(FEEDBACK fader)
+    int m_t0; float m_fr, m_lk; uint32_t m_seed; bool m_valid;  // the matrix's inputs
+    uint8_t e_key[4]; float e_a, e_d, e_s, e_r; bool e_valid;   // the envelope's times
+    uint8_t k_key; float k_kd; bool k_valid;                    // the kick decay
+    uint8_t r_key; float r_rate; bool r_valid;                  // the LFO rate
     uint32_t reset;
     uint32_t ticks, last_tap;
     HEvent events[kHEvents];
@@ -348,6 +377,7 @@ struct HowlCtl {
         fenv.init();
         lfo.init();
         lfo_out = 0.0f;
+        skey_valid = m_valid = e_valid = k_valid = r_valid = false;
         reset = 0;
         ticks = last_tap = 0;
         ev_head = ev_count = 0;
@@ -597,16 +627,27 @@ struct HowlCtl {
             handle(m.s, m.d1, m.d2);
         }
         const bool gate = drone || hold || any_held();
-        fenv.tick(gate, h_attack(fader[HF_A]), h_decay(fader[HF_D]), h_unit(fader[HF_S]), h_decay(fader[HF_R]), false);
+        if (!e_valid || e_key[0] != fader[HF_A] || e_key[1] != fader[HF_D] || e_key[2] != fader[HF_S] || e_key[3] != fader[HF_R]) {
+            e_key[0] = fader[HF_A]; e_key[1] = fader[HF_D]; e_key[2] = fader[HF_S]; e_key[3] = fader[HF_R];
+            e_a = h_attack(fader[HF_A]); e_d = h_decay(fader[HF_D]); e_s = h_unit(fader[HF_S]); e_r = h_decay(fader[HF_R]);
+            e_valid = true;
+        }
+        fenv.tick(gate, e_a, e_d, e_s, e_r, false);
         // the kick envelopes: 99 % down in BURST; the KICK pad holds them up
-        const float kd = 1.0f - one_pole_coef(h_burst(knob[HPAGE_NET][HN_BURST]), kControlRate, kLog2_100);
+        if (!k_valid || k_key != knob[HPAGE_NET][HN_BURST]) {
+            k_key = knob[HPAGE_NET][HN_BURST];
+            k_kd = 1.0f - one_pole_coef(h_burst(k_key), kControlRate, kLog2_100);
+            k_valid = true;
+        }
+        const float kd = k_kd;
         const float kp = perf[HPERF_KICK];
         for (int c = 0; c < kHCh; c++) {
             kick[c] *= kd;
             if (kick[c] < kp) kick[c] = kp;
         }
         if (!freeze) {
-            const float rate = h_rate(knob[HPAGE_SOUND][HK_RATE]);
+            if (!r_valid || r_key != knob[HPAGE_SOUND][HK_RATE]) { r_key = knob[HPAGE_SOUND][HK_RATE]; r_rate = h_rate(r_key); r_valid = true; }
+            const float rate = r_rate;
             lfo_out = lfo.tick(rate, lfo_wave);
         }
         publish();
@@ -616,24 +657,42 @@ struct HowlCtl {
         HowlParams &P = hbus().P;
         const uint8_t *s = knob[HPAGE_SOUND], *nt = knob[HPAGE_NET], *x = knob[HPAGE_FX];
         const float *pf = perf;
+        HSlowBuf k;
+        for (int w = 0; w < kHSlowWords; w++) k.w[w] = 0;
+        for (int g = 0; g < NUM_HPAGES; g++) for (int j = 0; j < 8; j++) k.k.knob[g][j] = knob[g][j];
+        for (int f = 0; f < NUM_HF; f++) k.k.fader[f] = fader[f];
+        for (int i = 0; i < NUM_HPERF; i++) k.k.perf[i] = perf[i];
+        for (int i = 0; i < kHNotes; i++) k.k.note[i] = note[i];
+        for (int c = 0; c < kHCh; c++) k.k.smear[c] = smear[c];
+        k.k.bend = bend; k.k.tap_s = tap_s;
+        k.k.octave = octave; k.k.sat = sat; k.k.trim = trim;
+        k.k.flip = flip; k.k.delay_on = delay_on; k.k.thru = thru; k.k.bfast = bfast;
+        bool slow = !skey_valid;
+        for (int w = 0; w < kHSlowWords && !slow; w++) slow = k.w[w] != skey.w[w];
+        if (slow) { skey = k; skey_valid = true; }
         // tuning: channel 2k on note k, 2k+1 on note k + SPREAD; SMEAR
         // detunes the channels apart, SHORT shortens every loop
-        const float sp = h_spread(s[HK_SPREAD]);
-        const float base = 12.0f * (float)octave + 2.0f * bend - 69.0f;
-        const float shortf = 1.0f + 3.0f * pf[HPERF_SHORT];
-        const float tilt = h_bip(nt[HN_TILT]);
-        const float fb = h_feedback(fader[HF_FEEDBACK]) * fenv.x;
+        if (slow) fbk_c = h_feedback(fader[HF_FEEDBACK]);
+        const float fb = fbk_c * fenv.x;
         const float gbase = fb * (1.0f - 0.9f * pf[HPERF_CHOKE]) + 0.5f * pf[HPERF_SCREAM];
         const bool fl = flip != (pf[HPERF_FLIP] > 0.5f);
         const float sign = fl ? -1.0f : 1.0f;
+        if (slow) {
+            const float sp = h_spread(s[HK_SPREAD]);
+            const float base = 12.0f * (float)octave + 2.0f * bend - 69.0f;
+            const float shortf = 1.0f + 3.0f * pf[HPERF_SHORT];
+            const float tilt = h_bip(nt[HN_TILT]);
+            for (int c = 0; c < kHCh; c++) {
+                float st = note[c >> 1] + ((c & 1) ? sp : 0.0f) + base + 0.5f * pf[HPERF_SMEAR] * smear[c];
+                float hz = 440.0f * fast_exp2(st * (1.0f / 12.0f)) * shortf;
+                for (int kk = 0; kk < 8 && hz > kHMaxHz; kk++) hz *= 0.5f;  // fold into range by octaves
+                for (int kk = 0; kk < 8 && hz < kHMinHz; kk++) hz *= 2.0f;
+                P.hz[c] = hz;
+                tl_c[c] = clampf(1.0f + tilt * h_log2(hz * (1.0f / 262.0f)) * (1.0f / 3.0f), 0.0f, 1.5f);
+            }
+        }
         for (int c = 0; c < kHCh; c++) {
-            float st = note[c >> 1] + ((c & 1) ? sp : 0.0f) + base + 0.5f * pf[HPERF_SMEAR] * smear[c];
-            float hz = 440.0f * fast_exp2(st * (1.0f / 12.0f)) * shortf;
-            for (int k = 0; k < 8 && hz > kHMaxHz; k++) hz *= 0.5f;  // fold into range by octaves
-            for (int k = 0; k < 8 && hz < kHMinHz; k++) hz *= 2.0f;
-            P.hz[c] = hz;
-            const float tl = clampf(1.0f + tilt * h_log2(hz * (1.0f / 262.0f)) * (1.0f / 3.0f), 0.0f, 1.5f);
-            P.g[c] = sign * clampf(gbase * tl, 0.0f, kHGainMax);
+            P.g[c] = sign * clampf(gbase * tl_c[c], 0.0f, kHGainMax);
             P.kick[c] = kick[c];
             P.strike[c] = strike[c];
         }
@@ -647,9 +706,19 @@ struct HowlCtl {
         if (t0 > 2) t0 = 2;
         const float fr = pos - (float)t0;
         const float lk = sign * h_link(nt[HN_LINK]);
-        for (int i = 0; i < kHCh; i++)
-            for (int j = 0; j < kHCh; j++)
-                P.M[i][j] = lk * (T[t0][i][j] + fr * (T[t0 + 1][i][j] - T[t0][i][j]));
+        // compared as bits: -0 and 0 are equal floats but not equal bytes on the bus
+        HFU ufr, ulk, umfr, umlk;
+        ufr.f = fr; ulk.f = lk; umfr.f = m_fr; umlk.f = m_lk;
+        if (!m_valid || t0 != m_t0 || ufr.u != umfr.u || ulk.u != umlk.u || seed != m_seed) {
+            m_t0 = t0; m_fr = fr; m_lk = lk; m_seed = seed; m_valid = true;
+            for (int i = 0; i < kHCh; i++)
+                for (int j = 0; j < kHCh; j++)
+                    P.M[i][j] = lk * (T[t0][i][j] + fr * (T[t0 + 1][i][j] - T[t0][i][j]));
+        }
+        P.reset = reset;
+        if (struck) { strikes++; struck = false; }
+        P.strikes = strikes;
+        if (!slow) return;
         P.skew = h_unit(nt[HN_SKEW]);
         P.glide = h_glide(x[HX_GLIDE]);
         P.q = h_q(s[HK_RES]);
@@ -666,9 +735,6 @@ struct HowlCtl {
         P.width = h_unit(s[HK_WIDTH]);
         P.cut_hz = h_cut(s[HK_CUT]);
         P.level = 0.8f * fast_exp2((float)trim * (1.0f / 6.0206f));
-        P.reset = reset;
-        if (struck) { strikes++; struck = false; }
-        P.strikes = strikes;
         // freak's Bus: delay and volume (fx_delay_st, the master gain)
         Bus &b = bus();
         const float dr = pf[HPERF_DROWN];

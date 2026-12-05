@@ -62,7 +62,7 @@ slot & patch & & page \\
 13 & \sheet{sh:dream}{dream} & generative: it plays itself, slowly & \pageref{sh:dream} \\
 14 & \sheet{sh:plate}{plate} & resonant objects, struck or bowed & \pageref{sh:plate} \\
 15 & \sheet{sh:howl}{howl} & a feedback network that sings & \pageref{sh:howl} \\
-16 & \sheet{sh:prism}{prism} & spectral: noise sings a chord & \pageref{sh:prism} \\
+16 & \sheet{sh:colony}{colony} & a groovebox whose patterns live & \pageref{sh:colony} \\
 \end{tabularx}
 \end{card}}
 \newcommand{\cardswitching}{%
@@ -78,7 +78,7 @@ line, upload that patch alone. Without the file, the list built into each patch 
 \newcommand{\cardnotyet}{%
 \begin{card}{Not yet tried on the Launchkey (2026-12-05)}
 16 slots and the card's slot list: upload every patch again (the switch changed in each), then try the
-PATCH pads' bottom row. pads, strings, duo and dream: measured with -runTest only (2026-12-05), not yet played; plate, howl and prism not yet measured. groove's BEAT page and PERFORM pads, quartet's POLY 2, UNISON 2 and voice cards, raw's new filters.
+PATCH pads' bottom row. pads, strings, duo and dream: measured with -runTest only (2026-12-05), not yet played; plate and howl not yet measured; colony measured with -runTest only. groove's BEAT page and PERFORM pads, quartet's POLY 2, UNISON 2 and voice cards, raw's new filters.
 \end{card}}
 \newcommand{\cardsetup}{%
 \begin{card}{The Launchkey set-up (Novation Components, once)}
@@ -88,7 +88,7 @@ mode & controls & message & ch \\
 Pots 1 & knobs 1--8 (factory: check) & CC 21--28 & 1 \\
 Pots 2 & knobs 1--8 & CC 41--48 & 1 \\
 Pots 3 & knobs 1--8 & CC 51--58 & 1 \\
-Pots 4 & knobs 1--8 (groove, duo) & CC 81--88 & 1 \\
+Pots 4 & knobs 1--8 (groove, duo, colony) & CC 81--88 & 1 \\
 Pads 1 & top row (momentary) & C3--C4, white keys (60--72) & 15 \\
        & bottom row (momentary) & C3--C4, white keys (60--72) & 14 \\
 Pads 2 & both rows (groove) & the same notes & 13 / 12 \\
@@ -104,7 +104,7 @@ Power On Modes pots Custom 1, pads Drum. Details: \texttt{docs/launchkey\_custom
 Shift + top pad 5 & knobs = SOUND page (pot mode 1) \\
 Shift + top pad 6 & knobs = MOD page (pot mode 2; FX if the patch has no MOD page) \\
 Shift + top pad 7 & knobs = FX page (pot mode 3) \\
-Shift + top pad 8 & knobs = pot mode 4: groove's BEAT, duo's MOD \\
+Shift + top pad 8 & knobs = pot mode 4: groove's BEAT, duo's MOD, colony's ANCHOR \\
 Shift + bottom pad 5 & pads = PATCH mode: patches 1--8 (top), 9--16 (bottom) \\
 Shift + bottom pad 6 & pads = PERFORM mode (pad mode 2; groove) \\
 Shift + Drum pad & pads = playing: presets (top), performance pads (bottom) \\
@@ -150,7 +150,7 @@ its brightness and feedback stand in for timbre, its operator envelopes for the 
 \patchrow{dream}{drift rate, drift, timbre, color, detune, width, cutoff, resonance}{GEN / FX}{key ADSR; deep, mid, high, air}{keys mode, glide, drift shape, delay, deep, mid, high, air (on/off), next}
 \patchrow{plate}{breath rate, breath, morph, material, position, crack, bright, ring}{OBJECT / FX}{ADSR; mallet, input, bow, feed}{keys pitch/place, release, breath wave, --, mallet, input, bow/scrape, feed +/--, next}
 \patchrow{howl}{motion rate, motion, matrix, spread, spiral, width, cutoff, resonance}{NET / FX}{gain ADSR; feedback, breathe, input, drive}{flip, new seed, motion wave, delay, drone, breathe fast, input thru, saturator, next}
-\patchrow{prism}{LFO rate, LFO depth, tune, focus, shift, stretch, cutoff, resonance}{SPECTRAL / FX}{ADSR; noise, dust, saws, input}{keys, LFO target, LFO wave, delay, noise, dust, saws, input dry, next}
+\patchrow{colony}{a tone per track: kick, snare, clap, hat, open hat, perc, metal, bass}{LIFE / GROOVE (4: ANCHOR)}{the eight tracks' levels}{mute each track, next}
 }
 \newcommand{\eachtitle}{Each patch on the common ground (SOUND = pot mode 1, MOD = pot mode 2, FX = pot mode 3)}
 
@@ -261,5 +261,5 @@ its brightness and feedback stand in for timbre, its operator envelopes for the 
 \bindsheet{dream_cheatsheet}{13 dream}{sh:dream}
 \bindsheet{plate_cheatsheet}{14 plate}{sh:plate}
 \bindsheet{howl_cheatsheet}{15 howl}{sh:howl}
-\bindsheet{prism_cheatsheet}{16 prism}{sh:prism}
+\bindsheet{colony_cheatsheet}{16 colony}{sh:colony}
 \end{document}

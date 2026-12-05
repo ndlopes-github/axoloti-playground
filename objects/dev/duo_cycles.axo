@@ -72,7 +72,6 @@ if (blocks < 2400) {  // -runTest runs 1 s = 3000 blocks
 }
 if (blocks == 2500)
    LogTextMessage("duo cycles per 16-sample block (min): two keys TYPE II %d | TYPE I %d | worst TYPE I %d | worst TYPE II %d | osc x32 %d | controller tick %d | publish %d | TYPE I VCF x32 %d | TYPE II VCF x32 %d",
-      c_2, c_1, c_w1, c_w2, c_osc, c_tick, c_pub, c_svf, c_tl);| controller tick %d",
-      c_2, c_1, c_w1, c_w2, c_osc, c_tick);]]></code.krate>
+      c_2, c_1, c_w1, c_w2, c_osc, c_tick, c_pub, c_svf, c_tl);]]></code.krate>
    </obj.normal>
 </objdefs>

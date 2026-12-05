@@ -37,7 +37,7 @@ full.set_k(3.0f);
 blocks = 0;
 c_render = c_ota = c_lad = c_full = c_saw = c_pulse = c_env = c_coef = c_mod = 0xFFFFFFFFu;]]></code.init>
       <code.krate><![CDATA[blocks++;
-#define MINC(var, code) { const uint32_t t0 = DWT->CYCCNT; code; const uint32_t d = DWT->CYCCNT - t0; if (d < var) var = d; }
+#define MINC(var, ...) { const uint32_t t0 = DWT->CYCCNT; __VA_ARGS__; const uint32_t d = DWT->CYCCNT - t0; if (d < var) var = d; }
 if (blocks < 1000) {
    const freak::QuartetParams &P = freak::qbus().P;
    MINC(c_mod, qm.block(P));
@@ -55,7 +55,7 @@ if (blocks < 1000) {
    sink = acc + buf[3];
 }
 if (blocks == 1100)
-   LogTextMessage("quartet cycles per 16-sample block (min): voice render %d | low-pass (OtaCascade) x16 %d | Ladder4 x16 %d | full OTA model x16 %d| low-pass x16 %d | full OTA model x16 %d | saw x16 %d | pulse x16 %d | env x16 %d | pitch+cutoff x4 %d | modulators %d",
+   LogTextMessage("quartet cycles per 16-sample block (min): voice render %d | low-pass (OtaCascade) x16 %d | Ladder4 x16 %d | full OTA model x16 %d | saw x16 %d | pulse x16 %d | env x16 %d | pitch+cutoff x4 %d | modulators %d",
       c_render, c_ota, c_lad, c_full, c_saw, c_pulse, c_env, c_coef, c_mod);]]></code.krate>
    </obj.normal>
 </objdefs>

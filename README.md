@@ -24,7 +24,7 @@ share one layout.
 | 13 | **dream** | generative: plays by itself, slowly, with no beat; a touch sets the harmony | 12 | [listen](docs/audio/dream.mp3) |
 | 14 | **plate** | resonant objects by modal synthesis: struck, bowed, scraped, fed the input or fed back | 4 | [listen](docs/audio/plate.mp3) |
 | 15 | **howl** | a feedback network that sings by itself: six loops tuned by the keys | 6 loops | [listen](docs/audio/howl.mp3) |
-| 16 | **prism** | spectral sculpture: noise, clicks, saws or the input sing the chord you hold | 6 saws | [listen](docs/audio/prism.mp3) |
+| 16 | **colony** | a groovebox whose patterns live: a cellular automaton plays eight synthesized tracks | 8 tracks | [listen](docs/audio/colony.mp3) |
 
 The printed reference is [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf): a
 cover page with the shared layout, then a short manual for each instrument.
@@ -106,7 +106,7 @@ MK3 and open **Custom Modes**. Set every control's channel explicitly, not
 | Pots 1 (SOUND) | knobs 1–8 | CC 21–28 (the factory mode: check, don't change) | 1 |
 | Pots 2 (MOD) | knobs 1–8 | CC 41–48 | 1 |
 | Pots 3 (FX) | knobs 1–8 | CC 51–58 | 1 |
-| Pots 4 (groove's BEAT, duo's MOD) | knobs 1–8 | CC 81–88 (not 61–68: CC 64 is the pedal) | 1 |
+| Pots 4 (groove's BEAT, duo's MOD, colony's ANCHOR) | knobs 1–8 | CC 81–88 (not 61–68: CC 64 is the pedal) | 1 |
 | Pads 1 (PATCH) | top row, momentary | notes C3 D3 E3 F3 G3 A3 B3 C4 (MIDI 60–72, the white keys) | 15 |
 | | bottom row, momentary | the same notes | 14 |
 | Faders | leave the factory mode | faders CC 71–79, buttons CC 11–19 (Toggle) | 1 |
@@ -246,9 +246,9 @@ Each instrument has a full map on its cheat-sheet pages. Presets marked
 analog-style polysynth: a VCO (triangle at power-on, square, pulse in four widths,
 PWM, saw), a sub-oscillator in four levels, noise and the audio input (the
 INPUT fader: each held key filters the input through its voice), a 1-pole
-high-pass and a 4-pole low-pass of four OTA stages (since 2026-12-05 the first
-slews loud edges as an OTA does; it self-oscillates from RESONANCE 3/4, as the
-service notes calibrate it, and on its cutoff at full resonance).
+high-pass and a 4-pole low-pass (it self-oscillates from RESONANCE 3/4, as the
+service notes calibrate it, on its cutoff). An OTA first stage that slews loud
+edges is in the code but off: four voices with it took 90.5-93.5 % DSP.
 One ADSR per voice drives the cutoff (either polarity) and the VCA, or the
 VCA follows the gate. One LFO with a delay, a sample-and-hold on the cutoff,
 the Ensemble (a stereo chorus), POLY or UNISON, portamento. No arpeggiator
@@ -447,8 +447,8 @@ AR or the ADSR on the VCA, an LFO that restarts at each key, a sample and
 hold with lag, portamento on the low key. Four knob pages (the fourth on
 pot mode 4, CC 81–88, as groove's BEAT page); two-sided knobs replace the
 original's slider switches. No effects, no velocity. Presets not tuned by
-ear. Board (2026-12-05, before the new filters; not yet re-measured): idle
-66 %, two keys 62.5 %, the costliest settings 77–77.5 %.
+ear. Board (2026-12-05, the new filters): idle and two keys 57 %, the
+costliest settings 71–71.5 %.
 
 Listen: [`docs/audio/duo.mp3`](docs/audio/duo.mp3) (0:45): the eight
 presets, dry.
@@ -488,14 +488,15 @@ playing by themselves, rendered **through the patch's delay and reverb**
 ### 14 plate
 
 `patches/plate/plate_v1.axp`. A resonant-object sculpture by modal
-synthesis: each key strikes its own copy of an object tuned to it (four at
-once; PLACE turns the keyboard into one object's surface, edge to middle).
+synthesis: each key strikes its own copy of an object tuned to it (three
+at once, twelve partials each; PLACE turns the keyboard into one object's surface, edge to middle).
 Track ◀ ▶ picks the geometry (string, bar, drum, plate, bell, stretched,
 squeezed, chaos); MORPH (or the MOD wheel) bends it towards the next one
 while it rings; MATERIAL, POSITION, CRACK and a slow BREATH reshape it.
 Struck by a mallet (single, bounce, roll), bowed, scraped, fed with the
 audio input, or fed back into itself until it sings. Presets not tuned by
-ear; DSP not yet measured.
+ear. Board (2026-12-05): idle 41.5 %, three struck 64 %, bowed 76 %, every
+exciter on all three 81.5 % (four copies of 20 partials overloaded it).
 
 Listen: [`docs/audio/plate.mp3`](docs/audio/plate.mp3) (0:45): the eight
 presets, dry.
@@ -512,27 +513,38 @@ shape the feedback, not the level, so a held key blooms into a howl and
 dies away when released; DRONE lets it sing alone. A spiral (a frequency
 shift in one loop), warp, breathing (it chokes when loud and swells back),
 FLIP (an octave down, hollow), the audio input through the loops. No
-reverb: the network makes its own space. Presets not tuned by ear; DSP not
-yet measured.
+reverb: the network makes its own space. Presets not tuned by ear. Board
+(2026-12-05): 69.5 % droning, 84.5 % at the costliest settings.
 
 Listen: [`docs/audio/howl.mp3`](docs/audio/howl.mp3) (1:04): the eight
 presets, dry, each fading in and out.
 
-### 16 prism
+### 16 colony
 
-`patches/prism/prism_v1.axp`. Spectral sculpture: noise, clicks, six saw
-voices and the board's input go through a short-time Fourier transform
-(1024 points, 46.9 Hz bins), are reshaped bin by bin and resynthesised.
-The keys set a comb (the notes of the last gesture, latched) and TUNE pulls
-the spectrum onto its partials, so noise, clicks or anything plugged in
-sing your chord. Track ◀ ▶ chooses the partials: harmonic, odd, octaves,
-fifths, bell, stiff string. FREEZE holds a spectrum; BLUR, SUSTAIN, SMEAR,
-GATE, SHIFT, STRETCH, a spectral low-pass with a peak, TILT and WIDTH shape
-it. Latency 26 ms; above 18 kHz it is silent. Presets not tuned by ear; DSP
-not yet measured.
+`patches/colony/colony_v1.axp`. A groovebox whose patterns live. The 8
+tracks × 16 steps grid is a cellular automaton on a torus: every 1, 2, 4 or
+8 bars it steps a generation under the rule on Track ◀ ▶ (LIFE, HIGHLIFE,
+SEEDS, DAY & NIGHT, MOVE, 34 LIFE, and two of its own, SPARSE and PULSE),
+and a live cell is a hit, played by its track's LIFE (pot mode 2). Each
+track also has Euclidean anchors (pot mode 4: 0–16 hits) that always
+play, so it stays a groove; when the colony dies or repeats itself, a
+glider reseeds it. Eight synthesized tracks, no samples: kick, snare, clap,
+hat, open hat (choked by the hat), perc, metal (an FM bell) and a mono bass
+that plays the held keys as an arpeggio. Timing exact to the sample,
+40–180 BPM, swing; faders are the tracks' levels with their mutes below;
+a top pad starts a preset, a bottom pad drops a glider into its track's
+row (harder: a roll), Capture rolls a new colony, Quantise freezes it.
+Presets not tuned by ear. Measured on the board: stopped 37 %, preset 1
+58.5 %, every track on every step at 180 BPM 67.5 %.
 
-Listen: [`docs/audio/prism.mp3`](docs/audio/prism.mp3) (0:52): the eight
-presets, dry.
+Listen: [`docs/audio/colony.mp3`](docs/audio/colony.mp3) (1:14): the eight
+presets from their top pads, 9 s each, dry.
+
+prism (slot 16 until 2026-12-05, a spectral sculpture: an STFT that pulls
+noise and the input onto the keys' harmonics) left the switcher: to Nuno it
+was "almost all noise". Its sources, tests, sheet and demo stay
+(`patches/prism/`, `make prism_sheet`, `docs/audio/prism.mp3`); open it in
+the patcher to play it.
 
 ---
 
@@ -601,16 +613,18 @@ count CPU cycles with the DWT counter.
 | 128-point real FFT / complex FFT (CMSIS radix 8, firmware bit reversal) | 5,700 / 9,300 cycles (radix 2 before: 14,000 / 22,000) | |
 | `aeolian_v1` (8 strings, stereo delay, reverb), constant | 75.5 % (104.5 % before the string loop was rewritten) | 20.8 KB |
 | `raw_v1` (mono voice at 96 kHz, mono delay, reverb), constant | 72–80 % (by preset; most with VCO2 on ring; the diode filters, 2026-12-03; 70.5–79.5 % with the former filters) | 23.4 KB |
-| `quartet_v1`, idle / four voices / every source, full resonance, Ensemble | 11 % / 70 % / 73 % (2026-12-03, with the triangle, the input and the voice cards; 8.5 % / 64.5 % / 72 % before them). Filter changed 2026-12-05 (OTA stage): estimated +11 %, DSP not yet re-measured | 22.3 KB |
+| `quartet_v1`, idle / four voices / every source, full resonance, Ensemble | 10.5 % / 74–75 % / 75–76 % (2026-12-05, Ladder4; with the OTA stage on, 90.5 % / 93.5 %: off, see kQOtaFilter) | 22.3 KB |
 | `westcoast_v1`, idle / four voices held (gate open) | 13 % / 74.5 % | 15.3 KB |
 | `pads_v1`, idle / five voices held in one table / all five struck again together every 43 ms, each crossfading (`bench_pads/held8`, `restrike`; 2026-12-05) | 38.5 % / 64 % / 85 % (six voices: 68.5 % / 95 %) | 30.8 KB |
 | pads voice, per block (`bench_pads/cycles`) / one table build | 2,919 cycles, crossfading 4,914 (first version 4,584) / 75 M cycles (inverse FFT 59.8 M; 0.6 s a table while playing) | |
 | `strings_v1`, idle / chord / 8 keys / all 12 key slots, every section, deepest ensemble, delay (`bench_strings`, 2026-12-05) | 49.5 % / 59.5 % / 72 % / 83 % (16 slots: 100.5 % at first, 93.5 % after the saw and section loops were sped up) | 24.2 KB |
-| `duo_v1`, idle / two keys / the costliest settings, TYPE I and II (`bench_duo`, 2026-12-05) | 66 % / 62.5 % / 77–77.5 %. Filters changed later on 2026-12-05 (and the controller publishes only after a change): DSP not yet re-measured | 26.4 KB |
-| `plate_v1` (`patches/bench_plate/`) | not yet measured (estimate 57 / 70 / 77 % struck / bowed / worst) | 30.9 KB (offline) |
-| `howl_v1` (`patches/bench_howl/`) | not yet measured (estimate 46–52 % typical, 57–66 % worst) | 28.9 KB (offline) |
-| `prism_v1` (`patches/bench_prism/`) | not yet measured (estimate 72–77 %) | 36.8 KB (offline) |
-| `dream_v1`, idle / densest / every voice sounding, delay (`bench_dream`, 2026-12-05) | 48 % / 57 % / 79 % (sixteen voices: 91.5 %) | 24.0 KB |
+| `duo_v1`, idle / two keys / the costliest settings, TYPE I and II (`bench_duo`, 2026-12-05) | 57 % / 57 % / 71–71.5 % (the new filters, 2026-12-05) | 26.4 KB |
+| `plate_v1`, idle / three struck / bowed / every exciter (`bench_plate`, 2026-12-05) | 41.5 % / 64 % / 76 % / 81.5 % (four copies of 20 partials: 87–112.5 %, so three of 12) | 30.9 KB |
+| `howl_v1`, droning / the costliest settings (`bench_howl`, 2026-12-05) | 69.5 % / 84.5 % (the controller recomputes only what changed: 3730 -> 1822 cycles a tick) | 28.9 KB |
+| `colony_v1`, stopped / preset 1 playing / every track on every step at 180 BPM, delay on (`bench_colony`, 2026-12-05) | 37 % / 58.5 % / 67.5 % (the first engine: 47.5 / 71 / 79.5 %, state in members and float compares) | 32.3 KB |
+| colony engine, per block (`bench_colony/cycles`) | silent 1,222; every track sounding and retriggered (two instances each) 31,731 at most; controller tick 2,646 at most; one generation 2,477 | |
+| `prism_v1` (out of the switcher since 2026-12-05) | not measured (estimate 72–77 %) | 36.8 KB (offline) |
+| `dream_v1`, idle / densest / every voice sounding, delay (`bench_dream`, 2026-12-05) | 48 % / 57 % / 79–81 % (sixteen voices: 91.5 %) | 24.0 KB |
 | `dexed_v1`, idle (delay + reverb) / six voices held + delay (`bench_dexed/held8`, Mark I; `held8_modern`) | 34 % / 84.5 % Mark I, 82 % Modern (eight voices on Modern: 95.5 %; without the reverb, idle 12 %) | 39.0 KB |
 | FM voice, per 16-sample block / per note-on (`bench_dexed/cycles`) | Modern 2,400–5,900 / 2,700–3,900 cycles (before the msfa changes: 2,700–6,400 / 18,300–44,900, a double exp and log per operator at note-on); Mark I 3,800–5,900 (5,100–8,800 before its branch-free sine) | |
 | dexed cartridges load from SD (4 files, background thread) | 32 ms | |
@@ -660,7 +674,8 @@ count CPU cycles with the DWT counter.
 | `lib/strings_ctl.h`, `lib/strings_voice.h`, `objects/strings_*.axo`, `objects/dev/strings_cycles.axo`, `tests/test_strings.cpp`, `tests/render_strings.cpp`, `patches/bench_strings/`, `mk/strings.mk` | The strings patch: the divide-down clocks, the per-key envelopes, the sections, the three-phase ensemble; tests and the demo render. |
 | `lib/duo_voice.h`, `lib/duo_ctl.h`, `lib/ladder_nl.h`, `objects/duo_*.axo`, `tests/test_duo.cpp`, `tests/duo_ctl_ref.h`, `tests/duo_osc_ref.h`, `tests/render_duo.cpp`, `mk/duo.mk` | The duo patch: two oscillators with time-ordered BLEP events (saw, pulse, sync, the XOR ring), noise, sample and hold, the two filter types (lib/ladder_nl.h: the 2-pole OTA filter and the transistor ladder, shared with quartet's OTA cascade), AR and ADSR, the duophonic keyboard and portamento memory; tests (with frozen copies of the controller and the oscillators, which the current ones must match bit for bit) and the demo render. |
 | `lib/plate_voice.h`, `lib/plate_ctl.h`, `objects/plate_*.axo`, `objects/dev/plate_cycles.axo`, `tests/test_plate.cpp`, `tests/render_plate.cpp`, `patches/bench_plate/`, `mk/plate.mk` | The plate patch: four voices of twenty modes as decaying phasors (geometries, morph, the exciters: mallet, bow, scrape, input, feedback), its controller; tests and the demo render. |
-| `lib/prism_fft.h`, `lib/prism_engine.h`, `lib/prism_ctl.h`, `objects/prism_*.axo`, `objects/dev/prism_cycles.axo`, `tests/test_prism.cpp`, `tests/render_prism.cpp`, `patches/bench_prism/`, `mk/prism.mk` | The prism patch: the STFT (1024 points, hop 256), the bin-by-bin engine (tune to the comb, freeze, blur, smear, gate, shift, stretch), the sources and controller; tests and the demo render. |
+| `lib/colony_seq.h`, `lib/colony_voice.h`, `lib/colony_ctl.h`, `objects/colony_*.axo`, `objects/dev/colony_cycles.axo`, `tests/test_colony.cpp`, `tests/render_colony.cpp`, `patches/bench_colony/`, `mk/colony.mk` | The colony groovebox (slot 16): the cellular automaton (bit-sliced, eight rules, the guard), the Euclidean anchors and the sample-exact clock; the eight synthesized tracks, declicked by construction; the controller (Launchkey mapping, presets, the bass from the keys); tests and the demo render. |
+| `lib/prism_fft.h`, `lib/prism_engine.h`, `lib/prism_ctl.h`, `objects/prism_*.axo`, `objects/dev/prism_cycles.axo`, `tests/test_prism.cpp`, `tests/render_prism.cpp`, `patches/bench_prism/`, `mk/prism.mk` | The prism patch (out of the switcher since 2026-12-05): the STFT (1024 points, hop 256), the bin-by-bin engine (tune to the comb, freeze, blur, smear, gate, shift, stretch), the sources and controller; tests and the demo render. |
 | `lib/howl_net.h`, `lib/howl_ctl.h`, `objects/howl_*.axo`, `objects/dev/howl_cycles.axo`, `tests/test_howl.cpp`, `tests/render_howl.cpp`, `patches/bench_howl/`, `mk/howl.mk` | The howl patch: six feedback channels (delay line, damping, band-pass at the note, saturator) coupled by a morphing matrix, the output limiter and DC blocker; its controller; tests and the demo render. |
 | `lib/dream_gen.h`, `lib/dream_voice.h`, `lib/dream_ctl.h`, `objects/dream_*.axo`, `tests/test_dream.cpp`, `tests/render_dream.cpp`, `mk/dream.mk` | The dream patch: the generator (eight loops in four layers, the harmony mask), sixteen phase-modulation voices, the controller; tests (note rate, gaps, determinism) and the demo render (with the Elements reverb: needs the firmware tree). |
 | `lib/patch_switch.h`, `objects/patch_switch.axo`, `tests/test_switch.cpp` | The patch switcher (in every patch): a pad in the PATCH pad mode (top row slots 1–8, bottom row 9–16), or hold both buttons left of the pads + a pad; it reads `/slots.txt` at each switch (the parser is host-tested; the reader runs from SRAM3), tested on the host; the object checks the card and calls the firmware's `LoadPatch` from k-rate code. |

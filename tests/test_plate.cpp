@@ -302,11 +302,11 @@ static void test_ctl() {
     pc.init(); pe.init();
     run(2);
     CHECK(pc.preset == 0 && pc.geo == PG_PLATE, "power-on is not preset 1 (glass plate)");
-    // PITCH: four keys take four voices; a fifth takes the quietest released one
-    kon(48); kon(52); kon(55); kon(59); run(2);
+    // PITCH: kPlVoices keys take kPlVoices voices; one more takes the quietest released one
+    kon(48); kon(52); kon(55); run(2);
     int gated = 0;
     for (int i = 0; i < kPlVoices; i++) gated += plbus().gate[i];
-    CHECK(gated == 4, "four keys did not gate four voices (%d)", gated);
+    CHECK(gated == kPlVoices, "%d keys did not gate %d voices (%d)", kPlVoices, kPlVoices, gated);
     koff(52); run(2000);  // its voice rings down while the others ring on (struck at the same force)
     kon(64); run(2);
     bool on64 = false;

@@ -112,10 +112,11 @@
 
 namespace freak {
 
-const int kPlVoices = 4;                 // copies of the object (PITCH mode)
-const int kPlModes = 20;                 // modes per voice (a multiple of 4: they run in fours); 32 and 24 x 4 voices estimated too costly from the .lst (2026-12-05)
+const int kPlVoices = 3;                 // copies of the object (PITCH mode); 4 x 20 modes measured 87-112 % DSP on the board (2026-12-05), 3 x 16 up to 88.5 %: 3 x 12
+const int kPlTab = 20;                   // entries in the geometry tables below
+const int kPlModes = 12;                 // modes per voice (a multiple of 4: they run in fours, at most kPlTab); 20 x 4 voices overloaded the board (2026-12-05)
 const int kPlInter = 4;                  // the lowest modes, heard sample by sample by the bow and the feedback (their state stays in registers)
-const int kPlUpdates = 4;                // mode coefficient updates per block, round robin (a full pass in 20 blocks, 6.7 ms)
+const int kPlUpdates = 4;                // mode coefficient updates per block, round robin (a full pass in kPlVoices x kPlModes / 4 = 9 blocks, 3 ms)
 static_assert(kPlInter == 4 && kPlModes % 4 == 0, "the sample loops are written for 4 interactive modes and modes in fours");
 const int kPlDrumPts = 33;               // the drum's shape table: J_m(j r) at r = k/32
 const float kPlRMax = 1.0f - 1e-6f;      // decay factor cap: T60 <= 143.9 s
@@ -138,20 +139,20 @@ static const char *const kPlMalletNames[NUM_PM] = {"SINGLE", "BOUNCE", "ROLL"};
 enum { PB_SINE, PB_DRIFT, PB_STEPS, NUM_PB };
 static const char *const kPlBreathNames[NUM_PB] = {"SINE", "DRIFT", "STEPS"};
 
-static const float kPlLog2n[kPlModes] = {
+static const float kPlLog2n[kPlTab] = {
     0.0000000f, 1.0000000f, 1.5849625f, 2.0000000f, 2.3219281f, 2.5849625f, 2.8073549f, 3.0000000f,
     3.1699250f, 3.3219281f, 3.4594316f, 3.5849625f, 3.7004397f, 3.8073549f, 3.9068906f, 4.0000000f,
     4.0874628f, 4.1699250f, 4.2479275f, 4.3219281f};
-static const float kPlBarLr[kPlModes] = {
+static const float kPlBarLr[kPlTab] = {
     0.0000000f, 1.4628578f, 2.4340057f, 3.1591367f, 3.7381503f, 4.2201665f, 4.6330682f, 4.9942127f,
     5.3151421f, 5.6039219f, 5.8664109f, 6.1069994f, 6.3290620f, 6.5352490f, 6.7276797f, 6.9080753f,
     7.0778531f, 7.2381938f, 7.3900915f, 7.5343910f};
-static const float kPlDrumLr[kPlModes] = {
+static const float kPlDrumLr[kPlTab] = {
     0.0000000f, 0.6720546f, 1.0946069f, 1.1987564f, 1.4076608f, 1.5446315f, 1.6578525f, 1.8074157f,
     1.8473895f, 1.8668887f, 2.0211001f, 2.0467488f, 2.0808074f, 2.2019614f, 2.2047829f, 2.2725862f,
     2.2937473f, 2.3458412f, 2.3591750f, 2.4361934f};
-static const uint8_t kPlDrumM[kPlModes] = {0, 1, 2, 0, 3, 1, 4, 2, 0, 5, 3, 6, 1, 4, 7, 2, 0, 8, 5, 3};
-static const float kPlDrumJ[kPlModes][kPlDrumPts] = {
+static const uint8_t kPlDrumM[kPlTab] = {0, 1, 2, 0, 3, 1, 4, 2, 0, 5, 3, 6, 1, 4, 7, 2, 0, 8, 5, 3};
+static const float kPlDrumJ[kPlTab][kPlDrumPts] = {
     {1.00000f, 0.99859f, 0.99436f, 0.98733f, 0.97754f, 0.96501f, 0.94981f, 0.93200f, 0.91166f, 0.88886f, 0.86372f, 0.83632f, 0.80679f, 0.77525f, 0.74183f, 0.70668f, 0.66993f, 0.63174f, 0.59227f, 0.55169f, 0.51014f, 0.46782f, 0.42489f, 0.38151f, 0.33788f, 0.29416f, 0.25053f, 0.20715f, 0.16421f, 0.12186f, 0.08027f, 0.03960f, -0.00000f},
     {0.00000f, 0.10271f, 0.20432f, 0.30373f, 0.39989f, 0.49176f, 0.57838f, 0.65883f, 0.73228f, 0.79796f, 0.85522f, 0.90350f, 0.94233f, 0.97137f, 0.99040f, 0.99928f, 0.99804f, 0.98679f, 0.96576f, 0.93531f, 0.89590f, 0.84807f, 0.79248f, 0.72986f, 0.66103f, 0.58686f, 0.50828f, 0.42626f, 0.34180f, 0.25592f, 0.16966f, 0.08402f, 0.00000f},
     {0.00000f, 0.00660f, 0.02624f, 0.05842f, 0.10230f, 0.15674f, 0.22036f, 0.29149f, 0.36828f, 0.44872f, 0.53069f, 0.61203f, 0.69053f, 0.76408f, 0.83063f, 0.88829f, 0.93538f, 0.97044f, 0.99227f, 0.99999f, 0.99305f, 0.97120f, 0.93457f, 0.88362f, 0.81913f, 0.74221f, 0.65425f, 0.55691f, 0.45205f, 0.34172f, 0.22810f, 0.11343f, 0.00000f},
@@ -173,12 +174,12 @@ static const float kPlDrumJ[kPlModes][kPlDrumPts] = {
     {0.00000f, 0.00001f, 0.00019f, 0.00136f, 0.00550f, 0.01585f, 0.03678f, 0.07310f, 0.12921f, 0.20798f, 0.30968f, 0.43119f, 0.56561f, 0.70242f, 0.82830f, 0.92846f, 0.98845f, 0.99614f, 0.94366f, 0.82892f, 0.65656f, 0.43802f, 0.19082f, -0.06315f, -0.29993f, -0.49626f, -0.63241f, -0.69471f, -0.67747f, -0.58388f, -0.42590f, -0.22302f, 0.00000f},
     {0.00000f, 0.00319f, 0.02476f, 0.07931f, 0.17453f, 0.30928f, 0.47316f, 0.64780f, 0.80949f, 0.93299f, 0.99566f, 0.98143f, 0.88387f, 0.70785f, 0.46944f, 0.19414f, -0.08646f, -0.33905f, -0.53332f, -0.64640f, -0.66619f, -0.59322f, -0.44066f, -0.23244f, 0.00022f, 0.22329f, 0.40493f, 0.52002f, 0.55373f, 0.50358f, 0.37952f, 0.20227f, 0.00000f},
 };
-static const float kPlPlateLr[kPlModes] = {
+static const float kPlPlateLr[kPlTab] = {
     0.0000000f, 1.1181814f, 1.5004290f, 2.0000000f, 2.0433274f, 2.5553373f, 2.5731853f, 2.7768743f,
     2.8173737f, 3.1181814f, 3.1699250f, 3.3428877f, 3.3737670f, 3.5004290f, 3.5523411f, 3.6082323f,
     3.7299108f, 3.8736692f, 3.9301604f, 3.9666285f};
-static const uint8_t kPlPlateMN[kPlModes][2] = {{1, 1}, {1, 2}, {2, 1}, {2, 2}, {1, 3}, {3, 1}, {2, 3}, {1, 4}, {3, 2}, {2, 4}, {3, 3}, {4, 1}, {1, 5}, {4, 2}, {3, 4}, {2, 5}, {4, 3}, {1, 6}, {3, 5}, {5, 1}};
-static const float kPlBellLr[kPlModes] = {
+static const uint8_t kPlPlateMN[kPlTab][2] = {{1, 1}, {1, 2}, {2, 1}, {2, 2}, {1, 3}, {3, 1}, {2, 3}, {1, 4}, {3, 2}, {2, 4}, {3, 3}, {4, 1}, {1, 5}, {4, 2}, {3, 4}, {2, 5}, {4, 3}, {1, 6}, {3, 5}, {5, 1}};
+static const float kPlBellLr[kPlTab] = {
     -1.0000000f, 0.0000000f, 0.2630344f, 0.5849625f, 1.0000000f, 1.3219281f, 1.4152178f, 1.5849625f,
     1.7441611f, 2.0000000f, 2.0874628f, 2.1699250f, 2.3219281f, 2.4141355f, 2.5033487f, 2.5849625f,
     2.7004397f, 2.8073549f, 2.9068906f, 3.0000000f};

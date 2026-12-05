@@ -1,6 +1,7 @@
 # prism: spectral sculpture (Nuno, 2026-12-05: "think of 3 more patches to
-# complete it, be wild regarding sound sculpture"), switcher slot 16; its sheet is
-# in the Makefile's SHEETS, so in the binder. Included by the Makefile.
+# complete it, be wild regarding sound sculpture"). It left the switcher and the
+# binder on 2026-12-05 ("almost all noise", Nuno; slot 16 is colony); kept
+# buildable here, standalone. Included by the Makefile.
 #   make test_prism       host tests
 #   make render_prism     host render of the eight presets (tests/render_prism out.wav)
 #   make prism_sheet      docs/prism_cheatsheet.pdf and docs/prism_cheatsheet_ipad.pdf

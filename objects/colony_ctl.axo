@@ -1,0 +1,97 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="colony_ctl" uuid="c55b0e79-aa09-4587-9ca3-fc7ee3234e68">
+      <sDescription>Launchkey 49 MK3 control hub and sequencer for the colony groovebox, whose patterns live: the 8 tracks x 16 steps grid is a cellular automaton on a torus that steps one generation every 1, 2, 4 or 8 bars under a rule chosen with Track &lt; &gt; (LIFE, HIGHLIFE, SEEDS, DAY &amp; NIGHT, MOVE, 34 LIFE, SPARSE, PULSE); a live cell plays by its track's LIFE, Euclidean anchors always play, a guard reseeds a glider when the grid dies or freezes. Exact sample timing, 40-180 BPM, swing. Knobs TONE (pot mode 1: a tone macro per track), LIFE (pot mode 2), GROOVE (pot mode 3: TEMPO, DELAY TIME, FB, MIX, REVERB, REVERB TIME, SWING, GENERATION), ANCHOR (pot mode 4, CC 81-88: hits per track); faders 1-8 the track levels (KICK, SNARE, CLAP, HAT, OPEN HAT, PERC, METAL, BASS), 9 volume; fader buttons 1-8 mute the track above, 9 next preset; Capture MIDI dice, Quantise FREEZE, Click tap tempo, Undo back to the preset, Play start/pause, Stop; top pads presets (start the music), bottom pads drop a glider into a track's row, harder = a roll; keys set the bass notes (an arpeggio). It publishes on the buses colony_voices, fx_delay_st and fx_reverb read. The mapping lives in lib/colony_ctl.h; docs/colony_cheatsheet.pdf documents it. Use one per patch.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets>
+         <frac32.positive name="master" description="gain for gain/vca, 64 = unity"/>
+      </outlets>
+      <displays/>
+      <params/>
+      <attribs>
+         <combo name="startpreset">
+            <MenuEntries>
+               <string>1 first colony</string>
+               <string>2 highlife</string>
+               <string>3 seeds</string>
+               <string>4 day and night</string>
+               <string>5 slow moss</string>
+               <string>6 thirty four</string>
+               <string>7 sparse light</string>
+               <string>8 pulse colony</string>
+            </MenuEntries>
+            <CEntries>
+               <string>0</string>
+               <string>1</string>
+               <string>2</string>
+               <string>3</string>
+               <string>4</string>
+               <string>5</string>
+               <string>6</string>
+               <string>7</string>
+            </CEntries>
+         </combo>
+         <combo name="test">
+            <MenuEntries>
+               <string>off</string>
+               <string>running at power-on</string>
+               <string>every track on every step at 180 BPM</string>
+            </MenuEntries>
+            <CEntries>
+               <string>0</string>
+               <string>1</string>
+               <string>2</string>
+            </CEntries>
+         </combo>
+      </attribs>
+      <includes>
+         <include>../lib/colony_ctl.h</include>
+      </includes>
+      <code.declaration><![CDATA[freak::ColonyCtl cc;]]></code.declaration>
+      <code.init><![CDATA[cc.init();
+if (attr_startpreset) cc.apply_preset(attr_startpreset);
+// test aids for -runTest: running from the start; the costliest groove
+if (attr_test == 2) {
+   for (int t = 0; t < freak::kCTracks; t++) {
+      cc.knob[freak::CPAGE_ANCHOR][t] = 127;
+      cc.knob[freak::CPAGE_LIFE][t] = 127;
+      cc.fader[t] = 127;
+   }
+   cc.knob[freak::CPAGE_GROOVE][freak::CG_TEMPO] = 127;
+   cc.knob[freak::CPAGE_GROOVE][freak::CG_DMIX] = 64;
+}
+if (attr_test) cc.start();
+cc.publish();]]></code.init>
+      <code.krate><![CDATA[cc.tick();
+// Events to the patcher log, at most one per 64 ticks (the log keeps one
+// message per burst). No-op when no patcher is connected.
+if ((cc.ticks & 63) == 0) {
+   freak::CEvent e;
+   if (cc.pop_event(e)) {
+      switch (e.type) {
+      case freak::CEV_PAGE: LogTextMessage("colony: knob page %s (CC %d)", freak::kCPageNames[e.a % freak::NUM_CPAGES], e.b); break;
+      case freak::CEV_PRESET: LogTextMessage("colony: preset %d %s", e.a + 1, freak::kCPresets[e.a % freak::kNumCPresets].name); break;
+      case freak::CEV_RESET: LogTextMessage("colony: back to preset %d", e.a + 1); break;
+      case freak::CEV_DICE: LogTextMessage("colony: dice %d (a new grid)", e.a); break;
+      case freak::CEV_RULE: LogTextMessage("colony: rule %s", freak::kCRules[e.a % freak::kCNumRules].name); break;
+      case freak::CEV_MUTE: LogTextMessage("colony: %s %s", freak::kCTrackNames[e.a % freak::kCTracks], e.b ? "muted" : "on"); break;
+      case freak::CEV_RUN: LogTextMessage("colony: %s", e.a ? "running" : "paused"); break;
+      case freak::CEV_STOP: LogTextMessage("colony: stopped"); break;
+      case freak::CEV_FREEZE: LogTextMessage("colony: freeze %s", e.a ? "on" : "off"); break;
+      case freak::CEV_TAP: LogTextMessage("colony: tempo %d BPM (tap)", e.a); break;
+      case freak::CEV_SEED: LogTextMessage("colony: a glider into the %s row", freak::kCTrackNames[e.a % freak::kCTracks]); break;
+      case freak::CEV_RESEED: LogTextMessage("colony: the grid froze or died: a glider reseeded"); break;
+      case freak::CEV_BASS: LogTextMessage("colony: bass notes, %d from %d", e.a, e.b); break;
+      case freak::CEV_PICKED:
+         if (e.a == freak::kCPickedFader) LogTextMessage("colony: fader %d caught up at %d", e.b + 1, e.c);
+         else LogTextMessage("colony: knob %d caught up on page %s at %d", e.b + 1, freak::kCPageNames[e.a % freak::NUM_CPAGES], e.c);
+         break;
+      case freak::CEV_UNMAPPED: LogTextMessage("colony: unmapped CC %d on ch %d (value %d)", e.b, e.a, e.c); break;
+      }
+   }
+}
+outlet_master = (int32_t)(freak::bus().master * (1 << 27));]]></code.krate>
+      <code.midihandler><![CDATA[cc.midi(status, data1, data2);]]></code.midihandler>
+   </obj.normal>
+</objdefs>

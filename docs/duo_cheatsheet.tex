@@ -184,7 +184,7 @@ Faders 5--7 & the \VC{mixer}: \VC{RING/NOISE}, \VC{VCO 1}, \VC{VCO 2}; buttons 5
 Fader 8, button 8 & \VC{PORTAMENTO}: its time; on/off below it. \\
 Fader 9 & volume. \\
 Buttons 1--4 & \VC{VCO 1} KYBD or LF (0.2 -- 20 Hz, the keys off it); \SH{S/H} trigger KYBD or LFO; \VC{SYNC}
-  (VCO 2 to VCO 1); \FL{VCF TYPE} I (12 dB) or II (24 dB). \\
+  (VCO 2 to VCO 1); \FL{VCF TYPE} I (12 dB) or II (24 dB), crossfaded in 5 ms. \\
 Transport & \textbf{DICE} (Capture MIDI); \LF{TAP} (Click) twice sets the LFO; \textbf{RESET} preset 1;
   \textbf{HOLD} (Play) keeps the keys; \EG{REPEAT} (Loop): KYBD GATE, KYBD REPEAT, AUTO REPEAT. \\
 Track, wheels & \(\blacktriangleleft\) \(\blacktriangleright\) TRANSPOSE \(-2\), 0, \(+2\) octaves; bend
@@ -222,7 +222,7 @@ knobs take over smoothly as you turn them. Page 4 has the values between the end
 \SH{NOISE \LR{} SQ2} & S/H mixer B: pink noise (left) or \VC{VCO 2}'s square (right). \\
 \SH{LAG} & smooths the S/H's steps: 0 -- 1 s. \\
 \EG{AR ATK, AR REL} & the AR: attack 5 ms -- 5 s, release 10 ms -- 8 s. \\
-HPF & the high-pass after the VCF (no resonance): off at the bottom, then 16 Hz -- 12 kHz. \\
+HPF & the high-pass after the VCF (no resonance): 5 Hz at the bottom (out of hearing), then 16 Hz -- 12 kHz. \\
 INPUT & the board's audio input into the mixer (0 at power-on; not part of a preset). \\
 \end{ctl}
 \end{blk}\nextblk
@@ -355,8 +355,8 @@ band kept at any RES), calibrated to whistle on FREQ at full RES (within 1 \% to
 transistor ladder (the input pair saturating; whistles exactly on FREQ). Both from RESONANCE 1/2. The ADSR's attack aims past the top and stops there, as the original's RC circuit. Code:
 \texttt{lib/duo\_voice.h}; patch: \texttt{patches/duo/duo\_v1.axp}.
 
-\textbf{Load} (board, 2026-12-05, before the new filters: estimated about the same, not yet re-measured): idle 66\,\%,
-two keys 62.5\,\%, the costliest settings 77--77.5\,\%; patch RAM 26.4 of 44 KB.}
+\textbf{Load} (board, 2026-12-05, the new filters): idle and two keys 57\,\%, the costliest settings 71--71.5\,\%;
+patch RAM 26.4 of 44 KB.}
 \end{blk}\nextblk
 \begin{blk}{82mm}\raggedright
 \sect[black!60]{Something seems wrong?}
@@ -374,7 +374,7 @@ Lost & RESET (Undo). \\
 \sect[black!60]{Another patch}
 PATCH pad mode (Shift + bottom pad 5) and a pad, or hold both buttons left of the pads and tap a pad: top
 1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast; bottom 9 pads,
-10 strings, 11 duo, 12 soliton, 13 dream, 14 plate, 15 howl, 16 prism. duo is slot 11.
+10 strings, 11 duo, 12 soliton, 13 dream, 14 plate, 15 howl, 16 colony. duo is slot 11.
 \end{blk}\nextblk
 \begin{blk}{86mm}\raggedright
 \sect[black!60]{MIDI reference \quad\textmd{\fontsize{8}{9}\selectfont Axoloti Core + Launchkey 49 MK3, standalone}}

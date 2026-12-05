@@ -20,7 +20,7 @@ Components shows them.
 | **Pads 1** (PATCH) | top row, pads 1-8 | notes **C3 D3 E3 F3 G3 A3 B3 C4** (MIDI 60 62 64 65 67 69 71 72) | **15** | velocity | Momentary |
 | | bottom row, pads 1-8 | the same notes | **14** | velocity | Momentary |
 | Faders 1 | faders 1-9, buttons 1-9 | leave the factory mode (faders CC 71-79, buttons CC 11-19, ch 1) | | | buttons stay **Toggle** |
-| **Pots 4** (groove's BEAT 2026-12-03, duo's MOD 2026-12-05) | pots 1-8 | CC **81-88** | 1 | 0-127 | not 61-68: CC 64 is the sustain pedal |
+| **Pots 4** (groove's BEAT 2026-12-03, duo's MOD and colony's ANCHOR 2026-12-05) | pots 1-8 | CC **81-88** | 1 | 0-127 | not 61-68: CC 64 is the sustain pedal |
 | **Pads 2** (PERFORM, groove only; 2026-12-03) | top row, pads 1-8 | notes **C3 D3 E3 F3 G3 A3 B3 C4** (MIDI 60 62 64 65 67 69 71 72) | **13** | velocity | **Momentary** (the pads act while held) |
 | | bottom row, pads 1-8 | the same notes | **12** | velocity | Momentary |
 
@@ -43,7 +43,7 @@ comes up in the playing layer. Without it, it keeps the pot mode last used
 | Shift + top pad 5 | knobs = **SOUND** page (pot mode 1) |
 | Shift + top pad 6 | knobs = **MOD** page (pot mode 2; in a patch with no MOD page, its FX page) |
 | Shift + top pad 7 | knobs = **FX** page (pot mode 3) |
-| Shift + top pad 8 | knobs = pot mode 4: groove's **BEAT** page, duo's **MOD** page |
+| Shift + top pad 8 | knobs = pot mode 4: groove's **BEAT** page, duo's **MOD** page, colony's **ANCHOR** page |
 | Shift + bottom pad 5 | pads = **PATCH** mode: top row loads patch 1-8, bottom row patch 9-16 (it recalled presets until 2026-12-05) |
 | Shift + bottom pad 6 | pads = **PERFORM** mode (pad mode 2; groove only) |
 | Shift + the pad marked **Drum** | pads = the playing layer: top row presets 1-8, bottom row performance pads |
@@ -106,7 +106,7 @@ Per patch (pot mode 1 = SOUND knobs 1-8; "same" = the common ground):
 | soliton | LFO rate, LFO amount, timbre, color, spice, env amt, cutoff, resonance | FIELD: rate, amount, vel > amount, seed, mod > rate, damp, -, - | FX (as freak) | amp ADSR, mod ADSR | as freak |
 | plate | breath rate, breath, morph, material, position, crack, bright, ring | OBJECT: size, spread, modes, hardness, bow speed, pressure, grit, feed tone | FX: width, delay time, fb, mix, reverb, time, diffusion, lowpass | ADSR; mallet, input, bow (or scrape), feed | keys pitch/place, release ring/damp, breath wave, -, mallet, input, bow/scrape, feed +/-, next preset |
 | howl | motion rate, motion, matrix, spread, spiral, width, cutoff, resonance | NET: skew, damp, kick, burst, noise, warp, tilt, link | FX: glide, delay time, fb, mix, -, -, -, - (no reverb) | gain ADSR (on the loop gain); feedback, breathe, input, drive | flip, new seed, motion wave, delay, drone, breathe fast, input thru, saturator, next preset |
-| prism | LFO rate, LFO depth, tune, focus, shift, stretch, cutoff, resonance | SPECTRAL: blur, sustain, smear, gate, tilt, width, dust rate, detune | FX: glide (comb), delay time, fb, mix, reverb, time, diffusion, lowpass | ADSR; noise, dust, saws, input | keys, LFO target, LFO wave, delay, noise, dust, saws, input dry, next preset |
+| colony | TONE: a tone per track (kick, snare, clap, hat, open hat, perc, metal, bass) | LIFE: per track | GROOVE: tempo, delay time, fb, mix, reverb, time, swing, generation (pot mode 4: ANCHOR, hits per track) | the eight tracks' levels | mute each track, next preset |
 | dream | drift rate, drift, timbre, color, detune, width, cutoff, resonance | GEN: density, cycle, spread, range, register, mutate, dynamics, shimmer | FX (as freak) | key ADSR; deep, mid, high, air | keys mode, glide, drift shape, delay, deep, mid, high, air (on/off), next preset |
 | westcoast | drift rate, drift > timbre, func > timbre, func > FM, uncertainty, glide, LPG bias, bend range (one page) | same page | same page | ratio, FM index, mod shape, timbre, symmetry, rise, fall, LPG decay | LPG mode, ratio snap, func mode, func response, -, MO track, ping, -, next preset |
 

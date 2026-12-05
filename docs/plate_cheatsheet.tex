@@ -147,7 +147,7 @@
 \begin{blk}{86mm}
 \sect[excc]{Quick start}
 \begin{enumerate}
-\item Play: each key strikes its own copy of the object, tuned to the key (four ring at once). Preset 1, a glass
+\item Play: each key strikes its own copy of the object, tuned to the key (three ring at once). Preset 1, a glass
       plate, plays at power-on. Harder strikes harder; a soft key still sounds.
 \item \(\blacktriangleleft\) \(\blacktriangleright\) (Track) change the \GE{GEOMETRY}: string, bar, drum, plate, bell,
       stretch, squeeze, chaos. \GE{MORPH} (SOUND knob 3, or the MOD wheel) bends it towards the next one while it rings.
@@ -216,7 +216,7 @@ RING & the lowest partial's decay to \(-60\) dB: 0.15 -- 40 s. \\
 \begin{ctl}
 \OB{SIZE} & the object's pitch: \(\pm\)2 octaves (centre: the key). \\
 \OB{SPREAD} & stretches or squeezes every geometry: ratios to the power 0.7 -- 1.3. \\
-\OB{MODES} & how many partials sound: 4 -- 20 (fewer: purer, and cheaper). \\
+\OB{MODES} & how many partials sound: 4 -- 12 (fewer: purer, and cheaper). \\
 \EX{HARDNESS} & the mallet's contact: 8 ms (felt) -- 0.15 ms (steel). \\
 \EX{BOW SPEED, PRESSURE} & the bow: faster is louder; more pressure grips harder (a slow bow can lock to a lower
   partial). \\
@@ -287,7 +287,7 @@ audio input. \EX{FEED}: the object's own motion, filtered (FEED TONE) and fed ba
   \node[src] (b) at (14,19) {BOW};
   \node[src] (s) at (14,12) {SCRAPE};
   \node[src] (i) at (14,5) {INPUT};
-  \node[blk=geoc] (obj) at (78,15.5) {OBJECT\\[-0.5mm]{\mdseries\fontsize{6.5}{7}\selectfont 20 partials \(\times\) 4 copies}};
+  \node[blk=geoc] (obj) at (78,15.5) {OBJECT\\[-0.5mm]{\mdseries\fontsize{6.5}{7}\selectfont 12 partials \(\times\) 3 copies}};
   \node[blk=black] (w) at (140,15.5) {WIDTH,\\[-0.5mm]LIMITER};
   \node[blk=black] (dl) at (184,15.5) {DELAY,\\[-0.5mm]REVERB};
   \node[blk=black] (vol) at (226,15.5) {VOL};
@@ -329,8 +329,8 @@ and squeeze (n\(^{1.15}\), n\(^{0.8}\)), chaos (random, DICE draws). Tuning with
 above 20 kHz are muted. Bow and feedback hear the four lowest partials sample by sample; their drive is scaled to RING,
 so they are bounded. Code: \texttt{lib/plate\_voice.h}; patch: \texttt{patches/plate/plate\_v1.axp}.
 
-\textbf{Load}: not yet measured on the board. Estimated from the compiled code: four struck objects about 57\,\%,
-bowed with feedback about 70\,\%, every exciter on all four about 77\,\%; patch RAM 31 of 44 KB.}
+\textbf{Load} (board, 2026-12-05): idle 41.5\,\%, three struck 64\,\%, bowed with feedback 76\,\%, every exciter on
+all three 81.5\,\% (four copies of 20 partials took 87--112.5\,\% and cut out: so three of 12); patch RAM 31 of 44 KB.}
 \end{blk}\nextblk
 \begin{blk}{82mm}\raggedright
 \sect[black!60]{Something seems wrong?}
@@ -348,7 +348,7 @@ Lost & RESET (Undo). \\
 \sect[black!60]{Another patch}
 PATCH pad mode (Shift + bottom pad 5) and a pad, or hold both buttons left of the pads and tap a pad: top
 1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast; bottom 9 pads,
-10 strings, 11 duo, 12 soliton, 13 dream, 14 plate, 15 howl, 16 prism. plate is slot 14.
+10 strings, 11 duo, 12 soliton, 13 dream, 14 plate, 15 howl, 16 colony. plate is slot 14.
 \end{blk}\nextblk
 \begin{blk}{86mm}\raggedright
 \sect[black!60]{MIDI reference \quad\textmd{\fontsize{8}{9}\selectfont Axoloti Core + Launchkey 49 MK3, standalone}}

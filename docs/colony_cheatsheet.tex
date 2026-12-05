@@ -1,0 +1,338 @@
+% colony manual: three landscape A4 pages on the sheet template (as
+% dream's). Slot 16, in the binder:  make colony_sheet or make cheatsheet
+% Every number here comes from lib/colony_ctl.h, lib/colony_seq.h and
+% lib/colony_voice.h (values printed from that code; measurements from
+% tests/test_colony.cpp and the board).
+\documentclass{article}
+\newcommand{\sheetname}{colony}
+\newcommand{\sheetdate}{v1 \textperiodcentered{} 2026-12-05}
+\newcommand{\sheetpages}{3}
+\input{sheet_layout}% A4 landscape, or the iPad page: make colony_sheet
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[default]{sourcesanspro}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.2mm}
+
+\definecolor{ink}{RGB}{30,30,30}
+\definecolor{tonec}{RGB}{20,20,20}     % TONE page (pot mode 1)
+\definecolor{lifec}{RGB}{40,140,60}    % LIFE page (pot mode 2)
+\definecolor{grvc}{RGB}{0,130,120}     % GROOVE page (pot mode 3)
+\definecolor{ancc}{RGB}{200,110,20}    % ANCHOR page (pot mode 4)
+\definecolor{trkc}{RGB}{40,110,190}    % the tracks
+\definecolor{freec}{RGB}{170,170,170}  % unassigned
+\definecolor{padc}{RGB}{120,170,230}
+
+\newcommand{\LF}[1]{\textcolor{lifec}{#1}}
+\newcommand{\GR}[1]{\textcolor{grvc}{#1}}
+\newcommand{\AN}[1]{\textcolor{ancc}{#1}}
+\newcommand{\TR}[1]{\textcolor{trkc}{#1}}
+\newcommand{\FR}[1]{\textcolor{freec}{#1}}
+\newcommand{\cc}[1]{\textcolor{black!45}{\fontsize{4.6}{5}\selectfont #1}}
+\newcommand{\st}[1]{\\[-0.5mm]{\fontsize{4.4}{5}\selectfont\color{black!50}#1}}
+
+% a section: a coloured bar and a title
+\newcommand{\sect}[2][black!75]{%
+  \par\vspace{1.2mm}{\color{#1}\rule[-0.4mm]{1.2mm}{3.6mm}}\hspace{1.5mm}{\fontsize{10.5}{12}\selectfont\bfseries #2}\par\vspace{0.4mm}}
+% the body text and table style
+\newcommand{\body}{\fontsize{9.2}{11.6}\selectfont}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newenvironment{ctl}{\renewcommand{\arraystretch}{1.18}\tabularx{\linewidth}{@{}>{\raggedright\arraybackslash\bfseries}p{27mm} L@{}}}{\endtabularx}
+\setlist{nosep, leftmargin=4.5mm, itemsep=0.6mm}
+
+% panel pieces
+% \knob{x}{track (TONE, LIFE, ANCHOR pages), above}{GROOVE (pot mode 3), below}
+\newcommand{\knob}[3]{%
+  \draw[fill=black!8, draw=black!60, line width=0.4pt] (#1,62) circle (3.6);
+  \draw[black!60, line width=0.5pt] (#1,62) -- ++(110:3.1);
+  \node[font=\fontsize{5.6}{6.2}\selectfont\bfseries, text=trkc, align=center] at (#1,69.8) {#2};
+  \node[font=\fontsize{5.6}{6.2}\selectfont, text=grvc, align=center] at (#1,54.4) {#3};}
+\newcommand{\pad}[3]{%
+  \draw[rounded corners=0.8mm, fill=padc!35!white, draw=padc!80!black, line width=0.4pt]
+    (36+#1*13.2, 21+#2*13.2) rectangle ++(12,12);
+  \node[font=\fontsize{5.2}{5.8}\selectfont, text=ink, align=center, text width=11.5mm]
+    at (36+#1*13.2+6, 21+#2*13.2+6) {#3};}
+\newcommand{\fader}[3]{%
+  \draw[fill=black!12, draw=black!50] (#1-0.7,26) rectangle (#1+0.7,52);
+  \draw[fill=#3!60!white, draw=#3!70!black, rounded corners=0.4mm] (#1-2.6,36) rectangle (#1+2.6,40);
+  \node[font=\fontsize{5.2}{5.8}\selectfont\bfseries, text=#3!70!black, align=center] at (#1,56) {#2};}
+\newcommand{\btn}[5]{%
+  \draw[rounded corners=0.6mm, fill=#4!25!white, draw=#4!70!black, line width=0.4pt]
+    (#1-#5/2,#2-2.6) rectangle (#1+#5/2,#2+2.6);
+  \node[font=\fontsize{4.9}{5.4}\selectfont, text=ink, align=center] at (#1,#2) {#3};}
+
+\begin{document}
+%=========================================================================== 1
+\head{a groovebox whose patterns live: the controls}{1}
+\panel{\begin{tikzpicture}[x=1mm,y=1mm]
+  \draw[rounded corners=3mm, fill=black!3, draw=black!40, line width=0.6pt] (0,0) rectangle (278,78);
+
+  \draw[fill=black!70, draw=black!80, rounded corners=0.8mm] (4,62) rectangle (30,72);
+  \node[font=\fontsize{5}{6}\selectfont, text=white] at (17,67) {Launchkey screen};
+  \btn{10.5}{54}{\(\blacktriangleleft\) RULE}{black}{12}
+  \btn{23.5}{54}{RULE \(\blacktriangleright\)}{black}{12}
+  \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (6,8) rectangle (13,40);
+  \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (20,8) rectangle (27,40);
+  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center] at (9.5,4.2) {BEND\\[-0.6mm]bass};
+  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center] at (23.5,4.2) {MOD\\[-0.6mm]\LF{life}};
+
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,76) {KNOBS: knob \(n\) = track \(n\) on
+     \textbf{TONE} (Shift + top pad 5), \LF{LIFE} (6), \AN{ANCHOR} (8) \quad \GR{GROOVE} (7) below};
+  \knob{42}{KICK}{TEMPO}
+  \knob{55.2}{SNARE}{DELAY TIME}
+  \knob{68.4}{CLAP}{DELAY FB}
+  \knob{81.6}{HAT}{DELAY MIX}
+  \knob{94.8}{OPEN HAT}{REVERB}
+  \knob{108}{PERC}{REV TIME}
+  \knob{121.2}{METAL}{SWING}
+  \knob{134.4}{BASS}{GENERATION}
+  \btn{148}{65.5}{\FR{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
+  \btn{148}{58.5}{\FR{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
+
+  % pads: top = presets, bottom = a glider into a track's row; harder = a roll
+  \pad{0}{1}{\textbf{1} first\\colony} \pad{1}{1}{\textbf{2} high-\\life} \pad{2}{1}{\textbf{3} seeds}
+  \pad{3}{1}{\textbf{4} day and\\night} \pad{4}{1}{\textbf{5} slow\\moss} \pad{5}{1}{\textbf{6} thirty\\four}
+  \pad{6}{1}{\textbf{7} sparse\\light} \pad{7}{1}{\textbf{8} pulse\\colony}
+  \pad{0}{0}{\TR{\textbf{KICK}}\st{seed, roll}} \pad{1}{0}{\TR{\textbf{SNARE}}\st{seed, roll}}
+  \pad{2}{0}{\TR{\textbf{CLAP}}\st{seed, roll}} \pad{3}{0}{\TR{\textbf{HAT}}\st{seed, roll}}
+  \pad{4}{0}{\TR{\textbf{OPEN HAT}}\st{seed, roll}} \pad{5}{0}{\TR{\textbf{PERC}}\st{seed, roll}}
+  \pad{6}{0}{\TR{\textbf{METAL}}\st{seed, roll}} \pad{7}{0}{\TR{\textbf{BASS}}\st{seed, roll}}
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,15) {PADS: top = presets 1--8 (they
+     start the music) \quad bottom = a glider into that row; harder = a roll};
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,34.2) rectangle ++(12,12);
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,21) rectangle ++(12,12);
+  \node[font=\fontsize{5}{5.6}\selectfont, text=freec] at (147.6,40.2) {--};
+  \node[font=\fontsize{5}{5.6}\selectfont, text=freec] at (147.6,27) {--};
+
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,76) {FADERS \quad
+     \TR{\textbf{the eight tracks' levels}} \quad buttons: \TR{mute}};
+  \fader{164}{KICK}{trkc} \fader{172}{SNARE}{trkc} \fader{180}{CLAP}{trkc} \fader{188}{HAT}{trkc}
+  \fader{198}{OPEN}{trkc} \fader{206}{PERC}{trkc} \fader{214}{METAL}{trkc} \fader{222}{BASS}{trkc}
+  \fader{233}{VOL}{black}
+  \btn{164}{17}{\TR{mute}}{trkc}{7.4}
+  \btn{172}{17}{\TR{mute}}{trkc}{7.4}
+  \btn{180}{17}{\TR{mute}}{trkc}{7.4}
+  \btn{188}{17}{\TR{mute}}{trkc}{7.4}
+  \btn{198}{17}{\TR{mute}}{trkc}{7.4}
+  \btn{206}{17}{\TR{mute}}{trkc}{7.4}
+  \btn{214}{17}{\TR{mute}}{trkc}{7.4}
+  \btn{222}{17}{\TR{mute}}{trkc}{7.4}
+  \btn{233}{17}{\textbf{NEXT}\\PRESET}{black}{7.4}
+
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60] at (259,62) {TRANSPORT};
+  \btn{245}{54}{\LF{DICE}\\\cc{Capture}}{lifec}{8.5}
+  \btn{254.5}{54}{\LF{FREEZE}\\\cc{Quantise}}{lifec}{8.5}
+  \btn{264}{54}{\GR{TAP}\\\cc{Click}}{grvc}{8.5}
+  \btn{273.5}{54}{\textbf{RESET}\\\cc{Undo}}{black}{8.5}
+  \btn{245}{45}{\textbf{PLAY}\\\cc{Play}}{black}{8.5}
+  \btn{254.5}{45}{\textbf{STOP}\\\cc{Stop}}{black}{8.5}
+  \btn{264}{45}{\FR{--}}{freec}{8.5}
+  \btn{273.5}{45}{\FR{--}}{freec}{8.5}
+\end{tikzpicture}}
+
+\vspace{1mm}\body
+\begin{blk}{86mm}
+\sect[lifec]{Quick start}
+\begin{enumerate}
+\item Tap a top pad: that groove starts. Play pauses and goes on, Stop rewinds to the bar's first step.
+\item Listen to it change: every one or two bars the pattern grows a \LF{generation}, like a colony. The anchors
+      (the kick's beats, the hats) keep it a groove.
+\item \LF{LIFE} (Shift + top pad 6): how much of each track's living row plays. 0 = only its anchors.
+\item Hold a few keys: the bass plays them, one per hit, upwards.
+\item A bottom pad drops a glider into that track's row; \LF{DICE} (Capture) a whole new colony;
+      \(\blacktriangleleft\) \(\blacktriangleright\) another rule; \LF{FREEZE} (Quantise) when you like it.
+\end{enumerate}
+\end{blk}\nextblk
+\begin{blk}{86mm}
+\sect[padc!80!black]{What plays}
+\begin{ctl}
+Anchors & each track's even pattern of 0--16 hits (\AN{ANCHOR} page): they always play, accented on the beats. \\
+The colony & 8 rows (one per track) by 16 steps: a live cell plays, by its track's \LF{LIFE}; a cell born in the last
+  generation louder. \\
+Generations & every 1, 2, 4 or 8 bars (\GR{GENERATION}), under the rule on \(\blacktriangleleft\) \(\blacktriangleright\).
+  If the colony dies or freezes, a glider reseeds it: it never stops. \\
+Bass & the notes of the last key gesture, one per bass hit, upwards and round. \\
+Rolls & a bottom pad pressed hard plays its track on every step. \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{86mm}
+\sect[black!60]{Faders, buttons, transport}
+\begin{ctl}
+Faders 1--8 & the tracks' levels: KICK, SNARE, CLAP, HAT, OPEN HAT, PERC, METAL, BASS. Fader 9: volume. \\
+Buttons 1--8 & mute the track above (the fader keeps its level). Button 9: next preset. \\
+Transport & \LF{DICE} (Capture): a new random colony; \LF{FREEZE} (Quantise): no more generations; \GR{TAP} (Click)
+  twice: the tempo; \textbf{RESET} (Undo): back to the preset; \textbf{PLAY}: start or pause; \textbf{STOP}: stop,
+  back to step 1. \\
+Wheels & bend: the bass \(\pm\)2 semitones; MOD: every \LF{LIFE} towards full. \\
+\end{ctl}
+Every press of a fader button acts; its light only alternates.
+\end{blk}
+
+%=========================================================================== 2
+\pg
+\head{the four knob pages, presets, recipes}{2}
+\body
+The page is the Launchkey's pot mode: Shift + top pad 5 for TONE, 6 for LIFE, 7 for GROOVE, 8 for ANCHOR (the same
+mode as groove's BEAT page). On TONE, LIFE and ANCHOR, knob \(n\) is track \(n\). After a preset, a knob or fader takes
+over smoothly as you turn it. Page 3 has the values between the ends.
+
+\begin{blk}{134mm}
+\sect[tonec]{TONE \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5: each track's sound}}
+\begin{ctl}
+KICK & pitch 40 -- 70 Hz and length: deep and long at 0, higher and short at the top. \\
+SNARE & body 170 -- 275 Hz, and more snap and a longer rattle towards the top. \\
+CLAP & the tail after the three bursts: 0.07 -- 0.32 s. \\
+HAT, OPEN HAT & brightness (high-pass 6.5 -- 10 kHz) and length: 25 -- 105 ms; open 0.22 -- 0.82 s. \\
+PERC & pitch 110 -- 620 Hz, shorter as it rises. \\
+METAL & a bell: pitch 330 -- 1320 Hz, ringing 1.2 -- 0.6 s. \\
+BASS & the low-pass: 70 Hz -- 2.2 kHz, opened 2.5 octaves more at each hit and closing in 150 ms. \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{134mm}
+\sect[lifec]{LIFE \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 6: how much of the colony each track plays}}
+\begin{ctl}
+\LF{LIFE} & 0: the track plays only its anchors. 1: every live cell of its row plays. Between: the chance a live
+  cell plays. The MOD wheel raises every LIFE towards 1. \\
+\end{ctl}
+\sect[ancc]{ANCHOR \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 8: the hits that always play}}
+\begin{ctl}
+\AN{ANCHOR} & 0 -- 16 hits per bar, spread as evenly as they go (4 = four on the floor, 8 = eighths, 16 = every
+  step); the preset sets where they start. \\
+\end{ctl}
+\sect[grvc]{GROOVE \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 7, as groove's}}
+\begin{ctl}
+\GR{TEMPO} & 40 -- 180 BPM (or TAP). Timing exact to the sample. \\
+\GR{DELAY TIME, FB, MIX} & 1, 2, 3, 4, 6, 8, 12 or 16 steps (at most 1.55 s); feedback 0 -- 0.95; wet level, 0 = off. \\
+\GR{REVERB, REV TIME} & amount; time. \\
+\GR{SWING} & the off-beat 16ths late by up to half a step (a third: the triplet feel). \\
+\GR{GENERATION} & a new generation every 1, 2, 4 or 8 bars (four zones of the knob). \\
+\end{ctl}
+\end{blk}
+
+\begin{blk}{134mm}
+\sect[black!60]{Presets \quad\textmd{\fontsize{8}{9}\selectfont top pads 1--8 (they start the music); NEXT PRESET steps}}
+{\fontsize{8.4}{10.2}\selectfont
+\begin{ctl}
+1 first colony & LIFE, 116 BPM: four on the floor, eighth hats, a glider in the hats, a blinker in the perc; bass
+  C2 G2. The power-on groove. \\
+2 highlife & HIGHLIFE, 123 BPM, swung: a broken kick, open hats, bass D2 A2 D3. \\
+3 seeds & SEEDS (every cell lives one generation), 85 BPM, half time, a generation every bar; bass A1 E2 A2. \\
+4 day and night & DAY \& NIGHT, 138 BPM, dense: every-step hats, clap and metal; bass F2 F2 C3. \\
+5 slow moss & MOVE, 81 BPM, the deepest swing, a generation every 4 bars; bass G1 D2 G2. \\
+6 thirty four & 34 LIFE, 159 BPM, clipped and busy; bass E2 E2 B2 E3. \\
+7 sparse light & SPARSE, 104 BPM: kick, hats and a flickering metal line; bass B1. \\
+8 pulse colony & PULSE, 95 BPM: waves of perc and metal over a half-time kick; bass B\(\flat\)1 F2 B\(\flat\)2. \\
+\end{ctl}}
+{\fontsize{7.8}{9.4}\selectfont\color{black!60}A preset sets the rule, the colony, the anchors, the four knob pages,
+faders 1--8, the mutes and the bass notes; the volume stays. Set from the parameter meanings, not yet tuned by ear.}
+\end{blk}\nextblk
+\begin{blk}{134mm}
+\sect[black!60]{Recipes}
+\begin{ctl}
+Steady groove & every \LF{LIFE} at 0: the anchors alone, a plain drum machine; raise one track's LIFE at a time. \\
+Let it grow & GENERATION at 1 bar, LIFE at 3/4 on hats and perc: it changes every bar. \\
+Keep this one & \LF{FREEZE} (Quantise); FREEZE again to let it live. \\
+Fill & press a bottom pad hard: that track rolls every step while you press. \\
+New colony & \LF{DICE}; if it is too busy, \(\blacktriangleleft\) \(\blacktriangleright\) to SPARSE or LIFE. \\
+Bass line & hold three or four keys at once: the bass arpeggiates them on its hits. \\
+\end{ctl}
+\end{blk}
+
+%=========================================================================== 3
+\pg\ipadnewpage % the diagram and the values table would not fit below page 2's end
+\head{how it plays, reference}{3}
+\body
+\panel{\begin{tikzpicture}[x=1mm,y=1mm,
+  blk/.style={draw=#1!70!black, fill=#1!10!white, rounded corners=0.8mm, minimum height=7mm, minimum width=19mm,
+              inner sep=0.8mm, font=\fontsize{8.5}{9.5}\selectfont\bfseries, text=#1!75!black, align=center},
+  nt/.style={font=\fontsize{6.8}{8}\selectfont, text=black!60, align=center},
+  ar/.style={-{Stealth[length=1.6mm]}, black!55, line width=0.6pt}]
+  \node[blk=lifec] (col) at (20,14) {colony\\[-0.5mm]8 x 16};
+  \node[blk=ancc] (anc) at (20,1) {anchors};
+  \node[blk=grvc] (clk) at (62,7.5) {clock\\[-0.5mm]+ swing};
+  \node[blk=trkc] (trk) at (110,7.5) {8 tracks};
+  \node[blk=black] (lim) at (150,7.5) {limiter};
+  \node[blk=black] (dl) at (190,7.5) {DELAY,\\[-0.5mm]REVERB};
+  \node[blk=black] (vol) at (230,7.5) {VOL};
+  \draw[ar] (col.east) -- (clk.west); \draw[ar] (anc.east) -- (clk.west);
+  \draw[ar] (clk) -- (trk); \draw[ar] (trk) -- (lim); \draw[ar] (lim) -- (dl); \draw[ar] (dl) -- (vol);
+  \draw[ar] (vol.east) -- ++(10,0) node[nt, anchor=south east] {L, R};
+  \node[nt] at (62,-1) {a hit at its sample};
+  \node[nt] at (110,-1) {synthesized, no samples};
+  \node[nt, anchor=west] at (34,20) {a generation every 1--8 bars};
+\end{tikzpicture}}
+
+\begin{blk}{100mm}\raggedright
+\sect[black!60]{Where the values fall \quad\textmd{\fontsize{8}{9}\selectfont knob at \dots}}
+{\fontsize{8}{9.8}\selectfont\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l r r r r r@{}}
+\toprule
+ & 0 & 1/4 & 1/2 & 3/4 & full \\ \midrule
+\GR{\textbf{TEMPO}} (BPM) & 40 & 75 & 111 & 145 & 180 \\
+\GR{\textbf{SWING}} (step) & 0 & 0.13 & 0.25 & 0.37 & 0.5 \\
+\GR{\textbf{DELAY TIME}} (steps) & 1 & 3 & 6 & 8 & 16 \\
+\GR{\textbf{GENERATION}} (bars) & 1 & 2 & 4 & 4 & 8 \\
+\AN{\textbf{ANCHOR}} (hits) & 0 & 4 & 8 & 12 & 16 \\
+\textbf{KICK} tone (Hz) & 40 & 46 & 53 & 61 & 70 \\
+\textbf{PERC} tone (Hz) & 110 & 170 & 263 & 402 & 622 \\
+\textbf{METAL} tone (Hz) & 330 & 468 & 664 & 931 & 1320 \\
+\textbf{BASS} cutoff (Hz) & 70 & 168 & 401 & 935 & 2240 \\ \bottomrule
+\end{tabular}}
+
+\sect[black!60]{Inside}
+{\fontsize{8}{9.8}\selectfont
+The colony is a cellular automaton on a torus: each cell has 8 neighbours, wrapping round both edges; a rule says
+with how many a dead cell is born and a live one survives (LIFE: born with 3, survives with 2 or 3). Rules: LIFE,
+HIGHLIFE, SEEDS, DAY \& NIGHT, MOVE, 34 LIFE, and two of this patch: SPARSE (born 3, survives 2) and PULSE (born 2 or
+5, survives 1 or 4). A guard toggles a glider into the quietest row when the colony dies or has repeated itself for
+4 generations, so it is never empty and never stuck. The clock counts in tenths of a BPM: step \(k\) falls exactly on
+sample \(\lceil 7{,}200{,}000\,k/b\rceil\) (\(b\) = 10 x BPM), no drift. Each hit fades in over 0.5 ms; a track hit
+again fades its last sound out over 2 ms; a closed hat cuts the open one in 4 ms; levels move in 5 ms: no clicks.
+Code: \texttt{lib/colony\_seq.h}, \texttt{lib/colony\_voice.h}, \texttt{lib/colony\_ctl.h};
+patch: \texttt{patches/colony/colony\_v1.axp}.
+
+\textbf{Load} (board, 2026-12-05): stopped 37\,\%, preset 1 playing 58.5\,\%, every track on every step at 180 BPM
+with the delay 67.5\,\%; patch RAM 32 of 44 KB.}
+\end{blk}\nextblk
+\begin{blk}{82mm}\raggedright
+\sect[black!60]{Something seems wrong?}
+\begin{ctl}
+Silence & stopped: PLAY or a top pad; every track muted or down; VOL down. \\
+Too busy & lower the \LF{LIFE} of the busiest tracks, or the rule to SPARSE or LIFE. \\
+Nothing changes & \LF{FREEZE} is on (Quantise); or GENERATION at 8 bars. \\
+No bass & BASS muted or down; its \AN{ANCHOR} and \LF{LIFE} at 0. \\
+A knob does nothing & check the pot mode: TONE 1, LIFE 2, GROOVE 3, ANCHOR 4. Or it has not caught up yet. \\
+A button's light is off & the light only alternates; each press acts. \\
+Lost & RESET (Undo). \\
+\end{ctl}
+
+\sect[black!60]{Another patch}
+PATCH pad mode (Shift + bottom pad 5) and a pad, or hold both buttons left of the pads and tap a pad: top
+1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast; bottom 9 pads,
+10 strings, 11 duo, 12 soliton, 13 dream, 14 plate, 15 howl, 16 colony. colony is slot 16.
+\end{blk}\nextblk
+\begin{blk}{86mm}\raggedright
+\sect[black!60]{MIDI reference \quad\textmd{\fontsize{8}{9}\selectfont Axoloti Core + Launchkey 49 MK3, standalone}}
+{\fontsize{8}{9.6}\selectfont\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{29mm} L@{}}
+\toprule
+keys, bend, mod & ch 1: notes (the bass), pitch bend, CC 1 \\
+knobs: TONE / LIFE / GROOVE / ANCHOR & ch 1 CC 21--28 / 41--48 / 51--58 / 81--88 (pot modes 1 / 2 / 3 / 4) \\
+faders / fader buttons & ch 1 CC 71--79 / 11--19 \\
+pads (Drum mode) & ch 10: top 40--43, 48--51 (presets); bottom 36--39, 44--47 (seeds; pressure: rolls) \\
+PATCH pads: top / bottom & ch 15 / ch 14 notes 60--72, white keys (the patch switcher) \\
+\(\blacktriangleleft\) \(\blacktriangleright\) RULE (Track) & ch 16 CC 102 / 103 \\
+transport & ch 16 CC 74 DICE, 75 FREEZE, 76 TAP, 77 RESET, 115 PLAY, 116 STOP; 117, 118 free \\
+patch switch (both buttons left of the pads) & ch 16 CC 106 / 107 (107 held arms it) \\ \bottomrule
+\end{tabularx}}
+\end{blk}
+\end{document}

@@ -1,0 +1,80 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="colony_cycles" uuid="13c972c1-8bce-4535-a248-23fed84fa694">
+      <sDescription>Development aid: CPU cycles (DWT cycle counter) of the colony engine for one 16-sample block, over 2000 blocks: the render with nothing sounding (minimum), with every track sounding and retriggered every 8th block (maximum: two instances per track overlapping), the controller's tick on a step (maximum, with a generation), and one automaton generation alone. One line to the patcher log, for -runTest.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets/>
+      <displays/>
+      <params/>
+      <attribs/>
+      <includes>
+         <include>../../lib/colony_ctl.h</include>
+      </includes>
+      <code.declaration><![CDATA[freak::ColonyCtl cc;
+freak::ColonyEngine e0, eall, et;
+freak::ColonyBus b0, ball, bt;
+uint32_t sum_t[8], cnt_t;
+freak::CGrid g;
+float l[16], r[16];
+volatile float sink;
+uint32_t blocks, c_idle, c_all, c_tick, c_gen;]]></code.declaration>
+      <code.init><![CDATA[CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+cc.init();
+for (int t = 0; t < freak::kCTracks; t++) {
+   cc.knob[freak::CPAGE_ANCHOR][t] = 127;
+   cc.knob[freak::CPAGE_LIFE][t] = 127;
+   cc.fader[t] = 127;
+}
+cc.knob[freak::CPAGE_GROOVE][freak::CG_TEMPO] = 127;
+cc.knob[freak::CPAGE_GROOVE][freak::CG_GENS] = 0;  // a generation every bar
+cc.start();
+cc.publish();
+b0 = freak::cbus();
+b0.nhits = 0;
+ball = b0;
+e0.init(); eall.init(); et.init();
+g.init(777u);
+g.randomize(0.3f);
+bt = b0;
+for (int t = 0; t < 8; t++) sum_t[t] = 0;
+cnt_t = 0;
+blocks = 0;
+c_idle = c_gen = 0xFFFFFFFFu;
+c_all = c_tick = 0;]]></code.init>
+      <code.krate><![CDATA[blocks++;
+#define MINC(var, code) { const uint32_t t0 = DWT->CYCCNT; code; const uint32_t d = DWT->CYCCNT - t0; if (d < var) var = d; }
+#define MAXC(var, code) { const uint32_t t0 = DWT->CYCCNT; code; const uint32_t d = DWT->CYCCNT - t0; if (d > var) var = d; }
+if (blocks < 2000) {
+   MINC(c_idle, e0.render(b0, l, r));
+   ball.nhits = 0;
+   if ((blocks & 7) == 0)
+      for (int t = 0; t < freak::kCTracks; t++) {
+         freak::CHit &h = ball.hit[ball.nhits++];
+         h.track = (uint8_t)t; h.off = (uint8_t)(t * 2); h.note = (uint8_t)(36 + (blocks >> 3) % 12); h.vel = 1.0f; h.gate = 4000;
+      }
+   MAXC(c_all, eall.render(ball, l, r));
+   MAXC(c_tick, cc.tick());
+   MINC(c_gen, g.step(freak::kCRules[0]));
+   sink = l[3] + r[5];
+}
+if (blocks >= 2200 && blocks < 2200 + 8 * 220) {
+   // each track alone, struck once, its first 200 blocks (attack and early decay), average
+   const int t = (blocks - 2200) / 220, k = (blocks - 2200) % 220;
+   if (k == 0) et.init();
+   bt.nhits = 0;
+   if (k == 1) { freak::CHit &h = bt.hit[bt.nhits++]; h.track = (uint8_t)t; h.off = 0; h.note = 40; h.vel = 1.0f; h.gate = 8000; }
+   const uint32_t t0 = DWT->CYCCNT;
+   et.render(bt, l, r);
+   if (k >= 1 && k < 201) sum_t[t] += DWT->CYCCNT - t0;
+   sink = l[1];
+}
+if (blocks == 4000)
+   LogTextMessage("colony per track, average over the first 200 blocks of a hit (cycles/block): kick %d snare %d clap %d hat %d ohat %d perc %d metal %d bass %d",
+      sum_t[0] / 200, sum_t[1] / 200, sum_t[2] / 200, sum_t[3] / 200, sum_t[4] / 200, sum_t[5] / 200, sum_t[6] / 200, sum_t[7] / 200);
+if (blocks == 2100)
+   LogTextMessage("colony cycles per 16-sample block: render idle (min) %d | every track sounding, retriggered (max) %d | controller tick (max) %d | one generation %d",
+      c_idle, c_all, c_tick, c_gen);]]></code.krate>
+   </obj.normal>
+</objdefs>

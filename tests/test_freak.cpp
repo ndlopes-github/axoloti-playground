@@ -7,6 +7,8 @@
 #include <cstdlib>
 
 #include "../lib/launchkey_ctl.h"
+#include "click_metric.h"
+#include <vector>
 
 using namespace freak;
 
@@ -450,11 +452,36 @@ static void test_events() {
     CHECK(k.pop_event(e) && e.type == EV_RESET, "reset event");
 }
 
+// The delay's read point moves at most kDelaySlew samples per sample: a
+// preset that jumps the time (0.1 s -> 1.2 s here) bends the echoes instead
+// of racing through the line (it read up to 24 samples per sample before,
+// a crackle at preset changes; 2026-12-05). The echo of a sine stays free
+// of clicks (tests/click_metric.h) while the time moves.
+static void test_delay_slew() {
+    static float mem[76800];
+    Delay d;
+    d.init(mem, 76800);
+    std::vector<float> y;
+    float tprev = -1.0f, worst_step = 0.0f;
+    for (int i = 0; i < 48000 * 6; i++) {
+        const float x = 0.5f * std::sin(2.0f * 3.14159265f * 220.0f * (float)i / 48000.0f);
+        const float dt = i < 48000 * 2 ? 4800.0f : 57600.0f;
+        y.push_back(d.process(i < 48000 * 2 ? x : 0.0f, dt, 0.0f));
+        if (tprev >= 0.0f) worst_step = std::fmax(worst_step, std::fabs(d.t - tprev));
+        tprev = d.t;
+    }
+    const double r = click_ratio(y.data(), y.size(), 48000 * 2 - 960, y.size() - 960);
+    std::printf("delay: time 0.1 -> 1.2 s, read point step at most %.3f samples, click measure %.1f\n", worst_step, r);
+    CHECK(worst_step <= kDelaySlew + 1e-4f, "the delay's read point moved %.3f samples in one sample", worst_step);
+    CHECK(r < 4.0, "a click in the echoes while the time moves: %.1f", r);
+}
+
 int main() {
     test_fast_math();
     test_env();
     test_svf();
     test_lfo_glide_delay();
+    test_delay_slew();
     test_launchkey();
     test_knobs_never_dead();
     test_scaled_pickup_map();

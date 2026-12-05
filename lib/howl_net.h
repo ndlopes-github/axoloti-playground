@@ -247,6 +247,11 @@ struct HHilbert {
     }
 };
 
+// Each pair spread apart (WIDTH 1): L gets 1 - pan, R 1 + pan.
+static const float kHPan[kHCh] = {-1.0f, 1.0f, -0.6f, 0.6f, -0.25f, 0.25f};
+// Ramps for one block of the sample loop (start value, step per sample).
+struct HRamp { float lvl, dlvl, wd, dwd, dq, ddq, idrv; };  // dq: drive x 1/Q, the band-pass's normalisation folded in
+
 struct HowlNet {
     float *buf;                 // kHCh * kHLen floats; null: silent
     int32_t w;                  // write index, shared by the lines
@@ -272,6 +277,16 @@ struct HowlNet {
     int clearing;               // lines still to clear after a reset (one per block)
     bool primed;
     uint32_t nan_fixes;         // channels cleared by the finite check (the tests read it)
+    // Click guards (2026-12-05; tests/test_howl.cpp test_clicks): what a preset,
+    // a knob or a key changed at once now moves smoothly. Targets are smoothed
+    // per block (one pole, about 1.7 ms) and ramped per sample in the loop.
+    float lvl_s, wd_s, drv_s, q_s, lcut_s;  // smoothed targets: level, width, drive, Q, log2 cutoff
+    float lvl_c, wd_c, drv_c, idrv_c, kq_c; // the loop's values at the end of the last block
+    bool sm_primed;
+    int sat_cur;                // the saturator in use: a switch waits until the output dipped to 0
+    float dip;                  // the output's gain for that: 0 in 2 ms, the switch, 1 in 2 ms
+    uint16_t skn[kHCh];         // a key's strike: samples still to add to the low-pass state
+    float skd[kHCh];            // the amount added per sample
 
     void clear_states() {
         for (int i = 0; i < kHCh; i++) {
@@ -286,6 +301,9 @@ struct HowlNet {
         env = 0.0f;
         duck = 1.0f;
         choked = false;
+        for (int i = 0; i < kHCh; i++) { skn[i] = 0; skd[i] = 0.0f; }
+        dip = 1.0f;
+        sm_primed = false;
     }
     void init(float *mem) {
         buf = mem;
@@ -300,6 +318,7 @@ struct HowlNet {
         clearing = 0;
         primed = false;
         nan_fixes = 0;
+        sat_cur = HSAT_SOFT;
     }
 
     uint32_t xorshift() {
@@ -350,7 +369,16 @@ struct HowlNet {
         const float fd = 20000.0f * fast_exp2(-8.0f * clampf(P.damp, 0.0f, 1.0f));
         const float cd = one_minus_exp2_neg(2.0f * kPi * fd / fs * 1.44269504f);
         const float ad = 1.0f - cd;
-        const float q = clampf(P.q, 0.5f, 25.0f), kq = 1.0f / q;
+        if (!sm_primed) {
+            lvl_s = clampf(P.level, 0.0f, 4.0f); wd_s = clampf(P.width, 0.0f, 1.0f); drv_s = clampf(P.drive, 1.0f, 10.0f);
+            q_s = clampf(P.q, 0.5f, 25.0f); lcut_s = h_log2(clampf(P.cut_hz, 20.0f, 20000.0f));
+            lvl_c = lvl_s; wd_c = wd_s; drv_c = drv_s; idrv_c = 1.0f / drv_s; kq_c = 1.0f / q_s;
+            sat_cur = P.sat;
+            sm_primed = true;
+        }
+        const float ks = 0.45f;  // per block: a 1.7 ms time constant
+        q_s += ks * (clampf(P.q, 0.5f, 25.0f) - q_s);
+        const float q = q_s, kq = 1.0f / q;
         const float cg = primed ? one_pole_coef(clampf(P.glide, 0.005f, 10.0f), kControlRate, kLog2_100) : 1.0f;
         const float skew = kHSkewMax * clampf(P.skew, 0.0f, 1.0f);
         float a1[kHCh], a2[kHCh], a3[kHCh], Lend[kHCh], dL[kHCh], wk[kHCh];
@@ -374,10 +402,37 @@ struct HowlNet {
         primed = true;
         // a key's strike: the band-pass state gets the strike times Q, so its
         // output (ic1 / Q, near the centre) rings at once at the strike's level
+        // The amount goes into the LOW-PASS state over a quarter period of the
+        // channel's pitch (2 to 96 samples), not into the band-pass state at once:
+        // the band-pass output then starts from its value and rises, where a jump
+        // of the band-pass state stepped the output by the strike's level (a click
+        // at every key, 2026-12-05). In free oscillation the two states carry the
+        // same amplitude, so the ring is as loud; spreading the push over n
+        // samples excites the resonance by fac = sin(pi h n/fs) / (n sin(pi h/fs))
+        // (0.90 at a quarter period), which the amount is divided by.
         if (P.strikes != strikes_seen) {
             strikes_seen = P.strikes;
-            for (int i = 0; i < kHCh; i++) ic1[i] += clampf(P.strike[i], 0.0f, 1.0f) * q;
+            for (int i = 0; i < kHCh; i++) {
+                const float amt = clampf(P.strike[i], 0.0f, 1.0f) * q;
+                if (amt <= 0.0f) continue;
+                const float h = fast_exp2(pc[i]);
+                int n = (int)(0.25f * fs / h);
+                n = n < 2 ? 2 : n > 96 ? 96 : n;
+                const float x1 = kPi * h / fs;
+                const float fac = fast_sin(x1 * (float)n) / ((float)n * fast_sin(x1));
+                skn[i] = (uint16_t)n;
+                skd[i] = amt / ((float)n * fac);
+            }
         }
+        // applied here, a block's share at a time (a staircase of at most six
+        // steps; each moves the band-pass output by about g s / 6), so the
+        // sample loop stays as it was
+        for (int i = 0; i < kHCh; i++)
+            if (skn[i]) {
+                const int k = skn[i] < kBlock ? skn[i] : kBlock;
+                ic2[i] += skd[i] * (float)k;
+                skn[i] = (uint16_t)(skn[i] - k);
+            }
         // breathing: a hysteresis on the outputs' level. Above kHBreathHi the
         // loop gains are cut to 1 - 0.75 BREATHE (in 30 ms), until the level
         // falls below kHBreathLo; then they open again (in 1.5 s, or 0.3 s
@@ -395,6 +450,7 @@ struct HowlNet {
             gend[i] = clampf(P.g[i], -kHGainMax, kHGainMax);
             dg[i] = (gend[i] - gcur[i]) * (1.0f / kBlock);
             kend[i] = kHFloor + clampf(P.noise, 0.0f, 1.0f) * 0.3f + clampf(P.kick[i], 0.0f, 1.0f);
+            if (kend[i] > kcur[i]) kend[i] = kcur[i] + 0.35f * (kend[i] - kcur[i]);  // a kick's noise rises in about 1 ms, not in one block
             dk[i] = (kend[i] - kcur[i]) * (1.0f / kBlock);
         }
         // coupling: one-pole per block (about 5 ms), so a jump of the topology does not click
@@ -420,29 +476,43 @@ struct HowlNet {
             phr *= k; phi *= k;
         }
         // output: stereo gains, the low-pass, the DC blocker
-        const float wd = clampf(P.width, 0.0f, 1.0f);
-        static const float kPan[kHCh] = {-1.0f, 1.0f, -0.6f, 0.6f, -0.25f, 0.25f};  // each pair spread apart
-        float gl[kHCh], gr[kHCh];
-        for (int i = 0; i < kHCh; i++) {
-            gl[i] = (2.0f / kHCh) * (1.0f - wd * kPan[i]);
-            gr[i] = (2.0f / kHCh) * (1.0f + wd * kPan[i]);
-        }
-        const float gc = fast_tan_pi(clampf(P.cut_hz, 20.0f, 20000.0f) / fs);
+        wd_s += ks * (clampf(P.width, 0.0f, 1.0f) - wd_s);
+        lcut_s += ks * (h_log2(clampf(P.cut_hz, 20.0f, 20000.0f)) - lcut_s);
+        const float gc = fast_tan_pi(fast_exp2(lcut_s) / fs);
         const float c1 = 1.0f / (1.0f + gc * (gc + 1.41421356f)), c2 = gc * c1, c3 = gc * c2;
         const float rdc = 0.99869f;  // 10 Hz
-        const float lvl = clampf(P.level, 0.0f, 4.0f);
         const float inl = clampf(P.input, 0.0f, 2.0f);
         const float thru = P.thru ? 1.0f : 0.0f;
-        const float drive = clampf(P.drive, 1.0f, 10.0f), idrive = 1.0f / drive;
-        const HSat sat = h_sat_poly(P.sat);
-        const bool fold = P.sat == HSAT_FOLD;
+        drv_s += ks * (clampf(P.drive, 1.0f, 10.0f) - drv_s);
+        lvl_s += ks * (clampf(P.level, 0.0f, 4.0f) - lvl_s);
+        // a saturator switch: the output dips to 0 (6 blocks, 2 ms), the
+        // saturator changes, the output comes back (2 ms)
+        const int sat_now = sat_cur;
+        float dip_new = dip;
+        if (P.sat != sat_cur) {
+            dip_new = dip - 1.0f / 6.0f;
+            if (dip_new <= 0.0f) { dip_new = 0.0f; sat_cur = P.sat; }  // from the next block
+        } else if (dip < 1.0f) {
+            dip_new = dip + 1.0f / 6.0f;
+            if (dip_new > 1.0f) dip_new = 1.0f;
+        }
+        dip = dip_new;
+        const float kI = 1.0f / kBlock;
+        HRamp rp;
+        rp.lvl = lvl_c; rp.dlvl = (lvl_s * dip_new - lvl_c) * kI;
+        rp.wd = wd_c; rp.dwd = (wd_s - wd_c) * kI;
+        rp.dq = drv_c * kq_c; rp.ddq = (drv_s * kq - drv_c * kq_c) * kI;
+        rp.idrv = 1.0f / drv_s;  // inside the loops only (the band-pass smooths a block's step): no ramp
+        lvl_c = lvl_s * dip_new; wd_c = wd_s; drv_c = drv_s; idrv_c = 1.0f / drv_s; kq_c = kq;
+        const HSat sat = h_sat_poly(sat_now);
+        const bool fold = sat_now == HSAT_FOLD;
         float pk = 0.0f;
         static const float kZero[kBlock] = {0};
         if (!in) in = kZero;
         if (fold)
-            core<true>(sat, drive, idrive, a1, a2, a3, kq, cd, dL, wk, dg, dk, dduck, dmix, spiral, link, rc, rs, inl, thru, in, gl, gr, c1, c2, c3, rdc, lvl, outl, outr, pk);
+            core<true>(sat, rp, a1, a2, a3, cd, dL, wk, dg, dk, dduck, dmix, spiral, link, rc, rs, inl, thru, in, c1, c2, c3, rdc, outl, outr, pk);
         else
-            core<false>(sat, drive, idrive, a1, a2, a3, kq, cd, dL, wk, dg, dk, dduck, dmix, spiral, link, rc, rs, inl, thru, in, gl, gr, c1, c2, c3, rdc, lvl, outl, outr, pk);
+            core<false>(sat, rp, a1, a2, a3, cd, dL, wk, dg, dk, dduck, dmix, spiral, link, rc, rs, inl, thru, in, c1, c2, c3, rdc, outl, outr, pk);
         for (int i = 0; i < kHCh; i++) { L[i] = Lend[i]; gcur[i] = gend[i]; kcur[i] = kend[i]; }
         duck = duck_new;
         mix = mix_new;
@@ -455,10 +525,13 @@ struct HowlNet {
     // The sample loop. Hot state lives in locals where it fits; the
     // per-channel arrays are read and written once per sample.
     template <bool FOLD> __attribute__((noinline))
-    void core(const HSat &sat, float drive, float idrive, const float *a1, const float *a2, const float *a3, float kq,
+    void core(const HSat &sat, const HRamp &rp, const float *a1, const float *a2, const float *a3,
               float cd, const float *dL, const float *wk, const float *dg, const float *dk, float dduck, float dmix,
-              bool spiral, bool link, float rc, float rs, float inl, float thru, const float *in, const float *gl, const float *gr,
-              float c1, float c2, float c3, float rdc, float lvl, float *outl, float *outr, float &pk) {
+              bool spiral, bool link, float rc, float rs, float inl, float thru, const float *in,
+              float c1, float c2, float c3, float rdc, float *outl, float *outr, float &pk) {
+        // the ramps in locals (rp could alias the stores below for all the compiler knows)
+        float lv = rp.lvl, wd = rp.wd, dq = rp.dq;
+        const float dlv = rp.dlvl, dwd = rp.dwd, ddq = rp.ddq, idrive = rp.idrv;
         float Lc[kHCh], gc[kHCh], kc[kHCh];
         for (int i = 0; i < kHCh; i++) { Lc[i] = L[i]; gc[i] = gcur[i]; kc[i] = kcur[i]; }
         float dk_ = duck, mx = mix, pr = phr, pi = phi;
@@ -468,13 +541,14 @@ struct HowlNet {
         float *const B = buf;
         for (int n = 0; n < kBlock; n++) {
             dk_ += dduck;
+            lv += dlv; wd += dwd; dq += ddq;
             mx += dmix;
             const float x0 = in[n] * inl;
             // two draws per sample give every channel its own noise (a byte each):
             // shared or mirrored noise lets channels on one pitch cancel exactly
             const uint32_t nw1 = xorshift(), nw2 = xorshift();
             float fn[kHCh];
-            float sl = 0.0f, sr = 0.0f, ab = 0.0f;
+            float sm = 0.0f, sd = 0.0f, ab = 0.0f;
             for (int i = 0; i < kHCh; i++) {
                 Lc[i] += dL[i];
                 const float Lr = Lc[i] + wk[i] * f[i + 1];  // WARP: the next channel moves the read point
@@ -494,11 +568,10 @@ struct HowlNet {
                 const float v2 = s2 + a2[i] * s1 + a3[i] * v3;
                 ic1[i] = 2.0f * v1 - s1;
                 ic2[i] = 2.0f * v2 - s2;
-                const float b = kq * v1;
-                const float z = FOLD ? h_fold(drive * b) : h_poly(drive * b, sat);
+                const float z = FOLD ? h_fold(dq * v1) : h_poly(dq * v1, sat);
                 fn[i] = z * idrive;
-                sl += gl[i] * z;
-                sr += gr[i] * z;
+                sm += z;
+                sd += kHPan[i] * z;
                 ab += __builtin_fabsf(z);
             }
             // the spiral: channel 0's feedback shifted in frequency
@@ -535,12 +608,12 @@ struct HowlNet {
             f[kHCh] = fn[0];
             wi = (wi + 1) & kHMask;
             // the output: low-pass, DC blocker, limiter
-            sl += thru * x0;
-            sr += thru * x0;
+            float sl = (2.0f / kHCh) * (sm - wd * sd) + thru * x0;
+            float sr = (2.0f / kHCh) * (sm + wd * sd) + thru * x0;
             {
                 const float v3 = sl - l2, v1 = c1 * l1 + c2 * v3, v2 = l2 + c2 * l1 + c3 * v3;
                 l1 = 2.0f * v1 - l1; l2 = 2.0f * v2 - l2;
-                const float c = h_clamp(lvl * v2, kHLim15);
+                const float c = h_clamp(lv * v2, kHLim15);
                 const float m = 0.5f * (c - (4.0f / 27.0f) * c * c * c);  // the limiter: |m| <= 0.5
                 const float h = m - xl + rdc * yl;                       // then the DC blocker
                 xl = m; yl = h;
@@ -549,7 +622,7 @@ struct HowlNet {
             {
                 const float v3 = sr - r2, v1 = c1 * r1 + c2 * v3, v2 = r2 + c2 * r1 + c3 * v3;
                 r1 = 2.0f * v1 - r1; r2 = 2.0f * v2 - r2;
-                const float c = h_clamp(lvl * v2, kHLim15);
+                const float c = h_clamp(lv * v2, kHLim15);
                 const float m = 0.5f * (c - (4.0f / 27.0f) * c * c * c);  // the limiter: |m| <= 0.5
                 const float h = m - xr + rdc * yr;                       // then the DC blocker
                 xr = m; yr = h;

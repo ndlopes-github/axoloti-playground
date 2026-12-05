@@ -44,6 +44,9 @@ namespace freak {
 const int kDVoices = 12;  // 16 measured 91.5 % DSP on the board with every voice sounding (2026-12-05)
 const int kDSinBits = 10;
 const int kDSinN = 1 << kDSinBits;
+// The sustain level follows its value in about 3 ms (per block, at 3 kHz:
+// 1 - exp(-1/9)), not in one block: a preset stepped held notes (2026-12-05).
+const float kDSusSlew = 0.1052f;
 const float kDGain = 0.14f;                // a voice at full level (velocity 1, envelope 1)
 const float kDMaxIndex = 3.0f;             // rad: < pi, so the phase offset fits an int32
 const float kDRadToPhase = 683565275.58f;  // 2^32 / (2 pi)
@@ -161,7 +164,7 @@ struct DVoice {
             if (absf(env - P.s) < 1e-4f) { env = P.s; stage = SUSTAIN; }
             break;
         case SUSTAIN:
-            env = P.s;
+            env += kDSusSlew * (P.s - env);
             break;
         case RELEASE:
             env += P.r_c * (0.0f - env);
@@ -199,6 +202,11 @@ struct DreamEngine {
     DVoice v[kDVoices];
     Svf fl, fr;
     float level;
+    // a preset's cutoff, resonance, level and second-carrier level reach the
+    // sound through a one-pole per block (about 1.7 ms), not at once (a click
+    // at every preset change, 2026-12-05)
+    float cut_s, q_s, lvl_s, d2_s;
+    bool sm_primed;
 
     void init() {
         d_sin_init();
@@ -206,6 +214,7 @@ struct DreamEngine {
         fl.init();
         fr.init();
         level = 1.0f;
+        sm_primed = false;
     }
 
     void render(const DreamBus &B, float *L, float *R) {
@@ -215,6 +224,11 @@ struct DreamEngine {
         const float smooth_c = one_pole_coef(P.drift_hz > 0.0f ? 1.0f / P.drift_hz : 1.0f, kControlRate, kLog2_100);
         const float inv_n = 1.0f / (float)kBlock;
         const float dratio = fast_exp2(P.detune_ct * (1.0f / 1200.0f));  // the second carrier
+        if (!sm_primed) { cut_s = P.cut_oct; q_s = P.q; lvl_s = P.level; d2_s = P.d2; sm_primed = true; }
+        cut_s += 0.45f * (P.cut_oct - cut_s);
+        q_s += 0.45f * (P.q - q_s);
+        lvl_s += 0.45f * (P.level - lvl_s);
+        d2_s += 0.45f * (P.d2 - d2_s);
         for (int k = 0; k < kDVoices; k++) {
             DVoice &x = v[k];
             const bool retrig = B.trig[k] != x.trig_seen;
@@ -250,7 +264,7 @@ struct DreamEngine {
             float amp = x.amp, idx = x.idx * kDRadToPhase, gl = x.gl, gr = x.gr;
             const float damp = (amp_t - amp) * inv_n, didx = (idx_t - idx) * inv_n;
             const float dgl = (gl_t - gl) * inv_n, dgr = (gr_t - gr) * inv_n;
-            const float d2 = P.d2;
+            const float d2 = d2_s;
             for (int i = 0; i < kBlock; i++) {
                 pm += im;
                 p1 += i1;
@@ -270,10 +284,10 @@ struct DreamEngine {
             x.gl = gl_t; x.gr = gr_t;
         }
         // the low-pass and the output level
-        const float fc = 20.0f * fast_exp2(clampf(P.cut_oct, 0.0f, 10.2f));
-        fl.set(fc, P.q);
-        fr.set(fc, P.q);
-        const float lt = P.level, dl = (lt - level) * inv_n;
+        const float fc = 20.0f * fast_exp2(clampf(cut_s, 0.0f, 10.2f));
+        fl.set(fc, q_s);
+        fr.set(fc, q_s);
+        const float lt = lvl_s, dl = (lt - level) * inv_n;
         float lv = level;
         for (int i = 0; i < kBlock; i++) {
             lv += dl;

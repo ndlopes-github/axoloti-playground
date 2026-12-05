@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "../lib/quartet_ctl.h"
+#include "click_metric.h"
 
 using namespace freak;
 
@@ -1323,8 +1324,58 @@ static void test_presets_audible() {
     std::printf("\n");
 }
 
+// Clicks (2026-12-05, Nuno: "they are very click"): a preset change and the
+// VCA GATE switch while a chord sounds must not step the output. Before the
+// fixes this scene measured 352 (tests/click_metric.h) at the change from
+// pluck bass (sustain 0, decayed) to resonance keys (sustain 1: the VCA
+// jumped from 0 to 1) and 24 at VCA GATE; now the sustain level and the
+// VCA's source move in 3 ms and both measure 0.
+static double q_click_scene(int preset, int change_preset, bool vca_gate_switch) {
+    static QuartetCtl c;
+    static QuartetMod m;
+    static QuartetVoice v[kQVoices];
+    static QEnsemble ens;
+    c.init();
+    c.apply_preset(preset);
+    m.init();
+    for (int i = 0; i < kQVoices; i++) v[i].init((uint32_t)i + 1);
+    ens.init();
+    uint32_t rs = qbus().restart;
+    const uint8_t chord[4] = {48, 55, 60, 63};
+    std::vector<float> L;
+    const long blocks = (long)(2.0f * kControlRate), at = (long)(1.5f * kControlRate);
+    for (long b = 0; b < blocks; b++) {
+        if (b == 10) for (uint8_t n : chord) c.midi(0x90, n, 100);
+        if (b == at) {
+            if (vca_gate_switch) c.midi(0xBF, 116, 127);
+            else c.apply_preset(change_preset);
+        }
+        c.tick();
+        QuartetBus &B = qbus();
+        if (B.restart != rs) { rs = B.restart; m.restart(); }
+        m.block(B.P);
+        float buf[kBlock] = {0}, ext[kBlock] = {0}, l[kBlock], r[kBlock];
+        for (int i = 0; i < kQVoices; i++) {
+            v[i].note = B.note[i]; v[i].gate = B.gate[i]; v[i].trig = B.trig[i]; v[i].detune = B.detune[i];
+            v[i].render(B.P, m, ext, buf);
+        }
+        ens.process(B.ensemble, buf, l, r);
+        for (int i = 0; i < kBlock; i++) L.push_back(l[i]);
+    }
+    const size_t c0 = (size_t)(at - 30) * kBlock, c1 = (size_t)(at + 300) * kBlock;
+    return click_ratio(L.data(), L.size(), c0, c1);
+}
+
+static void test_clicks() {
+    const double r1 = q_click_scene(5, 6, false);  // pluck bass -> resonance keys
+    const double r2 = q_click_scene(0, 0, true);   // power-on chord, VCA GATE on
+    std::printf("clicks: preset change with a chord held %.1f, VCA GATE switch %.1f (click measure; 352 and 24 with the code before the fixes)\n", r1, r2);
+    CHECK(r1 < 4.0 && r2 < 4.0, "a click: preset change %.1f, VCA GATE %.1f", r1, r2);
+}
+
 int main() {
     test_q_g();
+    test_clicks();
     test_tanh();
     test_gains();
     test_ladder_linear();

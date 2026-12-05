@@ -65,7 +65,10 @@ int main(int argc, char **argv) {
             c.tick();
             float bl[kBlock], br[kBlock];
             e.render(plbus(), 0, bl, br);
-            for (int i = 0; i < kBlock; i++) { L.push_back(clampf(bl[i], -1.0f, 1.0f)); R.push_back(clampf(br[i], -1.0f, 1.0f)); }
+            // the last 0.3 s of a section fade out: a ringing object cut dead
+            // at the next preset was a click in the demo, not in the patch
+            const float fout = std::min(1.0f, (float)(per - b) / (0.3f * kControlRate));
+            for (int i = 0; i < kBlock; i++) { L.push_back(fout * clampf(bl[i], -1.0f, 1.0f)); R.push_back(fout * clampf(br[i], -1.0f, 1.0f)); }
         }
         double s2 = 0;
         float pk = 0;

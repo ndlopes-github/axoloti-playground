@@ -303,10 +303,10 @@ period of its note (the damping's delay subtracted), so it howls on the key: wit
 tests. Every saturator is bounded and the band-pass blocks DC, so nothing can blow up or stick; the output limiter
 keeps it within full scale; a \(-80\) dB noise floor restarts any loop that can sing. Saturators run at 48 kHz:
 HARD and FOLD alias on high notes (part of the sound; CUTOFF tames it). No reverb: the network makes its own space.
-Code: \texttt{lib/howl\_net.h}; patch: \texttt{patches/howl/howl\_v1.axp}.
+A key's strike pushes its loops over a quarter period, a saturator switch dips the output for 4 ms, and a preset's
+level, width, drive, Q and cutoff glide in about 2 ms: no step reaches the output. Code: \texttt{lib/howl\_net.h}; patch: \texttt{patches/howl/howl\_v1.axp}.
 
-\textbf{Load}: not yet measured on the board (estimated from the compiled code: about 50 \% typical, 57--66 \% at
-the costliest settings); patch RAM 29 of 44 KB.}
+\textbf{Load} (board, 2026-12-05): 69.5 \% droning, 84.5 \% at the costliest settings; patch RAM 29 of 44 KB.}
 \end{blk}\nextblk
 \begin{blk}{82mm}\raggedright
 \sect[black!60]{Something seems wrong?}

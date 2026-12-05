@@ -55,6 +55,7 @@ int main(int argc, char **argv) {
     dr.init(bufr, 76800);
     reverb.Init(rbuf);
     float wet = 0.0f;
+    float amt_s = -1.0f, amt_c = 0.0f, time_s = 0, diff_s = 0, lp_s = 0;  // fx_reverb's smoothed parameters
     struct Ev { float t; uint8_t s, n, v; };
     std::vector<Ev> phrase;
     const uint8_t c1[4] = {48, 51, 55, 58}, c2[4] = {53, 56, 60, 63};
@@ -95,12 +96,25 @@ int main(int argc, char **argv) {
                 br[i] = xr + wet * yr;
             }
             // fx_reverb
-            reverb.set_amount(bb.rev_amount);
+            if (amt_s < 0.0f) { amt_s = amt_c = bb.rev_amount; time_s = bb.rev_time; diff_s = bb.rev_diff; lp_s = bb.rev_lp; }
+            amt_s += 0.2f * (bb.rev_amount - amt_s);
+            time_s += 0.2f * (bb.rev_time - time_s);
+            diff_s += 0.2f * (bb.rev_diff - diff_s);
+            lp_s += 0.2f * (bb.rev_lp - lp_s);
+            reverb.set_amount(1.0f);
+            float dryl[kBlock], dryr[kBlock];
+            for (int i = 0; i < kBlock; i++) { dryl[i] = bl[i]; dryr[i] = br[i]; }
             reverb.set_input_gain(0.5f);
-            reverb.set_time(bb.rev_time);
-            reverb.set_diffusion(bb.rev_diff);
-            reverb.set_lp(bb.rev_lp);
+            reverb.set_time(time_s);
+            reverb.set_diffusion(diff_s);
+            reverb.set_lp(lp_s);
             reverb.Process(bl, br, kBlock);
+            const float da = (amt_s - amt_c) * (1.0f / kBlock);
+            for (int i = 0; i < kBlock; i++) {
+                amt_c += da;
+                bl[i] = dryl[i] + (bl[i] - dryl[i]) * amt_c;
+                br[i] = dryr[i] + (br[i] - dryr[i]) * amt_c;
+            }
             for (int i = 0; i < kBlock; i++) { L.push_back(bl[i]); R.push_back(br[i]); }
         }
         double s2 = 0;

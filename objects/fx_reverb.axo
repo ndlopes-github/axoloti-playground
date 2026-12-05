@@ -21,11 +21,23 @@
 static const size_t kBytes = 32768 * sizeof(uint16_t);
 elements::Reverb reverb;
 bool ok;
-float left[BUFSIZE], right[BUFSIZE];]]></code.declaration>
+float left[BUFSIZE], right[BUFSIZE], dryl[BUFSIZE], dryr[BUFSIZE];
+// The amount (wet mix) follows the bus through a one-pole per block (about
+// 1.6 ms) and a ramp per sample: Elements applies its amount as one value
+// per block, so a preset or a knob stepped the wet level (a click at preset
+// changes, 2026-12-05). The reverb runs at amount 1 (out = wet) and the mix
+// out = dry + (wet - dry) a is done here, as Elements does it.
+float amt_s, amt_c;
+bool amt_primed;
+// time, diffusion and low-pass the same way per block (a diffuser's allpass
+// coefficient jumping steps its output too)
+float time_s, diff_s, lp_s;]]></code.declaration>
       <code.init><![CDATA[uint16_t *buf = (uint16_t *)sdram_malloc(kBytes);
 ok = buf != 0;
 if (ok)
-   reverb.Init(buf);]]></code.init>
+   reverb.Init(buf);
+amt_s = amt_c = 0.0f;
+amt_primed = false;]]></code.init>
       <code.krate><![CDATA[if (!ok) {
    for (int i = 0; i < BUFSIZE; i++) {
       outlet_l[i] = inlet_l[i];
@@ -34,19 +46,27 @@ if (ok)
    return;
 }
 const freak::Bus &b = freak::bus();
-reverb.set_amount(b.rev_amount);
+if (!amt_primed) { amt_s = amt_c = b.rev_amount; time_s = b.rev_time; diff_s = b.rev_diff; lp_s = b.rev_lp; amt_primed = true; }
+amt_s += 0.2f * (b.rev_amount - amt_s);
+time_s += 0.2f * (b.rev_time - time_s);
+diff_s += 0.2f * (b.rev_diff - diff_s);
+lp_s += 0.2f * (b.rev_lp - lp_s);
+reverb.set_amount(1.0f);
 reverb.set_input_gain(0.5f);
-reverb.set_time(b.rev_time);
-reverb.set_diffusion(b.rev_diff);
-reverb.set_lp(b.rev_lp);
+reverb.set_time(time_s);
+reverb.set_diffusion(diff_s);
+reverb.set_lp(lp_s);
 for (int i = 0; i < BUFSIZE; i++) {
-   left[i] = inlet_l[i] * (1.0f / (1 << 27));
-   right[i] = inlet_r[i] * (1.0f / (1 << 27));
+   left[i] = dryl[i] = inlet_l[i] * (1.0f / (1 << 27));
+   right[i] = dryr[i] = inlet_r[i] * (1.0f / (1 << 27));
 }
 reverb.Process(left, right, BUFSIZE);
+const float da = (amt_s - amt_c) * (1.0f / BUFSIZE);
 for (int i = 0; i < BUFSIZE; i++) {
-   outlet_l[i] = (int32_t)(freak::clampf(left[i], -15.9f, 15.9f) * (1 << 27));
-   outlet_r[i] = (int32_t)(freak::clampf(right[i], -15.9f, 15.9f) * (1 << 27));
+   amt_c += da;
+   const float ol = dryl[i] + (left[i] - dryl[i]) * amt_c, orr = dryr[i] + (right[i] - dryr[i]) * amt_c;
+   outlet_l[i] = (int32_t)(freak::clampf(ol, -15.9f, 15.9f) * (1 << 27));
+   outlet_r[i] = (int32_t)(freak::clampf(orr, -15.9f, 15.9f) * (1 << 27));
 }]]></code.krate>
    </obj.normal>
 </objdefs>

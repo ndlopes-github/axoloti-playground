@@ -61,6 +61,28 @@ keep the engineering sources (service notes, papers) as they are.
 
 ## Rules learned the hard way
 
+- **Clicks** (Nuno, 2026-12-05: the newest patches "are very click"). Two
+  causes, both found and fixed: (1) DSP overload: near 100 % the firmware
+  mutes (plate 4 x 20 modes 106-112 %, quartet's OTA stage 90-93.5 %);
+  measure every bench before shipping. (2) Steps in the signal: a sustain
+  level set at once (quartet, duo, dream: a preset moved a held note's
+  VCA from 0 to 1), gains and VCA weights per block (duo), an HPF switched
+  out (duo), a filter switched in from rest (duo), a strike jumping a
+  filter state (howl), a preset's level, Q, drive or saturator at once
+  (howl), Elements' reverb applying its amount (and diffusion) per block
+  (every patch with fx_reverb), a delay time jump racing the read point at
+  24 samples a sample (freak::Delay). Rule: anything that multiplies the
+  signal moves in milliseconds (a one-pole per block plus a ramp per
+  sample), a sustain level slews, a switch crossfades (duo's filters, 5 ms)
+  or dips the output (howl's saturator, 2 + 2 ms), an excitation is spread
+  (howl: into the low-pass state over a quarter period), a delay's read
+  point moves at most kDelaySlew = 0.25 samples a sample. tests/click_metric.h
+  measures isolated spikes of the second difference (a bright waveform
+  repeats its edges and scores near 1; the clicks found scored 20-1600);
+  each patch's test has click scenes that failed on the code before.
+  A demo renderer that cuts a ringing preset dead clicks in the demo, not in
+  the patch: fade the section's end (render_plate).
+
 - Objects used in **polyphonic subpatches** must be trivially destructible.
   Otherwise the generated `static voice v[N]` calls newlib `atexit()`, which
   hung the board. Before uploading, `grep -c 'bl.*<atexit>' <build>.lst` must
@@ -429,8 +451,15 @@ keep the engineering sources (service notes, papers) as they are.
     Two Newton steps leave up to 5e-2 in stage 1 at isolated saw edges but
     1e-6 rms at the output (three linear poles follow): test the output,
     not the residual. A plain-Newton reference root diverged: bisect.
-    Estimated +11 % DSP (about 84 % worst), NOT measured; `kQOtaFilter =
-    false` brings back Ladder4.
+    Board (2026-12-05, one reading each): four voices 90.5 %, every source
+    + full RES + Ensemble 93.5 % (the estimate was +11 %: the start divides
+    once more when stage 1 saturates; the cycles bench, on a steady input,
+    said 268 against Ladder4's 179 cycles a sample). Near 100 % the firmware
+    mutes, which Nuno heard as clicks: so `kQOtaFilter = false`, Ladder4
+    plays (74-76 %), the OTA stage stays tested in the code. One Newton step
+    instead of two, or a chord-Newton second step, fails the solve tests at
+    RES 1 (2.7e-1, 3.6e-2 rms from the exact root): a cheaper OTA needs a
+    better start, not fewer steps.
 
 - westcoast (eighth patch, 2026-11-25; switcher slot 8): Nuno asked for
   "a last west-coast type of patch". Four voices, each a complex oscillator
@@ -591,7 +620,12 @@ keep the engineering sources (service notes, papers) as they are.
   (2026-12-05): idle 66 %, two keys 62.5 %, the costliest settings
   77-77.5 % (the estimate was 30-40 %); a controller tick 3,778 cycles
   (6.7 %) and DuoOsc::step's 68 float compares are where to look if it
-  must get cheaper. Lesson: offline without
+  must get cheaper. After the new filters and the controller publishing
+  only after a change (later on 2026-12-05): idle and two keys 57 %, the
+  costliest 71-71.5 %. Click guards (same day): gains, VCA weights and the
+  HPF corner ramped per sample, the HPF never switched out (5 Hz at FREQ
+  0), the sustain level slewing, the filters crossfaded in 5 ms at a TYPE
+  switch (the fading one keeps its own coefficient ramp). Lesson: offline without
   uploading = the patcher makefile run by hand on an adapted translation
   unit (-runTest uploads whenever the board is connected).
   - Filters, 2026-12-05 (Nuno: "improve the filters ... capture the
@@ -612,14 +646,17 @@ keep the engineering sources (service notes, papers) as they are.
     bit-identical). DSP not re-measured: `patches/bench_duo/cycles.axp`
     now logs each VCF alone and a publish.
 - plate (2026-12-05, slot 14; Nuno: "be wild regarding sound sculpture"):
-  `lib/plate_voice.h` (4 voices x 20 modes as decaying phasors; a rotation
+  `lib/plate_voice.h` (3 voices x 12 modes as decaying phasors; a rotation
   scaled by r, rescaled by a Newton step so |(c, s)| = r <= 1 - 1e-6, which
   a retune or morph cannot change in amplitude; geometry tables recomputed
   in double by the tests; continuous exciters scaled by the voice's 1 - r at
   RING, so loop gain and bounds do not depend on RING), `lib/plate_ctl.h`,
-  rules in `mk/plate.mk`. Offline: SRAM1 30.9 KB, CCM 5.6 KB, atexit 0;
-  estimate about 57 / 70 / 77 % DSP struck / bowed / worst (unmeasured;
-  kPlModes 16 if high). Lessons: an optimize pragma around engine code
+  rules in `mk/plate.mk`. Offline: SRAM1 30.9 KB, CCM 5.6 KB, atexit 0.
+  Board (2026-12-05): 4 x 20 modes struck 87 %, bowed 106 %, worst 112.5 %
+  (the estimate was 57 / 70 / 77 %: a mode costs about 21 cycles a sample,
+  not 9-11); 3 x 16 still 88.5 % worst; 3 x 12: idle 41.5 %, struck 64 %,
+  bowed 76 %, worst 81.5 % (the geometry tables keep 20 entries, kPlTab).
+  Lessons: an optimize pragma around engine code
   blocks inlining of freak_dsp.h helpers (attribute mismatch): leave hot
   code at the patch's -O3; with -ffp-contract=off each multiply-add is two
   instructions, so count before choosing mode counts.
@@ -629,8 +666,12 @@ keep the engineering sources (service notes, papers) as they are.
   cannot circulate; output limiter then DC blocker, provably within +-1;
   tuning 0.03 cents in the tests), `lib/howl_ctl.h` (gestures set 3 notes,
   keys strike; faders 1-4 an envelope on the loop gain), rules in
-  `mk/howl.mk`. Offline: SRAM1 28.9 KB, CCM 3.5 KB, atexit 0; estimate
-  46-52 % typical, 57-66 % worst (unmeasured). Lessons: channels fed shared
+  `mk/howl.mk`. Offline: SRAM1 28.9 KB, CCM 3.5 KB, atexit 0. Board
+  (2026-12-05): droning 72.5 %, costliest 85 %; after the click guards 90.5 %;
+  the controller then caches its slow values on their exact inputs (3730 ->
+  1822 cycles a tick, the bus bytes equal to a frozen copy's over 120,000
+  random ticks, tests/howl_ctl_ref.h; compare cached floats as bits: -0 and
+  0 are equal floats, not equal bytes): droning 69.5 %, costliest 84.5 %. Lessons: channels fed shared
   or mirrored noise cancel exactly when they share a pitch (the network
   howled inside, -158 dB at the output): give each channel its own noise;
   a limiter after the DC blocker makes DC from asymmetric waveforms:
@@ -638,7 +679,9 @@ keep the engineering sources (service notes, papers) as they are.
   __builtin_fabsf) and __builtin_lrintf became a libm call; budget: delay +
   reverb + base measured about 33 % on strings and dream, so eight
   channels became six and the reverb went.
-- prism (2026-12-05, slot 16): `lib/prism_fft.h`, `lib/prism_engine.h`,
+- prism (2026-12-05, slot 16 for a few hours; out of the switcher since:
+  Nuno played it and found it "almost all noise"; sources, tests, sheet
+  and demo kept, built by `mk/prism.mk`, out of the binder): `lib/prism_fft.h`, `lib/prism_engine.h`,
   `lib/prism_ctl.h`, rules in `mk/prism.mk`. STFT N = 1024, H = 256, Hann
   before and after: the overlap-add is exact (sum of w^2 over 4 shifts =
   3/2), so the neutral engine returns its input (5.6e-5) after 1264
@@ -654,6 +697,35 @@ keep the engineering sources (service notes, papers) as they are.
   noinline) before trusting a cost model; bit-pattern compares and
   compare-free rounding removed 38 float-compare stalls from the synthesis
   loop.
+- colony (2026-12-05, slot 16; Nuno: "rethink this one, you may even
+  think the last patch as a new kind of groovebox"): `lib/colony_seq.h`
+  (the 8 x 16 grid a cellular automaton on a torus, bit-sliced neighbour
+  count, eight rules as B/S masks, two of them mine: SPARSE B3/S2, PULSE
+  B25/S14; the guard TOGGLES (XOR) a glider into the quietest row when the
+  grid is empty or has equalled the last or the one before for 4
+  generations: OR could not change a full grid, which Day & Night keeps
+  full forever, the first test run's failure; Euclidean anchors (j k mod
+  16 < k); the clock: an accumulator of tenths of a BPM, step k at sample
+  ceil(7,200,000 k / b10) exactly, no drift), `lib/colony_voice.h` (eight
+  synthesized tracks, two instances per drum track, attack ramps, 2 ms
+  fades on retrigger, 4 ms choke, track gains smoothed with tau 5 ms: a
+  mute or a preset jumped a ringing kick's gain in one sample before),
+  `lib/colony_ctl.h`, rules in `mk/colony.mk`. Board (2026-12-05): stopped
+  37 %, preset 1 58.5 %, every track every step at 180 BPM 67.5 %; SRAM1
+  32.3 KB, CCM 8.9 KB, atexit 0. Lessons:
+  - The first engine kept each instance's state in members and tested the
+    attack, fade and end with float compares per sample: 150-340 cycles a
+    sample per track on the board (full 79.5 %). Locals in each loop,
+    integer counters for the ramps, the end of a decay tested once per
+    block, an integer phase for the bass: full 67.5 %. Both lessons were
+    already here (aeolian, raw); count a track's cycles on the board before
+    trusting an estimate.
+  - A silent track must cost nothing: zeroing, mixing and limiting every
+    track each block was 7,000 cycles (12.5 %) with nothing playing.
+  - The click scan (second difference against the local median) flags
+    noise onsets and bright saw edges as clicks; check a flag by looking
+    at the waveform. The one real click it found was a gain jump at a
+    preset change.
 - dream (2026-12-05, slot 13; Nuno: "add a generative dreamy patch
   somehow"): `lib/dream_gen.h` (8 loops, 2 per layer, periods CYCLE x
   layer x (1 + SPREAD frac(k phi)) +-3 %; MUTATE random walk, DENSITY
@@ -749,8 +821,8 @@ keep the engineering sources (service notes, papers) as they are.
   went on). pads, strings, duo and dream were measured with -runTest
   (2026-12-05; voice counts lowered to fit: pads 5, strings 12 keys, dream
   12): Nuno to play them and judge the voice counts by ear. plate (14),
-  howl (15) and prism (16) are not yet measured (`patches/bench_plate/`,
-  `patches/bench_howl/`, `patches/bench_prism/`).
+  howl (15) are not yet measured (`patches/bench_plate/`,
+  `patches/bench_howl/`). colony (16) measured with -runTest (2026-12-05), not yet played.
 
 - SD card: `/start.bin` is quartet (2026-11-13); grains' bank is `/grains/01..08.wav`. Standalone boot
   from the card was confirmed by Nuno on 2026-11-05. Reach the card via *Board →

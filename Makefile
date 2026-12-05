@@ -56,7 +56,7 @@ tools/axo_dfu: tools/axo_dfu.c
 
 SHEETS = docs/cheatsheet.pdf docs/grains_cheatsheet.pdf docs/groove_cheatsheet.pdf docs/dexed_cheatsheet.pdf docs/aeolian_cheatsheet.pdf docs/raw_cheatsheet.pdf docs/quartet_cheatsheet.pdf docs/westcoast_cheatsheet.pdf \
   docs/pads_cheatsheet.pdf docs/strings_cheatsheet.pdf docs/duo_cheatsheet.pdf docs/soliton_cheatsheet.pdf docs/dream_cheatsheet.pdf \
-  docs/plate_cheatsheet.pdf docs/howl_cheatsheet.pdf docs/prism_cheatsheet.pdf
+  docs/plate_cheatsheet.pdf docs/howl_cheatsheet.pdf docs/colony_cheatsheet.pdf
 
 # All the cheat sheets in one document (a cover page, then the sheets in
 # slot order); the per-patch PDFs are its build steps. Twice, from the same

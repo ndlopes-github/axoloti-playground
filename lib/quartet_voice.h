@@ -174,8 +174,14 @@ const float kQDrive = 0.75f;
 const float kQFbLim = 1.5f;
 const float kQCal = 0.9672f;
 // true: OtaCascade on the board; false: the 2026-12-03 Ladder4 (linear
-// stages, the limiter only), kept in case the board's DSP load says no
-const bool kQOtaFilter = true;
+// stages, the limiter only). The board said no (2026-12-05, one 1 s reading
+// each, four voices): OtaCascade 90.5 % (chord) and 93.5 % (every source,
+// full resonance, Ensemble), Ladder4 75 % and 76 %. OtaCascade costs 268
+// cycles a sample against 179 on a steady input and more on a hot one (its
+// start divides once more per sample when stage 1 saturates); near 100 %
+// the firmware mutes, which Nuno heard as clicks. So Ladder4 plays; set
+// true to hear the OTA stage (fewer voices held, or a later cheaper solve).
+const bool kQOtaFilter = false;
 // c: OTA drive. With c = 1 a saw + sub at C3 through the low-pass (no
 // resonance) differs from the same filter with linear stages by 12 % rms
 // at a 300 Hz cutoff, 3.7 % at 2 kHz and 1.2 % at 8 kHz: the stages
@@ -679,6 +685,12 @@ struct QEnsemble {
     }
 };
 
+// The sustain level follows its value in 3 ms (1 - exp(-1/(3 ms x 48 kHz))),
+// not in one sample: a preset or the SUSTAIN fader moving a held note's
+// level stepped the VCA (from 0 to 1 at a preset change: a loud click,
+// 2026-12-05; tests/test_quartet.cpp test_clicks).
+const float kQSusSlew = 0.006920f;
+
 // One ADSR step (shared by env_tick and the render loop, where the state
 // lives in locals).
 inline void q_adsr(int &stage, float &x, float ca, float cd, float cr, float sus) {
@@ -693,7 +705,7 @@ inline void q_adsr(int &stage, float &x, float ca, float cd, float cr, float sus
         if (absf(x - sus) < 1e-4f) { x = sus; stage = SUSTAIN; }
         break;
     case SUSTAIN:
-        x = sus;
+        x += kQSusSlew * (sus - x);
         break;
     case RELEASE:
         x -= cr * x;
@@ -713,6 +725,7 @@ struct QuartetVoice {
     int stage;
     bool env_gate;
     float gate_x;           // VCA GATE ramp
+    float vgm;              // 0 = the VCA follows the ADSR, 1 = the gate; moves in 3 ms (VCA GATE switched with a note sounding stepped the level)
     QRng rng, drift_rng;
     float p;                // oscillator phase
     float sub_sign;         // the flip-flop
@@ -737,6 +750,7 @@ struct QuartetVoice {
         stage = IDLE;
         env_gate = false;
         gate_x = 0.0f;
+        vgm = 0.0f;
         rng.s = 0x9E3779B9u ^ (seed * 0x85EBCA6Bu);
         drift_rng.s = 0x27D4EB2Fu + seed * 0x165667B1u;
         if (!rng.s) rng.s = 1;
@@ -784,7 +798,7 @@ struct QuartetVoice {
             stage = ATTACK;
             env_gate = true;
         }
-        if (idle()) { amp_prev = 0.0f; return; }
+        if (idle()) { amp_prev = 0.0f; vgm = P.vca_gate ? 1.0f : 0.0f; return; }
         // the gate is constant over the block
         if (!gate && env_gate && stage != IDLE) stage = RELEASE;
         env_gate = gate;
@@ -821,7 +835,8 @@ struct QuartetVoice {
         const float inv = 1.0f / (float)kQSub;
 
         // locals
-        float ph = p, sgn = sub_sign, h = hs, e = env, gx = gate_x, gh = m.ghp0, amp = amp_prev;
+        float ph = p, sgn = sub_sign, h = hs, e = env, gx = gate_x, gh = m.ghp0, amp = amp_prev, vm = vgm;
+        const float vmt = vgate ? 1.0f : 0.0f;
         float cdt = dt, cidt = idt, cgv = g, cG = G;
         int st = stage;
         OtaCascade L = lpf;
@@ -876,10 +891,11 @@ struct QuartetVoice {
                 const float lp1 = gh * (x - h) + h;
                 h = 2.0f * lp1 - h;
                 const float y = kQOtaFilter ? L.process(x - lp1, cgv, cG) : L4.process(x - lp1, cG);
-                out[i] += y * amp * (vgate ? gx : e);
+                vm += kQSusSlew * (vmt - vm);
+                out[i] += y * amp * (e + vm * (gx - e));
             }
         }
-        p = ph; sub_sign = sgn; hs = h; env = e; gate_x = gx; amp_prev = amp;
+        p = ph; sub_sign = sgn; hs = h; env = e; gate_x = gx; amp_prev = amp; vgm = vm;
         dt = cdt; idt = cidt; g = cgv; G = cG;
         stage = st;
         lpf = L;

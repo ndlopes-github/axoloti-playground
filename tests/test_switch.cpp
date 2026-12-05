@@ -125,7 +125,7 @@ int main() {
     {
         static const char *const want[] = {"quartet", "raw", "dexed", "groove",
                                            "freak", "grains", "aeolian", "westcoast",
-                                           "pads", "strings", "duo", "soliton", "dream", "plate", "howl", "prism"};
+                                           "pads", "strings", "duo", "soliton", "dream", "plate", "howl", "colony"};
         CHECK(kNumSwitchSlots == 16, "%d slots", kNumSwitchSlots);
         for (int i = 0; i < 16 && i < kNumSwitchSlots; i++) {
             if (!want[i]) {
@@ -231,7 +231,7 @@ int main() {
           "a ch 14 release, pressure or black key loaded a patch");
     CHECK(ps.midi(0x9C, patch_pad_note(2), 90) == -1 && ps.midi(0x99, patch_pad_note(2), 90) == -1,
           "ch 13 or ch 10 (no button held) loaded a patch");
-    // the last three: plate, howl, prism (a free slot is returned as asked for;
+    // the last three: plate, howl, colony (a free slot is returned as asked for;
     // patch_switch.axo logs it and loads nothing: slot_choice below)
     for (int n = 5; n < 8; n++) CHECK(ps.midi(0x9D, patch_pad_note(n), 90) == 8 + n && kSwitchSlots[8 + n],
                                       "PATCH bottom pad %d: slot %d", n + 1, 9 + n);

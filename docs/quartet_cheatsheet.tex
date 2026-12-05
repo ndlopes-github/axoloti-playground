@@ -321,9 +321,9 @@ The wave and the noise are switched, not mixed; the sub has four levels.
 
 \sect[fltc]{The filters}
 A high-pass, then a low-pass. \FL{\textbf{HPF}} (fader 5): 1-pole, no resonance; off at the bottom.
-\FL{\textbf{LPF}}: 4-pole (24 dB/oct), four OTA stages: loud edges slew at low cutoffs, so a bright sound
-thickens as it closes. RES past \textbf{75 \%}: it \textbf{self-oscillates}, a sine, even with every source off; its level
-grows with RES; at full RES it sits on the cutoff, just past 75 \% up to 2 \% higher. More resonance thins the bass.
+\FL{\textbf{LPF}}: 4-pole (24 dB/oct), four stages and a limited resonance. RES past \textbf{75 \%}: it
+\textbf{self-oscillates}, a sine, even with every source off, on the cutoff; its level grows with RES. More resonance
+thins the bass. (An OTA first stage is in the code but off: four voices with it measured 90--93.5 \% DSP.)
 \FL{KYBD} follow (button 6): the cutoff follows the keys by 10, 40, 70 or 100 \% around middle C; at 100 \% a
 self-oscillating filter plays in tune.
 \end{blk}\nextblk
@@ -384,19 +384,16 @@ cutoff, HOLD keeps it open. Not part of a preset; 0 at power-on.
 
 \sect[black!60]{Inside}
 {\fontsize{8}{9.8}\selectfont
-LPF: four trapezoidal (zero-delay) one-poles in a ladder, the first an OTA (a soft clip of its input difference,
-so it slews), the resonance fed back through a soft clip; each sample solves the OTA and the feedback together, one
-equation with exactly one root, by 2 Newton steps (the output within \(10^{-6}\) rms of the exact root's). Calibrated
-to self-oscillate on the cutoff at full RES (within 0.1 \% from 100 Hz to 14 kHz); a \(-80\) dB noise floor at its
-input starts it with every source off. Service-note sources and assumptions: \texttt{lib/quartet\_voice.h}. Oscillators at 48 kHz with 4-point BLEP edges (saw: aliasing \(-57\) dB at C4, \(-48\) dB at C7);
+LPF: four trapezoidal (zero-delay) one-poles in a ladder, the resonance fed back through a diode-like limiter,
+one scalar solve per sample; the self-oscillation sits on the cutoff (0.9993--1.0004 \(f_c\)); a \(-80\) dB noise floor at
+its input starts it with every source off. Sustain and the VCA's source move in 3 ms: no step at a preset. Service-note sources and assumptions: \texttt{lib/quartet\_voice.h}. Oscillators at 48 kHz with 4-point BLEP edges (saw: aliasing \(-57\) dB at C4, \(-48\) dB at C7);
 the triangle's corners get 4-point BLAMPs (\(-89\) dB at C4, \(-76\) dB at C7). Envelopes per sample; pitch and
 cutoff every 4 samples. Voice cards A--D: envelope times \(\times\)1.00, 1.11, 1.23, 1.35; cutoffs \(+0.010\),
 \(-0.007\), \(+0.004\), \(-0.012\) octave. Code: \texttt{lib/quartet\_voice.h}; patch:
 \texttt{patches/quartet/quartet\_v1.axp}.
 
-\textbf{Load} (measured with the 2026-12-03 filter; the OTA filter is estimated to add about 11 \%, not yet measured):
-DSP 11 \% idle, 70 \% with four voices held, 73 \% with every source, full resonance and the Ensemble; patch RAM 22
-of 44 KB.}
+\textbf{Load} (board, 2026-12-05, one 1 s reading each): DSP 10.5 \% idle, 75 \% with four voices held, 76 \% with every
+source, full resonance and the Ensemble (with the OTA stage on: 90.5 and 93.5 \%); patch RAM 22 of 44 KB.}
 \end{blk}\nextblk
 \begin{blk}{82mm}\raggedright
 \sect[black!60]{Something seems wrong?}
@@ -416,7 +413,7 @@ Lost & RESET (Undo). \\
 \sect[black!60]{Another patch}
 PATCH pad mode (Shift + bottom pad 5) and a pad, or hold both buttons left of the pads and tap a pad: top
 1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast; bottom 9 pads,
-10 strings, 11 duo, 12 soliton, 13 dream, 14 plate, 15 howl, 16 prism (on the SD card).
+10 strings, 11 duo, 12 soliton, 13 dream, 14 plate, 15 howl, 16 colony (on the SD card).
 \end{blk}\nextblk
 \begin{blk}{86mm}\raggedright
 \sect[black!60]{MIDI reference \quad\textmd{\fontsize{8}{9}\selectfont Axoloti Core + Launchkey 49 MK3, standalone}}

@@ -235,25 +235,32 @@ struct Glide {
 // interpolation, with a one-pole low-pass in the loop. With fb < 1 and a
 // low-pass gain of at most 1 the loop gain is below 1, so the output stays
 // bounded (by max|in| / (1 - fb)).
+const float kDelaySlew = 0.25f;
 struct Delay {
     float *buf;
     int32_t n, w;
-    float lp, t;  // t: smoothed delay in samples
+    float lp, t;  // t: smoothed delay in samples (negative until the first call)
 
     void init(float *mem, int32_t len) {
         buf = mem;
         n = len;
         w = 0;
         lp = 0.0f;
-        t = 0.25f * kSampleRate;
+        t = -1.0f;
         if (buf)
             for (int32_t i = 0; i < n; i++) buf[i] = 0.0f;
     }
 
-    // delay in samples (smoothed per sample, tape-like when moved); returns wet
+    // delay in samples (smoothed per sample, tape-like when moved); returns wet.
+    // The read point moves at most kDelaySlew samples per sample (the echoes
+    // bend by up to a quarter, about 4 semitones): a preset that jumped the time
+    // by a second made it race through the line at up to 24 samples per sample,
+    // a burst of crackle (2026-12-05). The first call starts at the time asked.
     float process(float in, float delay, float fb) {
         if (!buf) return 0.0f;
-        t += 0.0005f * (clampf(delay, 1.0f, (float)(n - 2)) - t);
+        const float target = clampf(delay, 1.0f, (float)(n - 2));
+        if (t < 0.0f) t = target;
+        t += clampf(0.0005f * (target - t), -kDelaySlew, kDelaySlew);
         float rp = (float)w - t;
         if (rp < 0.0f) rp += (float)n;
         int32_t i = (int32_t)rp;

@@ -18,6 +18,8 @@
 #include <vector>
 
 #include "../lib/howl_ctl.h"
+#include "click_metric.h"
+#include "howl_ctl_ref.h"
 
 using namespace freak;
 
@@ -550,8 +552,93 @@ static void test_ctl() {
     std::printf("controller: gestures, strikes, pages, buttons 1-9, FLIP, INPUT, PATCH rows, pads, transport, pedal\n");
 }
 
+// Clicks (2026-12-05, Nuno: "they are very click"): a key's strike and a
+// preset change while the network sings must not step the output. With the
+// code before the fixes these scenes measured (tests/click_metric.h) 192
+// (a strike jumped the band-pass state) and 689 (a preset jumped the level,
+// Q, drive and saturator); now the strike is spread over a quarter
+// period into the low-pass state, the output's level, width, drive, Q and
+// cutoff are smoothed and ramped, and a saturator switch dips the output.
+static double howl_click_scene(int preset, int change) {
+    static HowlCtl c;
+    static HowlNet n;
+    c.init();
+    c.apply_preset(preset);
+    n.init(g_mem);
+    std::vector<float> X;
+    const long blocks = (long)(3.0f * kControlRate), at = (long)(2.0f * kControlRate);
+    for (long b = 0; b < blocks; b++) {
+        if (b == 30) c.midi(0x90, 48, 100);
+        if (change < 0 && b == at) c.midi(0x90, 55, 100);  // a second key: its strike
+        if (change >= 0 && b == at) c.apply_preset(change);
+        c.tick();
+        float l[kBlock], r[kBlock];
+        n.render(hbus().P, nullptr, l, r);
+        for (int i = 0; i < kBlock; i++) X.push_back(l[i]);
+    }
+    return click_ratio(X.data(), X.size(), (size_t)(at - 30) * kBlock, (size_t)(at + 300) * kBlock);
+}
+
+static void test_clicks() {
+    double strike = 0.0, change = 0.0;
+    for (int p = 0; p < kNumHPresets; p++) {
+        strike = std::fmax(strike, howl_click_scene(p, -1));
+        change = std::fmax(change, howl_click_scene(p, (p + 1) % kNumHPresets));
+    }
+    std::printf("clicks: worst over the presets: a key's strike %.1f, a preset change while sounding %.1f (click measure)\n", strike, change);
+    CHECK(strike < 4.0 && change < 4.0, "a click: strike %.1f, preset change %.1f", strike, change);
+}
+
+// The controller recomputes its slow values (everything the knobs, faders,
+// pads and settings decide) only when one of them changed; the frozen copy
+// (tests/howl_ctl_ref.h) recomputed them every tick. Each controller runs
+// on its own copy of the buses; after every tick of a random performance
+// (knobs on every page, faders, buttons, keys, pads with pressure, wheels,
+// transport, presets) the bytes must be equal.
+static void test_ctl_equivalence() {
+    static HowlCtl cur;
+    static HowlCtlRef ref;
+    static HowlBus zb, bref, bcur;
+    static Bus zf, fref, fcur;
+    std::memset(&zb, 0, sizeof zb);
+    std::memset(&zf, 0, sizeof zf);
+    hbus() = zb; bus() = zf; ref.init(); bref = hbus(); fref = bus();
+    hbus() = zb; bus() = zf; cur.init(); bcur = hbus(); fcur = bus();
+    uint32_t r = 0x2468ACE1u;
+    auto rnd = [&](uint32_t n) { r ^= r << 13; r ^= r >> 17; r ^= r << 5; return r % n; };
+    long diffs = 0, first = -1;
+    const long ticks = 120000;
+    for (long t = 0; t < ticks; t++) {
+        const uint32_t roll = rnd(100);
+        uint8_t m[3] = {0, 0, 0};
+        bool msg = true;
+        if (roll < 12) { static const uint8_t base[4] = {21, 41, 51, 21}; m[0] = 0xB0; m[1] = (uint8_t)(base[rnd(4)] + rnd(8)); m[2] = (uint8_t)rnd(128); }
+        else if (roll < 16) { m[0] = 0xB0; m[1] = (uint8_t)(71 + rnd(9)); m[2] = (uint8_t)rnd(128); }
+        else if (roll < 18) { m[0] = 0xB0; m[1] = (uint8_t)(11 + rnd(9)); m[2] = (uint8_t)(rnd(2) * 127); }
+        else if (roll < 22) { m[0] = (uint8_t)(rnd(2) ? 0x90 : 0x80); m[1] = (uint8_t)(36 + rnd(48)); m[2] = (uint8_t)(m[0] == 0x90 ? 1 + rnd(127) : 0); }
+        else if (roll < 25) { m[0] = (uint8_t)(rnd(3) ? 0x99 : 0x89); m[1] = (uint8_t)(36 + rnd(16)); m[2] = (uint8_t)(m[0] == 0x99 ? 1 + rnd(127) : 0); }
+        else if (roll < 27) { m[0] = 0xA9; m[1] = (uint8_t)(36 + rnd(8)); m[2] = (uint8_t)rnd(128); }
+        else if (roll < 28) { m[0] = 0xB0; m[1] = 1; m[2] = (uint8_t)rnd(128); }
+        else if (roll < 29) { m[0] = 0xE0; m[1] = (uint8_t)rnd(128); m[2] = (uint8_t)rnd(128); }
+        else if (roll < 30) { static const uint8_t tp[10] = {102, 103, 115, 116, 117, 118, 74, 75, 76, 77}; m[0] = 0xBF; m[1] = tp[rnd(10)]; m[2] = (uint8_t)(rnd(2) * 127); }
+        else msg = false;
+        if (msg) { ref.midi(m[0], m[1], m[2]); cur.midi(m[0], m[1], m[2]); }
+        if (rnd(4000) == 0) { const int p = (int)rnd(kNumHPresets); ref.apply_preset(p); cur.apply_preset(p); }
+        hbus() = bref; bus() = fref; ref.tick(); bref = hbus(); fref = bus();
+        hbus() = bcur; bus() = fcur; cur.tick(); bcur = hbus(); fcur = bus();
+        if (std::memcmp(&bref, &bcur, sizeof bref) != 0 || std::memcmp(&fref, &fcur, sizeof fref) != 0) {
+            if (first < 0) first = t;
+            diffs++;
+        }
+    }
+    std::printf("controller: %ld ticks of a random performance, buses equal to the frozen copy's in all but %ld (first %ld)\n", ticks, diffs, first);
+    CHECK(diffs == 0, "the controller's buses differ from the frozen copy's in %ld ticks (first %ld)", diffs, first);
+}
+
 int main() {
     test_helpers();
+    test_clicks();
+    test_ctl_equivalence();
     test_bandpass();
     test_topologies();
     test_hilbert();

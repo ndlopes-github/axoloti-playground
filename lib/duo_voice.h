@@ -395,6 +395,13 @@ struct DuoOsc {
 };
 
 // The envelopes, per 48 kHz sample (see the header).
+// The sustain level follows its value in 3 ms, not in one sample (a preset or
+// the SUSTAIN fader stepped a held note's VCA: a click, 2026-12-05).
+const float kDuoSusSlew = 0.006920f;  // 1 - exp(-1/(3 ms x 48 kHz))
+// A filter switch (TYPE I / II, by button or preset) crossfades from the old
+// filter to the new one, which starts from rest, in 5 ms at 96 kHz.
+const float kDuoXfStep = 1.0f / 480.0f;
+
 struct DuoAdsr {
     enum { IDLE, ATTACK, DECAY, SUSTAIN, RELEASE };
     float x;
@@ -440,7 +447,15 @@ struct DuoVoice {
     float sh_held, sh_out; // S/H value and its lagged output
     float shm;             // the S/H mixer, last oversampled sample
     float dt1, dt2, id1, id2, gv;  // end of the last sub-block (gv: g, or G for the ladder)
+    float gvo;             // the fading filter's coefficient, interpolated as gv
+    bool gv_new;           // the switched-in filter takes its coefficient at once (it starts from rest)
     int type_prev;
+    int type_old;          // the filter fading out after a switch
+    float xf;              // the crossfade's position, 1 = done
+    // gains at the end of the last block, interpolated per sample (no zipper
+    // or step when a knob, a fader or a preset moves them)
+    float c_l1, c_l2, c_lnr, c_lin, c_vad, c_var, c_vg, c_lvl, c_ghp;
+    bool gains_primed;
     float mix_hp;          // the mixer's coupling high-pass (C1 [SM 2.3.1]), state
     float hp_s;            // HPF state (48 kHz)
     float dc_x, dc_y;      // output DC blocker
@@ -464,8 +479,13 @@ struct DuoVoice {
         sh_held = sh_out = shm = 0.0f;
         dt1 = dt2 = 0.0f;
         id1 = id2 = 1.0f;
-        gv = 0.0f;
+        gv = gvo = 0.0f;
+        gv_new = false;
         type_prev = -1;
+        type_old = DUO_TYPE1;
+        xf = 1.0f;
+        c_l1 = c_l2 = c_lnr = c_lin = c_vad = c_var = c_vg = c_lvl = c_ghp = 0.0f;
+        gains_primed = false;
         mix_hp = hp_s = 0.0f;
         dc_x = dc_y = 0.0f;
         in_prev = 0.0f;
@@ -509,20 +529,42 @@ struct DuoVoice {
         const float l1 = kDuoLvl * b.lvl1, l2 = kDuoLvl * b.lvl2, lnr = kDuoLvl * b.lvl_nr;
         const float lin = clampf(b.input, 0.0f, 1.0f);
         const int type = b.vcf_type == DUO_TYPE2 ? DUO_TYPE2 : DUO_TYPE1;
-        if (type != type_prev) {  // a filter switched in starts from rest
-            svf.init(kDuoOta1, kDuoOta2, kDuoKnee, kDuoDiode);
-            lad.init(kDuoLadDrive);
-            dt1 = 0.0f;  // and the interpolation restarts (below)
+        if (type != type_prev) {  // a filter switched in starts from rest; the old one fades out
+            if (type_prev >= 0 && xf < 1.0f && type == type_old) {  // switched back mid-fade: reverse it
+                type_old = type_prev;
+                xf = 1.0f - xf;
+            } else {
+                if (type == DUO_TYPE1) svf.init(kDuoOta1, kDuoOta2, kDuoKnee, kDuoDiode);
+                else lad.init(kDuoLadDrive);
+                if (type_prev >= 0) { type_old = type_prev; xf = 0.0f; }
+            }
+            gvo = gv;       // the old filter goes on from its coefficient
+            gv_new = true;  // the new one takes its own at once (below)
             type_prev = type;
         }
-        const float kfb = feedback(type, b.res);
-        lad.set_k(kfb);
-        const bool hp_on = b.hpf_hz > kDuoCutLo;
-        const float Ghp = q_G(clampf(b.hpf_hz, kDuoCutLo, 16000.0f));  // 48 kHz one-pole
+        const float ksvf = feedback(DUO_TYPE1, b.res);
+        lad.set_k(feedback(DUO_TYPE2, b.res));
+        // The HPF is always in: at FREQ 0 its corner drops to 5 Hz (below the
+        // output's own 5 Hz DC blocker) instead of switching the filter out,
+        // which stepped the output by the low-passed part of the signal (a
+        // click at a preset change, 2026-12-05). Its coefficient is ramped.
+        const float Ghp_t = q_G(b.hpf_hz > kDuoCutLo ? clampf(b.hpf_hz, kDuoCutLo, 16000.0f) : 5.0f);  // 48 kHz one-pole
         const float mixc = 2.0f * kPi * 5.0f / kDuoRate;                 // coupling: 5 Hz
         const float dc_r = 1.0f - 2.0f * kPi * 5.0f / kSampleRate;
         const bool audio_fm2 = b.fm2_mix != 0.0f, audio_fv = b.f_shmix != 0.0f;
         const float lvl = clampf(b.level, 0.0f, 4.0f);
+        if (!gains_primed) {
+            c_l1 = l1; c_l2 = l2; c_lnr = lnr; c_lin = lin;
+            c_vad = b.vca_adsr; c_var = b.vca_ar; c_vg = b.vca_gain; c_lvl = lvl;
+            c_ghp = Ghp_t;
+            gains_primed = true;
+        }
+        const float kI = 1.0f / (float)kBlock;
+        const float d_l1 = (l1 - c_l1) * kI, d_l2 = (l2 - c_l2) * kI, d_lnr = (lnr - c_lnr) * kI, d_lin = (lin - c_lin) * kI;
+        const float d_vad = (b.vca_adsr - c_vad) * kI, d_var = (b.vca_ar - c_var) * kI, d_vg = (b.vca_gain - c_vg) * kI;
+        const float d_lvl = (lvl - c_lvl) * kI;
+        const float d_ghp = (Ghp_t - c_ghp) * kI;
+        const bool noise_on = lnr > 0.0f || c_lnr > 0.0f;
         float xin = in_prev;
 
         for (int sb = 0; sb < kBlock; sb += kDuoSub) {
@@ -553,6 +595,9 @@ struct DuoVoice {
             const float voct = b.vcf_oct + b.f_kbd * (kcv - 60.0f) * (1.0f / 12.0f) + b.f_sh * sh_out +
                                b.f_lfo * lsin + b.f_adsr * e_adsr + b.f_ar * e_ar;
             const float ngv = vcf_coef(type, voct);
+            if (gv_new) { gv = ngv; gv_new = false; }
+            const float gold = xf < 1.0f ? vcf_coef(type_old, voct) : gvo;
+            const float dgvo = (gold - gvo) * (1.0f / (float)(kDuoSub * kDuoOver));
             if (dt1 <= 0.0f) { dt1 = ndt1; dt2 = ndt2; id1 = nid1; id2 = nid2; gv = ngv; }
             const float inv = 1.0f / (float)(kDuoSub * kDuoOver);
             const float ddt1 = (ndt1 - dt1) * inv, ddt2 = (ndt2 - dt2) * inv;
@@ -562,6 +607,8 @@ struct DuoVoice {
             const float w2 = clampf(b.pw2 - b.pwm2_lfo * lsin - b.pwm2_adsr * e_adsr, 0.05f, 0.95f);
 
             for (int i = sb; i < sb + kDuoSub; i++) {
+                c_l1 += d_l1; c_l2 += d_l2; c_lnr += d_lnr; c_lin += d_lin;
+                c_vad += d_vad; c_var += d_var; c_vg += d_vg; c_lvl += d_lvl; c_ghp += d_ghp;
                 // ---- envelopes (48 kHz): gate and trigger from the keys or the LFO
                 const bool kg = b.gate;
                 bool g, t;
@@ -581,7 +628,7 @@ struct DuoVoice {
                     if (absf(adsr.x - sus) < 1e-4f) { adsr.x = sus; adsr.stage = DuoAdsr::SUSTAIN; }
                     break;
                 case DuoAdsr::SUSTAIN:
-                    adsr.x = sus;
+                    adsr.x += kDuoSusSlew * (sus - adsr.x);
                     break;
                 case DuoAdsr::RELEASE:
                     adsr.x -= cr * adsr.x;
@@ -615,25 +662,33 @@ struct DuoVoice {
                     shm = b.shm_saw1 * nv[DS_SAW1] + b.shm_sq1 * nv[DS_PUL1] + b.shm_noise * pink +
                           b.shm_sq2 * nv[DS_PUL2];
                     // the audio mixer (the oscillators one sample late: sg)
-                    float x = l1 * (b.sq1 ? sg[DS_PUL1] : sg[DS_SAW1]) + l2 * (b.sq2 ? sg[DS_PUL2] : sg[DS_SAW2]);
-                    if (lnr > 0.0f) x += lnr * (b.nr_src == DUO_RING ? sg[DS_RING] : b.nr_src == DUO_WHITE ? wn : pink);
-                    x += lin * xi[o];
+                    float x = c_l1 * (b.sq1 ? sg[DS_PUL1] : sg[DS_SAW1]) + c_l2 * (b.sq2 ? sg[DS_PUL2] : sg[DS_SAW2]);
+                    if (noise_on) x += c_lnr * (b.nr_src == DUO_RING ? sg[DS_RING] : b.nr_src == DUO_WHITE ? wn : pink);
+                    x += c_lin * xi[o];
                     mix_hp += mixc * (x - mix_hp);  // the coupling capacitor
                     x = x - mix_hp + kDuoFloor * wn;
                     // the VCF
                     float gnow = gv;
                     if (audio_fv) gnow = vcf_coef(type, voct + b.f_shmix * shm);
-                    y2[o] = type == DUO_TYPE1 ? svf.process(x, gnow, kfb) : lad.process(x, gnow);
+                    float yv = type == DUO_TYPE1 ? svf.process(x, gnow, ksvf) : lad.process(x, gnow);
+                    if (xf < 1.0f) {  // the old filter, fading out
+                        gvo += dgvo;
+                        const float go = audio_fv ? vcf_coef(type_old, voct + b.f_shmix * shm) : gvo;
+                        const float yo = type_old == DUO_TYPE1 ? svf.process(x, go, ksvf) : lad.process(x, go);
+                        yv = yo + xf * (yv - yo);
+                        xf += kDuoXfStep;
+                    }
+                    y2[o] = yv;
                 }
                 float y = dec.process(hc, y2[0], y2[1]);
                 // HPF (48 kHz, one pole, no resonance)
-                const float v = Ghp * (y - hp_s);
+                const float v = c_ghp * (y - hp_s);
                 const float lp = v + hp_s;
                 hp_s = lp + v;
-                if (hp_on) y -= lp;
+                y -= lp;
                 // VCA: the envelope it follows, plus GAIN
-                const float a = clampf(b.vca_adsr * adsr.x + b.vca_ar * ar + b.vca_gain, 0.0f, 1.0f);
-                y *= a * lvl;
+                const float a = clampf(c_vad * adsr.x + c_var * ar + c_vg, 0.0f, 1.0f);
+                y *= a * c_lvl;
                 const float oo = y - dc_x + dc_r * dc_y;
                 dc_x = y;
                 dc_y = oo;
