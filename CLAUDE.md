@@ -868,11 +868,15 @@ papers) as they are.
 
 ## Open items
 
-- After the tours' fixes (2026-12-05, evening; not on the card yet): upload
-  strings, duo, aeolian, howl, soliton, groove, dexed, freak and westcoast
-  again (restart the patcher first: duo_voice.axo changed, and duo_v1.axp
-  lost its gain/vca; freak's flash copy too if the no-card fallback should
-  have the fix). Measure on the board (all estimated): groove (fade slots,
+- After the tours' fixes (2026-12-05, evening): Nuno uploaded all 16 from
+  a freshly started patcher (23:38-23:45, quartet also as Startup; groove
+  last, SRAM1 98.35 % as the offline build said). plate's
+  patch.bin failed twice ("Core did not acknowledge chunk receipt", chunk
+  1; the board answered the directory command just before) and went up at
+  the third try: after a failed patch.bin the patcher deletes the file, so
+  the slot is missing until an upload succeeds. freak's flash copy is the
+  old one (flash it if the no-card fallback should have the fixes).
+  Measure on the board (all estimated): groove (fade slots,
   ramps; +0.5-1 %, SRAM1 98.35 %, 744 B free), freak (FILTER MODE fade from
   .sram3, about +6 % for 5 ms with three voices; SRAM1 98.53 %, 664 B
   free), dexed (steal fade, level per voice; about +0.5 %; SRAM1 92.9 %),
@@ -880,8 +884,8 @@ papers) as they are.
   howl, strings, duo, westcoast (each estimated +0.1-0.3 %). Open choice:
   dexed's steal starts the new note from a zeroed note (operator phases at
   0); a three-line Dx7Note::hush() in third_party/msfa would keep the
-  phases (vendored code: ask Nuno). GitHub Pages is not enabled yet
-  (Settings -> Pages, main, /docs) until the listening page is pushed.
+  phases (vendored code: ask Nuno). GitHub Pages is on (main, /docs, since
+  e8a19b0): https://ndlopes-github.github.io/axoloti-playground/
 
 - 16 slots (2026-12-05): Nuno uploaded all 16 with Upload to SD Card
   (18:44-18:48, patcher log: every patch.bin and patch.bin_sram3, no

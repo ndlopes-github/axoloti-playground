@@ -665,7 +665,7 @@ the patcher to play it.
 | Pad 7 loads an old quartet | quartet was uploaded only "as Startup": upload it once more without "as Startup". |
 | dexed has only 8 voices | The cartridges are not in `/dexed`: Upload to SD Card from the dexed patch. The log says why. |
 | The patcher says "Core not responding", or the board hangs | Unplug the board's USB cable and plug it back in. |
-| Upload fails: "Core did not acknowledge chunk receipt within timeout" | Try again. Check which file failed: if `patch.bin` reached "Done uploading file", only the source backup failed, and the patch is on the card. |
+| Upload fails: "Core did not acknowledge chunk receipt within timeout" | Try again (plate needed three tries once). Check which file failed: if `patch.bin` reached "Done uploading file", only the source backup failed, and the patch is on the card. If `patch.bin` itself failed, the patcher deletes the half-written file, so that pad does nothing (the switch skips a missing patch) until an upload succeeds. |
 | Components does not see the Launchkey | Use Chrome or Chromium, and plug the Launchkey into the computer, not into the Axoloti. |
 | The overlay windows don't line up | Print at 100 %, check the 100 mm ruler, then measure and set `\Pmm` / `\Fmm` (see 3.3). |
 
