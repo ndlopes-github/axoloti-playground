@@ -5,7 +5,7 @@
 % tests/test_quartet.cpp and the board).
 \documentclass{article}
 \newcommand{\sheetname}{quartet}
-\newcommand{\sheetdate}{v2 \textperiodcentered{} 2026-12-04}
+\newcommand{\sheetdate}{v2 \textperiodcentered{} 2026-12-05}
 \newcommand{\sheetpages}{4}
 \input{sheet_layout}% A4 landscape, or the iPad page: make cheatsheet
 \usepackage[T1]{fontenc}
@@ -126,10 +126,10 @@
   \btn{172}{17}{\VC{SUB}\\\VC{level}}{vcoc}{7.4}
   \btn{180}{17}{LFO\\WAVE}{black}{7.4}
   \btn{188}{17}{\VC{NOISE}}{vcoc}{7.4}
-  \btn{198}{17}{PORTA\\on/off}{black}{7.4}
+  \btn{198}{17}{\EN{ENSEM-}\\\EN{BLE}}{ensc}{7.4}
   \btn{206}{17}{\FL{KYBD}\\\FL{follow}}{fltc}{7.4}
   \btn{214}{17}{\FL{ENV}\\\FL{polarity}}{fltc}{7.4}
-  \btn{222}{17}{\EN{ENSEM-}\\\EN{BLE}}{ensc}{7.4}
+  \btn{222}{17}{PORTA\\on/off}{black}{7.4}
   \btn{233}{17}{\textbf{NEXT}\\PRESET}{black}{7.4}
 
   \node[font=\fontsize{5.4}{6}\selectfont, text=black!60] at (259,62) {TRANSPORT};
@@ -177,7 +177,7 @@ Faders 5--8 & \FL{HPF} (off at the bottom, then 40 Hz -- 5 kHz); \VC{INPUT}, the
   \VC{DETUNE} of voices sharing a key; PORTA time (0 -- 2 s). \\
 Fader 9 & volume. \\
 Buttons 1--4 & step on: \VC{WAVE}, \VC{SUB} level, LFO WAVE; \VC{NOISE} on/off. \\
-Buttons 5--8 & PORTA on/off, \FL{KYBD} follow 10--100 \%, \FL{ENV} polarity, \EN{ENSEMBLE} on/off. \\
+Buttons 5--8 & \EN{ENSEMBLE} on/off, \FL{KYBD} follow 10--100 \%, \FL{ENV} polarity, PORTA on/off (under its time). \\
 Button 9 & next preset. \\
 Transport & \MD{TAP S\&H} tapped twice sets the S\&H rate; \textbf{RESET} preset 1; \textbf{HOLD} keeps the keys
   played (again: let go); \EG{VCA GATE}: the key, not the ADSR, opens the VCA. \\
@@ -302,7 +302,7 @@ UNISON 1 & (pad 7) all four on the lowest key held, spread by DETUNE; a lower ke
 UNISON 2 & (pad 5) the last four keys share the voices in the order played: one key all four (spread by DETUNE), two
   keys two each (each pair \(\pm\)half of DETUNE), three or four one each. \\
 \end{ctl}
-In POLY 1 and 2, a key already sounding restarts its own voice. PORTAMENTO (button 5; time on fader 8) glides each
+In POLY 1 and 2, a key already sounding restarts its own voice. PORTAMENTO (button 8, under its time on fader 8) glides each
 voice from its own last note. \textbf{HOLD} (Play) keeps the keys played. Each voice drifts slowly in pitch (up to
 \(\pm\)3 cents) and, as the voice cards of an old polysynth do, has its own envelope speed (voice A the fastest, the
 others up to 35 \% slower) and a cutoff slightly off (up to \(\pm\)0.8 \%).
@@ -340,7 +340,7 @@ the trigger rate (TRIG RATE, or two taps on Click 40 ms -- 1 s apart) steps the 
 \textbf{BEND} moves the pitch, the cutoff and the level, by BEND>VCO, BEND>VCF and BEND>VCA.
 
 \sect[ensc]{Ensemble}
-\EN{\textbf{ENSEMBLE}} (button 8): a stereo chorus, a slow 0.6 Hz swirl (rate and depth guessed, to tune by ear).
+\EN{\textbf{ENSEMBLE}} (button 5): a stereo chorus, a slow 0.6 Hz swirl (rate and depth guessed, to tune by ear).
 Off, both sides play the same.
 
 \sect[vcoc]{Audio input}
@@ -405,7 +405,7 @@ A knob does nothing & check the pot mode: SOUND is 1, MOD 2 and 3 (Shift + top p
   \texttt{docs/\allowbreak launchkey\_custom\_modes.md}). MOD knobs 3 and 4 are free; S\&H DEPTH acts only with S\&H
   on. Or the knob has not caught up yet: keep turning. \\
 A fader does nothing & DETUNE acts only on voices sharing a key (UNISON 1; UNISON 2 with one or two keys); PORTA only
-  with PORTA on; INPUT only on a sounding key. \\
+  with PORTA on (button 8, below it); INPUT only on a sounding key. \\
 A button's light is off & the light only alternates; each press acts. \\
 Lost & RESET (Undo). \\
 \end{ctl}

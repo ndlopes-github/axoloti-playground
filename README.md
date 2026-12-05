@@ -22,7 +22,8 @@ cover page with the shared layout, then a short manual for each instrument.
 For reading on an iPad, [`docs/cheatsheets_ipad.pdf`](docs/cheatsheets_ipad.pdf) has
 the same text on pages the size of the screen (landscape).
 [`docs/overlays.pdf`](docs/overlays.pdf) holds cut-out overlays that label
-the controls on the Launchkey itself.
+the controls on the Launchkey itself; [`docs/overlays_strips.pdf`](docs/overlays_strips.pdf)
+has the same labels as strips that lie between the rows of controls.
 
 The demos (`docs/audio/`) are host renders of each patch's own code, not
 recordings of the board (`make demos`, `tools/make_demos.sh`): every preset in
@@ -169,7 +170,8 @@ nearest one stands in (see its cheat sheet).
 
 The exceptions: groove is a looper (its transport runs the loop); aeolian's
 faders and buttons are its eight strings; westcoast plays its timbre on the
-faders; dexed's controls edit the FM voice.
+faders; dexed's controls edit the FM voice; quartet's portamento switch sits
+under its time fader (button 8; the Ensemble on 5).
 
 **Pickup.** After a preset or page change, a knob or fader keeps the stored
 value until you move it past that value; then it follows. Nothing jumps.
@@ -200,6 +202,13 @@ before switching off.
   the unit: knob 1 → knob 8 = 165 mm, fader 1 → Master = 195 mm, centre to
   centre. If the windows drift on another unit, measure those two and set
   `\Pmm` (a seventh) and `\Fmm` (an eighth) in `docs/overlays.tex`.
+- [`docs/overlays_strips.pdf`](docs/overlays_strips.pdf): the same labels as
+  strips, three per instrument and a card (3 pages): A between the knobs and
+  the top pads (knob labels by pot mode, preset names), B under the bottom
+  pads, C between the fader slots and their buttons; the card holds Track,
+  the wheels, the PATCH pads and the transport. Print at 100 % and cut along
+  the outlines; page 3 says where each strip goes. Both versions read their
+  labels from `docs/overlay_labels.tex` and the spacing from `\Pmm` / `\Fmm`.
 
 ### 3.4 With the computer connected
 
@@ -410,7 +419,7 @@ through wires. Headers are tested on the host before they reach the board.
 ```bash
 make test             # every host test (ASan, UBSan)
 make cheatsheet       # docs/cheatsheets.pdf and docs/cheatsheets_ipad.pdf
-make overlays         # docs/overlays.pdf
+make overlays         # docs/overlays.pdf and docs/overlays_strips.pdf
 make dexed_banks      # dexed's four cartridges, from the library at a pinned commit
 make kit              # groove's drum kit, from pinned CC0 sources
 make bank             # grains' starter bank
@@ -499,7 +508,7 @@ count CPU cycles with the DWT counter.
 | `third_party/braids/` | Upstream Braids `digital_oscillator.cc` (MIT), adapted to Ksoloti's firmware headers. The changes are listed in its README. |
 | `docs/launchkey_custom_modes.md`, `docs/launchkey49mk3_map.md` | The Launchkey set-up all patches share (what to write in Components, the gestures, each patch on the common ground, the checks) and the MIDI map recorded from the unit. |
 | `docs/cheatsheets.tex`, `.pdf` | All the cheat sheets in one document (`make cheatsheet`): a cover page, then the instruments in the switcher's order. The per-patch sources are `docs/*cheatsheet.tex`; their PDFs are build steps, not tracked. `docs/cheatsheets_ipad.pdf` is the same for an iPad's screen: `docs/sheet_layout.tex` gives each sheet both page layouts, and `tools/check_overfull.sh` fails the build if an iPad page overflows. |
-| `docs/overlays.tex`, `.pdf` | The cut-out overlays (`make overlays`). |
+| `docs/overlays.tex`, `.pdf`; `docs/overlays_strips.tex`, `.pdf`; `docs/overlay_labels.tex` | The cut-out overlays and the label strips (`make overlays`); both read the labels from `overlay_labels.tex`. |
 | `docs/audio/`, `tools/make_demos.sh`, `tests/render_dexed.cpp`, `render_west.cpp`, `render_quartet_presets.cpp` | The sound demos, one per patch (groove: the demo and the style tour), MP3, and how they are made (`make demos`; ffmpeg, bc). |
 | `patches/bench_*` | Silent DSP-load benchmarks. |
 | `patches/dev/midi_monitor.axp`, `objects/dev/` | Forwards the USB-host controller's MIDI to the laptop, for mapping controllers. |

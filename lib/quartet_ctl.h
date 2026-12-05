@@ -24,8 +24,8 @@
 // Fader buttons (each press acts): 1 WAVE (triangle, square, pulse 1-4,
 // PWM, saw, off: kQWaveNames), 2 SUB (OFF, LOW, MID, HIGH: Nuno asked for
 // four levels), 3 LFO WAVE (sine, square, saw, inverted saw), 4 NOISE,
-// 5 PORTAMENTO on/off, 6 KYBD FOLLOW (10, 40, 70, 100 %), 7 ENV POLARITY,
-// 8 ENSEMBLE, 9 next preset.
+// 5 ENSEMBLE, 6 KYBD FOLLOW (10, 40, 70, 100 %), 7 ENV POLARITY,
+// 8 PORTAMENTO on/off (under its time fader: Nuno, 2026-12-05), 9 next preset.
 // Track < >: VCO range 32', 16', 8', 4'. Play: HOLD. Stop: VCA GATE.
 // Click: tap the trigger rate. Undo: back to the power-on sound (preset 1).
 // Top pads: presets 1-8 (or the PATCH pad mode's bottom row). Bottom pads:
@@ -79,8 +79,9 @@ inline float q_input(uint8_t v) { return kQLvlInputMax * q_sq(v); }   // externa
 enum { QPAGE_SOUND, QPAGE_MOD, NUM_QPAGES };
 // The common ground (lib/launchkey_ctl.h): SOUND knobs 1-2 the LFO's rate
 // and its depth on the low-pass, 7-8 the low-pass cutoff and resonance;
-// faders 1-4 the ADSR; buttons 3 LFO WAVE, 5 PORTAMENTO, 6 KYBD FOLLOW,
-// 8 the effect (ENSEMBLE), 9 next preset.
+// faders 1-4 the ADSR; buttons 3 LFO WAVE, 6 KYBD FOLLOW, 9 next preset.
+// PORTAMENTO on/off and the effect (ENSEMBLE) swap places: the switch sits
+// on button 8, under the PORTAMENTO time fader (Nuno, 2026-12-05).
 enum { QK_LFORATE, QK_VCFLFO, QK_VCOLFO, QK_VCALFO, QK_LFODELAY, QK_ENV, QK_LPF, QK_RES };
 enum { QM_TRIG, QM_SH, QM_FREE3, QM_FREE4, QM_BENDVCO, QM_BENDVCF, QM_BENDVCA, QM_VIB };
 enum { QF_A, QF_D, QF_S, QF_R, QF_HPF, QF_INPUT, QF_DETUNE, QF_GLIDE, QF_VOL, NUM_QF };
@@ -449,10 +450,10 @@ struct QuartetCtl {
         case 1: sub = (sub + 1) % 4; push_event(QEV_SUB, (uint8_t)sub); break;
         case 2: lfo_wave = (lfo_wave + 1) % NUM_QL; push_event(QEV_LFOWAVE, (uint8_t)lfo_wave); break;
         case 3: noise = !noise; push_event(QEV_NOISE, noise); break;
-        case 4: porta = !porta; push_event(QEV_PORTA, porta); break;
+        case 4: ensemble = !ensemble; push_event(QEV_ENSEMBLE, ensemble); break;
         case 5: kybd = (kybd + 1) % 4; push_event(QEV_KYBD, (uint8_t)kybd); break;
         case 6: env_inv = !env_inv; push_event(QEV_ENVPOL, env_inv); break;
-        case 7: ensemble = !ensemble; push_event(QEV_ENSEMBLE, ensemble); break;
+        case 7: porta = !porta; push_event(QEV_PORTA, porta); break;  // under fader 8, its time
         default: apply_preset((preset + 1) % kNumQPresets); break;  // 9: next preset
         }
     }

@@ -94,12 +94,14 @@ Per patch (pot mode 1 = SOUND knobs 1-8; "same" = the common ground):
 | dexed | LFO rate, LFO depth, brightness, feedback, detune, velocity, cutoff, resonance (they edit the FM voice) | FX | FX (as freak) | carriers' A D S R, modulators' A D S R (centre = the preset) | -, -, LFO wave, -, glide, -, velocity, delay, next preset |
 | aeolian | gust rate, gusts, wind, coupling, air, body, bright, ring | FX | FX (as freak) | string diameters | strings on/off, next preset |
 | raw | MG rate, LPF<MG, VCO2 pitch, VCO2 level, HPF cutoff, HPF peak, LPF cutoff, LPF peak | MOD: MG shape, pitch<MG, VCO1 level, PW, HPF<MG, HPF<EG2, pitch<EG1, LPF<EG2 | FX: glide, delay time, fb, mix, reverb, time, drive, noise | EG2 A D S R, EG2 hold, INPUT, EG1 attack, release | VCO1 scale, VCO2 wave, MG S&H, VCO2 scale, legato, key track, velocity, delay, next preset |
-| quartet | LFO rate, VCF<LFO, VCO<LFO, VCA<LFO, LFO delay, env > VCF, LPF cutoff, resonance | MOD: trig rate, S&H depth, -, -, bend > VCO, VCF, VCA, vibrato | MOD | ADSR, HPF, INPUT, detune, portamento time | wave, sub, LFO wave, noise, portamento, kybd follow, env polarity, ensemble, next preset |
+| quartet | LFO rate, VCF<LFO, VCO<LFO, VCA<LFO, LFO delay, env > VCF, LPF cutoff, resonance | MOD: trig rate, S&H depth, -, -, bend > VCO, VCF, VCA, vibrato | MOD | ADSR, HPF, INPUT, detune, portamento time | wave, sub, LFO wave, noise, ensemble, kybd follow, env polarity, portamento (under its time fader), next preset |
 | westcoast | drift rate, drift > timbre, func > timbre, func > FM, uncertainty, glide, LPG bias, bend range (one page) | same page | same page | ratio, FM index, mod shape, timbre, symmetry, rise, fall, LPG decay | LPG mode, ratio snap, func mode, func response, -, MO track, ping, -, next preset |
 
 Where a patch departs from the common ground, it is because the instrument
 has no such control: aeolian's faders and buttons are its eight strings, and
-westcoast plays its timbre on the faders, as a west-coast panel does. The
+westcoast plays its timbre on the faders, as a west-coast panel does.
+quartet's portamento switch is button 8, under the portamento time fader
+(the Ensemble on 5): a switch sits under the slider it modifies. The
 LFO-like controls stand in where there is no LFO: aeolian's gusts, raw's MG,
 westcoast's drift; aeolian's brightness and ring, and westcoast's LPG bias,
 stand in for cutoff and resonance.

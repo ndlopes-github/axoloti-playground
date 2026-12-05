@@ -4,9 +4,16 @@
 CXX ?= g++
 CXXFLAGS = -std=c++11 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined
 
+# Patches and documents being tried before they join the card and the binder
+# (Nuno, 2026-12-05) keep their rules in mk/<name>.mk; their test targets
+# add themselves to NEW_TESTS.
+.DEFAULT_GOAL := all
+NEW_TESTS =
+-include mk/*.mk
+
 all: test tools/axo_dfu
 
-test: tests/run_tests tests/run_grains tests/run_grains_ctl tests/run_groove tests/run_soliton tests/run_aeolian tests/run_switch tests/run_raw tests/run_quartet tests/run_west tests/run_dexed
+test: tests/run_tests tests/run_grains tests/run_grains_ctl tests/run_groove tests/run_soliton tests/run_aeolian tests/run_switch tests/run_raw tests/run_quartet tests/run_west tests/run_dexed $(NEW_TESTS)
 	./tests/run_tests
 	./tests/run_grains
 	./tests/run_grains_ctl

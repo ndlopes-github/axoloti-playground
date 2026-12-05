@@ -1,0 +1,289 @@
+% The Launchkey overlays' labels, one source for both documents:
+% docs/overlays.tex (the panels with windows) and docs/overlays_strips.tex
+% (label strips). Each patch's labels are a macro, \Lab<name>, that sets
+% \Pname, \Pknobs, \Ptop, \Pbottom, \Pfaders, \Pbuttons, \Ptransport and the
+% captions. Labels come from lib/*_ctl.h, as on the cheat sheets (presets
+% numbered as each cheat sheet numbers them). \Ppotkey (and groove's
+% \Ppotkeyup) is the strips' short pot-mode key. The sizes (\sm, \PF) are
+% each document's own.
+
+\definecolor{ink}{RGB}{30,30,30}
+\definecolor{grc}{RGB}{0,130,120}      % second knob page (GRAIN, MOD, FIELD)
+\definecolor{fxc}{RGB}{30,90,170}      % FX page
+\definecolor{ampc}{RGB}{67,160,71}     % amp envelope
+\definecolor{modc}{RGB}{230,140,20}    % mod envelope
+\definecolor{lfoc}{RGB}{150,60,170}    % LFO
+\definecolor{fltc}{RGB}{215,60,50}     % filter
+\definecolor{freec}{RGB}{160,160,160}  % unassigned
+\definecolor{engc}{RGB}{190,40,110}    % FM / engine parameters
+\definecolor{ckc}{RGB}{165,105,0}      % groove: the CHORDS page
+\definecolor{win}{RGB}{222,222,222}    % windows: cut out
+\newcommand{\FX}[1]{\textcolor{fxc}{#1}}
+\newcommand{\GR}[1]{\textcolor{grc}{#1}}
+\newcommand{\CKo}[1]{\textcolor{ckc}{#1}}
+\newcommand{\free}{\textcolor{freec}{--}}
+
+%======================================================================== quartet
+\newcommand{\Labquartet}{%
+\def\Pname{quartet}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \GR{green = MOD (pot 2, 3)}}
+\def\Pknobs{%
+  {\textcolor{lfoc}{LFO RATE}\\\GR{TRIG RATE}}, {\textcolor{lfoc}{VCF<LFO}\\\GR{S\&H DEPTH}}, {VCO<LFO\\\textcolor{freec}{--}}, {VCA<LFO\\\textcolor{freec}{--}},
+  {LFO DELAY\\\GR{BEND>VCO}}, {\textcolor{fltc}{ENV>VCF}\\\GR{BEND>VCF}}, {\textcolor{fltc}{LPF CUTOFF}\\\GR{BEND>VCA}}, {\textcolor{fltc}{RESONANCE}\\\GR{VIBRATO}}}
+\def\Ptop{{\sm{1}\\power-on chord}, {\sm{2}\\sweep pad}, {\sm{3}\\pwm strings}, {\sm{4}\\unison lead}, {\sm{5}\\s\&h burble},
+  {\sm{6}\\pluck bass}, {\sm{7}\\resonance keys}, {\sm{8}\\gate stabs}}
+\def\Pbottom{%
+  {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {POLY 2\\\sm{from A}}, {UNISON 2\\\sm{shared}},
+  {POLY 1\\\sm{4 voices}}, {UNISON 1\\\sm{4 on one key}}, {\textcolor{fltc}{S\&H}\\\sm{on / off}}}
+\def\Ptopcap{presets}
+\def\Pbotcap{voice mode, the S\&H switch}
+\def\Ppatchrow{presets}
+\def\Pupper{\free}
+\def\Plower{\free}
+\def\Ptrack{range}
+\def\Pbend{bend}
+\def\Pmodw{vibrato}
+\def\Pfaders{%
+  \textcolor{ampc}{ATK}, \textcolor{ampc}{DEC}, \textcolor{ampc}{SUS}, \textcolor{ampc}{REL},
+  \textcolor{fltc}{HPF}, INPUT, DETUNE, PORTA, VOL}
+\def\Pfadercap{\textcolor{ampc}{ADSR (cutoff and VCA)}; \textcolor{fltc}{HPF}; INPUT: the audio input, through the filters; PORTA: time; volume}
+\def\Pbuttons{%
+  {WAVE\\\sm{tri, sq, pulse\,1--4,}\\\sm{PWM, saw, off}}, {SUB\\\sm{off/low/mid/high}}, {\textcolor{lfoc}{LFO}\\\sm{wave}}, {NOISE},
+  {\FX{ENSEMBLE}}, {\textcolor{fltc}{KYBD}\\\sm{follow}}, {\textcolor{fltc}{ENV}\\\sm{polarity}}, {PORTA\\\sm{on/off}}, {NEXT\\\sm{preset}}}
+\def\Ptransport{{\free}{\free}{\GR{TAP S\&H}}{RESET}{HOLD}{VCA GATE}{\free}{\free}}
+\def\Ppotkey{SOUND \sm{(pot 1)}\\\GR{MOD \sm{(pot 2, 3)}}}
+}
+
+%======================================================================== raw
+\newcommand{\Labraw}{%
+\def\Pname{raw}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \GR{green = MOD (pot 2)} \quad \FX{blue = FX (pot 3)}}
+\def\Pknobs{%
+  {\textcolor{lfoc}{MG RATE}\\\GR{MG SHAPE}\\\FX{GLIDE}}, {\textcolor{lfoc}{LPF<MG}\\\GR{PITCH<MG}\\\FX{DLY TIME}}, {VCO2 PITCH\\\GR{VCO1 LVL}\\\FX{DLY FDBK}},
+  {VCO2 LVL\\\GR{PW}\\\FX{DLY MIX}}, {\textcolor{fltc}{HPF CUT}\\\GR{HPF<MG}\\\FX{REVERB}},
+  {\textcolor{fltc}{HPF PEAK}\\\GR{HPF<EG2}\\\FX{REV TIME}}, {\textcolor{fltc}{LPF CUT}\\\GR{PITCH<EG1}\\\FX{DRIVE}},
+  {\textcolor{fltc}{LPF PEAK}\\\GR{LPF<EG2}\\\FX{NOISE}}}
+\def\Ptop{{\sm{0}\\round lead}, {\sm{1}\\soft triangle}, {\sm{2}\\hollow square}, {\sm{3}\\s\&h bubbles}, {\sm{4}\\fifth lead}, {\sm{5}\\s\&h drift},
+  {\sm{6}\\sub lead}, {\sm{7}\\s\&h sparkle}}
+\def\Pbottom{%
+  {\textcolor{fltc}{SCREAM}\\\sm{peaks up}}, {\textcolor{fltc}{OPEN}\\\sm{LPF +4 oct}}, {DIVE\\\sm{\(-\)1 oct}}, {VIBRATO},
+  {OCTAVE\\\sm{up}}, {\textcolor{fltc}{S\&H}\\\sm{LPF steps}}, {\FX{THROW}\\\sm{delay}}, {\FX{DRIVE}\\\sm{\(\times\)4}}}
+\def\Ptopcap{presets}
+\def\Pbotcap{performance, while held (pressure = amount)}
+\def\Ppatchrow{presets}
+\def\Pupper{\free}
+\def\Plower{\free}
+\def\Ptrack{VCO1 wave}
+\def\Pbend{bend \(\pm\)2 st}
+\def\Pmodw{vibrato}
+\def\Pfaders{%
+  \textcolor{ampc}{ATK}, \textcolor{ampc}{DEC}, \textcolor{ampc}{SUS}, \textcolor{ampc}{REL}, \textcolor{ampc}{HOLD},
+  INPUT, \textcolor{modc}{ATK}, \textcolor{modc}{REL}, VOL}
+\def\Pfadercap{\textcolor{ampc}{EG2 (and the VCA)}; INPUT: the audio input, through the filters; \textcolor{modc}{EG1}; volume}
+\def\Pbuttons{%
+  {VCO1\\\sm{scale}}, {VCO2\\\sm{wave}}, {\textcolor{lfoc}{MG}\\\sm{S\&H}}, {VCO2\\\sm{scale}}, {LEGATO},
+  {\textcolor{fltc}{KEY}\\\sm{track}}, {VELO}, {\FX{DELAY}}, {NEXT\\\sm{preset}}}
+\def\Ptransport{{\textcolor{lfoc}{DICE}}{\free}{\textcolor{lfoc}{TAP MG}}{RESET}{HOLD}{\free}{\free}{\free}}
+\def\Ppotkey{SOUND \sm{(pot 1)}\\\GR{MOD \sm{(pot 2)}}\\\FX{FX \sm{(pot 3)}}}
+}
+
+%======================================================================== dexed
+\newcommand{\Labdexed}{%
+\def\Pname{dexed}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \FX{blue = FX (pot 2, 3)}}
+\def\Pknobs{%
+  {\textcolor{lfoc}{LFO RATE}\\\FX{GLIDE}}, {\textcolor{lfoc}{LFO DEPTH}\\\FX{DLY TIME}}, {\textcolor{engc}{BRIGHT}\\\FX{DLY FDBK}},
+  {\textcolor{engc}{FEEDBACK}\\\FX{DLY MIX}}, {\textcolor{engc}{DETUNE}\\\FX{REV AMT}},
+  {VELOCITY\\\FX{REV TIME}}, {\textcolor{fltc}{CUTOFF}\\\FX{REV DIFF}},
+  {\textcolor{fltc}{RESO}\\\FX{REV LP}}}
+\def\Ptop{{\sm{1}\\E.PIANO 1}, {\sm{2}\\E.PIANO 2}, {\sm{3}\\E.PIANO 3}, {\sm{4}\\RHODES---}, {\sm{5}\\RHODES 8}, {\sm{6}\\F.RHODES 2},
+  {\sm{7}\\PROPHET-1 a}, {\sm{8}\\PROPHET-1 b}}
+\def\Pbottom{%
+  {SUSTAIN\\\sm{while held}}, {\textcolor{lfoc}{VIBRATO}\\\sm{pressure}}, {\FX{THROW}\\\sm{delay}}, {\FX{SWELL}\\\sm{reverb}},
+  {\textbf{E-PIANOS}\\\sm{cartridge 1}}, {\textbf{E-PIANOS 2}\\\sm{cartridge 2}}, {\textbf{POLY BRASS}\\\sm{cartridge 3}}, {\textbf{FM BASSES}\\\sm{cartridge 4}}}
+\def\Ptopcap{voices 1--8 of the group}
+\def\Pbotcap{1--4 held; 5--8 cartridges}
+\def\Ppatchrow{group voices}
+\def\Pupper{GRP \(-\)\\\sm{prev.~group}}
+\def\Plower{GRP +\\\sm{next group}}
+\def\Ptrack{\textcolor{engc}{algorithm}}
+\def\Pbend{bend \(\pm\)2 st}
+\def\Pmodw{vibrato}
+\def\Pfaders{%
+  \textcolor{ampc}{A}, \textcolor{ampc}{D}, \textcolor{ampc}{S}, \textcolor{ampc}{R},
+  \textcolor{modc}{A}, \textcolor{modc}{D}, \textcolor{modc}{S}, \textcolor{modc}{R}, VOL}
+\def\Pfadercap{\textcolor{ampc}{carriers' envelope}, \textcolor{modc}{modulators' envelope} (centre = preset), volume}
+\def\Pbuttons{%
+  {\textcolor{engc}{ENGINE}\\\sm{Mark I/Modern}}, {\free}, {\textcolor{lfoc}{LFO}\\\sm{wave}},
+  {\free}, {GLIDE}, {\free}, {VELO\\\sm{on/off}},
+  {\FX{DELAY}}, {NEXT\\\sm{voice}}}
+\def\Ptransport{{\textcolor{engc}{DICE}}{\free}{\FX{TAP DELAY}}{RESET}{HOLD}{\free}{\free}{\free}}
+\def\Ppotkey{SOUND \sm{(pot 1)}\\\FX{FX \sm{(pot 2, 3)}}}
+}
+
+%======================================================================== groove
+\newcommand{\Labgroove}{%
+\def\Pname{groove}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5--8): \quad black = SYNTH (1) \quad \CKo{gold = CHORDS (2)} \quad \FX{blue = GROOVE (3)} \quad \GR{green = BEAT (4)} \qquad PADS: \textcolor{engc}{pink = PERFORM (Shift + bottom pad 6)}}
+\def\Ppotsy{1.875}
+\def\Pknobsup{\textcolor{lfoc}{LFO RATE}, \textcolor{lfoc}{LFO DEPTH}, DETUNE, \textcolor{fltc}{ENV AMT}, ATTACK, RELEASE, \textcolor{fltc}{CUTOFF}, \textcolor{fltc}{RESO}}
+\def\Pknobs{%
+  {\CKo{RHYTHM}\\\FX{TEMPO}\\\GR{DENSITY}}, {\CKo{ARP}\\\FX{DLY TIME}\\\GR{EVOLVE}},
+  {\CKo{LENGTH}\\\FX{DLY FDBK}\\\GR{GHOSTS}}, {\CKo{TRANSPOSE}\\\FX{DLY LEVEL}\\\GR{ACCENT}},
+  {\CKo{OCTAVE}\\\FX{REV LEVEL}\\\GR{HAT SWING}}, {\CKo{VARIATION}\\\FX{REV TIME}\\\GR{KICK TUNE}},
+  {\CKo{VELOCITY}\\\FX{SWING}\\\GR{SNARE TUNE}}, {\CKo{LAY BACK}\\\FX{DRUNK}\\\GR{HAT DECAY}}}
+\def\Ptop{%
+  {808 KICK\\\sm{broken ride}\\[-0.4mm]\PF{BUSY}}, {707 SNARE\\\sm{broken congas}\\[-0.4mm]\PF{SPARSE}}, {SNAP\\\sm{broken half time}\\[-0.4mm]\PF{REPEAT 1/4}},
+  {808 RIM\\\sm{broken house}\\[-0.4mm]\PF{REPEAT 1/8}}, {909 HAT\\\sm{\textbf{broken beat}}\\[-0.4mm]\PF{REPEAT 1/16}}, {CONGA\\\sm{broken clap}\\[-0.4mm]\PF{FILL}},
+  {TOM\\\sm{broken 3-3-2}\\[-0.4mm]\PF{KILL KICK}}, {RIDE\\\sm{broken swing}\\[-0.4mm]\PF{KILL SNARE}}}
+\def\Pbottom{%
+  {KICK\\\sm{bruk}\\\PF{SCENE 1}}, {SNARE\\\sm{bruk rim}\\\PF{SCENE 2}}, {GHOST\\\sm{bruk stepper}\\\PF{SCENE 3}}, {CLAP\\\sm{bruk toms}\\\PF{SCENE 4}},
+  {HAT\\\sm{broken shuffle}\\\PF{VARIATION}}, {OPEN HAT\\\sm{broken drag}\\\PF{KILL HATS}}, {RIM\\\sm{broken triplet}\\\PF{KILL PERC}}, {SHAKER\\\sm{broken dusty}\\\PF{KILL CHORDS}}}
+\def\Ptopcap{drums 9--16}
+\def\Pbotcap{drums 1--8 (press hard: 16th rolls); small type: the style, with STYLE held}
+\def\Ppatchrow{synth presets}
+\def\Pupper{\GR{STYLE}\\\sm{hold}\\\PF{+ SCENE: store}}
+\def\Ptopy{0.631}  % three lines: centred between the dotted line and the pads,
+\def\Ptoplead{\fontsize{6.6}{6.8}\selectfont}  % with a tighter leading
+\def\Plower{\textcolor{modc}{ERASE}\\\sm{hold}}
+\def\Ptrack{wave/shape}
+\def\Pbend{bend \(\pm\)2 st}
+\def\Pmodw{vibrato}
+\def\Pfaders{%
+  \textcolor{modc}{KICK}, \textcolor{modc}{SNARE}, \textcolor{modc}{HATS}, \textcolor{modc}{PERC},
+  \textcolor{lfoc}{CHORDS}, \FX{D.SEND}, \FX{C.SEND}, \textcolor{lfoc}{CRUSH}, VOL}
+\def\Pfadercap{\textcolor{modc}{drum groups}, \textcolor{lfoc}{chords}, \FX{effect sends}, volume}
+\def\Pbuttons{%
+  {mute\\\sm{kick}}, {mute\\\sm{snare}}, {mute\\\sm{hats}}, {mute\\\sm{perc}}, {mute\\\sm{chords}},
+  {SUB}, {\textcolor{fltc}{VELO}\\\sm{\(\to\)cutoff}}, {CHORUS\\\sm{0/I/II/I+II}}, {NEXT\\\sm{preset}}}
+\def\Ptransport{{\GR{CAPTURE}}{\GR{QUANTISE}}{\GR{CLICK}}{\GR{UNDO}/redo}{\GR{PLAY}}{\GR{STOP}}{\GR{RECORD}}{\free}}
+\def\Ppotkey{\CKo{CHORDS \sm{(pot 2)}}\\\FX{GROOVE \sm{(pot 3)}}\\\GR{BEAT \sm{(pot 4)}}\\\PF{PERFORM pads}}
+\def\Ppotkeyup{SYNTH \sm{(pot 1)}}
+}
+
+%======================================================================== freak
+\newcommand{\Labfreak}{%
+\def\Pname{freak}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \FX{blue = FX (pot 2, 3)}}
+\def\Pknobs{%
+  {\textcolor{lfoc}{LFO RATE}\\\FX{GLIDE}}, {\textcolor{lfoc}{LFO AMT}\\\FX{DLY TIME}}, {TIMBRE\\\FX{DLY FDBK}}, {COLOR\\\FX{DLY MIX}},
+  {SPICE\\\FX{REV AMT}}, {\textcolor{modc}{ENV AMT}\\\FX{REV TIME}},
+  {\textcolor{fltc}{CUTOFF}\\\FX{REV DIFF}}, {\textcolor{fltc}{RESO}\\\FX{REV LP}}}
+\def\Ptop{{\sm{0}\\init}, {\sm{1}\\vowel pad}, {\sm{2}\\FM bass}, {\sm{3}\\glass mallets}, {\sm{4}\\chord stabs}, {\sm{5}\\granular weather}, {\sm{6}\\pitched rain}, {\sm{7}\\chaotic drone}}
+\def\Pbottom{%
+  {\textcolor{fltc}{SWEEP}\\\sm{cutoff +}}, {DIVE\\\sm{pitch \(-\)}}, {VIBRATO}, {OCTAVE\\\sm{up}},
+  {\FX{THROW}\\\sm{delay}}, {\FX{SWELL}\\\sm{reverb}}, {TIMBRE\\\sm{push}}, {COLOR\\\sm{push}}}
+\def\Ptopcap{presets}
+\def\Pbotcap{performance, while held (pressure = amount)}
+\def\Ppatchrow{presets}
+\def\Pupper{\free}
+\def\Plower{\free}
+\def\Ptrack{shape}
+\def\Pbend{bend \(\pm\)2 st}
+\def\Pmodw{+LFO}
+\def\Pfaders{%
+  \textcolor{ampc}{A}, \textcolor{ampc}{D}, \textcolor{ampc}{S}, \textcolor{ampc}{R},
+  \textcolor{modc}{A}, \textcolor{modc}{D}, \textcolor{modc}{S}, \textcolor{modc}{R}, VOL}
+\def\Pfadercap{\textcolor{ampc}{amp envelope}, \textcolor{modc}{mod envelope}, volume}
+\def\Pbuttons{%
+  {\textcolor{fltc}{FILTER}\\\sm{LP/BP/HP}}, {\textcolor{lfoc}{LFO}\\\sm{target}}, {\textcolor{lfoc}{LFO}\\\sm{wave}},
+  {\textcolor{modc}{MOD}\\\sm{\(\to\)timbre}}, {GLIDE}, {\textcolor{fltc}{KEY}\\\sm{track}}, {\textcolor{fltc}{VELO}\\\sm{\(\to\)cutoff}},
+  {\FX{DELAY}}, {NEXT\\\sm{preset}}}
+\def\Ptransport{{\textcolor{lfoc}{DICE}}{\free}{\textcolor{lfoc}{TAP LFO}}{RESET}{\free}{\free}{\free}{\textcolor{modc}{CYCLE}}}
+\def\Ppotkey{SOUND \sm{(pot 1)}\\\FX{FX \sm{(pot 2, 3)}}}
+}
+
+%======================================================================== grains
+\newcommand{\Labgrains}{%
+\def\Pname{grains}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \GR{green = GRAIN (pot 2)} \quad \FX{blue = FX (pot 3)}}
+\def\Pknobs{%
+  {\textcolor{lfoc}{LFO RATE}\\\GR{DENSITY}\\\FX{GLIDE}}, {\textcolor{lfoc}{LFO AMT}\\\GR{SCAN}\\\FX{DLY TIME}}, {POSITION\\\GR{SPRAY}\\\FX{DLY FDBK}},
+  {SIZE\\\GR{SCATTER}\\\FX{DLY MIX}}, {SPICE\\\GR{STEREO}\\\FX{REV AMT}},
+  {\textcolor{modc}{ENV AMT}\\\GR{SHAPE}\\\FX{REV TIME}}, {\textcolor{fltc}{CUTOFF}\\\GR{REVERSE}\\\FX{REV DIFF}},
+  {\textcolor{fltc}{RESO}\\\GR{OCTAVE}\\\FX{REV LP}}}
+\def\Ptop{{\sm{0}\\init cloud}, {\sm{1}\\time stretch}, {\sm{2}\\frozen choir}, {\sm{3}\\glass hits}, {\sm{4}\\reverse swarm}, {\sm{5}\\particle rain},
+  {\sm{6}\\octave shimmer}, {\sm{7}\\scrub drone}}
+\def\Pbottom{%
+  {\GR{FREEZE}}, {\GR{REVERSE}}, {\GR{SCRUB}\\\sm{pressure = pos.}}, {\GR{DENSITY}\\\sm{\(\times\)4}},
+  {\GR{SPRAY}\\\sm{+0.3 s}}, {OCTAVE\\\sm{up}}, {\FX{THROW}\\\sm{delay}}, {\FX{SWELL}\\\sm{reverb}}}
+\def\Ptopcap{presets}
+\def\Pbotcap{performance, while held (pressure = amount)}
+\def\Ppatchrow{presets}
+\def\Pupper{\free}
+\def\Plower{\free}
+\def\Ptrack{\GR{grain source}}
+\def\Pbend{bend \(\pm\)2 st}
+\def\Pmodw{+LFO}
+\def\Pfaders{%
+  \textcolor{ampc}{A}, \textcolor{ampc}{D}, \textcolor{ampc}{S}, \textcolor{ampc}{R},
+  \textcolor{modc}{A}, \textcolor{modc}{D}, \textcolor{modc}{S}, \textcolor{modc}{R}, VOL}
+\def\Pfadercap{\textcolor{ampc}{amp envelope}, \textcolor{modc}{mod envelope}, volume}
+\def\Pbuttons{%
+  {\textcolor{fltc}{FILTER}\\\sm{LP/BP/HP}}, {\textcolor{lfoc}{LFO}\\\sm{target}}, {\textcolor{lfoc}{LFO}\\\sm{wave}},
+  {\textcolor{modc}{MOD}\\\sm{\(\to\)position}}, {GLIDE}, {\textcolor{fltc}{KEY}\\\sm{track}}, {\textcolor{fltc}{VELO}\\\sm{\(\to\)cutoff}},
+  {\FX{DELAY}}, {NEXT\\\sm{preset}}}
+\def\Ptransport{{\textcolor{lfoc}{DICE}}{\GR{FREEZE}}{\textcolor{lfoc}{TAP LFO}}{RESET}{HOLD}{\GR{GRAIN MODE}}{\free}{\textcolor{modc}{CYCLE}}}
+\def\Ppotkey{SOUND \sm{(pot 1)}\\\GR{GRAIN \sm{(pot 2)}}\\\FX{FX \sm{(pot 3)}}}
+}
+
+%======================================================================== aeolian
+\newcommand{\Labaeolian}{%
+\def\Pname{aeolian}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \FX{blue = FX (pot 2, 3)}}
+\def\Pknobs{%
+  {\GR{GUST RATE}\\\FX{GLIDE}}, {\GR{GUSTS}\\\FX{DLY TIME}}, {\GR{WIND}\\\FX{DLY FDBK}}, {COUPLING\\\FX{DLY MIX}},
+  {\GR{AIR}\\\FX{REV AMT}}, {BODY\\\FX{REV TIME}}, {\textcolor{modc}{BRIGHT}\\\FX{REV DIFF}}, {\textcolor{modc}{RING}\\\FX{REV LP}}}
+\def\Ptop{{\sm{0}\\breeze}, {\sm{1}\\still air}, {\sm{2}\\gale}, {\sm{3}\\weather}, {\sm{4}\\fifths tower}, {\sm{5}\\glass strings},
+  {\sm{6}\\low cables}, {\sm{7}\\chord field}}
+\def\Pbottom{%
+  {\GR{GUST}\\\sm{wind \(\times\)2.5}}, {\GR{CALM}\\\sm{wind to 0}}, {\GR{STORM}\\\sm{gusts up}}, {\textcolor{modc}{PLUCK}\\\sm{all strings}},
+  {\textcolor{modc}{MUTE}\\\sm{hand on strings}}, {\textcolor{modc}{SLACK}\\\sm{down 2 st}}, {\FX{THROW}\\\sm{delay}}, {\FX{SWELL}\\\sm{reverb}}}
+\def\Ptopcap{presets}
+\def\Pbotcap{wind and hands, while held (pressure = amount)}
+\def\Ppatchrow{presets}
+\def\Pupper{\free}
+\def\Plower{\free}
+\def\Ptrack{\textcolor{modc}{tuning}}
+\def\Pbend{tension \(\pm\)2}
+\def\Pmodw{\GR{wind} \(\times\)2}
+\def\Pfaders{%
+  \textcolor{modc}{string 1}, \textcolor{modc}{string 2}, \textcolor{modc}{string 3}, \textcolor{modc}{string 4},
+  \textcolor{modc}{string 5}, \textcolor{modc}{string 6}, \textcolor{modc}{string 7}, \textcolor{modc}{string 8}, VOL}
+\def\Pfadercap{\textcolor{modc}{string diameters, 0.25--3 mm (up = thicker = lower shedding)}, volume}
+\def\Pbuttons{%
+  {on/off\\\sm{string 1}}, {on/off\\\sm{string 2}}, {on/off\\\sm{string 3}}, {on/off\\\sm{string 4}}, {on/off\\\sm{string 5}},
+  {on/off\\\sm{string 6}}, {on/off\\\sm{string 7}}, {on/off\\\sm{string 8}}, {NEXT\\\sm{preset}}}
+\def\Ptransport{{\textcolor{lfoc}{DICE}}{\GR{HOLD WIND}}{\textcolor{modc}{PLUCK ALL}}{RESET}{\textcolor{lfoc}{STEADY}}{\textcolor{lfoc}{GUSTY}}{\textcolor{lfoc}{LORENZ}}{\free}}
+\def\Ppotkey{SOUND \sm{(pot 1)}\\\FX{FX \sm{(pot 2, 3)}}}
+}
+
+%======================================================================== westcoast
+\newcommand{\Labwestcoast}{%
+\def\Pname{westcoast}
+\def\Ppots{KNOBS (one page, the same on every pot mode): modulation amounts}
+\def\Pknobs{%
+  {\GR{DRIFT}\\\GR{RATE}}, {\GR{DRIFT>}\\\textcolor{fltc}{TIMBRE}}, {\textcolor{lfoc}{FUNC>}\\\textcolor{fltc}{TIMBRE}}, {\textcolor{lfoc}{FUNC>}\\FM},
+  {\GR{UNCER-}\\\GR{TAINTY}}, {GLIDE}, {\FX{LPG}\\\FX{BIAS}}, {BEND\\\sm{range}}}
+\def\Ptop{{\sm{1}\\bongo}, {\sm{2}\\marimba}, {\sm{3}\\bell}, {\sm{4}\\folded lead}, {\sm{5}\\bouncing cycle},
+  {\sm{6}\\metal drone}, {\sm{7}\\uncertain plonk}, {\sm{8}\\low thump}}
+\def\Pbottom{%
+  {\textcolor{fltc}{FOLD}\\\sm{pressure}}, {FM\\\sm{pressure}}, {\FX{STRIKE}\\\sm{ping again}}, {\GR{RANDOM}\\\sm{redraw}},
+  {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}}}
+\def\Ptopcap{presets}
+\def\Pbotcap{gestures on the sounding voices}
+\def\Ppatchrow{presets}
+\def\Pupper{\free}
+\def\Plower{\free}
+\def\Ptrack{range}
+\def\Pbend{bend}
+\def\Pmodw{\free}
+\def\Pfaders{%
+  RATIO, FM, SHAPE, \textcolor{fltc}{TIMBRE}, \textcolor{fltc}{SYM}, \textcolor{lfoc}{RISE}, \textcolor{lfoc}{FALL}, \FX{DECAY}, VOL}
+\def\Pfadercap{oscillator, \textcolor{fltc}{folder}, \textcolor{lfoc}{function}, \FX{gate}, volume}
+\def\Pbuttons{%
+  {\FX{LPG}\\\sm{mode}}, {RATIO\\\sm{snap}}, {\textcolor{lfoc}{FUNC}\\\sm{mode}}, {\textcolor{lfoc}{FUNC}\\\sm{response}}, {\textcolor{freec}{--}},
+  {MO\\\sm{track}}, {\FX{PING}}, {\textcolor{freec}{--}}, {NEXT\\\sm{preset}}}
+\def\Ptransport{{\GR{DICE}}{\free}{\free}{RESET}{HOLD}{\free}{\free}{\free}}
+\def\Ppotkey{one page\\\sm{every pot mode}}
+}

@@ -955,10 +955,12 @@ static void test_controls() {
     CHECK(qc.fader[QF_INPUT] == 100 && P.input == q_input(100), "a preset moved the INPUT");
     for (int v : {0, 127}) { cc1(77, v); cc1(78, v); }
     CHECK(std::fabs(qbus().detune[3] - 0.2f) < 1e-6f && P.glide == 2.0f, "faders 7-8: detune %g, glide %g", qbus().detune[3], P.glide);
-    // buttons 5 PORTAMENTO, 7 ENV POLARITY; Stop = VCA GATE
-    const bool porta0 = qc.porta, inv0 = P.env_inv, gate0 = P.vca_gate;
-    cc1(15, 127); cc1(17, 127); cc16(116);
-    CHECK(qc.porta != porta0 && P.env_inv != inv0 && P.vca_gate != gate0, "button 5, button 7, Stop");
+    // buttons 5 ENSEMBLE, 7 ENV POLARITY, 8 PORTAMENTO (under its time fader); Stop = VCA GATE
+    const bool ens0 = qbus().ensemble, porta0 = qc.porta, inv0 = P.env_inv, gate0 = P.vca_gate;
+    cc1(15, 127); cc1(17, 127); cc1(18, 127); cc16(116);
+    CHECK(qbus().ensemble != ens0 && qc.porta != porta0 && P.env_inv != inv0 && P.vca_gate != gate0,
+          "button 5, button 7, button 8, Stop");
+    CHECK(P.glide == (qc.porta ? 2.0f : 0.0f), "button 8 does not switch the portamento: glide %g", P.glide);
     // PATCH pad mode, bottom row: ch 14, pads 1-8 = presets 1-8
     qc.midi(0x9D, patch_pad_note(6), 100); qc.tick();
     CHECK(qc.preset == 6 && qc.fader[QF_INPUT] == 100, "PATCH bottom pad 7 is not preset 7");

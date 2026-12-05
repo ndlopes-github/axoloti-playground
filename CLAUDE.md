@@ -97,7 +97,9 @@ keep the engineering sources (service notes, papers) as they are.
     envelope, 9 volume; buttons 3 LFO wave, 5 glide, 6 key track,
     7 velocity, 8 the effect, 9 next preset; Play = HOLD. Exceptions where
     the instrument has no such control: groove (a looper), aeolian's
-    string faders and buttons, westcoast's timbre faders.
+    string faders and buttons, westcoast's timbre faders. quartet's
+    PORTAMENTO switch is button 8, under its time fader, and ENSEMBLE is 5
+    (Nuno, 2026-12-05: a switch sits under the slider it modifies).
   - Fader buttons act on **every** CC 11-19 message: the factory buttons
     toggle 127/0, so each press acts (Nuno asked). Keep the faders' custom
     mode at the factory Toggle: Momentary would act twice per press.
@@ -142,6 +144,16 @@ keep the engineering sources (service notes, papers) as they are.
     estimate (27 mm) had been 13 % too big: measure before trusting a
     scale taken from photos. At that size the left legend got one line
     shorter (the hold-gesture line went; it is on the PATCH label).
+  - Label strips too (Nuno, 2026-12-05: "the complete panels do not add
+    much"; both kept): `docs/overlays_strips.pdf`, per patch strip A
+    (knobs + presets, between the knobs and the top pads), B (bottom
+    pads), C (fader names on top, button labels below, between the fader
+    slots and the buttons) and a card (track, wheels, transport). Labels
+    live once, in `docs/overlay_labels.tex` (`\Lab<patch>`), read by both
+    documents; the strips take `\Pmm`/`\Fmm` from `docs/overlays.tex`.
+    The overlays stayed pixel-identical through the move (150 dpi, 16
+    pages). Rules in `mk/overlays_strips.mk` (the Makefile includes
+    `mk/*.mk`: patches and documents on trial keep their rules there).
 - **Do not trust Ksoloti's Mutable Instruments wrappers to size buffers
   correctly.** The factory fx/lmnts/reverb (32 KB allocated, 64 KB used) and
   the Braids delay lines (8200 bytes allocated, 16384 used) both overran.
