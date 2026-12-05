@@ -58,6 +58,8 @@ h1 .grad { background: linear-gradient(90deg, hsl(190 75% var(--l)), hsl(265 70%
   border-left: 4px solid hsl(38 90% 52%); font-size: 14.5px; color: var(--ink2); box-shadow: var(--shadow); }
 .notice strong { color: var(--ink); }
 .notice.alt { margin-top: 10px; border-left-color: hsl(265 65% 58%); }
+.notice.wip { border-left-color: hsl(200 75% 48%); }
+.notice.wip + .notice { margin-top: 10px; }
 .time .src { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; }
 section.row { margin: 34px 0 0; }
 .rowhead { display: flex; align-items: baseline; gap: 12px; margin: 0 0 14px; }
@@ -139,6 +141,8 @@ footer p { margin: 0 0 8px; max-width: 60rem; }
       <li><a href="overlays_strips.pdf">Label strips</a></li>
       <li><a href="overlays.pdf">Overlays</a></li>
     </ul>
+    <p class="notice wip"><strong>Work in progress.</strong> Some patches already sound very good; others do not yet:
+      many presets are still set from what the parameters mean, not tuned by ear, and the patches keep changing.</p>
     <p class="notice"><strong>Host sound, not the board.</strong> Every demo here is rendered on a computer from the
       patches' own code: the same C++, sample rate and block size the board runs. None is a recording of the Axoloti.
       On the board the sound also passes through its converter and output stage, a patch with effects has them (most
@@ -186,7 +190,7 @@ const DATA = [
       ch: P(5.2, ["E.PIANO 1", "E.PIANO 2", "E.PIANO 3", "RHODES---", "RHODES  8", "F.RHODES 2", "PROPHET-1", "PROPHET-1 (other)"]) },
       { file: "dexed_tour", title: "Tour", note: "One take from power-on: the controls named move as a hand moves them, with the MIDI the Launchkey sends. Cartridge voices beyond the favourites; dry.",
         ch: [[0, "WURLIZER 1 comping (E-PIANOS)"], [11, "'Rhodes!!! with BRIGHT up and down"], [22, "PROPHET 5 stabs, then swells (ATTACK, RELEASE)"], [34, "SYN.BASS 1: a line, DECAY, BRIGHT"], [45, "Prophet 8 chords: RESONANCE, CUTOFF"]] }] },
-  { slot: 4, id: "groove", voices: "4 voices + drums", insp: "MPC-style pads, swing and loop recording, and West London broken beat (4hero, Bugz in the Attic, Mark de Clive-Lowe, Domu, Seiji, Dego, Kaidi Tatham); the chord synth after the Juno and the Prophet",
+  { slot: 4, id: "groove", voices: "4 voices + drums", insp: "MPC-style pads, swing and loop recording, and broken beat; the chord synth after the Juno and the Prophet",
     line: "Real-time looper: a drum-machine kit in sixteen broken-beat styles, a chord synth, and pages that vary what you recorded.",
     demos: [
       { file: "groove_demo", title: "Loop", note: "Chords recorded over “broken beat” in the first loop, then one 4-bar loop per setting; delay and reverb on the chords.",

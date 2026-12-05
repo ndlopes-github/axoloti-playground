@@ -22,7 +22,10 @@ guides and the objects' descriptions stay neutral: "four-voice analog-style
 polysynth", not "after the Jupiter-4". Name only what the code or Nuno's
 requests support (the lib/*.h headers' "after the ..."); for a patch with
 no instrument behind it, the idea and its lineage (incommensurate loops,
-cellular automata, feedback delay networks), never an invented model. What
+cellular automata, feedback delay networks), never an invented model. No
+artists or bands (Nuno, 2026-12-05: groove says "broken beat", not the West
+London names he gave for its styles). Both say the project is a work in
+progress: some patches sound very good, others not yet. What
 stays everywhere: code credits where a licence or honesty needs them
 (Braids, Elements, Dexed/msfa), the dexed voices' own names (data: RHODES
 8, PROPHET-1), the source library's name, the drum kit's sample names. Code

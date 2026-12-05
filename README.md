@@ -19,6 +19,11 @@
   <a href="docs/overlays.pdf">Overlays</a>
 </p>
 
+> [!IMPORTANT]
+> **Work in progress.** Some patches already sound very good; others do not
+> yet: many presets are still set from what the parameters mean, not tuned by
+> ear, and the patches keep changing.
+
 > [!NOTE]
 > **The demos are host sound, not the board.** Every file in `docs/audio/` is
 > rendered on a computer from the patch's own code (the same C++, sample rate
@@ -53,7 +58,7 @@ Pads 1–8 are the top row of the PATCH pads, 9–16 the bottom row.
 | **1** | **quartet**: four-voice analog-style polysynth; filters the audio input; the startup patch<br><sub>Inspired by the Roland Jupiter-4 (four voices, its ensemble, S&H and assign modes), with the VCA gate switch of the Juno</sub> | 4 | [▶](https://ndlopes-github.github.io/axoloti-playground/#quartet) [presets](docs/audio/quartet.mp3) · [tour](docs/audio/quartet_tour.mp3) |
 | **2** | **raw**: two-oscillator monosynth with a high-pass and a low-pass that scream; filters the audio input<br><sub>Inspired by the Korg MS-20: its two filters, after T. E. Stinchcombe's study of the MS-10/MS-20 circuits</sub> | mono | [▶](https://ndlopes-github.github.io/axoloti-playground/#raw) [presets](docs/audio/raw.mp3) · [tour](docs/audio/raw_tour.mp3) |
 | **3** | **dexed**: 6-operator FM on Dexed's engines, 136 voices of electric pianos, poly brass and FM basses<br><sub>Inspired by the Yamaha DX7, through the engines of the Dexed plugin; the voices are DX7 patches</sub> | 6 | [▶](https://ndlopes-github.github.io/axoloti-playground/#dexed) [presets](docs/audio/dexed.mp3) · [tour](docs/audio/dexed_tour.mp3) |
-| **4** | **groove**: real-time looper, a drum-machine kit in 16 broken-beat styles and a chord synth<br><sub>Inspired by MPC-style pads, swing and loop recording, and West London broken beat (4hero, Bugz in the Attic, Mark de Clive-Lowe, Domu, Seiji, Dego, Kaidi Tatham); the chord synth after the Juno and the Prophet</sub> | 4 + drums | [▶](https://ndlopes-github.github.io/axoloti-playground/#groove) [loop](docs/audio/groove_demo.mp3) · [16 styles](docs/audio/groove_tour.mp3) · [perform](docs/audio/groove_perform.mp3) · [jazz](docs/audio/groove_jazz.mp3) |
+| **4** | **groove**: real-time looper, a drum-machine kit in 16 broken-beat styles and a chord synth<br><sub>Inspired by MPC-style pads, swing and loop recording, and broken beat; the chord synth after the Juno and the Prophet</sub> | 4 + drums | [▶](https://ndlopes-github.github.io/axoloti-playground/#groove) [loop](docs/audio/groove_demo.mp3) · [16 styles](docs/audio/groove_tour.mp3) · [perform](docs/audio/groove_perform.mp3) · [jazz](docs/audio/groove_jazz.mp3) |
 | **5** | **freak**: multi-engine digital synth, 34 oscillator shapes, filter, two envelopes, LFO, delay, reverb<br><sub>Inspired by the Arturia MicroFreak; its oscillators are Mutable Instruments Braids (the original code)</sub> | 3 | [▶](https://ndlopes-github.github.io/axoloti-playground/#freak) [presets](docs/audio/freak.mp3) · [tour](docs/audio/freak_tour.mp3) |
 | **6** | **grains**: granular synth on samples from the SD card<br><sub>Inspired by the MicroFreak's granular engines, and granular synthesis in general</sub> | mono, 20 grains | [▶](https://ndlopes-github.github.io/axoloti-playground/#grains) [presets](docs/audio/grains.mp3) · [tour](docs/audio/grains_tour.mp3) |
 | **7** | **aeolian**: wind harp, eight strings driven by the wind<br><sub>Inspired by the aeolian harp, a string instrument played by the wind (the wake-oscillator model of Facchinetti and de Langre)</sub> | 8 strings | [▶](https://ndlopes-github.github.io/axoloti-playground/#aeolian) [presets](docs/audio/aeolian.mp3) · [tour](docs/audio/aeolian_tour.mp3) |
@@ -364,7 +369,7 @@ Tour (host render): [`docs/audio/dexed_tour.mp3`](docs/audio/dexed_tour.mp3) (0:
 
 ### 4 groove
 
-> **Inspired by** MPC-style pads, swing and loop recording, and West London broken beat (4hero, Bugz in the Attic, Mark de Clive-Lowe, Domu, Seiji, Dego, Kaidi Tatham); the chord synth after the Juno and the Prophet. Not a replica.
+> **Inspired by** MPC-style pads, swing and loop recording, and broken beat; the chord synth after the Juno and the Prophet. Not a replica.
 
 `patches/groove/groove_v1.axp`. A real-time looper for drums and chords. The
 pads play a kit of 16 dry drum-machine sounds (TR-808, 909, 707, 727; CC0,
