@@ -22,7 +22,7 @@
 //     and 3, SUSTAIN = level 3, RELEASE = rate 4); 5-8 the same for the
 //     modulators; centre = the preset, up = longer (rates) or more (level),
 //     +-40 steps; 9 volume.
-//   Fader buttons (each press acts): 1 ENGINE (Mark I / Modern, for new
+//   Fader buttons (each press acts): 1 ENGINE (Modern / Mark I, for new
 //     notes), 3 LFO WAVE (the DX7's six), 5 GLIDE,
 //     7 VELOCITY (off = every key at velocity 100), 8 DELAY, 9 (Arm/Select)
 //     next voice, through every voice the patch has.
@@ -37,7 +37,7 @@
 //     pads 5-8: the first voice of cartridge 1-4.
 //   Pads (Drum mode): top row voices; bottom row SUSTAIN (while held),
 //     VIBRATO (pressure), THROW (delay), SWELL (reverb), then the four
-//     cartridges. PATCH pad mode bottom row: voices, as the top row.
+//     cartridges. (The PATCH pad mode's bottom row loads patches 9-16.)
 //
 // Keys: six voices (kDxVoices), allocated here (the voices object follows the bus):
 // a free voice (oldest released first), else the oldest; a key already
@@ -103,7 +103,7 @@ enum { DXB_ENGINE = 0, DXB_LFOWAVE = 2, DXB_GLIDE = 4, DXB_VELOCITY = 6, DXB_DEL
 // The voices' engines (lib/dexed_voices.h): msfa's "Modern" and Dexed's Mark I.
 enum { DX_ENGINE_MODERN, DX_ENGINE_MKI, NUM_DX_ENGINES };
 static const char *const kDxEngineNames[NUM_DX_ENGINES] = {"Modern", "Mark I"};
-const uint8_t kDxDefaultEngine = DX_ENGINE_MKI;  // Dexed's default
+const uint8_t kDxDefaultEngine = DX_ENGINE_MODERN;  // Nuno, 2026-12-05 (Dexed's own default is Mark I)
 enum { DXPERF_SUSTAIN, DXPERF_VIBRATO, DXPERF_THROW, DXPERF_SWELL, NUM_DXPERF };
 // Log events beyond freak's EV_* (same Event queue)
 enum { EV_DX_ALG = 16, EV_DX_HOLD = 17, EV_DX_TOGGLE = 18, EV_DX_NOCART = 19, EV_DX_ENGINE = 20 };
@@ -468,10 +468,7 @@ struct DexedCtl {
     // Raw MIDI from the Launchkey's MIDI port.
     void midi(uint8_t status, uint8_t d1, uint8_t d2) {
         const uint8_t type = status & 0xF0, ch = status & 0x0F;
-        const int pn = preset_note(status, d1, d2);
-        if (pn >= 0) {
-            pad_voice(pn);  // PATCH pad mode, bottom row
-        } else if (type == 0x90 && ch == 0) {
+        if (type == 0x90 && ch == 0) {
             if (d2 > 0) key_on(d1, d2); else key_off(d1);
         } else if (type == 0x80 && ch == 0) {
             key_off(d1);

@@ -1,12 +1,13 @@
 # axoloti-playground
 
-Eight instruments for an original **Axoloti Core**, played from a **Novation
+Instruments for an original **Axoloti Core**, played from a **Novation
 Launchkey 49 MK3** plugged into the board's USB host port. No computer is
 needed to play: the patches live on the SD card, and the Launchkey switches
-between them. Every control of the Launchkey is mapped, and all eight
-instruments share one layout.
+between them, sixteen slots on the PATCH pads (top row 1–8, bottom row
+9–16). Every control of the Launchkey is mapped, and all the instruments
+share one layout.
 
-| Pad | Patch | What it is | Voices | Demo |
+| Slot | Patch | What it is | Voices | Demo |
 |---|---|---|---|---|
 | 1 | **quartet** | four-voice analog-style polysynth; filters the audio input; the startup patch | 4 | [listen](docs/audio/quartet.mp3) |
 | 2 | **raw** | two-oscillator monosynth with a high-pass and a low-pass that scream; filters the audio input | mono | [listen](docs/audio/raw.mp3) |
@@ -16,6 +17,12 @@ instruments share one layout.
 | 6 | **grains** | granular synth on samples from the SD card | mono, up to 20 grains | [listen](docs/audio/grains.mp3) |
 | 7 | **aeolian** | wind harp: eight strings driven by the wind | 8 strings | [listen](docs/audio/aeolian.mp3) |
 | 8 | **westcoast** | complex oscillators into low-pass gates, west-coast style | 4 | [listen](docs/audio/westcoast.mp3) |
+| 9 | **pads** | spectral pads: wavetables the board builds itself (the PADsynth algorithm), bandwidth and brightness live | 5 | [listen](docs/audio/pads.mp3) |
+| 10 | **strings** | divide-down string ensemble: every key sounds, four sections as drawbars, a three-phase ensemble | 12 keys | [listen](docs/audio/strings.mp3) |
+| 11 | **duo** | duophonic two-oscillator synth: sync, a ring modulator, sample and hold, a filter in two types | 2 | [listen](docs/audio/duo.mp3) |
+| 12 | **soliton** | three voices, each a wave field under a nonlinear equation | 3 | [listen](docs/audio/soliton.mp3) |
+| 13 | **dream** | generative: plays by itself, slowly, with no beat; a touch sets the harmony | 12 | [listen](docs/audio/dream.mp3) |
+| 14–16 | free | | | |
 
 The printed reference is [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf): a
 cover page with the shared layout, then a short manual for each instrument.
@@ -27,7 +34,7 @@ has the same labels as strips that lie between the rows of controls.
 
 The demos (`docs/audio/`) are host renders of each patch's own code, not
 recordings of the board (`make demos`, `tools/make_demos.sh`): every preset in
-turn, in pad order, dry (no delay or reverb) unless said, each file normalised
+turn, in pad order, dry (no delay or reverb) unless said (dream's is not), each file normalised
 to a peak of -1 dBFS (the levels between presets as the patch plays them).
 
 **Contents**
@@ -97,6 +104,7 @@ MK3 and open **Custom Modes**. Set every control's channel explicitly, not
 | Pots 1 (SOUND) | knobs 1–8 | CC 21–28 (the factory mode: check, don't change) | 1 |
 | Pots 2 (MOD) | knobs 1–8 | CC 41–48 | 1 |
 | Pots 3 (FX) | knobs 1–8 | CC 51–58 | 1 |
+| Pots 4 (groove's BEAT, duo's MOD) | knobs 1–8 | CC 81–88 (not 61–68: CC 64 is the pedal) | 1 |
 | Pads 1 (PATCH) | top row, momentary | notes C3 D3 E3 F3 G3 A3 B3 C4 (MIDI 60–72, the white keys) | 15 |
 | | bottom row, momentary | the same notes | 14 |
 | Faders | leave the factory mode | faders CC 71–79, buttons CC 11–19 (Toggle) | 1 |
@@ -109,11 +117,12 @@ results are in the same document).
 
 ### 2.3 The SD card
 
-Open each of the eight patches (`patches/<name>/<name>_v1.axp`) in the
-patcher, with the board connected, and use **Upload to SD Card**. That
-writes:
+Open each patch (`patches/<name>/<name>_v1.axp`) in the patcher, with the
+board connected, and use **Upload to SD Card**. That writes:
 
 - `/<name>_v1/patch.bin`, the patch, which the switcher loads;
+- `/slots.txt`, the switcher's slot list (from `patches/slots.txt`; every
+  patch writes it, and skips it when the card's copy is the same);
 - the files a patch needs: `/grains/*.wav` (grains), `/kit/*.wav` (groove),
   `/dexed/*.syx` (dexed);
 - a dated backup of the patch source (`*.axp.backup…`), which the patcher
@@ -123,9 +132,14 @@ Then use **Upload to SD Card as Startup** on quartet (`/start.bin`): that is
 the patch the board starts when the card is in. Upload quartet both ways,
 since its pad (1) loads `/quartet_v1/patch.bin`, not `/start.bin`.
 
-Every patch carries the patch switcher with the list of all eight slots. If
-a patch is changed in a way that affects the switcher or the pads, upload
-all eight again.
+Every patch carries the patch switcher. At each switch it reads the slot
+list on the card, `/slots.txt`: one line per slot, 1–16 in order, a folder
+name (`quartet_v1` loads `/quartet_v1/patch.bin`) or `-` for a free slot;
+`#` starts a comment, blank lines count as free slots. Without the file the
+list built into each patch decides. So a new patch later means a line in
+`patches/slots.txt` and an upload of that patch alone (its upload writes the
+new list). The 16-slot switcher itself (2026-12-05) changed the code in
+every patch: upload all of them once more, quartet both ways.
 
 Without a card, the board starts the patch stored in its own flash (freak).
 To reach the card from the computer, use *Board → Enter Card Reader Mode*.
@@ -137,19 +151,19 @@ To reach the card from the computer, use *Board → Enter Card Reader Mode*.
 ### 3.1 Switching instruments
 
 - **PATCH pad mode**: press **Shift + bottom pad 5**. The top row then loads
-  instrument 1–8 (the table above), and the bottom row recalls preset 1–8
-  of the running instrument. **Shift + the pad marked Drum** goes back to
-  playing.
+  instrument 1–8, the bottom row instrument 9–16 (the table above).
+  **Shift + the pad marked Drum** goes back to playing; its top pads are the
+  presets.
 - Or, from the playing layer: **hold both buttons left of the pads and tap a
-  top pad**.
+  pad**: a top pad loads 1–8, a bottom pad 9–16.
 
-A patch that is not on the card is ignored (the patcher log says so when it
-is connected). Patches with files (grains, groove, dexed) play at once and
+A free slot, or a patch that is not on the card, is ignored (the patcher log
+says so when it is connected). Patches with files (grains, groove, dexed) play at once and
 load their files in the background.
 
 ### 3.2 The shared layout
 
-All eight instruments use one layout, so the same control does the same
+All the instruments use one layout, so the same control does the same
 kind of thing everywhere. Where an instrument has no such control, the
 nearest one stands in (see its cheat sheet).
 
@@ -263,7 +277,7 @@ each eight overlapping keys and a held one.
 
 `patches/dexed/dexed_v1.axp`. Six voices of 6-operator FM on the engines of
 Dexed, with two engines to choose from (**fader button 1**, for new notes):
-**Mark I** (Dexed's default, at power-on) and **Modern** (msfa).
+**Modern** (msfa, at power-on) and **Mark I** (Dexed's own default).
 
 - **136 voices in groups of 8.** Group 0 is eight favourites built in:
   three factory electric pianos (E.PIANO 1–3), three more electric pianos and
@@ -379,13 +393,91 @@ fold, symmetry, rise, fall, gate decay. Presets not tuned by ear.
 Listen: [`docs/audio/westcoast.mp3`](docs/audio/westcoast.mp3) (0:34): the
 eight presets, each a five-note line and a held fifth.
 
-### Retired: soliton
+### 9 pads
 
-`patches/soliton/soliton_v1.axp` held slot 4 until 2026-12-02. Three voices
-whose oscillator is a wave field on a ring evolving under a nonlinear PDE
-(Burgers, KdV, Kuramoto–Sivashinsky or focusing NLS); the field's time moves
-the timbre. It stays in the repository and on the card (`/soliton_v1/`),
-out of the switcher; its sheet builds alone (`make docs/soliton_cheatsheet.pdf`).
+`patches/pads/pads_v1.axp`. Five voices of spectral pads. Each sound is a
+set of long wavetables the board builds itself: every partial of a harmonic
+profile becomes a band of frequencies with random phases, and one large
+Fourier transform turns it into a seamless 2.7 s loop that sounds like many
+players on one note (the PADsynth algorithm). The BUILD knob page
+(bandwidth, its growth up the spectrum, stretch, brightness, odd/even, a
+formant, harmonics) rebuilds the sound in the background a quarter second
+after the knobs rest; held notes morph into it. Track ◀ ▶ picks the profile
+(saw, soft, hollow, organ, choir, bell). Stereo delay and reverb. No files
+on the card. Presets not tuned by ear. Board (2026-12-05): idle 38.5 %, five
+voices held 64 %, all five struck again together 85 % (a crossfading voice
+reads two tables; six voices took 68.5 % and 95 %, eight would pass 100 %);
+a rebuild crossfades at most two voices at once. A table takes about 0.6 s
+to build while playing, the whole sound about 4 s.
+
+Listen: [`docs/audio/pads.mp3`](docs/audio/pads.mp3) (1:01): the eight
+presets, the usual phrase played slower (2 s chords), dry.
+
+### 10 strings
+
+`patches/strings/strings_v1.axp`. A divide-down string ensemble: every key
+sounds (12 at once, releases included), each with its own envelope; twelve
+free-running clocks, one per pitch class, give every key a 16', 8' and 4'
+saw, octaves locked as on a top-octave generator. Four sections on faders
+5–8 as drawbars (bass below a split key, cello, viola, violin), one resonant
+low-pass with a shared swell envelope, and a three-phase ensemble (SLOW,
+FULL, FAST on Track ◀ ▶) into the delay and reverb. Presets not tuned by
+ear. Board (2026-12-05): idle 49.5 %, a chord 59.5 %, 8 keys 72 %, all 12
+key slots with every section, the deepest ensemble and the delay 83 % (16
+slots took 93.5 %).
+
+Listen: [`docs/audio/strings.mp3`](docs/audio/strings.mp3) (0:45): the eight
+presets, dry.
+
+### 11 duo
+
+`patches/duo/duo_v1.axp`. A duophonic two-oscillator synth: the lowest key
+plays VCO1, the highest VCO2 (one key plays both). Saw and pulse with PWM,
+VCO2 hard-synced on demand, a digital ring modulator (the XOR of the two
+pulses), white and pink noise, a three-slider mixer with a source switch
+under each fader, a resonant low-pass in two types (2-pole 12 dB, 4-pole
+24 dB; it whistles on its own from RESONANCE 1/2), a fixed high-pass, the
+AR or the ADSR on the VCA, an LFO that restarts at each key, a sample and
+hold with lag, portamento on the low key. Four knob pages (the fourth on
+pot mode 4, CC 81–88, as groove's BEAT page); two-sided knobs replace the
+original's slider switches. No effects, no velocity. Presets not tuned by
+ear. Board (2026-12-05): idle 66 %, two keys 62.5 %, the costliest settings
+77–77.5 %.
+
+Listen: [`docs/audio/duo.mp3`](docs/audio/duo.mp3) (0:45): the eight
+presets, dry.
+
+### 12 soliton
+
+`patches/soliton/soliton_v1.axp` (slot 4 until 2026-12-02, back as slot 12 on
+2026-12-05). Three voices whose oscillator is a wave field on a ring
+evolving under a nonlinear PDE (Burgers, KdV, Kuramoto–Sivashinsky or
+focusing NLS); the field's time moves the timbre, and pads freeze, rewind,
+speed up or strike it. Track ◀ ▶ picks the equation; the FIELD page sets
+its time, size, seed and damping. Play is free here (no HOLD: the keys go
+straight to the voices). Presets not tuned by ear.
+
+Listen: [`docs/audio/soliton.mp3`](docs/audio/soliton.mp3) (0:40): the eight
+presets, each C3 and then G3 and C4 over it, dry.
+
+### 13 dream
+
+`patches/dream/dream_v1.axp`. A generative patch that plays by itself,
+slowly, with no beat. Eight loops in four layers (deep, mid, high, air)
+each return to one note on their own long cycle; the cycles never quite
+line up, so the music hardly repeats. Touch a chord and it plays those
+notes; touch one key and it plays a scale on it (Track ◀ ▶ picks the
+scale); the harmony stays until the next touch. Faders 5–8 set the layers
+like drawbars; the GEN knob page (pot mode 2) sets density, cycle length,
+spread, range, register, how often notes wander, dynamics and shimmer.
+Twelve soft phase-modulation voices with slow drift, a low-pass, delay and
+reverb. Stop pauses it; Quantise freezes it. Presets not tuned by ear.
+Board (2026-12-05): idle 48 %, densest 57 %, every voice sounding 79 %
+(sixteen voices took 91.5 %; the presets never keep more than 11 busy).
+
+Listen: [`docs/audio/dream.mp3`](docs/audio/dream.mp3) (1:28): the presets
+playing by themselves, rendered **through the patch's delay and reverb**
+(unlike the other demos: a generative patch is mostly its tails).
 
 ---
 
@@ -397,7 +489,7 @@ out of the switcher; its sheet builds alone (`make docs/soliton_cheatsheet.pdf`)
 | Sound stops or drops out while playing | The board mutes when its DSP load passes 100 %. The patcher log says "High DSP load". Play fewer notes, or in dexed avoid voices with amplitude modulation (see 4). |
 | Knobs change the wrong things | Check the pot mode on the Launchkey's screen: Shift + top pad 5 = SOUND. The Launchkey powers up in the mode last used. |
 | A knob does nothing at first | Pickup: move it past the stored value. |
-| PATCH pads do nothing | The pads must be in PATCH mode (Shift + bottom pad 5). A patch uploaded before 2026-12-02 does not know the pad notes: upload all eight again. |
+| PATCH pads do nothing | The pads must be in PATCH mode (Shift + bottom pad 5). A patch uploaded before 2026-12-05 knows only slots 1–8 on the top row (its bottom row recalled presets): upload every patch again. |
 | Pad 7 loads an old quartet | quartet was uploaded only "as Startup": upload it once more without "as Startup". |
 | dexed has only 8 voices | The cartridges are not in `/dexed`: Upload to SD Card from the dexed patch. The log says why. |
 | The patcher says "Core not responding", or the board hangs | Unplug the board's USB cable and plug it back in. |
@@ -456,6 +548,11 @@ count CPU cycles with the DWT counter.
 | `raw_v1` (mono voice at 96 kHz, mono delay, reverb), constant | 72–80 % (by preset; most with VCO2 on ring; the diode filters, 2026-12-03; 70.5–79.5 % with the former filters) | 23.4 KB |
 | `quartet_v1`, idle / four voices / every source, full resonance, Ensemble | 11 % / 70 % / 73 % (2026-12-03, with the triangle, the input and the voice cards; 8.5 % / 64.5 % / 72 % before them) | 21.9 KB |
 | `westcoast_v1`, idle / four voices held (gate open) | 13 % / 74.5 % | 15.3 KB |
+| `pads_v1`, idle / five voices held in one table / all five struck again together every 43 ms, each crossfading (`bench_pads/held8`, `restrike`; 2026-12-05) | 38.5 % / 64 % / 85 % (six voices: 68.5 % / 95 %) | 30.8 KB |
+| pads voice, per block (`bench_pads/cycles`) / one table build | 2,919 cycles, crossfading 4,914 (first version 4,584) / 75 M cycles (inverse FFT 59.8 M; 0.6 s a table while playing) | |
+| `strings_v1`, idle / chord / 8 keys / all 12 key slots, every section, deepest ensemble, delay (`bench_strings`, 2026-12-05) | 49.5 % / 59.5 % / 72 % / 83 % (16 slots: 100.5 % at first, 93.5 % after the saw and section loops were sped up) | 24.2 KB |
+| `duo_v1`, idle / two keys / the costliest settings, TYPE I and II (`bench_duo`, 2026-12-05) | 66 % / 62.5 % / 77–77.5 % | 26.7 KB |
+| `dream_v1`, idle / densest / every voice sounding, delay (`bench_dream`, 2026-12-05) | 48 % / 57 % / 79 % (sixteen voices: 91.5 %) | 24.0 KB |
 | `dexed_v1`, idle (delay + reverb) / six voices held + delay (`bench_dexed/held8`, Mark I; `held8_modern`) | 34 % / 84.5 % Mark I, 82 % Modern (eight voices on Modern: 95.5 %; without the reverb, idle 12 %) | 39.0 KB |
 | FM voice, per 16-sample block / per note-on (`bench_dexed/cycles`) | Modern 2,400–5,900 / 2,700–3,900 cycles (before the msfa changes: 2,700–6,400 / 18,300–44,900, a double exp and log per operator at note-on); Mark I 3,800–5,900 (5,100–8,800 before its branch-free sine) | |
 | dexed cartridges load from SD (4 files, background thread) | 32 ms | |
@@ -500,7 +597,12 @@ count CPU cycles with the DWT counter.
 | `lib/quartet_voice.h`, `lib/quartet_ctl.h`, `objects/quartet_*.axo` | The quartet voices: 4-point BLEP oscillators and the flip-flop sub, the 4-pole low-pass (linear zero-delay stages, the diode-like limiter solved per sample with exactly one root, its stability argument; and the full OTA model with saturating stages kept as a host reference), ADSR and gate, LFO, S&H, the Ensemble; its Launchkey mapping (the single source of truth for the quartet cheat sheet), voice assignment, presets and objects. |
 | `tests/test_quartet.cpp`, `tests/render_quartet.cpp`, `objects/dev/quartet_cycles.axo`, `patches/bench_quartet/` | Tests against exact results (the low-pass against the bilinear ladder, the threshold k = 4, self-oscillation at the cutoff, the solve, the full model against a double-precision implicit solve, aliasing, envelope timing, the Ensemble, key assignment, presets, pickup), a scene renderer (`make render_quartet`), cycle counts on the board and the DSP-load benchmarks. |
 | `lib/west_voice.h`, `lib/west_ctl.h`, `objects/west_*.axo`, `tests/test_west.cpp` | The westcoast voices (complex oscillator, wavefolder, vactrol low-pass gate, function generator, drift; 96 kHz with one shared decimator), its Launchkey mapping and objects, and tests against exact results (the folder's harmonics against Bessel functions, through-zero FM sidebands, every preset audible). |
-| `lib/patch_switch.h`, `objects/patch_switch.axo`, `tests/test_switch.cpp` | The patch switcher (in every patch): a top pad in the PATCH pad mode, or hold both buttons left of the pads + a top pad, tested on the host; the object checks the card and calls the firmware's `LoadPatch` from k-rate code. |
+| `patches/slots.txt` | The switcher's slot list, written to the card as `/slots.txt` by every patch's upload (a file-depends of `objects/patch_switch.axo`). |
+| `lib/pads_ctl.h`, `lib/pads_voice.h`, `lib/pads_build.h`, `lib/pads_build_board.h`, `lib/pad_fft.h`, `objects/pads_*.axo`, `tests/test_pads.cpp`, `tests/render_pads.cpp`, `patches/bench_pads/`, `mk/pads.mk` | The pads patch: the controller, the voices, the PADsynth table builder (spectrum, a real inverse FFT of 2^17 points, the board thread), tests and the demo render. |
+| `lib/strings_ctl.h`, `lib/strings_voice.h`, `objects/strings_*.axo`, `objects/dev/strings_cycles.axo`, `tests/test_strings.cpp`, `tests/render_strings.cpp`, `patches/bench_strings/`, `mk/strings.mk` | The strings patch: the divide-down clocks, the per-key envelopes, the sections, the three-phase ensemble; tests and the demo render. |
+| `lib/duo_voice.h`, `lib/duo_ctl.h`, `objects/duo_*.axo`, `tests/test_duo.cpp`, `tests/render_duo.cpp`, `mk/duo.mk` | The duo patch: two oscillators with time-ordered BLEP events (saw, pulse, sync, the XOR ring), noise, sample and hold, the two filter types, AR and ADSR, the duophonic keyboard and portamento memory; tests and the demo render. |
+| `lib/dream_gen.h`, `lib/dream_voice.h`, `lib/dream_ctl.h`, `objects/dream_*.axo`, `tests/test_dream.cpp`, `tests/render_dream.cpp`, `mk/dream.mk` | The dream patch: the generator (eight loops in four layers, the harmony mask), sixteen phase-modulation voices, the controller; tests (note rate, gaps, determinism) and the demo render (with the Elements reverb: needs the firmware tree). |
+| `lib/patch_switch.h`, `objects/patch_switch.axo`, `tests/test_switch.cpp` | The patch switcher (in every patch): a pad in the PATCH pad mode (top row slots 1–8, bottom row 9–16), or hold both buttons left of the pads + a pad; it reads `/slots.txt` at each switch (the parser is host-tested; the reader runs from SRAM3), tested on the host; the object checks the card and calls the firmware's `LoadPatch` from k-rate code. |
 | `objects/dev/sd_list.axo`, `load_test.axo`, `patches/dev/switch_test.axp` | Read-only card listing, a load-by-file-name test, and the switcher alone (send it the gesture over USB MIDI with `amidi` during `-runTest`). |
 | `tests/test_freak.cpp` | Host unit tests for freak's mapping and DSP. |
 | `objects/launchkey_ctl.axo`, `freak_voice.axo`, `fx_delay.axo`, `fx_reverb.axo` | freak's objects: control hub, one voice, delay, reverb. They talk through the control bus, not through wires. |

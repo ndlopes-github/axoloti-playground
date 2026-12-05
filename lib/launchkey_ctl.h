@@ -8,7 +8,7 @@
 //         CC 71-79 faders     CC 11-19 fader buttons
 //         CC 1 mod wheel      pitch bend          notes = keys (played by the voices)
 //   ch 10 notes 36-51 pads, Drum mode (top row 40-43 48-51, bottom row 36-39 44-47)
-//   ch 14 notes 60 62 64 65 67 69 71 72 pads, PATCH mode bottom row: presets 1-8
+//   ch 14 notes 60 62 64 65 67 69 71 72 pads, PATCH mode bottom row: patches 9-16
 //   ch 15 the same notes, PATCH mode top row: patches 1-8 (patch_switch.h, patch_pads.h)
 //   ch 16 CC 51/52 Device Select / Device Lock (right of the knobs; observed),
 //         102/103 track < >, 104/105 buttons right of the pads, 106/107 left of the pads,
@@ -81,16 +81,11 @@ inline int pot_cc(uint8_t cc) {
     return -1;
 }
 // Pad Custom Mode 1, PATCH (Shift + bottom pad 5): the top row loads
-// patches 1-8 (ch 15, lib/patch_switch.h), the bottom row
-// recalls presets 1-8 of the running patch (ch 14); the notes are in
-// lib/patch_pads.h (white keys 60-72, as Components wrote them). The Drum
-// pad mode (Shift + the pad marked Drum) is the playing layer: top row
-// presets, bottom row the performance pads. preset_note: the preset a message asks
-// for, or -1.
-const uint8_t kPresetChannel = kPresetPadChannel;  // ch 14, 0-based
-inline int preset_note(uint8_t status, uint8_t d1, uint8_t d2) {
-    return status == (0x90 | kPresetChannel) && d2 > 0 ? patch_pad(d1) : -1;
-}
+// patches 1-8 (ch 15), the bottom row patches 9-16 (ch 14; it recalled
+// presets until 2026-12-05), both in lib/patch_switch.h; the notes are in
+// lib/patch_pads.h (white keys 60-72, as Components wrote them). No
+// controller acts on them. The Drum pad mode (Shift + the pad marked Drum)
+// is the playing layer: top row presets, bottom row the performance pads.
 // Fader buttons (CC 11-19): the factory Faders mode makes them toggles, one
 // press sends 127, the next 0. Every patch acts on every message, so each
 // press acts (Nuno asked, 2026-12-01); the button's light only alternates.
@@ -447,12 +442,8 @@ struct Launchkey {
     void midi(uint8_t status, uint8_t d1, uint8_t d2) {
         const uint8_t type = status & 0xF0, ch = status & 0x0F;
         const int pc = type == 0xB0 && ch == 0 ? pot_cc(d1) : -1;
-        const int pn = preset_note(status, d1, d2);
         if (pc >= 0) {
             on_pot(pc >> 3, pc & 7, d2, d1);
-        } else if (pn >= 0) {
-            apply_preset(pn);
-            push_event(EV_PRESET, (uint8_t)pn, 0, 0);
         } else if (type == 0xB0 && ch == 0) {
             if (d1 >= 71 && d1 <= 79) on_fader(d1 - 71, d2);
             else if (d1 >= 11 && d1 <= 19) on_button(d1 - 11);

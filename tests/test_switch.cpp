@@ -1,6 +1,7 @@
 // Host tests for the patch switcher's gesture (lib/patch_switch.h). make test
 #include <cstdio>
 #include <cstring>
+#include <string>
 
 #include "../lib/patch_switch.h"
 
@@ -22,16 +23,119 @@ static int cc16(uint8_t n, uint8_t v) { return ps.midi(0xBF, n, v); }
 static int pad(uint8_t note, uint8_t v = 100) { return ps.midi(0x99, note, v); }
 static void wait_ms(int ms) { for (int i = 0; i < ms * 3; i++) ps.tick(); }
 
+// The slot list (/slots.txt): look slot s up in text fed in pieces of
+// `piece` bytes (0 = all at once), as the object reads it.
+struct Look { int r; char path[kSlotPathMax]; int bad, first; };
+static Look look(const char *text, int s, int piece = 0) {
+    Look o;
+    SlotLookup L;
+    L.begin(s);
+    const int n = (int)std::strlen(text);
+    if (piece <= 0) L.feed(text, n);
+    else for (int i = 0; i < n; i += piece) L.feed(text + i, n - i < piece ? n - i : piece);
+    o.r = L.finish(o.path);
+    o.bad = L.bad;
+    o.first = L.first_bad;
+    return o;
+}
+
+static void test_slot_file() {
+    // the repo's patches/slots.txt names exactly the compiled table
+    {
+        FILE *fp = std::fopen("patches/slots.txt", "rb");
+        CHECK(fp, "patches/slots.txt missing (run from the repo root)");
+        static char text[kSlotFileMax + 1];
+        const size_t n = fp ? std::fread(text, 1, kSlotFileMax, fp) : 0;
+        if (fp) std::fclose(fp);
+        text[n] = 0;
+        CHECK(n < (size_t)kSlotFileMax, "patches/slots.txt is longer than the %d bytes read", kSlotFileMax);
+        for (int sl = 0; sl < kNumSlotsMax; sl++) {
+            const Look o = look(text, sl, kSlotChunk);
+            const char *want = kSwitchSlots[sl];
+            CHECK(o.bad == 0, "patches/slots.txt: %d bad line(s), first %d", o.bad, o.first);
+            CHECK((want == 0 && o.r == SLOT_FREE) || (want && o.r == SLOT_NAME && std::strcmp(o.path, want) == 0),
+                  "slot %d: slots.txt says %s, the compiled table %s", sl + 1, o.r == SLOT_NAME ? o.path : "free",
+                  want ? want : "free");
+        }
+    }
+    // comments, blank and dash lines, a trailing comment, CR LF, no final newline
+    {
+        const char *t = "# header\r\n  # indented comment\r\nquartet_v1   # startup\r\n\r\n-\r\n \t \r\nraw-2_v1\t\r\nlast_v1";
+        static const char *const want[] = {"/quartet_v1/patch.bin", 0, 0, 0, "/raw-2_v1/patch.bin", "/last_v1/patch.bin", 0};
+        for (int piece : {0, 1, 3, 7, 128})
+            for (int sl = 0; sl < 7; sl++) {
+                const Look o = look(t, sl, piece);
+                CHECK(o.bad == 0, "comments file: %d bad", o.bad);
+                CHECK((want[sl] == 0 && o.r == SLOT_FREE && o.path[0] == 0) ||
+                          (want[sl] && o.r == SLOT_NAME && std::strcmp(o.path, want[sl]) == 0),
+                      "comments file, piece %d, slot %d: %s", piece, sl + 1, o.r == SLOT_NAME ? o.path : "free");
+            }
+    }
+    // names: 31 characters pass, 32 do not; bad characters; the slots after a
+    // bad line keep their numbers
+    {
+        char t[256];
+        const char *n31 = "abcdefghijklmnopqrstuvwxyz01234";
+        std::snprintf(t, sizeof t, "%s\n%sX\nmy patch\na/b\nok_v1\n\xc3\xa9t\xc3\xa9\n..\nend_v1\n", n31, n31);
+        Look o = look(t, 0);
+        char want[kSlotPathMax];
+        std::snprintf(want, sizeof want, "/%s/patch.bin", n31);
+        CHECK(o.r == SLOT_NAME && std::strcmp(o.path, want) == 0, "a 31-character name: %s", o.path);
+        CHECK(o.bad == 5 && o.first == 2, "bad lines %d (want 5), first %d (want 2)", o.bad, o.first);
+        for (int sl : {1, 2, 3, 5, 6}) CHECK(look(t, sl).r == SLOT_FREE, "slot %d (a bad name) is not free", sl + 1);
+        o = look(t, 4);
+        CHECK(o.r == SLOT_NAME && std::strcmp(o.path, "/ok_v1/patch.bin") == 0, "slot 5 after bad lines: %s", o.path);
+        o = look(t, 7);
+        CHECK(o.r == SLOT_NAME && std::strcmp(o.path, "/end_v1/patch.bin") == 0, "slot 8: %s", o.path);
+        // a very long line (a comment after it does not rescue it)
+        std::string longline(300, 'a');
+        longline += " # x\nnext_v1\n";
+        o = look(longline.c_str(), 0, 5);
+        CHECK(o.r == SLOT_FREE && o.bad == 1 && o.first == 1, "a 300-character line: r %d bad %d", o.r, o.bad);
+        o = look(longline.c_str(), 1, 5);
+        CHECK(o.r == SLOT_NAME && std::strcmp(o.path, "/next_v1/patch.bin") == 0, "the line after it: %s", o.path);
+    }
+    // more than 16 slot lines: the rest are counted and ignored; fewer: free
+    {
+        std::string t;
+        for (int i = 0; i < 18; i++) t += "p" + std::to_string(i) + "\n";
+        const Look o = look(t.c_str(), 15);
+        CHECK(o.r == SLOT_NAME && std::strcmp(o.path, "/p15/patch.bin") == 0 && o.bad == 2 && o.first == 17,
+              "18 slot lines: slot 16 %s, bad %d first %d", o.path, o.bad, o.first);
+        CHECK(look(t.c_str(), 16).r == SLOT_FREE, "a 17th slot was found");
+        CHECK(look("a_v1\n", 5).r == SLOT_FREE && look("", 0).r == SLOT_FREE, "slots past the file are not free");
+    }
+    // what a switch loads: the file's patch, a slot the file keeps free, or
+    // without the file (r = -1) the compiled table
+    {
+        const char *p = "/x_v1/patch.bin";
+        CHECK(slot_choice(1, p, 3) == p, "the file's patch");
+        CHECK(slot_choice(0, p, 0) == 0, "a slot the file keeps free loaded something");
+        for (int sl = 0; sl < kNumSwitchSlots; sl++)
+            CHECK(slot_choice(-1, p, sl) == kSwitchSlots[sl], "no file: slot %d is not the compiled one", sl + 1);
+        CHECK(slot_choice(-1, p, 16) == 0 && slot_choice(-1, p, -1) == 0, "out-of-range slot");
+    }
+}
+
 int main() {
-    // The slots, top pads 1-8 (Nuno's order, 2026-12-03); the docs list them so
+    test_slot_file();
+    // The slots: top pads 1-8 (Nuno's order, 2026-12-03), bottom pads 9-16
+    // (2026-12-05: 9-13 the new and the returning patches, 14-16 free); the
+    // docs list them so.
     {
         static const char *const want[] = {"quartet", "raw", "dexed", "groove",
-                                           "freak", "grains", "aeolian", "westcoast"};
-        CHECK(kNumSwitchSlots == 8, "%d slots", kNumSwitchSlots);
-        for (int i = 0; i < 8 && i < kNumSwitchSlots; i++) {
+                                           "freak", "grains", "aeolian", "westcoast",
+                                           "pads", "strings", "duo", "soliton", "dream", 0, 0, 0};
+        CHECK(kNumSwitchSlots == 16, "%d slots", kNumSwitchSlots);
+        for (int i = 0; i < 16 && i < kNumSwitchSlots; i++) {
+            if (!want[i]) {
+                CHECK(kSwitchSlots[i] == 0, "slot %d should be free: %s", i + 1, kSwitchSlots[i]);
+                continue;
+            }
             char path[40];
             std::snprintf(path, sizeof path, "/%s_v1/patch.bin", want[i]);
-            CHECK(std::strcmp(kSwitchSlots[i], path) == 0, "slot %d is %s, not %s", i + 1, kSwitchSlots[i], path);
+            CHECK(kSwitchSlots[i] && std::strcmp(kSwitchSlots[i], path) == 0, "slot %d is %s, not %s", i + 1,
+                  kSwitchSlots[i] ? kSwitchSlots[i] : "free", path);
         }
     }
     ps.init();
@@ -64,10 +168,9 @@ int main() {
     CHECK(pad(40) == -1, "loaded after 3 s of holding");
     cc16(107, 0);
 
-    // while held: bottom pads and pad releases
-    // do nothing, and the hold stays for a top pad; pads 7, 8 are aeolian, westcoast
+    // while held: a pad release does nothing, and the hold stays for a pad;
+    // top pads 7, 8 are aeolian, westcoast
     cc16(107, 127);
-    CHECK(pad(36) == -1, "bottom pad loaded a patch");
     CHECK(pad(40, 0) == -1, "a pad release loaded a patch");
     CHECK(pad(51) == 7, "pad 8 = westcoast");
     cc16(107, 127);
@@ -76,6 +179,19 @@ int main() {
     CHECK(pad(40) == 0, "then pad 1 = quartet");
     cc16(107, 0);
 
+    // held + a bottom pad: slots 9-16 (notes 36-39 = bottom pads 1-4, 44-47 = 5-8)
+    {
+        static const uint8_t bottom[8] = {36, 37, 38, 39, 44, 45, 46, 47};
+        for (int i = 0; i < 8; i++) {
+            cc16(107, 127);
+            CHECK(pad(bottom[i]) == 8 + i, "held + bottom pad %d should be slot %d", i + 1, 9 + i);
+            cc16(107, 0);
+        }
+        CHECK(pad(36) == -1, "a bottom pad without the button loaded a patch");
+        cc16(107, 127);
+        CHECK(pad(52) == -1 && pad(35) == -1, "a note outside the pads loaded a patch");
+        cc16(107, 0);
+    }
     // the other buttons, and the old gesture, do nothing
     cc16(51, 127); cc16(52, 127); cc16(106, 127);
     CHECK(pad(40) == -1, "Device Select + Device Lock no longer arm");
@@ -108,8 +224,16 @@ int main() {
     CHECK(ps.midi(0xAE, patch_pad_note(3), 90) == -1, "PATCH pad pressure loaded a patch");
     CHECK(ps.midi(0x9E, 61, 90) == -1 && ps.midi(0x9E, 3, 90) == -1 && ps.midi(0x9E, 59, 90) == -1 &&
           ps.midi(0x9E, 73, 90) == -1, "a ch 15 note that is not a pad loaded");
-    CHECK(ps.midi(0x9D, patch_pad_note(2), 90) == -1 && ps.midi(0x99, patch_pad_note(2), 90) == -1,
-          "ch 14 (presets) or ch 10 loaded a patch");
+    // the bottom row (ch 14) loads slots 9-16 at once (presets until 2026-12-05)
+    for (int n = 0; n < 8; n++) CHECK(ps.midi(0x9D, patch_pad_note(n), 90) == 8 + n, "PATCH bottom pad %d", n + 1);
+    CHECK(ps.midi(0x9D, patch_pad_note(3), 0) == -1 && ps.midi(0x8D, patch_pad_note(3), 0) == -1 &&
+          ps.midi(0xAD, patch_pad_note(3), 90) == -1 && ps.midi(0x9D, 61, 90) == -1,
+          "a ch 14 release, pressure or black key loaded a patch");
+    CHECK(ps.midi(0x9C, patch_pad_note(2), 90) == -1 && ps.midi(0x99, patch_pad_note(2), 90) == -1,
+          "ch 13 or ch 10 (no button held) loaded a patch");
+    // a free slot is returned as asked for; patch_switch.axo logs it and loads nothing
+    for (int n = 5; n < 8; n++) CHECK(ps.midi(0x9D, patch_pad_note(n), 90) == 8 + n && !kSwitchSlots[8 + n],
+                                      "PATCH bottom pad %d: slot %d should be free", n + 1, 9 + n);
 
     if (failures) {
         printf("%d failure(s)\n", failures);

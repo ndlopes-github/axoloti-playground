@@ -71,6 +71,12 @@ const uint32_t kWStrike = 96;                         // 2 ms at 48 kHz
 // steps v reaches u (1 - (1 - kWOn)^96) = 0.7364 u from 0, so a drive of
 // vel / 0.7364 brings a closed gate to v = vel (v is clamped to 1).
 const float kWStrikeDrive = 1.358f;
+// The ping's height: a strike opens the gate to kWPingFloor + (1 - kWPingFloor) vel,
+// not to vel itself. With the light setting both the gain (v^2) and the
+// cutoff (20 Hz 2^(10 v)), a ping to vel left COMBO presets at -28 dBFS
+// at velocity 0.5 and -45 dBFS (cutoff 160 Hz) at 0.3: silent to Nuno
+// (2026-12-05). From 0.6 the softest key still opens to 1.3 kHz.
+const float kWPingFloor = 0.6f;
 const float kWMinDecay = 0.02f;                       // s: keeps the vactrol's Euler step stable
 const float kWMaxInc = 0.45f;                         // phase increment clamp (|inc| < 1/2)
 const float kWHpG = 0.000490633f;                     // one-pole TPT G for 15 Hz at 96 kHz: g/(1 + g), g = tan(pi 15/96000)
@@ -340,7 +346,7 @@ struct WestVoice {
 
             for (int i = sb * kWSub; i < (sb + 1) * kWSub; i++) {
                 fstep(st, rr, key, fmode, up, down);
-                const float drive = ping ? (sk > 0 ? kWStrikeDrive * velo : 0.0f) : shape(rr, fresp);
+                const float drive = ping ? (sk > 0 ? kWStrikeDrive * (kWPingFloor + (1.0f - kWPingFloor) * velo) : 0.0f) : shape(rr, fresp);
                 if (sk > 0) sk--;
                 vstep(vv, clampf(drive + bias, 0.0f, kWStrikeDrive + 1.0f), koff, klin);
                 for (int o = 0; o < kRawOver; o++) {

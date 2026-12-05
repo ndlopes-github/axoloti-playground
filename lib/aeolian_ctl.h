@@ -18,8 +18,8 @@
 // plucks every string, Capture MIDI = dice, Undo = reset. Mod wheel: more
 // wind (up to x2); pitch bend: string tension, +-2 semitones.
 // Pads: top = presets 0-7, bottom = GUST, CALM, STORM, PLUCK, MUTE, SLACK,
-// THROW, SWELL (while held, by pressure); PATCH pad mode bottom row =
-// presets.
+// THROW, SWELL (while held, by pressure). The PATCH pad mode's rows load
+// patches (lib/patch_switch.h).
 //
 // Results go on two buses: the AeoBus (the harp) and freak's Bus (delay,
 // reverb, volume: fx_delay_st and fx_reverb work unchanged).
@@ -363,10 +363,7 @@ struct AeolianCtl {
 
     void midi(uint8_t status, uint8_t d1, uint8_t d2) {
         const uint8_t type = status & 0xF0, ch = status & 0x0F;
-        const int pn = preset_note(status, d1, d2);
-        if (pn >= 0) {
-            apply_preset(pn);  // PATCH pad mode, bottom row
-        } else if (type == 0x90 && ch == 0) {
+        if (type == 0x90 && ch == 0) {
             if (d2 > 0) key_on(d1, d2);  // releases do nothing: the harp keeps its tuning
         } else if (type == 0xB0 && ch == 0) {
             const int pc = pot_cc(d1);

@@ -1,6 +1,7 @@
-% All the cheat sheets in one document: a cover page (contents, the
-% Launchkey set-up every patch shares, the common ground) and the eight
-% manuals (2-5 pages each), in the patch switcher's order. Build: make cheatsheet.
+% All the cheat sheets in one document: a cover (contents, the Launchkey
+% set-up every patch shares, the common ground) and the manuals (3-5 pages
+% each), in the patch switcher's order (16 slots since 2026-12-05: the PATCH
+% pads' top row 1-8, bottom row 9-16). Build: make cheatsheet.
 % The sheets keep their own sources (docs/*cheatsheet.tex, one per patch,
 % each named by its controller header); this file only binds them.
 % With \def\ipad{} first (jobname cheatsheets_ipad) it binds the iPad
@@ -25,7 +26,7 @@
 \usepackage{tabularx}
 \usepackage{pdfpages}
 \usepackage[hidelinks,bookmarksopen]{hyperref}
-\hypersetup{pdftitle={axoloti-playground: cheat sheets}, pdfsubject={Axoloti Core + Launchkey 49 MK3, eight patches}}
+\hypersetup{pdftitle={axoloti-playground: cheat sheets}, pdfsubject={Axoloti Core + Launchkey 49 MK3, the patches}}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
 
@@ -42,31 +43,40 @@
 
 % ---------------------------------------------------------------- the cards
 \newcommand{\cardcontents}{%
-\begin{card}{Contents (pad = PATCH top-row pad, and the switcher's slot)}
-\renewcommand{\arraystretch}{1.25}
+\begin{card}{Contents: slot = PATCH pad (top 1--8, bottom 9--16)}
+\renewcommand{\arraystretch}{1.18}
 \begin{tabularx}{\linewidth}{@{}c>{\bfseries}lLr@{}}
-pad & patch & & page \\
-1 & \sheet{sh:quartet}{quartet} & four-voice analog-style polysynth; filters the audio input; the startup patch & \pageref{sh:quartet} \\
-2 & \sheet{sh:raw}{raw} & two-oscillator monosynth; filters the audio input & \pageref{sh:raw} \\
-3 & \sheet{sh:dexed}{dexed} & 6-operator FM, 6 voices (Dexed's engines): 136 sounds, electric pianos, poly brass, FM basses & \pageref{sh:dexed} \\
-4 & \sheet{sh:groove}{groove} & real-time looper: drums and a 4-voice chord synth & \pageref{sh:groove} \\
+slot & patch & & page \\
+1 & \sheet{sh:quartet}{quartet} & four-voice analog-style poly; the startup patch & \pageref{sh:quartet} \\
+2 & \sheet{sh:raw}{raw} & two-oscillator monosynth & \pageref{sh:raw} \\
+3 & \sheet{sh:dexed}{dexed} & 6-operator FM, six voices, 136 sounds & \pageref{sh:dexed} \\
+4 & \sheet{sh:groove}{groove} & looper: drums and a 4-voice chord synth & \pageref{sh:groove} \\
 5 & \sheet{sh:freak}{freak} & 3-voice digital synth, 34 shapes; in flash too & \pageref{sh:freak} \\
 6 & \sheet{sh:grains}{grains} & mono granular synth, samples on the card & \pageref{sh:grains} \\
-7 & \sheet{sh:aeolian}{aeolian} & wind harp: eight strings driven by the wind & \pageref{sh:aeolian} \\
-8 & \sheet{sh:westcoast}{westcoast} & four complex oscillators into low-pass gates & \pageref{sh:westcoast} \\
+7 & \sheet{sh:aeolian}{aeolian} & wind harp: eight strings in the wind & \pageref{sh:aeolian} \\
+8 & \sheet{sh:westcoast}{westcoast} & complex oscillators into low-pass gates & \pageref{sh:westcoast} \\
+9 & \sheet{sh:pads}{pads} & spectral pads: five voices & \pageref{sh:pads} \\
+10 & \sheet{sh:strings}{strings} & divide-down string ensemble & \pageref{sh:strings} \\
+11 & \sheet{sh:duo}{duo} & duophonic two-oscillator synth & \pageref{sh:duo} \\
+12 & \sheet{sh:soliton}{soliton} & fields under nonlinear equations & \pageref{sh:soliton} \\
+13 & \sheet{sh:dream}{dream} & generative: it plays itself, slowly & \pageref{sh:dream} \\
+14--16 & \textmd{free} & & \\
 \end{tabularx}
 \end{card}}
 \newcommand{\cardswitching}{%
 \begin{card}{Switching patches}
-\textbf{PATCH pad mode} (Shift + bottom pad 5): a top pad loads that patch, a bottom pad recalls preset 1--8 of
-the running patch. \textbf{Shift + the pad marked Drum} goes back to playing. Or hold \textbf{both buttons left of
-the pads} and tap a top pad. A patch that is not on the card is ignored. With no card in, freak starts from flash.
+\textbf{PATCH pad mode} (Shift + bottom pad 5): a top pad loads patch 1--8, a bottom pad patch 9--16.
+\textbf{Shift + the pad marked Drum} goes back to playing (its top pads are the presets). Or hold \textbf{both
+buttons left of the pads} and tap a pad: top = 1--8, bottom = 9--16. A free slot, or a patch that is not on the
+card, is ignored. With no card in, freak starts from flash.\\[0.6mm]
+\textbf{The slot list} is \texttt{/slots.txt} on the card: a folder name per line, \texttt{-} for a free slot
+(\texttt{patches/slots.txt}; every patch's \emph{Upload to SD Card} or Live writes it). A new patch later: add its
+line, upload that patch alone. Without the file, the list built into each patch decides.
 \end{card}}
 \newcommand{\cardnotyet}{%
-\begin{card}{Not yet tried on the Launchkey (2026-12-03)}
-groove's BEAT page and PERFORM pads (Shift + top pad 8, bottom pad 6: assumed), quartet's POLY 2, UNISON 2 and
-voice cards, raw's new filters and presets; all measured on the board. New pad order (2026-12-03): upload every
-patch again.
+\begin{card}{Not yet tried on the Launchkey (2026-12-05)}
+16 slots and the card's slot list: upload every patch again (all twelve; the switch changed in each), then try the
+PATCH pads' bottom row. pads, strings, duo and dream: measured with -runTest only (2026-12-05), not yet played. groove's BEAT page and PERFORM pads, quartet's POLY 2, UNISON 2 and voice cards, raw's new filters.
 \end{card}}
 \newcommand{\cardsetup}{%
 \begin{card}{The Launchkey set-up (Novation Components, once)}
@@ -76,7 +86,7 @@ mode & controls & message & ch \\
 Pots 1 & knobs 1--8 (factory: check) & CC 21--28 & 1 \\
 Pots 2 & knobs 1--8 & CC 41--48 & 1 \\
 Pots 3 & knobs 1--8 & CC 51--58 & 1 \\
-Pots 4 & knobs 1--8 (groove) & CC 81--88 & 1 \\
+Pots 4 & knobs 1--8 (groove, duo) & CC 81--88 & 1 \\
 Pads 1 & top row (momentary) & C3--C4, white keys (60--72) & 15 \\
        & bottom row (momentary) & C3--C4, white keys (60--72) & 14 \\
 Pads 2 & both rows (groove) & the same notes & 13 / 12 \\
@@ -92,8 +102,8 @@ Power On Modes pots Custom 1, pads Drum. Details: \texttt{docs/launchkey\_custom
 Shift + top pad 5 & knobs = SOUND page (pot mode 1) \\
 Shift + top pad 6 & knobs = MOD page (pot mode 2; FX if the patch has no MOD page) \\
 Shift + top pad 7 & knobs = FX page (pot mode 3) \\
-Shift + top pad 8 & knobs = BEAT page (pot mode 4; groove) \\
-Shift + bottom pad 5 & pads = PATCH mode: patches (top), presets (bottom) \\
+Shift + top pad 8 & knobs = pot mode 4: groove's BEAT, duo's MOD \\
+Shift + bottom pad 5 & pads = PATCH mode: patches 1--8 (top), 9--16 (bottom) \\
 Shift + bottom pad 6 & pads = PERFORM mode (pad mode 2; groove) \\
 Shift + Drum pad & pads = playing: presets (top), performance pads (bottom) \\
 fader button & every press acts (the light only alternates) \\
@@ -130,7 +140,13 @@ its brightness and feedback stand in for timbre, its operator envelopes for the 
 \patchrow{freak}{LFO rate, LFO amount, timbre, color, spice, env amt, cutoff, resonance}{FX / FX}{amp ADSR, mod ADSR}{filter mode, LFO target, LFO wave, mod > timbre, glide, key track, velocity > cutoff, delay, next}
 \patchrow{grains}{LFO rate, LFO amount, position, size, spice, env amt, cutoff, resonance}{GRAIN / FX}{amp ADSR, mod ADSR}{as freak (4 = mod > position)}
 \patchrow{aeolian}{gust rate, gusts, wind, coupling, air, body, bright, ring}{FX / FX}{string diameters}{strings on/off, next}
-\patchrow{westcoast}{drift rate, drift > timbre, func > timbre, func > FM, uncertainty, glide, LPG bias, bend range}{same page}{ratio, FM, shape, timbre, symmetry, rise, fall, LPG decay}{LPG mode, snap, func mode, func response, --, MO track, ping, --, next}}
+\patchrow{westcoast}{drift rate, drift > timbre, func > timbre, func > FM, uncertainty, glide, LPG bias, bend range}{same page}{ratio, FM, shape, timbre, symmetry, rise, fall, LPG decay}{LPG mode, snap, func mode, func response, --, MO track, ping, --, next}
+\patchrow{pads}{LFO rate, LFO > cutoff, vibrato, width, env > cutoff, low cut, cutoff, resonance}{BUILD / FX}{amp ADSR, filter ADSR}{filter mode, new take, LFO wave, --, glide, key track, velocity, delay, next}
+\patchrow{strings}{LFO rate, vibrato, ens depth, ens speed, split, env > cutoff, cutoff, resonance}{FX / FX}{key ADSR; bass, cello, viola, violin}{--, --, LFO wave, --, bass split/all, key track, velocity, ensemble, next}
+\patchrow{duo}{LFO freq, VCF S/H<>LFO, VCF AR<>ADSR, VCF mix<>kybd, VCA AR<>ADSR, VCA gain, VCF freq, resonance}{VCO 1 / VCO 2; MOD on pot 4}{ADSR; ring/noise, VCO 1, VCO 2; porta}{VCO 1 kybd/LF, S/H trig, sync, VCF type, ring/white/pink, saw/sq 1, saw/sq 2, porta, next}
+\patchrow{soliton}{LFO rate, LFO amount, timbre, color, spice, env amt, cutoff, resonance}{FIELD / FX}{amp ADSR, mod ADSR}{as freak}
+\patchrow{dream}{drift rate, drift, timbre, color, detune, width, cutoff, resonance}{GEN / FX}{key ADSR; deep, mid, high, air}{keys mode, glide, drift shape, delay, deep, mid, high, air (on/off), next}
+}
 \newcommand{\eachtitle}{Each patch on the common ground (SOUND = pot mode 1, MOD = pot mode 2, FX = pot mode 3)}
 
 % ---------------------------------------------------------------- the sheets
@@ -160,23 +176,22 @@ its brightness and feedback stand in for timbre, its operator envelopes for the 
 %---------------------------------------------------------------- iPad cover
 \hypertarget{contents}{}%
 {\fontsize{18}{20}\selectfont\bfseries axoloti-playground}\hspace{3mm}%
-{\fontsize{10}{12}\selectfont cheat sheets \textperiodcentered{} eight patches}\hfill
-{\fontsize{7.5}{9}\selectfont\color{black!55} 2026-12-03 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}\par
+{\fontsize{10}{12}\selectfont cheat sheets \textperiodcentered{} sixteen slots}\hfill
+{\fontsize{7.5}{9}\selectfont\color{black!55} 2026-12-05 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}\par
 {\fontsize{8.4}{10}\selectfont\color{black!60} Axoloti Core + Launchkey 49 MK3 (standalone mode). Tap a patch's name to go there;
 \(\blacktriangleleft\) contents, bottom left of every page, comes back here.}\par
 \vspace{0.5mm}
 \begin{multicols}{2}
 \cardcontents
-\cardswitching
 \columnbreak
-\cardsetup
+\cardswitching
 \cardgestures
 \end{multicols}
 \newpage
 \begin{multicols}{2}
-\cardcommon
+\cardsetup
 \cardnotyet
-\columnbreak
+\cardcommon
 \newcommand{\patchrow}[5]{%
   \begin{card}{#1}
   \renewcommand{\arraystretch}{1.12}
@@ -193,33 +208,37 @@ its brightness and feedback stand in for timbre, its operator envelopes for the 
 \else
 %---------------------------------------------------------------- A4 cover
 {\fontsize{18}{20}\selectfont\bfseries axoloti-playground}\hspace{3mm}%
-{\fontsize{10}{12}\selectfont cheat sheets \textperiodcentered{} Axoloti Core + Launchkey 49 MK3 (standalone mode) \textperiodcentered{} eight patches}\hfill
-{\fontsize{7.5}{9}\selectfont\color{black!55} 2026-12-03 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}
+{\fontsize{10}{12}\selectfont cheat sheets \textperiodcentered{} Axoloti Core + Launchkey 49 MK3 (standalone mode) \textperiodcentered{} sixteen slots}\hfill
+{\fontsize{7.5}{9}\selectfont\color{black!55} 2026-12-05 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}
 
 \vspace{3mm}
 \begin{minipage}[t]{88mm}\vspace{0pt}
 \cardcontents
+\end{minipage}\hfill
+\begin{minipage}[t]{90mm}\vspace{0pt}
 \cardswitching
 \cardnotyet
 \end{minipage}\hfill
-\begin{minipage}[t]{90mm}\vspace{0pt}
+\begin{minipage}[t]{92mm}\vspace{0pt}
 \cardsetup
 \cardgestures
-\end{minipage}\hfill
-\begin{minipage}[t]{92mm}\vspace{0pt}
-\cardcommon
 \end{minipage}
 
-\vspace{1mm}
+\newpage
+\begin{minipage}[t]{92mm}\vspace{0pt}
+\cardcommon
+\end{minipage}\hfill
+\begin{minipage}[t]{184mm}\vspace{0pt}
 \begin{card}{\eachtitle}
 \fontsize{7}{8.4}\selectfont
 \renewcommand{\arraystretch}{1.2}
 \newcommand{\patchrow}[5]{#1 & #2 & #3 & #4 & #5 \\}
-\begin{tabularx}{\linewidth}{@{}>{\bfseries}l >{\raggedright\arraybackslash}p{78mm} >{\raggedright\arraybackslash}p{40mm} L L@{}}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}l >{\raggedright\arraybackslash}p{50mm} >{\raggedright\arraybackslash}p{19mm} L L@{}}
  & SOUND knobs 1--8 & pot modes 2 / 3 & faders 1--8 & fader buttons 1--9 \\
 \patchrows
 \end{tabularx}
 \end{card}
+\end{minipage}
 \fi
 
 \bindsheet{quartet_cheatsheet}{1 quartet}{sh:quartet}
@@ -230,4 +249,9 @@ its brightness and feedback stand in for timbre, its operator envelopes for the 
 \bindsheet{grains_cheatsheet}{6 grains}{sh:grains}
 \bindsheet{aeolian_cheatsheet}{7 aeolian}{sh:aeolian}
 \bindsheet{westcoast_cheatsheet}{8 westcoast}{sh:westcoast}
+\bindsheet{pads_cheatsheet}{9 pads}{sh:pads}
+\bindsheet{strings_cheatsheet}{10 strings}{sh:strings}
+\bindsheet{duo_cheatsheet}{11 duo}{sh:duo}
+\bindsheet{soliton_cheatsheet}{12 soliton}{sh:soliton}
+\bindsheet{dream_cheatsheet}{13 dream}{sh:dream}
 \end{document}

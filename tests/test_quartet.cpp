@@ -961,9 +961,12 @@ static void test_controls() {
     CHECK(qbus().ensemble != ens0 && qc.porta != porta0 && P.env_inv != inv0 && P.vca_gate != gate0,
           "button 5, button 7, button 8, Stop");
     CHECK(P.glide == (qc.porta ? 2.0f : 0.0f), "button 8 does not switch the portamento: glide %g", P.glide);
-    // PATCH pad mode, bottom row: ch 14, pads 1-8 = presets 1-8
-    qc.midi(0x9D, patch_pad_note(6), 100); qc.tick();
-    CHECK(qc.preset == 6 && qc.fader[QF_INPUT] == 100, "PATCH bottom pad 7 is not preset 7");
+    // PATCH pad mode, bottom row (ch 14): patches 9-16 since 2026-12-05, not presets
+    {
+        const int p0 = qc.preset;
+        qc.midi(0x9D, patch_pad_note(6), 100); qc.tick();
+        CHECK(qc.preset == p0 && qc.fader[QF_INPUT] == 100, "PATCH bottom pad 7 (ch 14) changed the preset");
+    }
     // every preset publishes finite, in-range values
     for (int i = 0; i < kNumQPresets; i++) {
         qc.apply_preset(i);

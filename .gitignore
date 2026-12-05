@@ -38,3 +38,11 @@ docs/*_ipad.chap
 tests/render_dexed
 tests/render_west
 tests/render_quartet_presets
+tests/run_strings
+tests/render_strings
+tests/run_pads
+tests/render_pads
+tests/run_dream
+tests/render_dream
+tests/run_duo
+tests/render_duo

@@ -10,8 +10,9 @@ R=$(cd "$(dirname "$0")/.." && pwd)
 S=$(mktemp -d)
 trap 'rm -rf "$S"' EXIT
 cd "$R"
-make -s render render_grains render_groove render_aeolian render_raw render_dexed render_west render_quartet_presets
-mkdir -p "$S/raw" "$S/grains" "$S/aeolian" docs/audio
+make -s render render_grains render_groove render_aeolian render_raw render_dexed render_west render_quartet_presets \
+  render_pads render_strings render_duo render_soliton render_dream
+mkdir -p "$S/raw" "$S/grains" "$S/aeolian" "$S/soliton" docs/audio
 
 ./tests/render_quartet_presets "$S/quartet.wav" > /dev/null
 ./tests/render_raw "$S/raw" > /dev/null
@@ -24,6 +25,11 @@ setarch "$(uname -m)" -R ./tests/render_freak "$S/freak.wav" presets > /dev/null
 ./tests/render_grains "$S/grains" > /dev/null
 ./tests/render_aeolian "$S/aeolian" > /dev/null
 ./tests/render_west "$S/westcoast.wav" > /dev/null
+./tests/render_pads "$S/pads.wav" > /dev/null
+./tests/render_strings "$S/strings.wav" > /dev/null
+./tests/render_duo "$S/duo.wav" > /dev/null
+./tests/render_soliton "$S/soliton" > /dev/null  # its own phrase: C3, then G3 and C4 over it
+./tests/render_dream "$S/dream.wav" > /dev/null    # through its delay and reverb (needs the firmware tree)
 
 join() {  # out.wav, seconds kept of each (0: all), files...
     local out=$1 trim=$2; shift 2
@@ -50,6 +56,7 @@ encode() {  # in.wav, name
 join "$S/raw_all.wav" 0 "$S"/raw/raw_preset_{0..7}.wav
 join "$S/grains_all.wav" 0 "$S"/grains/grains_preset_{0..7}.wav
 join "$S/aeolian_all.wav" 12 "$S"/aeolian/aeolian_preset_{0..7}.wav
+join "$S/soliton_all.wav" 0 "$S"/soliton/soliton_preset_{0..7}.wav
 encode "$S/quartet.wav" quartet
 encode "$S/raw_all.wav" raw
 encode "$S/dexed.wav" dexed
@@ -59,3 +66,8 @@ encode "$S/freak.wav" freak
 encode "$S/grains_all.wav" grains
 encode "$S/aeolian_all.wav" aeolian
 encode "$S/westcoast.wav" westcoast
+encode "$S/pads.wav" pads
+encode "$S/strings.wav" strings
+encode "$S/duo.wav" duo
+encode "$S/soliton_all.wav" soliton
+encode "$S/dream.wav" dream

@@ -2,8 +2,9 @@
 % cut out (outline and grey windows) and lay over the controller.
 %   block 1: the knobs, the 16 pads and the buttons on either side of them;
 %   block 2: the nine faders and their buttons, with the transport legend.
-% Pages 1-2 quartet, 3-4 raw, 5-6 dexed, 7-8 groove, 9-10 freak, 11-12 grains, 13-14 aeolian, 15-16 westcoast
-% (the switcher's order). Build: make overlays.
+% Pages 1-2 quartet, 3-4 raw, 5-6 dexed, 7-8 groove, 9-10 freak, 11-12 grains, 13-14 aeolian, 15-16 westcoast,
+% 17-18 pads, 19-20 strings, 21-22 duo, 23-24 soliton, 25-26 dream (the switcher's order).
+% Build: make overlays.
 % The labels and colours are in docs/overlay_labels.tex (one macro per
 % patch, shared with the label strips, docs/overlays_strips.tex); they come
 % from lib/*_ctl.h, as on the cheat sheets.
@@ -138,7 +139,7 @@
     \textbf{PITCH} \Pbend\\
     \textbf{MOD} \Pmodw\\[0.8mm]
     \textbf{PADS} top row: \Ptopcap; bottom: \Pbotcap\\[0.8mm]
-    \textbf{PATCH} (Shift + bottom pad 5): top patches, bottom \Ppatchrow};
+    \textbf{PATCH} (Shift + bottom pad 5): top patches 1--8, bottom \Ppatchrow};
 \end{scope}}
 
 %------------------------------------------------------------------ block 2
@@ -227,5 +228,24 @@
 
 %======================================================================== westcoast
 \Labwestcoast
+\pages
+
+%======================================================================== pads
+\Labpads
+\pages
+
+%======================================================================== strings
+\Labstrings
+\pages
+
+%======================================================================== duo
+\Labduo
+\pages
+\def\Ptopy{0.62}\def\Ptoplead{}\def\Pknobsup{}\def\Ppotsy{1.80}
+%======================================================================== soliton
+\Labsoliton
+\pages
+%======================================================================== dream
+\Labdream
 \pages
 \end{document}

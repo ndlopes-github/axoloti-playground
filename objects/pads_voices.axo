@@ -1,0 +1,41 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="pads_voices" uuid="65ed559b-f089-4cd3-a73c-afe18a53a1d9">
+      <sDescription>The pads patch's five voices: each plays its octave's spectral wavetable (built by pads_build) at the key's pitch, left and right half a table apart, through an amp envelope, a filter envelope and a stereo state-variable filter, with glide; then the LOW CUT high-pass. Held notes crossfade into rebuilt tables. Settings and notes come from the pads_ctl bus, so it only works next to one (and next to pads_build). The code is lib/pads_voice.h.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets>
+         <frac32buffer name="l"/>
+         <frac32buffer name="r"/>
+      </outlets>
+      <displays/>
+      <params/>
+      <attribs/>
+      <includes>
+         <include>../lib/pads_ctl.h</include>
+      </includes>
+      <code.declaration><![CDATA[freak::PadVoice pv[freak::kPadVoices];
+freak::PadMix mix;
+float L[BUFSIZE], R[BUFSIZE];]]></code.declaration>
+      <code.init><![CDATA[for (int i = 0; i < freak::kPadVoices; i++) pv[i].init((uint32_t)i + 1);
+mix.init();]]></code.init>
+      <code.krate><![CDATA[const freak::PadBus &b = freak::pbus();
+const freak::PadTables &T = freak::padtab();
+for (int i = 0; i < BUFSIZE; i++) L[i] = R[i] = 0.0f;
+int fades = 0;  // crossfades still running: a rebuild starts new ones only below kPadMaxFades
+for (int i = 0; i < freak::kPadVoices; i++) fades += pv[i].xf > 0;
+for (int i = 0; i < freak::kPadVoices; i++) {
+   freak::PadVoice &v = pv[i];
+   v.note = b.note[i];
+   v.gate = b.gate[i];
+   v.trig = b.trig[i];
+   v.vel = b.vel[i];
+   v.render(b.P, T, L, R, &fades);
+}
+mix.process(b.hpf_hz, L, R);
+for (int i = 0; i < BUFSIZE; i++) {
+   outlet_l[i] = (int32_t)(freak::clampf(L[i], -1.0f, 1.0f) * (1 << 27));
+   outlet_r[i] = (int32_t)(freak::clampf(R[i], -1.0f, 1.0f) * (1 << 27));
+}]]></code.krate>
+   </obj.normal>
+</objdefs>

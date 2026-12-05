@@ -1,0 +1,646 @@
+// Host tests for the duo patch (lib/duo_voice.h, lib/duo_ctl.h).
+//   make test_duo
+//
+// Exact results: the keyboard's two voltages (lowest key, interval to the
+// highest; memory after release), the sync reset (VCO2's phase after every
+// VCO1 edge is VCO1's time since its edge times VCO2's step), the ring as
+// the XOR of the two pulses, the controller's pages, buttons, pickup and
+// presets. Measured and printed: tuning, duophony, transpose and bend,
+// the portamento's RC, the envelopes' times, the LFO restart and the repeat
+// modes, the S/H, the filters' slopes and their self-oscillation from
+// RESONANCE 1/2, aliasing, every preset's level (each must reach -20 dBFS),
+// bounds over random settings.
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <algorithm>
+#include <vector>
+
+#include "../lib/duo_ctl.h"
+
+using namespace freak;
+
+static int failures = 0;
+#define CHECK(cond, ...)                                    \
+    do {                                                    \
+        if (!(cond)) {                                      \
+            failures++;                                     \
+            std::printf("FAIL %s:%d: ", __FILE__, __LINE__); \
+            std::printf(__VA_ARGS__);                       \
+            std::printf("\n");                              \
+        }                                                   \
+    } while (0)
+
+static const double kPiD = 3.14159265358979323846;
+
+static void fft(std::vector<double> &re, std::vector<double> &im) {
+    const size_t n = re.size();
+    for (size_t i = 1, j = 0; i < n; i++) {
+        size_t bit = n >> 1;
+        for (; j & bit; bit >>= 1) j ^= bit;
+        j ^= bit;
+        if (i < j) { std::swap(re[i], re[j]); std::swap(im[i], im[j]); }
+    }
+    for (size_t len = 2; len <= n; len <<= 1) {
+        const double a = -2.0 * kPiD / (double)len;
+        for (size_t i = 0; i < n; i += len)
+            for (size_t k = 0; k < len / 2; k++) {
+                const double c = std::cos(a * k), s = std::sin(a * k);
+                const double xr = re[i + k + len / 2] * c - im[i + k + len / 2] * s;
+                const double xi = re[i + k + len / 2] * s + im[i + k + len / 2] * c;
+                re[i + k + len / 2] = re[i + k] - xr; im[i + k + len / 2] = im[i + k] - xi;
+                re[i + k] += xr; im[i + k] += xi;
+            }
+    }
+}
+
+// Power spectrum (Hann window) of x, n a power of two.
+static std::vector<double> spectrum(const std::vector<float> &x, size_t n) {
+    std::vector<double> re(n), im(n, 0.0);
+    for (size_t i = 0; i < n; i++) re[i] = (i < x.size() ? x[i] : 0.0) * (0.5 - 0.5 * std::cos(2.0 * kPiD * i / (n - 1)));
+    fft(re, im);
+    std::vector<double> p(n / 2);
+    for (size_t i = 0; i < n / 2; i++) p[i] = re[i] * re[i] + im[i] * im[i];
+    return p;
+}
+
+// The frequency of the strongest bin above lo Hz, refined by a parabola
+// through the log powers of its neighbours.
+static double peak_hz(const std::vector<float> &x, double fs, double lo = 15.0) {
+    const size_t n = 1 << 16;
+    std::vector<double> p = spectrum(x, n);
+    size_t k = (size_t)(lo * n / fs) + 1, best = k;
+    for (; k + 1 < p.size(); k++) if (p[k] > p[best]) best = k;
+    const double a = std::log(p[best - 1] + 1e-30), b = std::log(p[best] + 1e-30), c = std::log(p[best + 1] + 1e-30);
+    const double d = 0.5 * (a - c) / (a - 2 * b + c);
+    return (best + d) * fs / n;
+}
+
+static double rms(const std::vector<float> &x, size_t from = 0) {
+    double s = 0;
+    for (size_t i = from; i < x.size(); i++) s += (double)x[i] * x[i];
+    return std::sqrt(s / (double)(x.size() - from));
+}
+
+// A plain bus: VCO1 saw at full, filter open, VCA on the ADSR, sustain 1.
+static DuoBus plain_bus() {
+    DuoBus b;
+    std::memset(&b, 0, sizeof(b));
+    b.cv_lo = 60.0f;
+    b.pw1 = b.pw2 = 0.5f;
+    b.lvl1 = 1.0f;
+    b.lfo_hz = 2.0f;
+    b.vcf_type = DUO_TYPE2;
+    b.vcf_oct = 10.0f;
+    b.vca_adsr = 1.0f;
+    b.a_a = 0.005f; b.a_d = 0.1f; b.a_s = 1.0f; b.a_r = 0.05f;
+    b.r_a = 0.005f; b.r_r = 0.05f;
+    b.level = 1.0f;
+    return b;
+}
+
+static void render_bus(DuoVoice &v, const DuoBus &b, std::vector<float> &out, int blocks) {
+    static const float in[kBlock] = {0.0f};
+    float o[kBlock];
+    for (int k = 0; k < blocks; k++) {
+        v.render(b, in, o);
+        for (int i = 0; i < kBlock; i++) out.push_back(o[i]);
+    }
+}
+
+static void test_log2() {
+    double worst = 0;
+    for (double hz = 0.05; hz < 30000; hz *= 1.0137) {
+        const double e = std::fabs((double)duo_log2_ratio((float)hz) - std::log2(hz / 440.0));
+        worst = std::max(worst, e);
+    }
+    std::printf("duo_log2_ratio: max error %.2e octave\n", worst);
+    CHECK(worst < 2e-4, "log2 error %.2e", worst);
+}
+
+static void test_keyboard() {
+    static DuoCtl c;
+    c.init();
+    DuoBus &B = duobus();
+    CHECK(!B.gate, "a gate at power-on");
+    auto on = [&](int n) { c.midi(0x90, (uint8_t)n, 100); c.tick(); };
+    auto off = [&](int n) { c.midi(0x80, (uint8_t)n, 0); c.tick(); };
+    on(60);
+    CHECK(B.gate && B.cv_lo == 60 && B.diff == 0 && B.trig == 1, "one key: lo %g diff %g trig %u", B.cv_lo, B.diff, B.trig);
+    on(67);
+    CHECK(B.cv_lo == 60 && B.diff == 7 && B.trig == 2, "two keys: lo %g diff %g trig %u", B.cv_lo, B.diff, B.trig);
+    on(55);
+    CHECK(B.cv_lo == 55 && B.diff == 12 && B.trig == 3, "three keys: lo %g diff %g", B.cv_lo, B.diff);
+    off(55);
+    CHECK(B.cv_lo == 60 && B.diff == 7 && B.trig == 3, "release the low key: lo %g diff %g trig %u", B.cv_lo, B.diff, B.trig);
+    off(67);
+    CHECK(B.cv_lo == 60 && B.diff == 0, "one left: lo %g diff %g", B.cv_lo, B.diff);
+    off(60);
+    CHECK(!B.gate && B.cv_lo == 60 && B.diff == 0, "all up: gate %d lo %g diff %g", B.gate, B.cv_lo, B.diff);
+    // HOLD and the pedal keep keys
+    c.midi(0xBF, 115, 127); c.tick();
+    on(50); off(50);
+    CHECK(B.gate && B.cv_lo == 50, "HOLD did not keep the key");
+    c.midi(0xBF, 115, 127); c.tick();
+    CHECK(!B.gate, "HOLD off did not release");
+    c.midi(0xB0, 64, 127); c.tick();
+    on(52); off(52);
+    CHECK(B.gate, "the pedal did not keep the key");
+    c.midi(0xB0, 64, 0); c.tick();
+    CHECK(!B.gate, "pedal up did not release");
+}
+
+// DuoOsc: the sync reset, the ring as XOR, the pulse widths.
+static void test_osc() {
+    DuoOsc o;
+    o.init();
+    const float dt1 = 261.6256f / kDuoRate, dt2 = 1.37f * 659.2551f / kDuoRate, w1 = 0.3f, w2 = 0.5f;
+    float sg[NUM_DS], nv[NUM_DS];
+    int bad_sync = 0, bad_xor = 0, resets = 0;
+    double worst = 0;
+    float p1prev = o.p1;
+    for (int n = 0; n < 200000; n++) {
+        o.step(dt1, 1.0f / dt1, dt2, 1.0f / dt2, w1, w2, true, sg, nv);
+        if (o.p1 < p1prev) {  // VCO1 wrapped in this sample: VCO2 restarted at its edge
+            resets++;
+            const double want = (double)(o.p1 / dt1) * dt2;
+            const double e = std::fabs((double)o.p2 - want);
+            worst = std::max(worst, e);
+            if (e > 1e-6) bad_sync++;
+        }
+        p1prev = o.p1;
+        const bool x = (nv[DS_PUL1] > 0) != (nv[DS_PUL2] > 0);
+        if ((nv[DS_RING] > 0) != x) bad_xor++;
+    }
+    std::printf("sync: %d resets, VCO2 phase after each within %.1e of (time since VCO1's edge) x dt2\n", resets, worst);
+    CHECK(resets > 500 && bad_sync == 0, "sync resets: %d bad of %d", bad_sync, resets);
+    CHECK(bad_xor == 0, "ring is not the XOR of the pulses in %d samples", bad_xor);
+    // duty cycles
+    o.init();
+    long hi1 = 0, hi2 = 0, n = 960000;
+    for (long k = 0; k < n; k++) {
+        o.step(dt1, 1.0f / dt1, dt2, 1.0f / dt2, w1, 0.05f, false, sg, nv);
+        hi1 += nv[DS_PUL1] > 0; hi2 += nv[DS_PUL2] > 0;
+    }
+    const double r1 = (double)hi1 / n, r2 = (double)hi2 / n;
+    std::printf("pulse duty: %.4f (w 0.30), %.4f (w 0.05)\n", r1, r2);
+    CHECK(std::fabs(r1 - 0.3) < 0.002 && std::fabs(r2 - 0.05) < 0.002, "duty %.4f %.4f", r1, r2);
+    // the band-limited signals follow the naive ones one sample late, away
+    // from the edges (residuals only within a sample of a step)
+    o.init();
+    float prev[NUM_DS] = {0, 0, 0, 0, 0};
+    int far = 0;
+    for (int k = 0; k < 20000; k++) {
+        o.step(dt1, 1.0f / dt1, dt2, 1.0f / dt2, w1, w2, false, sg, nv);
+        if (k > 2)
+            for (int s = 0; s < NUM_DS; s++)
+                if (std::fabs(sg[s] - prev[s]) > (s == DS_RING ? 2.0001f : 1.0001f)) far++;  // a residual is at most 1 per step (the ring can step twice)
+        for (int s = 0; s < NUM_DS; s++) prev[s] = nv[s];
+    }
+    CHECK(far == 0, "band-limited signals off the naive ones by more than a residual: %d", far);
+}
+
+// Alias-to-signal ratio to 20 kHz of a signal of the oscillator core after
+// the half-band decimator: the energy off the harmonics of f.
+static double alias_db(int sig, float f, bool sync = false, float f2 = 0) {
+    DuoOsc o;
+    o.init();
+    HalfbandCoefs hc;
+    raw_halfband_design(hc);
+    Halfband dec;
+    dec.init();
+    const float dt1 = f / kDuoRate, dt2 = (sync ? f2 : f) / kDuoRate;
+    std::vector<float> y;
+    float sg[NUM_DS], nv[NUM_DS];
+    for (int n = 0; n < 2 * 70000; n += 2) {
+        float a[2];
+        for (int k = 0; k < 2; k++) {
+            o.step(dt1, 1.0f / dt1, dt2, 1.0f / dt2, 0.5f, 0.3f, sync, sg, nv);
+            a[k] = sg[sig];
+        }
+        y.push_back(dec.process(hc, a[0], a[1]));
+    }
+    y.erase(y.begin(), y.begin() + 4000);
+    const size_t N = 1 << 16;
+    std::vector<double> p = spectrum(y, N);
+    double sig_e = 0, alias = 0;
+    for (size_t k = 1; k < p.size(); k++) {
+        const double hz = (double)k * kSampleRate / N;
+        if (hz > 20000) break;
+        const double h = hz / f, frac = std::fabs(h - std::round(h));
+        if (frac * f < 25.0) sig_e += p[k]; else alias += p[k];
+    }
+    return 10.0 * std::log10(alias / sig_e);
+}
+
+static void test_alias() {
+    const float c4 = 261.6256f, c6 = 1046.502f, c7 = 2093.005f;
+    const double s4 = alias_db(DS_SAW1, c4), s6 = alias_db(DS_SAW1, c6), s7 = alias_db(DS_SAW1, c7);
+    const double q7 = alias_db(DS_PUL1, c7);
+    const double y = alias_db(DS_SAW2, c4, true, c4 * 2.71f);
+    std::printf("aliasing (alias/signal to 20 kHz, 96 kHz + half-band): saw C4 %.1f dB, C6 %.1f, C7 %.1f; square C7 %.1f; "
+                "synced saw (C4, VCO2 x2.71) %.1f dB\n", s4, s6, s7, q7, y);
+    CHECK(s7 < -40.0 && q7 < -40.0, "aliasing at C7: saw %.1f, square %.1f dB", s7, q7);
+}
+
+static void test_tuning() {
+    DuoVoice v;
+    v.init();
+    DuoBus b = plain_bus();
+    b.gate = true; b.trig = 1; b.cv_lo = 69.0f;
+    std::vector<float> y;
+    render_bus(v, b, y, 600);
+    y.erase(y.begin(), y.begin() + 2000);
+    const double f = peak_hz(y, kSampleRate);
+    std::printf("tuning: key 69 -> %.3f Hz\n", f);
+    CHECK(std::fabs(f - 440.0) < 0.3, "key 69 at %.3f Hz", f);
+    // duophony: keys 57 and 69: VCO1 on the low, VCO2 on the high key
+    v.init();
+    b.cv_lo = 57.0f; b.diff = 12.0f;
+    y.clear();
+    render_bus(v, b, y, 600);
+    y.erase(y.begin(), y.begin() + 2000);
+    const double f1 = peak_hz(y, kSampleRate);
+    v.init();
+    b.lvl1 = 0.0f; b.lvl2 = 1.0f;
+    y.clear();
+    render_bus(v, b, y, 600);
+    y.erase(y.begin(), y.begin() + 2000);
+    const double f2 = peak_hz(y, kSampleRate);
+    std::printf("duophony: keys 57 + 69: VCO1 %.2f Hz, VCO2 %.2f Hz\n", f1, f2);
+    CHECK(std::fabs(f1 - 220.0) < 0.2 && std::fabs(f2 - 440.0) < 0.3, "VCO1 %.2f VCO2 %.2f", f1, f2);
+    // release: the interval is 0, VCO2 falls to VCO1's pitch (VCA GAIN to hear it)
+    v.init();
+    b.gate = false; b.diff = 0.0f; b.vca_gain = 1.0f;
+    y.clear();
+    render_bus(v, b, y, 600);
+    y.erase(y.begin(), y.begin() + 2000);
+    const double fr = peak_hz(y, kSampleRate);
+    CHECK(std::fabs(fr - 220.0) < 0.2, "VCO2 after release at %.2f Hz, not VCO1's 220", fr);
+    // transpose, the bend, VCO1's low-frequency mode does not follow the keys
+    static DuoCtl c;
+    c.init();
+    c.midi(0xBF, 103, 127); c.midi(0xBF, 103, 127); c.midi(0xBF, 103, 127); c.tick();
+    CHECK(duobus().transpose == 24.0f, "transpose up: %g", duobus().transpose);
+    c.midi(0xBF, 102, 127); c.midi(0xBF, 102, 127); c.midi(0xBF, 102, 127); c.tick();
+    CHECK(duobus().transpose == -24.0f, "transpose down: %g", duobus().transpose);
+    c.midi(0xE0, 127, 127); c.tick();
+    CHECK(std::fabs(duobus().bend - 12.0f) < 1e-4f, "bend top %g", duobus().bend);
+    c.midi(0xE0, 0, 0); c.tick();
+    CHECK(std::fabs(duobus().bend + 12.0f) < 2e-3f, "bend bottom %g", duobus().bend);
+    c.midi(0xE0, (uint8_t)(100 & 127), (uint8_t)((8192 + 100) >> 7)); c.tick();
+    CHECK(duobus().bend == 0.0f, "bend in the dead zone %g", duobus().bend);
+}
+
+static void test_portamento() {
+    DuoVoice v;
+    v.init();
+    DuoBus b = plain_bus();
+    b.gate = true; b.trig = 1; b.cv_lo = 48.0f;
+    std::vector<float> y;
+    render_bus(v, b, y, 10);
+    b.cv_lo = 60.0f; b.glide_tau = 0.5f; b.diff = 7.0f;
+    render_bus(v, b, y, 1);
+    // VCO2's interval applies at once: dt2 / dt1 is 2^(7/12) though m glides
+    const double ratio = (double)v.dt2 / v.dt1;
+    CHECK(std::fabs(ratio - std::pow(2.0, 7.0 / 12.0)) < 1e-3, "the interval glided: ratio %.5f", ratio);
+    render_bus(v, b, y, (int)(0.5f * kControlRate) - 1);
+    const double want = 60.0 - 12.0 / std::exp(1.0);
+    std::printf("portamento: RC 0.5 s, after 0.5 s the memory is at %.3f (expected %.3f)\n", v.m, want);
+    CHECK(std::fabs(v.m - want) < 0.02, "glide memory %.3f vs %.3f", v.m, want);
+    b.gate = false;
+    const float m0 = v.m;
+    render_bus(v, b, y, 300);
+    CHECK(v.m == m0, "the memory moved with no key held");
+}
+
+static void test_envelopes() {
+    DuoVoice v;
+    v.init();
+    DuoBus b = plain_bus();
+    b.a_a = 0.1f; b.a_d = 0.2f; b.a_s = 0.5f; b.a_r = 0.3f;
+    b.r_a = 0.2f; b.r_r = 0.4f;
+    b.gate = true; b.trig = 1;
+    std::vector<float> y;
+    double t_peak = -1, t_dec = -1, t_ar = -1;
+    for (int k = 0; k < 3000; k++) {
+        render_bus(v, b, y, 1);
+        const double t = (k + 1) / (double)kControlRate;
+        if (t_peak < 0 && v.adsr.stage == DuoAdsr::DECAY) t_peak = t;
+        if (t_peak > 0 && t_dec < 0 && v.adsr.x - 0.5f <= 0.01f * 0.5f) t_dec = t - t_peak;
+        if (t_ar < 0 && v.ar >= 0.95f) t_ar = t;
+    }
+    b.gate = false;
+    double t_rel = -1, t_arr = -1;
+    const float x0 = v.adsr.x, a0 = v.ar;
+    for (int k = 0; k < 6000; k++) {
+        render_bus(v, b, y, 1);
+        const double t = (k + 1) / (double)kControlRate;
+        if (t_rel < 0 && v.adsr.x <= 0.01f * x0) t_rel = t;
+        if (t_arr < 0 && v.ar <= 0.01f * a0) t_arr = t;
+    }
+    std::printf("envelopes: ADSR attack to the peak %.4f s (0.1), decay 99 %% %.4f s (0.2), release 99 %% %.4f s (0.3); "
+                "AR attack 95 %% %.4f s (0.2), release 99 %% %.4f s (0.4)\n", t_peak, t_dec, t_rel, t_ar, t_arr);
+    const double tol = 2.0 / kControlRate;
+    CHECK(std::fabs(t_peak - 0.1) < tol && std::fabs(t_dec - 0.2) < tol && std::fabs(t_rel - 0.3) < tol,
+          "ADSR times %.4f %.4f %.4f", t_peak, t_dec, t_rel);
+    CHECK(std::fabs(t_ar - 0.2) < tol && std::fabs(t_arr - 0.4) < tol, "AR times %.4f %.4f", t_ar, t_arr);
+    // a second key retriggers the ADSR from where it is, not the AR
+    v.init();
+    b.gate = true; b.trig = 1; b.a_d = 0.05f; b.a_s = 0.3f;
+    render_bus(v, b, y, 3000);
+    const float s0 = v.adsr.x, r0 = v.ar;
+    b.trig = 2;
+    render_bus(v, b, y, 1);
+    std::printf("retrigger: ADSR %.3f -> %.3f (attack), AR %.4f -> %.4f\n", s0, v.adsr.x, r0, v.ar);
+    CHECK(std::fabs(s0 - 0.3f) < 1e-3f && v.adsr.stage == DuoAdsr::ATTACK && v.adsr.x > s0 && v.adsr.x < s0 + 0.2f,
+          "ADSR retrigger %.3f -> %.3f stage %d", s0, v.adsr.x, v.adsr.stage);
+    CHECK(v.ar >= r0 - 1e-6f && r0 > 0.99f, "the AR restarted");
+}
+
+static void test_lfo_repeat_sh() {
+    DuoVoice v;
+    v.init();
+    DuoBus b = plain_bus();
+    b.lfo_hz = 10.0f;
+    std::vector<float> y;
+    render_bus(v, b, y, 777);
+    b.gate = true; b.trig = 1;
+    render_bus(v, b, y, 1);
+    CHECK(v.lfo_ph < 4.0f * 10.0f / kDuoCtlRate + 1e-6f, "the LFO did not restart at the key: phase %g", v.lfo_ph);
+    // repeat modes: attacks per second at 10 Hz
+    auto attacks = [&](int rep, bool gate) {
+        DuoVoice w;
+        w.init();
+        DuoBus bb = b;
+        bb.repeat = rep; bb.gate = gate; bb.trig = gate ? 1 : 0;
+        bb.a_a = 0.005f; bb.a_d = 0.01f; bb.a_s = 0.0f;
+        int n = 0, prev = DuoAdsr::IDLE;
+        std::vector<float> yy;
+        for (int k = 0; k < (int)kControlRate; k++) {
+            render_bus(w, bb, yy, 1);
+            if (w.adsr.stage == DuoAdsr::ATTACK && prev != DuoAdsr::ATTACK) n++;
+            prev = w.adsr.stage;
+        }
+        return n;
+    };
+    const int kg = attacks(DUO_KYBD, true), kr = attacks(DUO_KREPEAT, true), kr0 = attacks(DUO_KREPEAT, false);
+    const int ar = attacks(DUO_AREPEAT, false);
+    std::printf("repeat at 10 Hz, attacks in 1 s: KYBD GATE %d, KYBD REPEAT %d (no key: %d), AUTO REPEAT %d\n", kg, kr, kr0, ar);
+    CHECK(kg == 1 && kr >= 9 && kr <= 11 && kr0 == 0 && ar >= 9 && ar <= 11, "repeat counts %d %d %d %d", kg, kr, kr0, ar);
+    // S/H from the keyboard: a new value at each key, held in between
+    v.init();
+    b = plain_bus();
+    b.sh_kbd = true; b.shm_noise = 1.0f;
+    b.gate = true;
+    float last = 0;
+    int changed = 0, steady = 1;
+    for (int k = 1; k <= 20; k++) {
+        b.trig = k;
+        render_bus(v, b, y, 1);
+        if (v.sh_held != last) changed++;
+        const float h = v.sh_held;
+        render_bus(v, b, y, 50);
+        if (v.sh_held != h) steady = 0;
+        last = v.sh_held;
+    }
+    CHECK(changed >= 19 && steady, "S/H on the keys: %d changes, held %d", changed, steady);
+    // lag: after one time constant 63 % of a step
+    v.init();
+    b.sh_lag = 0.1f;
+    b.trig = 0;
+    render_bus(v, b, y, 10);  // the S/H mixer carries noise
+    b.trig = 1;
+    render_bus(v, b, y, 1);
+    const float target = v.sh_held, start = 0.0f;
+    render_bus(v, b, y, (int)(0.1f * kControlRate) - 1);
+    const float frac = (v.sh_out - start) / (target - start);
+    std::printf("S/H lag: RC 0.1 s, after 0.1 s %.3f of the step (0.632)\n", frac);
+    CHECK(std::fabs(frac - 0.632f) < 0.01f, "lag %.3f", frac);
+}
+
+// The filters: slopes from impulse responses, and self-oscillation.
+static void test_filters() {
+    raw_diode_build();
+    const float fc = 1000.0f;
+    // TYPE I, small signal (linear), K = 0
+    K35 k;
+    k.init();
+    K35Coef c;
+    k35_coef(c, raw_g(fc));
+    std::vector<float> h1, h2;
+    for (int n = 0; n < 1 << 16; n++) h1.push_back(k.lp(n == 0 ? 1e-3f : 0.0f, c, 0.0f));
+    Ladder4 l;
+    l.init();
+    l.set_k(0.0f);
+    const float G = raw_G(fc);
+    for (int n = 0; n < 1 << 16; n++) h2.push_back(l.process(n == 0 ? 1e-3f : 0.0f, G));
+    auto gain_at = [&](const std::vector<float> &h, double hz) {
+        std::vector<double> re(h.begin(), h.end()), im(h.size(), 0.0);
+        fft(re, im);
+        const size_t kk = (size_t)std::lround(hz * h.size() / kDuoRate);
+        return 10.0 * std::log10((re[kk] * re[kk] + im[kk] * im[kk]) / (re[1] * re[1] + im[1] * im[1]));
+    };
+    const double a1 = gain_at(h1, 4 * fc), a2 = gain_at(h2, 4 * fc);
+    const double b1 = gain_at(h1, 8 * fc), b2 = gain_at(h2, 8 * fc);
+    std::printf("slopes: TYPE I %.1f dB at 4 fc, %.1f at 8 fc (12 dB/oct); TYPE II %.1f at 4 fc, %.1f at 8 fc (24 dB/oct)\n",
+                a1, b1, a2, b2);
+    CHECK(std::fabs((b1 - a1) + 12.0) < 1.5 && std::fabs((b2 - a2) + 24.0) < 2.0, "slopes %.1f %.1f dB/oct", b1 - a1, b2 - a2);
+    // self-oscillation from RESONANCE 1/2, no source (the floor starts it)
+    for (int type = 0; type < 2; type++) {
+        for (float r : {0.45f, 0.55f}) {
+            DuoVoice v;
+            v.init();
+            DuoBus b = plain_bus();
+            b.lvl1 = 0.0f;
+            b.vca_gain = 1.0f;
+            b.vcf_type = type;
+            b.res = r;
+            b.vcf_oct = std::log2(fc / kDuoCutLo);
+            std::vector<float> y;
+            render_bus(v, b, y, 9000);  // 3 s
+            const double e = rms(y, y.size() - 48000);
+            const double f = e > 1e-3 ? peak_hz(std::vector<float>(y.end() - 65536, y.end()), kSampleRate) : 0.0;
+            std::printf("VCF %s, RESONANCE %.2f, no source: rms %.4f%s", type ? "TYPE II" : "TYPE I", r, e,
+                        f > 0 ? "" : "\n");
+            if (f > 0) std::printf(", oscillating at %.1f Hz (fc %.0f)\n", f, fc);
+            if (r < 0.5f) CHECK(e < 1e-3, "VCF type %d oscillates below RESONANCE 1/2: rms %.4f", type, e);
+            else CHECK(e > 0.02 && std::fabs(f - fc) < 0.06 * fc, "VCF type %d at RESONANCE %.2f: rms %.4f f %.1f", type, r, e, f);
+        }
+    }
+}
+
+static void test_ctl() {
+    static DuoCtl c;
+    c.init();
+    DuoBus &B = duobus();
+    auto cc = [&](int n, int v, int ch = 0) { c.midi((uint8_t)(0xB0 | ch), (uint8_t)n, (uint8_t)v); c.tick(); };
+    cc(41, 10);
+    CHECK(c.page == DPAGE_VCO1, "CC 41 is not the VCO 1 page");
+    cc(51, 10);
+    CHECK(c.page == DPAGE_VCO2, "CC 51 is not the VCO 2 page");
+    cc(81, 10);
+    CHECK(c.page == DPAGE_MOD, "CC 81 is not the MOD page");
+    cc(21, 10);
+    CHECK(c.page == DPAGE_SOUND, "CC 21 is not the SOUND page");
+    // buttons
+    const int nr0 = c.nr_src;
+    cc(15, 127);
+    CHECK(c.nr_src == (nr0 + 1) % NUM_DUO_NR, "button 5 did not step the noise/ring source");
+    cc(15, 0); cc(15, 127);
+    CHECK(c.nr_src == nr0, "button 5 did not cycle back: %d", c.nr_src);
+    const bool sq1 = c.sq1, sq2 = c.sq2, po = c.porta, sy = c.sync, lf = c.lf1, sk = c.sh_kbd;
+    const int ty = c.vcf_type;
+    cc(16, 127); cc(17, 127); cc(18, 127); cc(13, 127); cc(11, 127); cc(12, 127); cc(14, 127);
+    CHECK(c.sq1 != sq1 && c.sq2 != sq2 && c.porta != po && c.sync != sy && c.lf1 != lf && c.sh_kbd != sk && c.vcf_type != ty,
+          "buttons 1-8 did not toggle");
+    CHECK(B.sync == c.sync && B.sq1 == c.sq1 && B.vcf_type == c.vcf_type, "the bus does not follow the buttons");
+    cc(19, 127);
+    CHECK(c.preset == 1, "button 9 did not step to preset 2");
+    // Loop cycles the repeat mode
+    const int r0 = c.repeat;
+    cc(118, 127, 15);
+    CHECK(c.repeat == (r0 + 1) % NUM_DUO_REP && B.repeat == c.repeat, "Loop did not step the repeat");
+    // INPUT is not part of a preset
+    c.knob[DPAGE_MOD][DM_INPUT] = 100;
+    c.apply_preset(3);
+    CHECK(c.knob[DPAGE_MOD][DM_INPUT] == 100, "a preset moved the INPUT");
+    // the PATCH pad mode is the switcher's: no preset change here
+    c.midi(0x9D, 60, 100); c.midi(0x9E, 62, 100); c.tick();
+    CHECK(c.preset == 3, "a PATCH pad changed the preset");
+    // Drum pads: top row presets, bottom row performance pads
+    c.midi(0x99, 41, 100); c.tick();
+    CHECK(c.preset == 1, "top pad 2 is not preset 2: %d", c.preset);
+    c.midi(0x99, 38, 127); c.tick();  // bottom pad 3: BEND UP
+    CHECK(std::fabs(B.bend - 5.0f) < 1e-4f, "PPC up: bend %g", B.bend);
+    c.midi(0x99, 38, 0); c.tick();
+    CHECK(B.bend == 0.0f, "PPC up released: bend %g", B.bend);
+    // the two-sided knobs: centre 0, one source per side
+    c.knob[DPAGE_VCO1][DV_FMSH] = 64; c.publish();
+    CHECK(B.fm1_sh == 0.0f && B.fm1_adsr == 0.0f, "FM S/H<>ADSR centre is not 0");
+    c.knob[DPAGE_VCO1][DV_FMSH] = 0; c.publish();
+    CHECK(std::fabs(B.fm1_sh - 2.0f) < 1e-3f && B.fm1_adsr == 0.0f, "FM S/H full left: %g %g", B.fm1_sh, B.fm1_adsr);
+    c.knob[DPAGE_VCO1][DV_FMSH] = 127; c.publish();
+    CHECK(B.fm1_sh == 0.0f && std::fabs(B.fm1_adsr - 9.0f) < 1e-3f, "FM S/H full right: %g %g", B.fm1_sh, B.fm1_adsr);
+    // coarse tune in semitones, exact at the presets' values
+    CHECK(d_coarse(64) == 0 && d_coarse(85) == 12 && d_coarse(43) == -12 && d_coarse(22) == -24 && d_coarse(76) == 7 &&
+          d_coarse(127) == 36 && d_coarse(0) == -36, "coarse map");
+    // pickup: after a preset a knob moves from where it is, without a jump
+    c.init();
+    cc(27, 100);  // SOUND knob 7 (FREQ) seen at 100: the power-on page jumps
+    c.apply_preset(0);  // FREQ 62
+    cc(27, 90);   // turned down: the value goes down from 62, no jump to 90
+    CHECK(c.knob[DPAGE_SOUND][DK_FREQ] < 62 && c.knob[DPAGE_SOUND][DK_FREQ] > 0, "pickup: FREQ %d", c.knob[DPAGE_SOUND][DK_FREQ]);
+    // tap: two Clicks 0.5 s apart set the LFO to 2 Hz
+    c.init();
+    cc(76, 127, 15);
+    for (int k = 0; k < (int)(0.5f * kControlRate) - 1; k++) c.tick();
+    cc(76, 127, 15);
+    CHECK(std::fabs(B.lfo_hz - 2.0f) < 0.01f, "tap: %g Hz", B.lfo_hz);
+    // dice leaves every control in range and publishes finite values
+    for (int k = 0; k < 50; k++) {
+        c.dice();
+        c.publish();
+        CHECK(std::isfinite(B.tune2) && std::isfinite(B.vcf_oct) && B.lvl1 <= 1.0f, "dice");
+    }
+}
+
+// The demo phrase per preset: C minor 7, F minor 7, a four-note line.
+static void test_presets() {
+    struct Ev { float t; uint8_t s, n, v; };
+    std::vector<Ev> ph;
+    const uint8_t c1[4] = {48, 51, 55, 58}, c2[4] = {53, 56, 60, 63}, line[4] = {67, 70, 72, 75};
+    for (int i = 0; i < 4; i++) {
+        ph.push_back({0.0f, 0x90, c1[i], 96}); ph.push_back({1.6f, 0x80, c1[i], 0});
+        ph.push_back({1.6f, 0x90, c2[i], 92}); ph.push_back({3.2f, 0x80, c2[i], 0});
+        ph.push_back({3.2f + 0.3f * i, 0x90, line[i], 100}); ph.push_back({3.2f + 0.3f * i + 0.28f, 0x80, line[i], 0});
+    }
+    std::sort(ph.begin(), ph.end(), [](const Ev &a, const Ev &b) { return a.t < b.t || (a.t == b.t && a.s < b.s); });
+    for (int p = 0; p < kNumDPresets; p++) {
+        static DuoCtl c;
+        static DuoVoice v;
+        c.init();
+        c.apply_preset(p);
+        v.init();
+        static const float in[kBlock] = {0.0f};
+        size_t next = 0;
+        float pk = 0;
+        double s2 = 0;
+        long n = 0;
+        int bad = 0;
+        for (long k = 0; k < (long)(5.0f * kControlRate); k++) {
+            const float t = (float)k / kControlRate;
+            while (next < ph.size() && ph[next].t <= t) { c.midi(ph[next].s, ph[next].n, ph[next].v); next++; }
+            c.tick();
+            float o[kBlock];
+            v.render(duobus(), in, o);
+            for (int i = 0; i < kBlock; i++) {
+                if (!std::isfinite(o[i])) { bad++; continue; }
+                pk = std::max(pk, std::fabs(o[i]));
+                s2 += (double)o[i] * o[i];
+                n++;
+            }
+        }
+        std::printf("preset %d %-15s peak %.3f (%.1f dBFS), rms %.3f\n", p + 1, kDPresets[p].name, pk,
+                    20.0 * std::log10(pk + 1e-12), std::sqrt(s2 / n));
+        CHECK(bad == 0 && pk > 0.1f, "preset %d: peak %.3f, %d non-finite", p + 1, pk, bad);
+    }
+}
+
+// Random settings, random keys: finite and bounded.
+static void test_bounds() {
+    srand(7);
+    float worst = 0;
+    int bad = 0;
+    for (int trial = 0; trial < 40; trial++) {
+        static DuoCtl c;
+        static DuoVoice v;
+        c.init();
+        v.init();
+        for (int g = 0; g < NUM_DPAGES; g++)
+            for (int k = 0; k < 8; k++) c.knob[g][k] = (uint8_t)(rand() & 127);
+        for (int f = 0; f < 8; f++) c.fader[f] = (uint8_t)(rand() & 127);
+        c.knob[DPAGE_MOD][DM_INPUT] = 0;
+        c.sync = rand() & 1; c.sq1 = rand() & 1; c.sq2 = rand() & 1; c.lf1 = rand() & 1; c.porta = rand() & 1;
+        c.nr_src = rand() % NUM_DUO_NR; c.vcf_type = rand() & 1; c.repeat = rand() % NUM_DUO_REP; c.sh_kbd = rand() & 1;
+        c.transpose = rand() % 3 - 1;
+        c.knob[DPAGE_SOUND][DK_RES] = 127;  // the worst case for the filters
+        static const float in[kBlock] = {0.0f};
+        for (int k = 0; k < (int)kControlRate; k++) {
+            if (k % 300 == 0) c.key_on(36 + rand() % 48);
+            if (k % 300 == 150) c.all_off();
+            if (k % 100 == 0) { c.bend = (float)(rand() % 2001 - 1000) / 1000.0f; }
+            c.tick();
+            float o[kBlock];
+            v.render(duobus(), in, o);
+            for (int i = 0; i < kBlock; i++) {
+                if (!std::isfinite(o[i])) bad++;
+                else worst = std::max(worst, std::fabs(o[i]));
+            }
+        }
+    }
+    std::printf("bounds: 40 random settings, RESONANCE 1, random keys and bends: peak %.2f, %d non-finite\n", worst, bad);
+    CHECK(bad == 0 && worst < 8.0f, "bounds: peak %.2f, %d non-finite", worst, bad);
+}
+
+int main() {
+    test_log2();
+    test_keyboard();
+    test_osc();
+    test_alias();
+    test_tuning();
+    test_portamento();
+    test_envelopes();
+    test_lfo_repeat_sh();
+    test_filters();
+    test_ctl();
+    test_presets();
+    test_bounds();
+    if (failures) {
+        std::printf("duo: %d FAILED\n", failures);
+        return 1;
+    }
+    std::printf("duo: all tests passed\n");
+    return 0;
+}

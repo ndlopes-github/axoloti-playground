@@ -1,0 +1,68 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="strings_cycles" uuid="7cf7aed8-4475-49fc-8cf4-17d1b19ae22f">
+      <sDescription>Development aid: CPU cycles (DWT cycle counter, minimum over 400 blocks) of the strings engine for one 16-sample block: the render with no key, 4 keys and every key slot (every section, the ensemble on), a footage%d keys %d | saw x16, the ensemble alone, the controller's tick. One line to the patcher log, for -runTest.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets/>
+      <displays/>
+      <params/>
+      <attribs/>
+      <includes>
+         <include>../../lib/strings_ctl.h</include>
+      </includes>
+      <code.declaration><![CDATA[freak::StringsCtl sc;
+freak::StringsEngine e0, e4, e16, e16f;
+freak::SEnsemble ens;
+freak::StringsBus b0, b4, b16, b16f;
+float l[16], r[16], in[16];
+volatile float sink;
+uint32_t blocks, c_idle, c_4, c_16, c_saw, c_ens, c_tick, c_16f;
+uint64_t s_16f;]]></code.declaration>
+      <code.init><![CDATA[CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+sc.init();
+for (int f = freak::SF_BASS; f <= freak::SF_VIOLIN; f++) sc.fader[f] = 110;
+sc.bass_all = true;
+sc.ensemble = true;
+sc.publish();
+b0 = freak::sbus();
+for (int i = 0; i < 4; i++) sc.key_on(48 + 3 * i);
+sc.publish();
+b4 = freak::sbus();
+for (int i = 4; i < freak::kSSlots; i++) sc.key_on(60 + 2 * (i - 4));  // distinct from the chord: a repeated key retriggers its own slot
+sc.publish();
+b16 = freak::sbus();
+// the full bench's settings: vibrato moving the clock, the deepest ensemble
+sc.ens_mode = freak::ENS_FULL;
+sc.knob[freak::SPAGE_SOUND][freak::SK_ENSDEPTH] = 127;
+sc.knob[freak::SPAGE_SOUND][freak::SK_VIB] = 60;
+e0.init(); e4.init(); e16.init(); e16f.init();
+s_16f = 0;
+ens.init();
+for (int i = 0; i < 16; i++) in[i] = 0.1f * (float)(i & 3);
+blocks = 0;
+c_idle = c_4 = c_16 = c_saw = c_ens = c_tick = c_16f = 0xFFFFFFFFu;]]></code.init>
+      <code.krate><![CDATA[blocks++;
+#define MINC(var, code) { const uint32_t t0 = DWT->CYCCNT; code; const uint32_t d = DWT->CYCCNT - t0; if (d < var) var = d; }
+if (blocks < 400) {
+   MINC(c_idle, e0.render(b0, l, r));
+   MINC(c_4, e4.render(b4, l, r));
+   MINC(c_16, e16.render(b16, l, r));
+   sc.tick();
+   b16f = freak::sbus();
+   { const uint32_t t0 = DWT->CYCCNT; e16f.render(b16f, l, r); const uint32_t d = DWT->CYCCNT - t0; if (d < c_16f) c_16f = d; s_16f += d; }
+   float acc = 0.0f;
+   uint32_t ph = blocks * 977u;
+   const uint32_t inc = 25000000u;
+   const float idt = 4294967296.0f / (float)inc;
+   MINC(c_saw, for (int i = 0; i < 16; i++) { acc += freak::s_saw(ph, inc, idt); ph += inc; });
+   MINC(c_ens, ens.process(b16.P, in, l, r));
+   MINC(c_tick, sc.tick());
+   sink = acc + l[3] + r[5];
+}
+if (blocks == 420)
+   LogTextMessage("strings cycles per 16-sample block (min): render, no key %d | 4 keys %d | %d keys %d | saw x16 %d | ensemble %d | controller tick %d | all slots, full bench settings: min %d mean %d",
+      c_idle, c_4, freak::kSSlots, c_16, c_saw, c_ens, c_tick, c_16f, (int)(s_16f / 399));]]></code.krate>
+   </obj.normal>
+</objdefs>

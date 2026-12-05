@@ -1,0 +1,598 @@
+// Host tests for the strings patch (lib/strings_voice.h, lib/strings_ctl.h).
+//   make test_strings
+//
+// Exact results: the divide-down phases (every key's phase is its pitch
+// class accumulator shifted by its octave, equal to an independent
+// accumulator started with the clock, so a key press resets nothing; the
+// octave above is twice the phase), the tuning of every footage note, the
+// saw against quartet's q_saw, the ensemble's three taps 120 degrees apart
+// and its pass-through when off. Measured and printed: aliasing, envelope
+// timing, every preset's level (each must reach -20 dBFS), bounds over
+// random settings.
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <algorithm>
+#include <utility>
+#include <vector>
+
+#include "../lib/quartet_voice.h"  // q_saw, the reference for s_saw
+#include "../lib/strings_ctl.h"
+#include "strings_ref.h"     // the engine before the 2026-12-05 speed-ups
+
+using namespace freak;
+
+static int failures = 0;
+#define CHECK(cond, ...)                                    \
+    do {                                                    \
+        if (!(cond)) {                                      \
+            failures++;                                     \
+            std::printf("FAIL %s:%d: ", __FILE__, __LINE__); \
+            std::printf(__VA_ARGS__);                       \
+            std::printf("\n");                              \
+        }                                                   \
+    } while (0)
+
+static const double kPiD = 3.14159265358979323846;
+static const double kFs = 48000.0;
+
+static void fft(std::vector<double> &re, std::vector<double> &im) {
+    const size_t n = re.size();
+    for (size_t i = 1, j = 0; i < n; i++) {
+        size_t bit = n >> 1;
+        for (; j & bit; bit >>= 1) j ^= bit;
+        j ^= bit;
+        if (i < j) { std::swap(re[i], re[j]); std::swap(im[i], im[j]); }
+    }
+    for (size_t len = 2; len <= n; len <<= 1) {
+        const double a = -2 * kPiD / len;
+        for (size_t i = 0; i < n; i += len)
+            for (size_t k = 0; k < len / 2; k++) {
+                const double wr = std::cos(a * k), wi = std::sin(a * k);
+                const double xr = re[i + k + len / 2] * wr - im[i + k + len / 2] * wi;
+                const double xi = re[i + k + len / 2] * wi + im[i + k + len / 2] * wr;
+                re[i + k + len / 2] = re[i + k] - xr;
+                im[i + k + len / 2] = im[i + k] - xi;
+                re[i + k] += xr;
+                im[i + k] += xi;
+            }
+    }
+}
+// Power outside the harmonics of f0 (below 20 kHz) relative to the
+// harmonics, Blackman-Harris window, as tests/test_quartet.cpp.
+static double alias_db(const std::vector<float> &y, double f0) {
+    const int n = 16384;
+    std::vector<double> re(n), im(n, 0.0);
+    for (int i = 0; i < n; i++) {
+        const double t = 2 * kPiD * i / (n - 1);
+        const double w = 0.35875 - 0.48829 * std::cos(t) + 0.14128 * std::cos(2 * t) - 0.01168 * std::cos(3 * t);
+        re[i] = w * y[2000 + i];
+    }
+    fft(re, im);
+    double sig = 0, alias = 0;
+    for (int b = 1; b * kFs / n < 20000; b++) {
+        const double pw = re[b] * re[b] + im[b] * im[b], f = b * kFs / n;
+        const double h = f / f0, dist = std::fabs(h - std::round(h)) * f0 / (kFs / n);
+        if (dist <= 6 && std::round(h) >= 1) sig += pw;
+        else alias += pw;
+    }
+    return 10 * std::log10(alias / sig);
+}
+
+// ---- the divide-down clock
+static void test_clock() {
+    // the base increments: round(f 2^32 / fs), f = 440 2^((c - 69)/12)
+    for (int c = 0; c < 12; c++) {
+        const double f = 440.0 * std::pow(2.0, (c - 69) / 12.0), r = f * 4294967296.0 / kFs;
+        CHECK(std::fabs((double)kSBaseInc[c] - r) <= 0.5, "base increment %d: %u vs %.3f", c, kSBaseInc[c], r);
+    }
+    // every footage note within 0.002 cent of equal temperament (A4 = 440)
+    double worst = 0;
+    for (int n = 0; n < 128; n++)
+        for (int f = 0; f < NUM_FOOT; f++) {
+            const int m = s_foot_note(n, f), o = s_foot_oct(m, kSBaseInc[m % 12]);
+            CHECK(o == m / 12, "note %d footage %d: octave %d lowered unmodulated", n, f, o);
+            const double hz = (double)(kSBaseInc[m % 12] << o) * kFs / 4294967296.0;
+            const double want = 440.0 * std::pow(2.0, (m - 69) / 12.0);
+            worst = std::max(worst, std::fabs(1200.0 * std::log2(hz / want)));
+            CHECK(m >= 0 && m <= kSMaxNote, "footage note %d out of range", m);
+        }
+    std::printf("tuning: every footage note within %.4f cent of 440 Hz equal temperament\n", worst);
+    CHECK(worst < 0.002, "tuning off by %.4f cent", worst);
+
+    // The phases: run the engine's clock with a modulated master (bend,
+    // vibrato) and compare every octave's phase with an independent
+    // accumulator of increment inc << o; and the octave above with twice it.
+    static StringsEngine e;
+    e.init();
+    static StringsBus B;
+    B = sbus();
+    B.P.a = 0.002f; B.P.d = 0.1f; B.P.s = 1.0f; B.P.r = 0.1f;
+    for (int s = 0; s < NUM_SEC; s++) B.P.sec[s] = 0.0f;
+    B.P.lfo_hz = 5.0f; B.P.lfo_wave = 0; B.P.vib_st = 0.8f; B.P.pitch_st = 0.0f;
+    B.P.cut_oct = 10.0f; B.P.q = 0.7f; B.P.env_oct = 0; B.P.track = 0; B.P.ensemble = false;
+    B.P.ens_mode = ENS_FULL; B.P.ens_depth = 1; B.P.ens_speed = 1; B.P.width = 1; B.P.level = 1;
+    uint32_t ind[12][10];
+    for (int c = 0; c < 12; c++)
+        for (int o = 0; o < 10; o++) ind[c][o] = 0;
+    float l[kBlock], r[kBlock];
+    int bad = 0, bad2 = 0;
+    for (int blk = 0; blk < 3000; blk++) {
+        B.P.pitch_st = 1.5f * std::sin(blk * 0.01);
+        e.render(B, l, r);
+        for (int c = 0; c < 12; c++)
+            for (int o = 0; o < 10; o++) {
+                ind[c][o] += (e.inc[c] << o) * (uint32_t)kBlock;
+                if ((e.acc[c] << o) != ind[c][o]) bad++;
+                if (o < 9 && (e.acc[c] << (o + 1)) != (uint32_t)(2u * (e.acc[c] << o))) bad2++;
+            }
+    }
+    CHECK(bad == 0 && bad2 == 0, "octave phases: %d differ from their accumulators, %d not twice the octave below", bad, bad2);
+}
+
+// ---- the saw
+static void test_saw() {
+    double worst = 0, peak = 0;
+    for (double f0 : {32.7, 261.63, 1046.5, 2093.0, 4186.0, 6271.9}) {
+        const uint32_t inc = (uint32_t)(f0 * 4294967296.0 / kFs);
+        const float idt = 4294967296.0f / (float)inc;
+        uint32_t ph = 12345u;
+        for (int i = 0; i < 40000; i++) {
+            const float p = (float)(ph >> 8) * (1.0f / 16777216.0f);
+            const float a = s_saw(ph, inc, idt), b = q_saw(p, idt);
+            worst = std::max(worst, (double)std::fabs(a - b));
+            peak = std::max(peak, (double)std::fabs(a));
+            ph += inc;
+        }
+    }
+    std::printf("saw: max |s_saw - q_saw| %.2e, peak %.3f\n", worst, peak);
+    CHECK(worst < 2e-5, "s_saw differs from q_saw by %.2e", worst);
+    CHECK(peak <= 1.2, "saw peak %.3f", peak);
+    std::printf("footage saw aliasing (48 kHz, to 20 kHz):");
+    for (double f0 : {261.63, 1046.5, 2093.0, 2793.83, 4186.0}) {  // C4, C6, C7, F7, C8
+        const uint32_t inc = (uint32_t)(f0 * 4294967296.0 / kFs + 0.5);
+        const float idt = 4294967296.0f / (float)inc;
+        std::vector<float> y(20000);
+        uint32_t ph = 0;
+        for (int i = 0; i < 20000; i++) { y[i] = s_saw(ph, inc, idt); ph += inc; }
+        const double a = alias_db(y, f0);
+        std::printf(" %.0f Hz %.1f dB;", f0, a);
+        CHECK(a < (f0 < 500 ? -55 : f0 < 3000 ? -46 : -40), "saw at %.0f Hz aliases at %.1f dB", f0, a);
+    }
+    std::printf("\n");
+}
+
+// A bus with every section silent but the one asked for, sustain 1.
+static StringsBus quiet_bus() {
+    StringsBus B;
+    B = sbus();
+    StringsParams &P = B.P;
+    P.a = 0.002f; P.d = 0.05f; P.s = 1.0f; P.r = 0.2f;
+    for (int s = 0; s < NUM_SEC; s++) P.sec[s] = 0.0f;
+    P.split = 48; P.bass_all = false; P.velocity = false;
+    P.pitch_st = 0; P.vib_st = 0; P.lfo_hz = 1; P.lfo_wave = 0;
+    P.cut_oct = 10.4f; P.q = 0.707f; P.env_oct = 0; P.track = 0;
+    P.ensemble = false; P.ens_mode = ENS_FULL; P.ens_depth = 1; P.ens_speed = 1; P.width = 1; P.level = 1;
+    for (int k = 0; k < kSSlots; k++) { B.note[k] = 60; B.gate[k] = false; B.trig[k] = 0; B.vel[k] = 1; }
+    B.last_note = 60;
+    return B;
+}
+
+// ---- a key pressed at any time has the clock's phase (nothing resets)
+static void test_no_reset() {
+    static StringsEngine e;
+    e.init();
+    StringsBus B = quiet_bus();
+    B.P.sec[SEC_VIOLA] = 1.0f;  // 8': the key itself
+    float l[kBlock], r[kBlock];
+    for (int b = 0; b < 37; b++) e.render(B, l, r);  // the clock runs with no key
+    B.note[3] = 69; B.gate[3] = true; B.trig[3] = 1;
+    double worst = 0;
+    const uint32_t inc = kSBaseInc[9] << 5;  // A4
+    const float idt = 4294967296.0f / (float)inc;
+    for (int b = 37; b < 400; b++) {
+        e.render(B, l, r);
+        if (b < 60) continue;  // the attack is over (2 ms = 6 blocks)
+        for (int i = 0; i < kBlock; i++) {
+            const uint32_t ph = (uint32_t)((uint64_t)(b * kBlock + i) * inc);  // an accumulator from sample 0
+            const double want = kSKeyGain * s_saw(ph, inc, idt);
+            worst = std::max(worst, std::fabs(e.bus[SEC_VIOLA][i] - want));
+        }
+    }
+    std::printf("no reset: a key pressed at block 37 follows the clock's saw within %.2e\n", worst);
+    CHECK(worst < 1e-6, "the key's phase is not the clock's: %.2e", worst);
+}
+
+// ---- envelopes
+static void test_envelope() {
+    static StringsEngine e;
+    e.init();
+    StringsBus B = quiet_bus();
+    B.P.sec[SEC_VIOLA] = 1.0f;
+    B.P.a = 0.5f; B.P.d = 0.3f; B.P.s = 0.6f; B.P.r = 1.0f;
+    float l[kBlock], r[kBlock];
+    B.note[0] = 60; B.gate[0] = true; B.trig[0] = 1;
+    int b = 0, reached = -1;
+    for (; b < 3000 && reached < 0; b++) { e.render(B, l, r); if (e.slot[0].x >= 1.0f) reached = b + 1; }
+    const double ta = reached / kControlRate;
+    std::printf("envelope: attack 0.5 s reaches 1 after %.4f s;", ta);
+    CHECK(std::fabs(ta - 0.5) < 2.0 / kControlRate, "attack took %.4f s", ta);
+    for (int i = 0; i < 6000; i++) e.render(B, l, r);
+    CHECK(e.slot[0].st == SSlot::SUSTAIN && std::fabs(e.slot[0].x - 0.6f) < 1e-6, "sustain %g", e.slot[0].x);
+    B.gate[0] = false;
+    int n = 0;
+    while (e.slot[0].x > 0.006f && n < 10000) { e.render(B, l, r); n++; }
+    const double tr = n / kControlRate;
+    std::printf(" release 1 s falls 99 %% in %.4f s\n", tr);
+    CHECK(std::fabs(tr - 1.0) < 0.01, "release took %.4f s", tr);
+    // a key pressed again while releasing restarts its attack from its level
+    const float lvl = e.slot[0].x;
+    B.gate[0] = true; B.trig[0] = 2;
+    e.render(B, l, r);
+    CHECK(e.slot[0].st == SSlot::ATTACK && e.slot[0].x >= lvl, "retrigger from %g gave %g", lvl, e.slot[0].x);
+}
+
+// ---- sections and the bass split
+static double bus_energy(StringsEngine &e, int s) {
+    double a = 0;
+    for (int i = 0; i < kBlock; i++) a += e.bus[s][i] * e.bus[s][i];
+    return a;
+}
+static void test_sections() {
+    static StringsEngine e;
+    float l[kBlock], r[kBlock];
+    for (int n : {40, 60}) {
+        for (int all = 0; all < 2; all++) {
+            e.init();
+            StringsBus B = quiet_bus();
+            for (int s = 0; s < NUM_SEC; s++) B.P.sec[s] = 1.0f;
+            B.P.bass_all = all;
+            B.note[0] = (uint8_t)n; B.gate[0] = true; B.trig[0] = 1;
+            for (int b = 0; b < 50; b++) e.render(B, l, r);
+            const bool bass = bus_energy(e, SEC_BASS) > 0;
+            CHECK(bass == (all || n < 48), "key %d bass_all %d: bass %s", n, all, bass ? "on" : "off");
+            CHECK(bus_energy(e, SEC_CELLO) > 0 && bus_energy(e, SEC_VIOLA) > 0 && bus_energy(e, SEC_VIOLIN) > 0,
+                  "key %d: a section is silent", n);
+        }
+    }
+    // a section at 0 renders nothing (and the others still sound)
+    e.init();
+    StringsBus B = quiet_bus();
+    B.P.sec[SEC_VIOLIN] = 1.0f;
+    B.note[0] = 60; B.gate[0] = true; B.trig[0] = 1;
+    for (int b = 0; b < 50; b++) e.render(B, l, r);
+    CHECK(bus_energy(e, SEC_CELLO) == 0 && bus_energy(e, SEC_VIOLA) == 0 && bus_energy(e, SEC_BASS) == 0 &&
+          bus_energy(e, SEC_VIOLIN) > 0, "silent sections rendered");
+    double out = 0;
+    for (int i = 0; i < kBlock; i++) out += l[i] * l[i];
+    CHECK(out > 0, "violin alone is silent");
+}
+
+// ---- the ensemble
+static void test_ensemble() {
+    static SEnsemble en;
+    StringsParams P = quiet_bus().P;
+    // off from power-on: the output is the input, exactly
+    en.init();
+    P.ensemble = false;
+    float in[kBlock], l[kBlock], r[kBlock];
+    uint32_t rng = 7;
+    auto uni = [&]() { rng = rng * 1664525u + 1013904223u; return (float)(rng >> 8) * (2.0f / 16777216.0f) - 1.0f; };
+    bool same = true;
+    for (int b = 0; b < 300; b++) {
+        for (int i = 0; i < kBlock; i++) in[i] = uni();
+        en.process(P, in, l, r);
+        for (int i = 0; i < kBlock; i++) same = same && l[i] == in[i] && r[i] == in[i];
+    }
+    CHECK(same, "ensemble off is not the dry signal");
+    // the taps 120 degrees apart: the slow offsets sum to 0 (SLOW mode)
+    double sum = 0, lo = 1e9, hi = -1e9;
+    en.init();
+    for (int b = 0; b < 20000; b++) {
+        float d[3];
+        en.step_lfos(ENS_SLOW, 1.0f, 1.0f, d);
+        sum = std::max(sum, std::fabs((double)(d[0] - kSEnsCentre) + (d[1] - kSEnsCentre) + (d[2] - kSEnsCentre)));
+        for (int m = 0; m < NUM_ENS; m++) {
+            en.step_lfos(m, kSEnsMaxDepth, 4.0f, d);
+            for (int t = 0; t < 3; t++) { lo = std::min(lo, (double)d[t]); hi = std::max(hi, (double)d[t]); }
+        }
+    }
+    std::printf("ensemble: slow taps' offsets sum to at most %.2e samples; delays %.1f .. %.1f samples of %d\n",
+                sum, lo, hi, kSEnsLen);
+    CHECK(sum < 1e-3, "the taps are not 120 degrees apart: %.3e", sum);
+    CHECK(lo >= 1 && hi <= kSEnsLen - 2, "delays out of the line: %.1f .. %.1f", lo, hi);
+    // bounded by 0.975 sup|in| in every mode, depth, speed, width, through the crossfade
+    double worst = 0, worst_on = 0;
+    for (int m = 0; m < NUM_ENS; m++) {
+        en.init();
+        P.ens_mode = m;
+        for (int b = 0; b < 4000; b++) {
+            P.ensemble = (b / 300) % 2 == 0;
+            P.ens_depth = kSEnsMaxDepth * (0.5f + 0.5f * uni());
+            P.ens_speed = 1.0f + 0.9f * uni();
+            P.width = 0.5f + 0.5f * uni();
+            for (int i = 0; i < kBlock; i++) in[i] = uni();
+            en.process(P, in, l, r);
+            for (int i = 0; i < kBlock; i++) {
+                const double a = std::max(std::fabs(l[i]), std::fabs(r[i]));
+                worst = std::max(worst, a);
+                if (en.wg == 1.0f && P.ensemble && (b % 300) > 20) worst_on = std::max(worst_on, a);
+            }
+        }
+    }
+    std::printf("ensemble: peak %.3f for inputs within 1 (bound 1; fully on %.3f, bound 0.975)\n", worst, worst_on);
+    CHECK(worst <= 1.0 + 1e-6, "ensemble output %.4f above its bound", worst);
+    CHECK(worst_on <= 0.975 + 1e-5, "ensemble output on %.4f above its bound", worst_on);
+}
+
+// ---- the controller
+static StringsCtl sc;
+static void kon(int n, int v = 100) { sc.midi(0x90, (uint8_t)n, (uint8_t)v); sc.tick(); }
+static void koff(int n) { sc.midi(0x80, (uint8_t)n, 0); sc.tick(); }
+static void cc1(int n, int v) { sc.midi(0xB0, (uint8_t)n, (uint8_t)v); sc.tick(); }
+static void cc16(int n) { sc.midi(0xBF, (uint8_t)n, 127); sc.midi(0xBF, (uint8_t)n, 0); sc.tick(); }
+static void pad(int n, int v = 100) { sc.midi(0x99, (uint8_t)n, (uint8_t)v); sc.midi(0x89, (uint8_t)n, 0); sc.tick(); }
+static int slots_on(int n) {
+    int c = 0;
+    for (int i = 0; i < kSSlots; i++) c += sbus().gate[i] && sbus().note[i] == n;
+    return c;
+}
+static int gated() {
+    int c = 0;
+    for (int i = 0; i < kSSlots; i++) c += sbus().gate[i];
+    return c;
+}
+static void test_keys() {
+    sc.init();
+    for (int n = 40; n < 40 + kSSlots; n++) kon(n);
+    CHECK(gated() == kSSlots, "%d keys: %d slots on", kSSlots, gated());
+    bool distinct = true;
+    for (int n = 40; n < 40 + kSSlots; n++) distinct = distinct && slots_on(n) == 1;
+    CHECK(distinct, "%d keys did not get a slot each", kSSlots);
+    kon(70);  // one more steals the oldest (40)
+    CHECK(slots_on(70) == 1 && slots_on(40) == 0 && gated() == kSSlots, "the extra key did not take the oldest slot");
+    for (int n = 40; n < 71; n++) koff(n);
+    CHECK(gated() == 0, "all released: %d still on", gated());
+    // a key again takes its own (releasing) slot
+    int own = -1;
+    for (int i = 0; i < kSSlots; i++) if (sbus().note[i] == 50) own = i;
+    const uint32_t t0 = sbus().trig[own];
+    kon(50);
+    CHECK(sbus().gate[own] && sbus().note[own] == 50 && sbus().trig[own] == t0 + 1, "key 50 did not reuse its slot");
+    koff(50);
+    // HOLD keeps keys; off releases them
+    cc16(115);
+    kon(60); kon(64); koff(60); koff(64);
+    CHECK(slots_on(60) == 1 && slots_on(64) == 1, "HOLD did not keep the keys");
+    cc16(115);
+    CHECK(gated() == 0, "HOLD off did not release");
+    // the sustain pedal
+    kon(62);
+    cc1(64, 127);
+    koff(62);
+    CHECK(slots_on(62) == 1, "the pedal did not sustain");
+    kon(65); koff(65);
+    CHECK(slots_on(65) == 1, "a key played with the pedal down was not sustained");
+    cc1(64, 0);
+    CHECK(gated() == 0, "pedal up did not release");
+    // velocity reaches the bus
+    kon(67, 30);
+    for (int i = 0; i < kSSlots; i++)
+        if (sbus().gate[i] && sbus().note[i] == 67) CHECK(std::fabs(sbus().vel[i] - 30 / 127.0f) < 1e-6, "velocity %g", sbus().vel[i]);
+    koff(67);
+}
+static void test_controls() {
+    sc.init();
+    StringsParams &P = sbus().P;
+    // faders 5-8 are the sections (power-on: faders jump)
+    cc1(75, 0); cc1(76, 127); cc1(77, 64); cc1(78, 32);
+    CHECK(P.sec[SEC_BASS] == 0 && P.sec[SEC_CELLO] == 1 && std::fabs(P.sec[SEC_VIOLA] - 64 / 127.0f) < 1e-6 &&
+          std::fabs(P.sec[SEC_VIOLIN] - 32 / 127.0f) < 1e-6, "faders 5-8");
+    cc1(71, 127);
+    CHECK(std::fabs(P.a - 5.0f) < 1e-3, "fader 1 at the top: attack %g", P.a);
+    // SOUND knobs 7-8: cutoff, resonance (power-on page: knobs jump)
+    cc1(27, 127); cc1(28, 0);
+    CHECK(P.cut_oct == 10.0f && P.q == 0.5f, "knobs 7-8: %g %g", P.cut_oct, P.q);
+    // pot modes 2 and 3 are the FX page: knob 1 WIDTH
+    cc1(41, 64);
+    CHECK(sc.page == SPAGE_FX, "pot mode 2 is not FX");
+    cc1(51, 64); cc1(51, 32);  // anchored at 64 with the preset's 110: halfway down is 55
+    CHECK(sc.knob[SPAGE_FX][SX_WIDTH] == 55 && std::fabs(P.width - 55 / 127.0f) < 1e-6, "FX knob 1: WIDTH %d", sc.knob[SPAGE_FX][SX_WIDTH]);
+    // buttons: 5 bass all, 6 key track, 7 velocity, 8 ensemble, 9 next preset; 1, 2, 4 do nothing
+    const bool b0 = P.bass_all, e0 = P.ensemble;
+    cc1(15, 127); cc1(16, 0); cc1(17, 127); cc1(18, 0);
+    CHECK(P.bass_all != b0 && P.track == 1.0f && P.velocity && P.ensemble != e0, "buttons 5-8");
+    const int p0 = sc.preset;
+    cc1(11, 127); cc1(12, 0); cc1(14, 127);
+    CHECK(sc.preset == p0, "a free button changed something");
+    cc1(19, 127);
+    CHECK(sc.preset == 1, "button 9 did not step to preset 2");
+    // track < >: the ensemble mode, bounded
+    sc.apply_preset(0);
+    cc16(103); cc16(103); cc16(103);
+    CHECK(P.ens_mode == ENS_FAST, "track > to FAST: %d", P.ens_mode);
+    cc16(102); cc16(102); cc16(102);
+    CHECK(P.ens_mode == ENS_SLOW, "track < to SLOW: %d", P.ens_mode);
+    // pads: top row presets; the PATCH pad mode's bottom row (ch 14) loads
+    // patches 9-16 (patch_switch), not presets; Undo preset 1
+    pad(48);
+    CHECK(sc.preset == 4, "top pad 5: preset %d", sc.preset);
+    sc.midi(0x9D, patch_pad_note(6), 100); sc.tick();
+    CHECK(sc.preset == 4, "PATCH bottom pad 7 (ch 14) changed the preset: %d", sc.preset);
+    cc16(77);
+    CHECK(sc.preset == 0, "Undo: preset %d", sc.preset);
+    // bottom pads by pressure: OCTAVE raises the pitch by 12 while held
+    sc.midi(0x99, 45, 90); sc.tick();  // bottom pad 6 (note 45)
+    CHECK(P.pitch_st == 12.0f, "OCTAVE pad: %g", P.pitch_st);
+    sc.midi(0x89, 45, 0); sc.tick();
+    CHECK(P.pitch_st == 0.0f, "OCTAVE pad released: %g", P.pitch_st);
+    // pickup: after a preset, a fader moves from the stored value, without a jump
+    sc.apply_preset(1);   // violins: VIOLIN 120
+    cc1(78, 31);          // the fader sits at 32: one step down moves the value from 120, not to 31
+    CHECK(sc.fader[SF_VIOLIN] == 116, "fader 8 jumped to %d", sc.fader[SF_VIOLIN]);
+    // every preset publishes finite, in-range values
+    for (int p = 0; p < kNumSPresets; p++) {
+        sc.apply_preset(p);
+        sc.tick();
+        bool ok = P.a > 0 && P.d > 0 && P.r > 0 && P.s >= 0 && P.s <= 1 && P.q >= 0.5f && P.q <= 12 &&
+                  P.ens_mode >= 0 && P.ens_mode < NUM_ENS && P.split >= 36 && P.split <= 72;
+        for (int s = 0; s < NUM_SEC; s++) ok = ok && P.sec[s] >= 0 && P.sec[s] <= 1;
+        CHECK(ok, "preset %d publishes values out of range", p + 1);
+    }
+}
+
+// The demo phrase through controller + engine; returns peak, rms over the preset.
+static void play_preset(int p, std::vector<float> &L, std::vector<float> &R) {
+    static StringsCtl c;
+    static StringsEngine e;
+    c.init();
+    c.apply_preset(p);
+    e.init();
+    struct Ev { float t; uint8_t s, n, v; };
+    std::vector<Ev> ph;
+    const uint8_t c1[4] = {48, 51, 55, 58}, c2[4] = {53, 56, 60, 63}, line[4] = {67, 70, 72, 75};
+    for (int i = 0; i < 4; i++) {
+        ph.push_back({0.0f, 0x90, c1[i], 96});
+        ph.push_back({1.6f, 0x80, c1[i], 0});
+        ph.push_back({1.6f, 0x90, c2[i], 92});
+        ph.push_back({3.2f, 0x80, c2[i], 0});
+        ph.push_back({3.2f + 0.3f * i, 0x90, line[i], 100});
+        ph.push_back({3.2f + 0.3f * i + 0.28f, 0x80, line[i], 0});
+    }
+    std::sort(ph.begin(), ph.end(), [](const Ev &a, const Ev &b) { return a.t < b.t || (a.t == b.t && a.s < b.s); });
+    const long per = (long)(5.6f * kControlRate);
+    size_t next = 0;
+    float l[kBlock], r[kBlock];
+    for (long b = 0; b < per; b++) {
+        const float t = (float)b / kControlRate;
+        while (next < ph.size() && ph[next].t <= t) { c.midi(ph[next].s, ph[next].n, ph[next].v); next++; }
+        c.tick();
+        e.render(sbus(), l, r);
+        for (int i = 0; i < kBlock; i++) { L.push_back(l[i]); R.push_back(r[i]); }
+    }
+}
+static void test_presets() {
+    for (int p = 0; p < kNumSPresets; p++) {
+        std::vector<float> L, R;
+        play_preset(p, L, R);
+        double s2 = 0, pk = 0;
+        bool finite = true;
+        for (size_t i = 0; i < L.size(); i++) {
+            finite = finite && std::isfinite(L[i]) && std::isfinite(R[i]);
+            s2 += 0.5 * (L[i] * L[i] + R[i] * R[i]);
+            pk = std::max(pk, (double)std::max(std::fabs(L[i]), std::fabs(R[i])));
+        }
+        std::printf("preset %d %-15s peak %.3f (%.1f dBFS) rms %.3f\n", p + 1, kSPresets[p].name, pk,
+                    20 * std::log10(pk + 1e-12), std::sqrt(s2 / L.size()));
+        CHECK(finite, "preset %d: not finite", p + 1);
+        CHECK(pk >= 0.1, "preset %d peaks at %.3f, below -20 dBFS", p + 1, pk);
+        CHECK(pk <= 1.0, "preset %d peaks at %.3f, above full scale", p + 1, pk);
+    }
+}
+
+// ---- bounds over random settings, every slot sounding
+static void test_bounds() {
+    static StringsCtl c;
+    static StringsEngine e;
+    uint32_t rng = 99;
+    auto r7 = [&]() { rng = rng * 1664525u + 1013904223u; return (uint8_t)(rng >> 25); };
+    double worst = 0;
+    bool finite = true;
+    for (int trial = 0; trial < 40; trial++) {
+        c.init();
+        e.init();
+        for (int k = 0; k < 8; k++) { c.midi(0xB0, (uint8_t)(21 + k), r7()); c.midi(0xB0, (uint8_t)(51 + k), r7()); }
+        for (int f = 0; f < 8; f++) c.midi(0xB0, (uint8_t)(71 + f), r7());
+        c.midi(0xB0, 27, 127);  // open low-pass, top resonance at times
+        c.midi(0xB0, 28, (uint8_t)(trial % 2 ? 127 : r7()));
+        for (int k = 0; k < 16; k++) c.midi(0x90, (uint8_t)(24 + (int)(r7() % 80)), 127);
+        if (trial % 3 == 0) c.midi(0x99, 45, 127);  // OCTAVE
+        c.midi(0xE0, 0x7F, 0x7F);                   // bend up
+        float l[kBlock], r[kBlock];
+        for (int b = 0; b < 3000; b++) {
+            c.tick();
+            e.render(sbus(), l, r);
+            for (int i = 0; i < kBlock; i++) {
+                finite = finite && std::isfinite(l[i]) && std::isfinite(r[i]);
+                worst = std::max(worst, (double)std::max(std::fabs(l[i]), std::fabs(r[i])));
+            }
+        }
+    }
+    std::printf("bounds: 40 random settings, 16 keys struck, bend up: peak %.2f\n", worst);
+    CHECK(finite, "random settings: not finite");
+    CHECK(worst < 8.0, "random settings: peak %.2f", worst);
+}
+
+// The engine against its frozen pre-speed-up copy (tests/strings_ref.h):
+// the same buses in, the same samples out (difference exactly 0), through
+// every preset, sections switched on and off, BASS split/all, key slots
+// filling and stealing, releases, bend and vibrato moving the clock, the
+// OCTAVE pad (folds near kSMaxNote), the ensemble modes, random knobs.
+static void test_engine_ref() {
+    static StringsCtl c;
+    static StringsEngine e;
+    static sref::StringsEngine o;
+    static sref::StringsBus ob;
+    static_assert(sizeof(ob) == sizeof(StringsBus), "the buses differ");
+    uint32_t rng = 4242;
+    auto r7 = [&]() { rng = rng * 1664525u + 1013904223u; return (uint8_t)(rng >> 25); };
+    long samples = 0;
+    double maxd = 0.0;
+    double peak = 0.0;
+    for (int trial = 0; trial < 24; trial++) {
+        c.init();
+        c.apply_preset(trial % kNumSPresets);
+        e.init();
+        o.init();
+        if (trial < 4) {  // every section on (add_key3), BASS split and all, cello on and off
+            for (int f = SF_BASS; f <= SF_VIOLIN; f++) c.fader[f] = 110;  // set directly: MIDI would only anchor the pickup
+            c.bass_all = trial & 1;
+            if (trial & 2) c.fader[SF_CELLO] = 0;  // CELLO off: BASS takes the 16' alone (h0 = 0)
+            for (int k = 0; k < 16; k++) c.midi(0x90, (uint8_t)(28 + 5 * k), 100);
+        }
+        float l[kBlock], r[kBlock], ol[kBlock], orr[kBlock];
+        for (int b = 0; b < 4000; b++) {
+            if (b % 97 == 0) c.midi(0x90, (uint8_t)(24 + (int)(r7() % 92)), (uint8_t)(1 + r7()));
+            if (b % 131 == 50) c.midi(0x80, (uint8_t)(24 + (int)(r7() % 92)), 0);
+            if (b % 113 == 7) c.midi(0xB0, (uint8_t)(71 + (int)(r7() % 8)), r7());          // faders: envelope, sections
+            if (b % 157 == 9) c.midi(0xB0, (uint8_t)(21 + (int)(r7() % 8)), r7());          // SOUND knobs
+            if (b % 211 == 3) c.midi(0xB0, (uint8_t)(51 + (int)(r7() % 8)), r7());          // FX knobs
+            if (b % 173 == 11) c.midi(0xE0, r7(), r7());                                     // bend
+            if (b % 307 == 13) c.midi(0xB0, 1, r7());                                        // mod wheel
+            if (b % 401 == 17) c.midi(0xB0, (uint8_t)(11 + (int)(r7() % 8)), 127);           // fader buttons
+            if (b % 509 == 19) c.midi(0xBF, 103, 127);                                       // Track >: ensemble mode
+            if (b % 601 == 23) c.midi(0x99, (uint8_t)(r7() % 2 ? 45 : 44), (uint8_t)(1 + r7() % 127));  // OCTAVE, DIVE
+            if (b % 601 == 400) { c.midi(0x89, 45, 0); c.midi(0x89, 44, 0); }
+            c.tick();
+            std::memcpy(&ob, &sbus(), sizeof(ob));
+            e.render(sbus(), l, r);
+            o.render(ob, ol, orr);
+            for (int i = 0; i < kBlock; i++) {
+                maxd = std::max(maxd, (double)std::max(std::fabs(l[i] - ol[i]), std::fabs(r[i] - orr[i])));
+                peak = std::max(peak, (double)std::fabs(l[i]));
+                samples++;
+            }
+        }
+    }
+    std::printf("engine vs its pre-speed-up copy: %ld stereo samples (peak %.2f), max difference %g\n", samples, peak, maxd);
+    CHECK(peak > 0.1, "the comparison ran on silence: peak %g", peak);
+    CHECK(maxd == 0.0, "the engine changed its output: max difference %g", maxd);
+}
+
+int main() {
+    test_engine_ref();
+    test_clock();
+    test_saw();
+    test_no_reset();
+    test_envelope();
+    test_sections();
+    test_ensemble();
+    test_keys();
+    test_controls();
+    test_presets();
+    test_bounds();
+    if (failures) { std::printf("strings: %d FAILED\n", failures); return 1; }
+    std::printf("strings: all tests passed\n");
+    return 0;
+}

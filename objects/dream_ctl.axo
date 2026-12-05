@@ -1,0 +1,108 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="dream_ctl" uuid="75b475c4-4a5a-4336-9f48-d0f1453209c8">
+      <sDescription>Launchkey 49 MK3 control hub and generator for the dream patch, which plays by itself: eight loops of incommensurate periods in four layers (DEEP, MID, HIGH, AIR) strike the notes of the harmony, slowly, with no beat. The keys set the harmony (one key: the scale on its root, Track &lt; &gt; chooses the scale; two or more: those notes), latched until the next gesture; KEYS (fader button 1) chooses whether they also sound. Knobs SOUND (pot mode 1: DRIFT RATE, DRIFT, TIMBRE, COLOR, DETUNE, WIDTH, CUTOFF, RESONANCE), GEN (pot mode 2: DENSITY, CYCLE, SPREAD, RANGE, REGISTER, MUTATE, DYNAMICS, SHIMMER), FX (pot mode 3: GLIDE, delay time, feedback, mix, reverb, reverb time, diffusion, low-pass); faders (voice envelope A D S R, the layers DEEP, MID, HIGH, AIR, volume); fader buttons (1 KEYS, 2 GLIDE, 3 DRIFT shape, 4 DELAY, 5-8 the layers on/off, 9 next preset; each press acts); Capture MIDI dice, Quantise FREEZE, Click tap tempo (delay), Undo preset 1, Play HOLD, Stop PAUSE; top pads presets, bottom pads FREEZE, SWELL, SHIMMER, SCATTER, HUSH, WARBLE, THROW, BLOOM (while held, by pressure). It publishes on the buses dream_voices, fx_delay_st and fx_reverb read. The mapping lives in lib/dream_ctl.h; docs/dream_cheatsheet.pdf documents it. Use one per patch.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets>
+         <frac32.positive name="master" description="gain for gain/vca, 64 = unity"/>
+      </outlets>
+      <displays/>
+      <params/>
+      <attribs>
+         <combo name="startpreset">
+            <MenuEntries>
+               <string>1 slow tide</string>
+               <string>2 glass garden</string>
+               <string>3 deep water</string>
+               <string>4 morning mist</string>
+               <string>5 drifting bells</string>
+               <string>6 open sky</string>
+               <string>7 aurora</string>
+               <string>8 night pool</string>
+            </MenuEntries>
+            <CEntries>
+               <string>0</string>
+               <string>1</string>
+               <string>2</string>
+               <string>3</string>
+               <string>4</string>
+               <string>5</string>
+               <string>6</string>
+               <string>7</string>
+            </CEntries>
+         </combo>
+         <combo name="test">
+            <MenuEntries>
+               <string>off</string>
+               <string>every voice sounding, detune, drift, delay</string>
+               <string>the generator at its densest</string>
+            </MenuEntries>
+            <CEntries>
+               <string>0</string>
+               <string>1</string>
+               <string>2</string>
+            </CEntries>
+         </combo>
+      </attribs>
+      <includes>
+         <include>../lib/dream_ctl.h</include>
+      </includes>
+      <code.declaration><![CDATA[freak::DreamCtl dc;]]></code.declaration>
+      <code.init><![CDATA[dc.init();
+if (attr_startpreset) dc.apply_preset(attr_startpreset);
+// test aids for -runTest: the costliest voices, the busiest generator
+if (attr_test == 1) {
+   dc.knob[freak::DPAGE_SOUND][freak::DK_TIMBRE] = 127;
+   dc.knob[freak::DPAGE_SOUND][freak::DK_DETUNE] = 100;
+   dc.knob[freak::DPAGE_SOUND][freak::DK_DRIFT] = 100;
+   dc.fader[freak::DF_A] = 0;
+   dc.fader[freak::DF_S] = 127;
+   for (int i = 0; i < freak::kDVoices; i++) dc.start_slot(i, 40 + 3 * i, 40.0f + 3 * i, 0.8f, 0.0f, 0x7FFFFFFF, 255);
+   dc.freeze_latch = true;
+   dc.delay_on = true;
+}
+if (attr_test == 2) {
+   dc.knob[freak::DPAGE_GEN][freak::DG_DENSITY] = 127;
+   dc.knob[freak::DPAGE_GEN][freak::DG_CYCLE] = 0;
+   dc.knob[freak::DPAGE_GEN][freak::DG_SHIMMER] = 127;
+   dc.perf[freak::DPERF_SCATTER] = 1.0f;
+}
+dc.publish();]]></code.init>
+      <code.krate><![CDATA[dc.tick();
+// Events to the patcher log, at most one per 64 ticks (the log keeps one
+// message per burst). No-op when no patcher is connected.
+if ((dc.ticks & 63) == 0) {
+   freak::DEvent e;
+   if (dc.pop_event(e)) {
+      switch (e.type) {
+      case freak::DEV_PAGE: LogTextMessage("dream: knob page %s (CC %d)", freak::kDPageNames[e.a % freak::NUM_DPAGES], e.b); break;
+      case freak::DEV_PRESET: LogTextMessage("dream: preset %d %s", e.a + 1, freak::kDPresets[e.a % freak::kNumDPresets].name); break;
+      case freak::DEV_RESET: LogTextMessage("dream: back to preset 1"); break;
+      case freak::DEV_DICE: LogTextMessage("dream: dice %d (new loops)", e.a); break;
+      case freak::DEV_SCALE: LogTextMessage("dream: scale %s", freak::kDScaleNames[e.a % freak::NUM_DSC]); break;
+      case freak::DEV_HARMONY:
+         if (e.a == 0) LogTextMessage("dream: harmony %s %s", freak::kDNoteNames[e.b % 12], freak::kDScaleNames[e.c % freak::NUM_DSC]);
+         else LogTextMessage("dream: harmony chord, pitch classes %03x", (e.b << 8) | e.c);
+         break;
+      case freak::DEV_KEYS: LogTextMessage("dream: keys %s", freak::kDKeysNames[e.a % freak::NUM_DKEYS]); break;
+      case freak::DEV_GLIDE: LogTextMessage("dream: glide %s", e.a ? "on" : "off"); break;
+      case freak::DEV_DELAY: LogTextMessage("dream: delay %s", e.a ? "on" : "off"); break;
+      case freak::DEV_DRIFT: LogTextMessage("dream: drift %s", freak::kDDriftNames[e.a % freak::NUM_DRIFT]); break;
+      case freak::DEV_LAYER: LogTextMessage("dream: layer %s %s", freak::kDLayerNames[e.a % freak::kDLayers], e.b ? "on" : "off"); break;
+      case freak::DEV_HOLD: LogTextMessage("dream: hold %s", e.a ? "on" : "off"); break;
+      case freak::DEV_PAUSE: LogTextMessage("dream: generator %s", e.a ? "paused" : "running"); break;
+      case freak::DEV_FREEZE: LogTextMessage("dream: freeze %s", e.a ? "on" : "off"); break;
+      case freak::DEV_TAP: LogTextMessage("dream: delay %d0 ms (tap)", e.a); break;
+      case freak::DEV_PICKED:
+         if (e.a == freak::kDPickedFader) LogTextMessage("dream: fader %d caught up at %d", e.b + 1, e.c);
+         else LogTextMessage("dream: knob %d caught up on page %s at %d", e.b + 1, freak::kDPageNames[e.a % freak::NUM_DPAGES], e.c);
+         break;
+      case freak::DEV_UNMAPPED: LogTextMessage("dream: unmapped CC %d on ch %d (value %d)", e.b, e.a, e.c); break;
+      }
+   }
+}
+outlet_master = (int32_t)(freak::bus().master * (1 << 27));]]></code.krate>
+      <code.midihandler><![CDATA[dc.midi(status, data1, data2);]]></code.midihandler>
+   </obj.normal>
+</objdefs>

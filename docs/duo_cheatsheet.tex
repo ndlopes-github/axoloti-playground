@@ -1,0 +1,392 @@
+% duo manual: four landscape A4 pages on the sheet template (as strings').
+% Slot 11, in the binder:  make duo_sheet or make cheatsheet
+% Every number here comes from lib/duo_ctl.h and lib/duo_voice.h (values
+% printed from that code; measurements from tests/test_duo.cpp).
+\documentclass{article}
+\newcommand{\sheetname}{duo}
+\newcommand{\sheetdate}{v1 \textperiodcentered{} 2026-12-05}
+\newcommand{\sheetpages}{4}
+\input{sheet_layout}% A4 landscape, or the iPad page: make duo_sheet
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[default]{sourcesanspro}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.2mm}
+
+\definecolor{ink}{RGB}{30,30,30}
+\definecolor{snd}{RGB}{20,20,20}       % SOUND page (pot mode 1)
+\definecolor{vcoc}{RGB}{170,90,20}     % the oscillators and the mixer
+\definecolor{fltc}{RGB}{190,40,60}     % the VCF
+\definecolor{egc}{RGB}{150,60,170}     % the envelopes and the VCA
+\definecolor{shc}{RGB}{0,130,120}      % sample and hold
+\definecolor{lfoc}{RGB}{30,90,170}     % the LFO
+\definecolor{freec}{RGB}{170,170,170}  % unassigned
+\definecolor{padc}{RGB}{120,170,230}
+
+\newcommand{\VC}[1]{\textcolor{vcoc}{#1}}
+\newcommand{\FL}[1]{\textcolor{fltc}{#1}}
+\newcommand{\EG}[1]{\textcolor{egc}{#1}}
+\newcommand{\SH}[1]{\textcolor{shc}{#1}}
+\newcommand{\LF}[1]{\textcolor{lfoc}{#1}}
+\newcommand{\FR}[1]{\textcolor{freec}{#1}}
+\newcommand{\cc}[1]{\textcolor{black!45}{\fontsize{4.6}{5}\selectfont #1}}
+\newcommand{\st}[1]{\\[-0.5mm]{\fontsize{4.4}{5}\selectfont\color{black!50}#1}}
+\newcommand{\lr}{\(\scriptstyle\blacktriangleleft\!\blacktriangleright\)}  % a two-sided knob
+\newcommand{\LR}{\(\blacktriangleleft\!\blacktriangleright\)}
+
+% a section: a coloured bar and a title
+\newcommand{\sect}[2][black!75]{%
+  \par\vspace{1.2mm}{\color{#1}\rule[-0.4mm]{1.2mm}{3.6mm}}\hspace{1.5mm}{\fontsize{10.5}{12}\selectfont\bfseries #2}\par\vspace{0.4mm}}
+% the body text and table style
+\newcommand{\body}{\fontsize{9.2}{11.6}\selectfont}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newenvironment{ctl}{\renewcommand{\arraystretch}{1.18}\tabularx{\linewidth}{@{}>{\raggedright\arraybackslash\bfseries}p{27mm} L@{}}}{\endtabularx}
+\setlist{nosep, leftmargin=4.5mm, itemsep=0.6mm}
+
+% panel pieces
+% \knobq{x}{SOUND (pot mode 1), above}{VCO 1 (2)}{VCO 2 (3)}{MOD (4)}, the last three below
+\newcommand{\knobq}[5]{%
+  \draw[fill=black!8, draw=black!60, line width=0.4pt] (#1,64) circle (3.4);
+  \draw[black!60, line width=0.5pt] (#1,64) -- ++(110:2.9);
+  \node[font=\fontsize{5.2}{5.8}\selectfont\bfseries, text=snd, align=center] at (#1,71) {#2};
+  \node[font=\fontsize{4.6}{5.2}\selectfont, align=center] at (#1,57.4) {#3};
+  \node[font=\fontsize{4.6}{5.2}\selectfont, align=center] at (#1,53.8) {#4};
+  \node[font=\fontsize{4.6}{5.2}\selectfont, align=center] at (#1,50.2) {#5};}
+\newcommand{\pad}[3]{%
+  \draw[rounded corners=0.8mm, fill=padc!35!white, draw=padc!80!black, line width=0.4pt]
+    (36+#1*13.2, 21+#2*13.2) rectangle ++(12,12);
+  \node[font=\fontsize{5.2}{5.8}\selectfont, text=ink, align=center, text width=11.5mm]
+    at (36+#1*13.2+6, 21+#2*13.2+6) {#3};}
+\newcommand{\fader}[3]{%
+  \draw[fill=black!12, draw=black!50] (#1-0.7,26) rectangle (#1+0.7,52);
+  \draw[fill=#3!60!white, draw=#3!70!black, rounded corners=0.4mm] (#1-2.6,36) rectangle (#1+2.6,40);
+  \node[font=\fontsize{5.2}{5.8}\selectfont\bfseries, text=#3!70!black, align=center] at (#1,56) {#2};}
+\newcommand{\btn}[5]{%
+  \draw[rounded corners=0.6mm, fill=#4!25!white, draw=#4!70!black, line width=0.4pt]
+    (#1-#5/2,#2-2.6) rectangle (#1+#5/2,#2+2.6);
+  \node[font=\fontsize{4.9}{5.4}\selectfont, text=ink, align=center] at (#1,#2) {#3};}
+
+\begin{document}
+%=========================================================================== 1
+\head{a duophonic two-oscillator synth: the controls}{1}
+\panel{\begin{tikzpicture}[x=1mm,y=1mm]
+  \draw[rounded corners=3mm, fill=black!3, draw=black!40, line width=0.6pt] (0,0) rectangle (278,80);
+
+  \draw[fill=black!70, draw=black!80, rounded corners=0.8mm] (4,64) rectangle (30,74);
+  \node[font=\fontsize{5}{6}\selectfont, text=white] at (17,69) {Launchkey screen};
+  \btn{10.5}{56}{\(\blacktriangleleft\) \VC{TRANSP.}}{vcoc}{12}
+  \btn{23.5}{56}{\VC{TRANSP.} \(\blacktriangleright\)}{vcoc}{12}
+  \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (6,8) rectangle (13,40);
+  \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (20,8) rectangle (27,40);
+  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center] at (9.5,4.2) {BEND\\[-0.6mm]\(\pm\)1 oct};
+  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center] at (23.5,4.2) {MOD\\[-0.6mm]vibrato};
+
+  \node[font=\fontsize{5.2}{6}\selectfont, text=black!60, anchor=west] at (36,77.4) {KNOBS: four pages (Shift + top pad
+     5, 6, 7, 8) \quad \textbf{SOUND} above \quad below: \VC{VCO 1}, \VC{VCO 2}, \SH{MOD} \quad \lr{} two-sided: left
+     \(\cdot\) centre 0 \(\cdot\) right};
+  \knobq{42}{\LF{LFO FREQ}}{\VC{COARSE}}{\VC{COARSE}}{\SH{SAW1\lr SQ1}}
+  \knobq{55.2}{\FL{S/H\lr LFO}}{\VC{FINE}}{\VC{FINE}}{\SH{NOISE\lr SQ2}}
+  \knobq{68.4}{\FL{AR\lr ADSR}}{\VC{SIN\lr SQ}}{\VC{SIN\lr SQ}}{\SH{LAG}}
+  \knobq{81.6}{\FL{MIX\lr KYBD}}{\VC{S/H\lr ADSR}}{\VC{S/H\lr ADSR}}{\EG{AR ATK}}
+  \knobq{94.8}{\EG{VCA AR\lr ADSR}}{\VC{PW}}{\VC{PW}}{\EG{AR REL}}
+  \knobq{108}{\EG{VCA GAIN}}{\VC{LFO\lr ADSR}}{\VC{LFO\lr ADSR}}{HPF}
+  \knobq{121.2}{\FL{VCF FREQ}}{\FR{--}}{\VC{S/H MIX}}{INPUT}
+  \knobq{134.4}{\FL{RES}}{\FR{--}}{\FR{--}}{\FR{--}}
+  \btn{148}{67.5}{\FR{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
+  \btn{148}{60.5}{\FR{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
+
+  % pads: top = presets, bottom = performance (while held, by pressure)
+  \pad{0}{1}{\textbf{1} two\\voices} \pad{1}{1}{\textbf{2} sync\\sweep} \pad{2}{1}{\textbf{3} brass}
+  \pad{3}{1}{\textbf{4} string\\chorus} \pad{4}{1}{\textbf{5} flute} \pad{5}{1}{\textbf{6} bass}
+  \pad{6}{1}{\textbf{7} S/H\\percussion} \pad{7}{1}{\textbf{8} ring\\bells}
+  \pad{0}{0}{\VC{\textbf{BEND}}\st{down 5 st}} \pad{1}{0}{\VC{\textbf{VIBRATO}}\st{1 st}}
+  \pad{2}{0}{\VC{\textbf{BEND}}\st{up 5 st}} \pad{3}{0}{\FL{\textbf{PEDAL}}\st{opens the VCF}}
+  \pad{4}{0}{\VC{\textbf{PORTA}}\st{while held}} \pad{5}{0}{\EG{\textbf{DRONE}}\st{VCA gain}}
+  \pad{6}{0}{\EG{\textbf{REPEAT}}\st{LFO retriggers}} \pad{7}{0}{\SH{\textbf{S/H}}\st{on the VCF}}
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,15) {PADS: top = presets 1--8 \quad
+     bottom = while held, harder = more};
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,34.2) rectangle ++(12,12);
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,21) rectangle ++(12,12);
+  \node[font=\fontsize{5}{5.6}\selectfont, text=freec] at (147.6,40.2) {--};
+  \node[font=\fontsize{5}{5.6}\selectfont, text=freec] at (147.6,27) {--};
+
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,77.4) {FADERS \quad
+     \EG{\textbf{ADSR}} \quad \VC{\textbf{AUDIO MIXER}} \quad \VC{\textbf{PORTA}}};
+  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=egc] at (176,61) {ADSR};
+  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=vcoc] at (206,61) {MIXER};
+  \fader{164}{ATK}{egc} \fader{172}{DEC}{egc} \fader{180}{SUS}{egc} \fader{188}{REL}{egc}
+  \fader{198}{RING/\\NOISE}{vcoc} \fader{206}{VCO 1}{vcoc} \fader{214}{VCO 2}{vcoc} \fader{222}{PORTA}{vcoc}
+  \fader{233}{VOL}{black}
+  \btn{164}{17}{\VC{VCO1}\\\VC{KYBD/LF}}{vcoc}{7.4}
+  \btn{172}{17}{\SH{S/H TRIG}\\\SH{KYBD/LFO}}{shc}{7.4}
+  \btn{180}{17}{\VC{SYNC}}{vcoc}{7.4}
+  \btn{188}{17}{\FL{VCF}\\\FL{TYPE I/II}}{fltc}{7.4}
+  \btn{198}{17}{\VC{RING/}\\\VC{WHT/PINK}}{vcoc}{7.4}
+  \btn{206}{17}{\VC{SAW/}\\\VC{SQUARE}}{vcoc}{7.4}
+  \btn{214}{17}{\VC{SAW/}\\\VC{SQUARE}}{vcoc}{7.4}
+  \btn{222}{17}{\VC{PORTA}\\\VC{on/off}}{vcoc}{7.4}
+  \btn{233}{17}{\textbf{NEXT}\\PRESET}{black}{7.4}
+
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60] at (259,62) {TRANSPORT};
+  \btn{245}{54}{\textbf{DICE}\\\cc{Capture}}{black}{8.5}
+  \btn{254.5}{54}{\FR{--}}{freec}{8.5}
+  \btn{264}{54}{\LF{TAP}\\\cc{Click}}{lfoc}{8.5}
+  \btn{273.5}{54}{\textbf{RESET}\\\cc{Undo}}{black}{8.5}
+  \btn{245}{45}{\textbf{HOLD}\\\cc{Play}}{black}{8.5}
+  \btn{254.5}{45}{\FR{--}}{freec}{8.5}
+  \btn{264}{45}{\FR{--}}{freec}{8.5}
+  \btn{273.5}{45}{\EG{REPEAT}\\\cc{Loop}}{egc}{8.5}
+\end{tikzpicture}}
+
+\vspace{1mm}\body
+\begin{blk}{86mm}
+\sect[vcoc]{Quick start}
+\begin{enumerate}
+\item Play one key: both oscillators sound it. Hold two: the lower key plays \VC{VCO 1}, the higher \VC{VCO 2}.
+      Preset 1 plays at power-on.
+\item Faders 5--7 are the \VC{mixer}: \VC{RING/NOISE}, \VC{VCO 1}, \VC{VCO 2}. The button under each picks its
+      source (saw or square; ring, white or pink).
+\item \EG{ATK}, \EG{DEC}, \EG{SUS}, \EG{REL} (faders 1--4) shape the ADSR; \FL{VCF FREQ} and \FL{RES} (SOUND knobs
+      7, 8) the filter. \FL{RES} past half way: it whistles on its own.
+\item \VC{SYNC} (fader button 3), then turn \VC{VCO 2}'s \VC{COARSE} (Shift + top pad 7, knob 1).
+\item Tap a top pad for another preset, or NEXT PRESET (fader button 9); \textbf{RESET} (Undo) brings preset 1 back.
+\end{enumerate}
+\end{blk}\nextblk
+\begin{blk}{86mm}
+\sect[padc!80!black]{Pads}
+\begin{ctl}
+Top row & presets 1--8 (page 3). \\
+Bottom row & while held; the strike sets how much, pressing harder adds: \\
+\quad 1 BEND, 3 BEND & pitch down, up: up to 5 semitones. \\
+\quad 2 VIBRATO & the LFO's sine on both oscillators, up to a semitone. \\
+\quad 4 \FL{PEDAL} & opens the VCF up to 4 octaves (a wah). \\
+\quad 5 PORTA & portamento on while held, at the PORTA fader's time. \\
+\quad 6 \EG{DRONE} & opens the VCA without a key. \\
+\quad 7 \EG{REPEAT} & the LFO retriggers the envelopes (AUTO REPEAT). \\
+\quad 8 \SH{S/H} & the S/H steps the VCF, up to 3 octaves. \\
+PATCH mode & Shift + bottom pad 5: top row loads patch 1--8, bottom row patch 9--16. Shift + Drum pad: back. \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{86mm}
+\sect[black!60]{Faders, buttons, transport}
+\begin{ctl}
+Faders 1--4 & \EG{ADSR}: attack, decay, sustain, release. \\
+Faders 5--7 & the \VC{mixer}: \VC{RING/NOISE}, \VC{VCO 1}, \VC{VCO 2}; buttons 5--7 below them pick the source. \\
+Fader 8, button 8 & \VC{PORTAMENTO}: its time; on/off below it. \\
+Fader 9 & volume. \\
+Buttons 1--4 & \VC{VCO 1} KYBD or LF (0.2 -- 20 Hz, the keys off it); \SH{S/H} trigger KYBD or LFO; \VC{SYNC}
+  (VCO 2 to VCO 1); \FL{VCF TYPE} I (12 dB) or II (24 dB). \\
+Transport & \textbf{DICE} (Capture MIDI); \LF{TAP} (Click) twice sets the LFO; \textbf{RESET} preset 1;
+  \textbf{HOLD} (Play) keeps the keys; \EG{REPEAT} (Loop): KYBD GATE, KYBD REPEAT, AUTO REPEAT. \\
+Track, wheels & \(\blacktriangleleft\) \(\blacktriangleright\) TRANSPOSE \(-2\), 0, \(+2\) octaves; bend
+  \(\pm\)1 octave (a dead zone at the centre); MOD: vibrato, up to a semitone. \\
+\end{ctl}
+Every press of a fader button acts; its light only alternates. No velocity: the original has none.
+\end{blk}
+
+%=========================================================================== 2
+\pg
+\head{the four knob pages}{2}
+\body
+The page is the Launchkey's pot mode: Shift + top pad 5 (SOUND), 6 (VCO 1), 7 (VCO 2), 8 (MOD). The original's
+sliders mostly have a two-way switch beside them; here such a knob is \textbf{two-sided} (\LR): the centre is 0,
+left raises the first source, right the second, one at a time, as the slider and its switch. After a preset the
+knobs take over smoothly as you turn them. Page 4 has the values between the ends.
+
+\begin{blk}{134mm}
+\sect[snd]{SOUND \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5: the LFO, the VCF, the VCA}}
+\begin{ctl}
+\LF{LFO FREQ} & 0.1 -- 25 Hz. Every key restarts it, as the original's. \\
+\FL{S/H \LR{} LFO} & the VCF: left the S/H, right the LFO's sine, up to \(\pm\)3 octaves. \\
+\FL{AR \LR{} ADSR} & the VCF: left the AR, right the ADSR, up to \(+10\) octaves. \\
+\FL{MIX \LR{} KYBD} & the VCF: left the S/H mixer (audio-rate, up to \(\pm\)3 octaves), right the keyboard (0 -- 1
+  octave per octave). \\
+\EG{VCA AR \LR{} ADSR} & which envelope opens the VCA, and how far. \\
+\EG{VCA GAIN} & opens the VCA without a key (a drone). \\
+\FL{VCF FREQ} & 16 Hz -- 16 kHz. \\
+\FL{RES} & resonance; past half way the VCF oscillates on its own (a sine at FREQ). \\
+\end{ctl}
+\sect[shc]{MOD \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 8: the sample and hold, the AR, the high-pass}}
+\begin{ctl}
+\SH{SAW1 \LR{} SQ1} & S/H mixer A: \VC{VCO 1}'s saw (left) or square (right). \\
+\SH{NOISE \LR{} SQ2} & S/H mixer B: pink noise (left) or \VC{VCO 2}'s square (right). \\
+\SH{LAG} & smooths the S/H's steps: 0 -- 1 s. \\
+\EG{AR ATK, AR REL} & the AR: attack 5 ms -- 5 s, release 10 ms -- 8 s. \\
+HPF & the high-pass after the VCF (no resonance): off at the bottom, then 16 Hz -- 12 kHz. \\
+INPUT & the board's audio input into the mixer (0 at power-on; not part of a preset). \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{134mm}
+\sect[vcoc]{VCO 1 and VCO 2 \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 6 and 7: the same knobs}}
+\begin{ctl}
+\VC{COARSE} & \(\pm\)3 octaves, in semitones; centre = the key. VCO 1 in LF mode: 0.2 -- 20 Hz. \\
+\VC{FINE} & \(\pm\)1 semitone. \\
+\VC{SIN \LR{} SQ} & the LFO on the pitch: left its sine (vibrato, up to \(\pm\)1/2 octave), right its square (a
+  trill up to \(+1.5\) octaves; the bottom note stays). \\
+\VC{S/H \LR{} ADSR} & left the S/H (up to \(\pm\)2 octaves), right the ADSR (up to \(+9\) octaves: sweeps). \\
+\VC{PW} & pulse width of the square: 50 \% (square) -- 5 \%. \\
+\VC{LFO \LR{} ADSR} & PWM: left the LFO (\(\pm\)15 \%), right the ADSR (45 \%). \\
+\VC{S/H MIX} (VCO 2) & the S/H mixer on \VC{VCO 2}'s pitch at audio rate (up to \(\pm\)2 octaves): with
+  \SH{SAW1} or \SH{SQ1}, cross-modulation from \VC{VCO 1}. \\
+\end{ctl}
+\sect[black!60]{The keyboard, as the original's}
+\begin{itemize}
+\item The lowest held key plays \VC{VCO 1}, the highest \VC{VCO 2}; one key plays both.
+\item PORTAMENTO glides the low key; \VC{VCO 2}'s interval above it changes at once.
+\item With every key up the last low key stays, and \VC{VCO 2} falls to it (you hear it in a long release).
+\item Every new key restarts the ADSR from where it is, and the LFO; the AR keeps going.
+\item \EG{REPEAT} (Loop): KYBD GATE (the keys), KYBD REPEAT (the LFO's square retriggers both envelopes while a
+  key is held), AUTO REPEAT (the LFO alone).
+\end{itemize}
+\end{blk}
+
+%=========================================================================== 3
+\pg
+\head{presets and recipes}{3}
+\body
+\begin{blk}{134mm}
+\sect[black!60]{Presets \quad\textmd{\fontsize{8}{9}\selectfont top pads 1--8; NEXT PRESET steps; RESET (Undo) = 1}}
+\begin{ctl}
+1 two voices & \VC{VCO 1} saw, \VC{VCO 2} square (39 \%) an eighth of a semitone up; 24 dB VCF at 470 Hz
+  following the keys, the ADSR opening it. The power-on sound. \\
+2 sync sweep & \VC{VCO 2} an octave up, synced to \VC{VCO 1}, swept by the ADSR (3.6 octaves at the peak, then
+  the sustain); VCF at 3 kHz. \\
+3 brass & two saws, \VC{VCO 2} a fifth of a semitone up; attack 29 ms; the ADSR opens the VCF 5 octaves from
+  180 Hz. \\
+4 string chorus & two squares swept by the LFO (PWM, 1.4 Hz); attack 0.35 s, release 0.9 s; the high-pass at
+  450 Hz. \\
+5 flute & \VC{VCO 2}'s square through the 12 dB VCF at 420 Hz, a little pink noise, a gentle vibrato
+  (0.3 semitone, 3 Hz). \\
+6 bass & \VC{VCO 1} saw an octave down, \VC{VCO 2} square two down; resonant 24 dB VCF at 160 Hz, short decay;
+  portamento on (63 ms). \\
+7 S/H percussion & the VCF just past self-oscillation, following the keys, stepped by the S/H of noise at each
+  LFO beat (5.5 Hz); KYBD REPEAT: the LFO strikes the envelope while a key is held. \\
+8 ring bells & the ring modulator of two pulses a fifth (and a little) apart; the AR on the VCA, release 1.9 s. \\
+\end{ctl}
+{\fontsize{7.8}{9.4}\selectfont\color{black!60}A preset sets the switches, the four knob pages (not INPUT) and
+faders 1--8; the volume stays. After the owner's manual's patch pages; set from the parameter meanings, not yet
+tuned by ear.}
+\end{blk}\nextblk
+\begin{blk}{134mm}
+\sect[black!60]{Recipes}
+\begin{ctl}
+Sync lead & \VC{SYNC} on, \VC{VCO 1} down, \VC{VCO 2} up; VCO 2's \VC{S/H \LR{} ADSR} a quarter right; ride
+  VCO 2's \VC{COARSE}. \\
+Two-part line & play two keys at once: low on VCO 1, high on VCO 2; PORTA glides the low part. \\
+Cross-mod & \SH{SAW1 \LR{} SQ1} full left (VCO 1's saw), VCO 2's \VC{S/H MIX} up: VCO 1 bends VCO 2 at audio
+  rate. \\
+Random arpeggio & \SH{SAW1 \LR{} SQ1} left, VCO 1 in LF (button 1) at about 2 Hz, VCO 2's \VC{S/H \LR{} ADSR}
+  left: a stepped staircase on VCO 2. \\
+Filter whistle & mixer down, \FL{RES} at 3/4, \FL{MIX \LR{} KYBD} full right: the VCF plays the keys. \\
+Wind & mixer slider 1 on PINK, the VCF at 1/2, \FL{RES} at 1/2; sweep FREQ by hand or with the S/H. \\
+Gong & RING up, both squares, VCO 2 a little off a fifth, \EG{VCA AR \LR{} ADSR} left, AR REL long. \\
+\end{ctl}
+\end{blk}
+
+%=========================================================================== 4
+\pg\ipadnewpage % the diagram and the values table would not fit below page 3's end
+\head{how it sounds, reference}{4}
+\body
+\panel{\begin{tikzpicture}[x=1mm,y=1mm,
+  blk/.style={draw=#1!70!black, fill=#1!10!white, rounded corners=0.8mm, minimum height=7mm, minimum width=17mm,
+              inner sep=0.8mm, font=\fontsize{8.5}{9.5}\selectfont\bfseries, text=#1!75!black, align=center},
+  nt/.style={font=\fontsize{6.8}{8}\selectfont, text=black!60, align=center},
+  ar/.style={-{Stealth[length=1.6mm]}, black!55, line width=0.6pt}]
+  \node[blk=vcoc] (v1) at (14,20) {VCO 1};
+  \node[blk=vcoc] (v2) at (14,6) {VCO 2};
+  \node[blk=vcoc] (rm) at (50,20) {RING\\[-0.5mm]{\mdseries\fontsize{6.5}{7}\selectfont XOR}};
+  \node[blk=vcoc] (nz) at (50,6) {NOISE};
+  \node[blk=vcoc] (mx) at (88,13) {MIXER};
+  \node[blk=fltc] (vcf) at (124,13) {VCF\\[-0.5mm]{\mdseries\fontsize{6.5}{7}\selectfont I / II}};
+  \node[blk=black] (hpf) at (158,13) {HPF};
+  \node[blk=egc] (vca) at (190,13) {VCA};
+  \node[blk=black] (vol) at (222,13) {VOL};
+  \draw[ar] (v1) -- (rm); \draw[ar] (v2) -- (rm);
+  \draw[ar] (v1.east) -- (mx.west); \draw[ar] (v2.east) -- (mx.west);
+  \draw[ar] (rm.east) -- (mx.west); \draw[ar] (nz.east) -- (mx.west);
+  \draw[ar] (mx) -- (vcf); \draw[ar] (vcf) -- (hpf); \draw[ar] (hpf) -- (vca); \draw[ar] (vca) -- (vol);
+  \draw[ar] (vol.east) -- ++(10,0) node[nt, anchor=south east] {mono};
+  \draw[ar, densely dashed] (v1.south) -- (v2.north) node[nt, midway, right] {sync};
+  \node[nt] at (124,3) {LFO, S/H, KYBD,\\ADSR, AR, the S/H mixer};
+  \node[nt] at (190,3) {AR or ADSR,\\GAIN};
+  \node[nt] at (88,3) {three sliders,\\a switch each};
+  \node[nt] at (258,20) {96 kHz inside,\\decimated};
+\end{tikzpicture}}
+
+\begin{blk}{100mm}\raggedright
+\sect[black!60]{Where the values fall \quad\textmd{\fontsize{8}{9}\selectfont knob or fader at \dots}}
+{\fontsize{8}{9.8}\selectfont\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l r r r r r@{}}
+\toprule
+ & 0 & 1/4 & 1/2 & 3/4 & full \\ \midrule
+\EG{\textbf{ATTACK}} (s, ADSR and AR) & 0.005 & 0.029 & 0.16 & 0.88 & 5 \\
+\EG{\textbf{DECAY}}, AR \EG{\textbf{REL}} (s) & 0.01 & 0.054 & 0.29 & 1.5 & 8 \\
+\EG{\textbf{RELEASE}} (s, ADSR) & 0.015 & 0.077 & 0.40 & 1.9 & 10 \\
+\FL{\textbf{VCF FREQ}} (Hz) & 16 & 92 & 530 & 2900 & 16400 \\
+\LF{\textbf{LFO FREQ}} (Hz) & 0.1 & 0.40 & 1.6 & 6.2 & 25 \\
+\VC{\textbf{PW}} (\%) & 50 & 39 & 27 & 16 & 5 \\
+\VC{\textbf{PORTA}} (s, RC) & 0 & 0.095 & 0.38 & 0.84 & 1.5 \\
+\SH{\textbf{LAG}} (s, RC) & 0 & 0.063 & 0.25 & 0.56 & 1 \\
+\textbf{HPF} (Hz) & off & 85 & 450 & 2300 & 12000 \\ \midrule
+\multicolumn{6}{@{}l}{\textit{two-sided, from the centre: a quarter turn \(\cdot\) full}} \\
+\VC{\textbf{SIN \LR{} SQ}} (oct) & \multicolumn{5}{l}{sine \(\pm\)0.13 \(\cdot\) \(\pm\)0.5; square \(+0.39\) \(\cdot\) \(+1.5\)} \\
+\VC{\textbf{S/H \LR{} ADSR}} (oct) & \multicolumn{5}{l}{S/H \(\pm\)0.52 \(\cdot\) \(\pm\)2; ADSR \(+2.3\) \(\cdot\) \(+9\)} \\
+\FL{\textbf{AR \LR{} ADSR}} (oct) & \multicolumn{5}{l}{\(+2.6\) \(\cdot\) \(+10\)} \\
+\FL{\textbf{S/H \LR{} LFO}} (oct) & \multicolumn{5}{l}{\(\pm\)0.77 \(\cdot\) \(\pm\)3} \\ \bottomrule
+\end{tabular}}
+
+\sect[black!60]{Inside}
+{\fontsize{8}{9.8}\selectfont
+Oscillators, mixer and VCF run at 96 kHz; a half-band filter brings them to 48 kHz. Every edge (saw, pulse, sync
+reset, ring) is smoothed at its exact time (aliasing to 20 kHz: saw \(-83\) dB at C4, \(-55\) dB at C7). The ring
+is the XOR of the two pulses, as the original's digital ring modulator. VCF TYPE I: a 2-pole 12 dB/oct low-pass;
+TYPE II: a 4-pole 24 dB/oct ladder; both oscillate from RESONANCE 1/2 at the cutoff (measured: 1000 Hz set, 999.9
+Hz heard). The ADSR's attack aims past the top and stops there, as the original's RC circuit. Code:
+\texttt{lib/duo\_voice.h}; patch: \texttt{patches/duo/duo\_v1.axp}.
+
+\textbf{Load} (board, 2026-12-05): idle 66\,\%, two keys 62.5\,\%, the costliest settings 77--77.5\,\%; patch RAM 26.6 of 44 KB.}
+\end{blk}\nextblk
+\begin{blk}{82mm}\raggedright
+\sect[black!60]{Something seems wrong?}
+\begin{ctl}
+Silence & mixer faders down; \FL{VCF FREQ} at the bottom; \EG{VCA AR \LR{} ADSR} at the centre; or VOL down. \\
+Only one note & duophonic: of a chord, only the lowest and highest keys sound. \\
+VCO 1 ignores the keys & it is in LF mode (button 1). \\
+VCO 2 does not change pitch & \VC{SYNC} is on: its tuning changes the timbre. \\
+Notes will not stop & HOLD is on (Play), the pedal is down, \EG{VCA GAIN} is up, or \EG{REPEAT} is on AUTO. \\
+A knob does nothing & check the pot mode (1 SOUND, 2 VCO 1, 3 VCO 2, 4 MOD); a two-sided knob at its centre is 0;
+  or it has not caught up yet: keep turning. \\
+Lost & RESET (Undo). \\
+\end{ctl}
+
+\sect[black!60]{Another patch}
+PATCH pad mode (Shift + bottom pad 5) and a pad, or hold both buttons left of the pads and tap a pad: top
+1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast; bottom 9 pads,
+10 strings, 11 duo, 12 soliton, 13 dream. duo is slot 11.
+\end{blk}\nextblk
+\begin{blk}{86mm}\raggedright
+\sect[black!60]{MIDI reference \quad\textmd{\fontsize{8}{9}\selectfont Axoloti Core + Launchkey 49 MK3, standalone}}
+{\fontsize{8}{9.6}\selectfont\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{29mm} L@{}}
+\toprule
+keys, bend, mod, pedal & ch 1: notes, pitch bend, CC 1, CC 64 \\
+knobs: SOUND / VCO 1 / VCO 2 / MOD & ch 1 CC 21--28 / 41--48 / 51--58 / 81--88 (pot modes 1 -- 4) \\
+faders / fader buttons & ch 1 CC 71--79 / 11--19 \\
+pads (Drum mode) & ch 10: top 40--43, 48--51 (presets); bottom 36--39, 44--47 (performance, with pressure) \\
+PATCH pads: top / bottom & ch 15 / ch 14 notes 60--72, white keys \\
+\(\blacktriangleleft\) \(\blacktriangleright\) TRANSPOSE (Track) & ch 16 CC 102 / 103 \\
+transport & ch 16 CC 74 DICE, 76 TAP, 77 RESET, 115 HOLD, 118 REPEAT; 75, 116, 117 free \\
+patch switch (both buttons left of the pads) & ch 16 CC 106 / 107 (107 held arms it) \\ \bottomrule
+\end{tabularx}}
+\end{blk}
+
+\end{document}

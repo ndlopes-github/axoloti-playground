@@ -54,10 +54,11 @@ tests/run_switch: tests/test_switch.cpp lib/patch_switch.h lib/patch_pads.h
 tools/axo_dfu: tools/axo_dfu.c
 	$(CC) -O2 -Wall -o $@ $< -l:libusb-1.0.so.0
 
-SHEETS = docs/cheatsheet.pdf docs/grains_cheatsheet.pdf docs/groove_cheatsheet.pdf docs/dexed_cheatsheet.pdf docs/aeolian_cheatsheet.pdf docs/raw_cheatsheet.pdf docs/quartet_cheatsheet.pdf docs/westcoast_cheatsheet.pdf
+SHEETS = docs/cheatsheet.pdf docs/grains_cheatsheet.pdf docs/groove_cheatsheet.pdf docs/dexed_cheatsheet.pdf docs/aeolian_cheatsheet.pdf docs/raw_cheatsheet.pdf docs/quartet_cheatsheet.pdf docs/westcoast_cheatsheet.pdf \
+  docs/pads_cheatsheet.pdf docs/strings_cheatsheet.pdf docs/duo_cheatsheet.pdf docs/soliton_cheatsheet.pdf docs/dream_cheatsheet.pdf
 
-# All the cheat sheets in one document (a cover page, then the eight
-# sheets); the per-patch PDFs are its build steps. Twice, from the same
+# All the cheat sheets in one document (a cover page, then the sheets in
+# slot order); the per-patch PDFs are its build steps. Twice, from the same
 # sources: landscape A4, and the iPad's screen (docs/sheet_layout.tex).
 cheatsheet: docs/cheatsheets.pdf docs/cheatsheets_ipad.pdf
 

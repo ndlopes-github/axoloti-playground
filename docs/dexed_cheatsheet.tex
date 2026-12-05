@@ -197,7 +197,7 @@ SUSTAIN & bottom pad 1, while held: as the pedal. \\
 \FX{SWELL} & bottom pad 4: more reverb and a longer one, the harder you press. \\
 Bottom 5--8 & voice 1 of cartridge 1--4: \VC{E-PIANOS}, \VC{E-PIANOS 2}, \VC{POLY BRASS}, \VC{FM BASSES}. \\
 \VC{GROUP \(-\)} / \VC{+} & the buttons right of the pads: the same pad in the previous / next group. \\
-PATCH mode & Shift + bottom pad 5: the top row loads patch 1--8, the bottom row acts as the top pads. Shift + Drum: back. \\
+PATCH mode & Shift + bottom pad 5: the top row loads patch 1--8, the bottom row patch 9--16. Shift + Drum: back. \\
 \end{ctl}
 \end{blk}\nextblk
 \begin{blk}{86mm}
@@ -206,7 +206,7 @@ PATCH mode & Shift + bottom pad 5: the top row loads patch 1--8, the bottom row 
 \CA{Faders 1--4} & the carriers' envelope A, D, S, R: the loudness over time. Centre = the voice. \\
 \MO{Faders 5--8} & the modulators' envelope: how the timbre moves. \\
 Fader 9 & volume. \\
-Button 1 & \EN{ENGINE}: Mark I (power-on) or Modern, for new notes. \\
+Button 1 & \EN{ENGINE}: Modern (power-on) or Mark I, for new notes. \\
 Button 3 & \LF{LFO WAVE}: the next of six. \\
 Buttons 5, 7, 8 & \FX{GLIDE}, VELOCITY (off: every key at 100), \FX{DELAY}: on / off. \\
 Button 9 & \VC{NEXT VOICE} (Arm/Select), through all 136. \\
@@ -333,7 +333,7 @@ Top pads & voice 1--8 of the group. \\
 Bottom pads 5--8 & voice 1 of cartridge 1--4. \\
 \VC{NEXT VOICE} & (Arm/Select, fader button 9) the next voice, through all 136. \\
 RESET & (Undo) favourite 1. \\
-PATCH mode & the bottom row acts as the top pads. \\
+PATCH mode & its bottom row loads patches 9--16. \\
 \end{ctl}
 \note{A voice sets the SOUND page, faders 1--8, the algorithm and the LFO wave. The FX page, the volume and
 the fader-button switches stay.}
@@ -341,9 +341,9 @@ the fader-button switches stay.}
 \begin{blk}{86mm}
 \sect[engc]{Two engines \quad\textmd{\fontsize{8}{9}\selectfont fader button 1}}
 \begin{ctl}
-\EN{Mark I} & power-on. Dexed's default, so the voices sound as in Dexed. It works in log-sine and exp tables.
+\EN{Modern} & power-on. msfa, Apache-2.0. \\
+\EN{Mark I} & Dexed's own default, so the voices sound as in Dexed. It works in log-sine and exp tables.
   GPL-3.0. \\
-\EN{Modern} & msfa, Apache-2.0. \\
 Switching & applies to new notes; sounding notes keep their engine. The log says which. \\
 \end{ctl}
 \end{blk}\nextblk
@@ -431,8 +431,9 @@ Lost & RESET (Undo). \\
 \end{blk}\nextblk
 \begin{blk}{86mm}
 \sect[black!60]{Another patch}
-PATCH pad mode (Shift + bottom pad 5) and a top pad, or hold both buttons left of the pads and tap a top pad:
-1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast.
+PATCH pad mode (Shift + bottom pad 5) and a pad, or hold both buttons left of the pads and tap a pad: top
+1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast; bottom 9 pads,
+10 strings, 11 duo, 12 soliton, 13 dream.
 
 \sect[black!60]{The patch}
 {\raggedright\texttt{patches/dexed/dexed\_v1.axp}, for an Axoloti Core with a Launchkey 49 MK3 in standalone mode.
@@ -453,7 +454,7 @@ faders / fader buttons & ch 1 CC 71--79 / 11--19 (NEXT VOICE: CC 19) &
   patch switch (both buttons left of the pads) & ch 16 CC 106 / 107 (107 held arms it) \\
 pads (Drum mode) & ch 10 notes 36--51, velocity, poly pressure &
   transport & ch 16 CC 74 DICE, 76 TAP DLY, 77 RESET, 115 HOLD \\
-PATCH pads: top (patch) / bottom (voice) & ch 15 / ch 14 notes 60--72, white keys &
+PATCH pads: top / bottom (patches) & ch 15 / ch 14 notes 60--72, white keys &
   free & ch 16 CC 51, 52 (Device Select, Lock), 75, 116--118 (Quantise, Stop, Record, Loop) \\ \bottomrule
 \end{tabularx}}\wideend
 

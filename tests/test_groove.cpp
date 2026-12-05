@@ -1047,9 +1047,14 @@ static void test_ctl() {
     CHECK(c.mute[0] && b.group_gain[0] == 0.0f, "button 1 mutes the kick");
     c.midi(0xB0, 11, 0); c.tick();
     CHECK(!c.mute[0], "the next press (0) unmutes it");
-    // PATCH pad mode bottom row: synth presets.
-    c.midi(0x9D, patch_pad_note(4), 100); c.tick();
-    CHECK(c.preset == 4, "PATCH bottom pad 5 = synth preset 5 (%d)", c.preset);
+    // PATCH pad mode bottom row (ch 14): patches 9-16 since 2026-12-05, not
+    // synth presets (those are NEXT PRESET, button 9, only).
+    {
+        const int p0 = c.preset;
+        c.midi(0x9D, patch_pad_note(4), 100); c.tick();
+        CHECK(c.preset == p0, "PATCH bottom pad 5 (ch 14) changed the synth preset (%d)", c.preset);
+    }
+    while (c.preset != 4) { c.midi(0xB0, 19, 127); c.tick(); }  // NEXT PRESET to preset 5
     CHECK(c.osc == OSC_PULSE && c.mod == 2 && b.synth.osc == OSC_PULSE, "pwm strings: pulse, shape 2");
     // Track <: the wave, saw -> triangle -> pulse -> sine -> saw; Track >: its shape level, 0..3
     c.apply_preset(0);

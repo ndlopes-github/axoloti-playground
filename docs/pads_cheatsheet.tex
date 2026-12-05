@@ -1,0 +1,397 @@
+% pads manual: four landscape A4 pages, on the template of the other
+% patches' manuals.  Build: make pads_sheet or make cheatsheet (slot 9,
+% bound in the binder).
+% Every number here comes from lib/pads_ctl.h, lib/pads_build.h and
+% lib/pads_voice.h (dial values printed from that code at knob values 0,
+% 32, 64, 95, 127; the test numbers from tests/test_pads.cpp).
+\documentclass{article}
+\newcommand{\sheetname}{pads}
+\newcommand{\sheetdate}{v1 \textperiodcentered{} 2026-12-05}
+\newcommand{\sheetpages}{4}
+\input{sheet_layout}% A4 landscape, or the iPad page: make pads_sheet
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[default]{sourcesanspro}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.2mm}
+
+\definecolor{ink}{RGB}{30,30,30}
+\definecolor{snd}{RGB}{30,30,30}       % SOUND page
+\definecolor{bldc}{RGB}{0,120,110}     % BUILD page, the tables
+\definecolor{fxc}{RGB}{30,90,170}      % FX page
+\definecolor{envc}{RGB}{150,60,170}    % amp envelope
+\definecolor{fltc}{RGB}{190,40,60}     % filter and its envelope
+\definecolor{lfoc}{RGB}{170,90,20}     % LFO
+\definecolor{freec}{RGB}{170,170,170}  % unassigned
+\definecolor{padc}{RGB}{120,170,230}
+
+\newcommand{\BL}[1]{\textcolor{bldc}{#1}}
+\newcommand{\FX}[1]{\textcolor{fxc}{#1}}
+\newcommand{\EV}[1]{\textcolor{envc}{#1}}
+\newcommand{\FL}[1]{\textcolor{fltc}{#1}}
+\newcommand{\LF}[1]{\textcolor{lfoc}{#1}}
+\newcommand{\FR}[1]{\textcolor{freec}{#1}}
+\newcommand{\cc}[1]{\textcolor{black!45}{\fontsize{4.6}{5}\selectfont #1}}
+\newcommand{\st}[1]{\\[-0.5mm]{\fontsize{4.4}{5}\selectfont\color{black!50}#1}}
+
+% a section: a coloured bar and a title
+\newcommand{\sect}[2][black!75]{%
+  \par\vspace{1.2mm}{\color{#1}\rule[-0.4mm]{1.2mm}{3.6mm}}\hspace{1.5mm}{\fontsize{10.5}{12}\selectfont\bfseries #2}\par\vspace{0.4mm}}
+% the body text and table style
+\newcommand{\body}{\fontsize{9.2}{11.6}\selectfont}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newenvironment{ctl}{\renewcommand{\arraystretch}{1.18}\tabularx{\linewidth}{@{}>{\raggedright\arraybackslash\bfseries}p{27mm} L@{}}}{\endtabularx}
+\setlist{nosep, leftmargin=4.5mm, itemsep=0.6mm}
+% a column of text: ragged right, with the page's paragraph skip
+\newenvironment{col}[1]{\begin{blk}{#1}\raggedright\setlength{\parskip}{1.2mm}}{\end{blk}}
+
+% panel pieces
+% \knob{x}{SOUND (pot mode 1), above}{BUILD (2), below}{FX (3), below}
+\newcommand{\knob}[4]{%
+  \draw[fill=black!8, draw=black!60, line width=0.4pt] (#1,62) circle (3.6);
+  \draw[black!60, line width=0.5pt] (#1,62) -- ++(110:3.1);
+  \node[font=\fontsize{5.6}{6.2}\selectfont\bfseries, text=snd, align=center] at (#1,69.8) {#2};
+  \node[font=\fontsize{5.2}{5.8}\selectfont, text=bldc, align=center] at (#1,54.4) {#3};
+  \node[font=\fontsize{5.2}{5.8}\selectfont, text=fxc, align=center] at (#1,50.3) {#4};}
+\newcommand{\pad}[3]{%
+  \draw[rounded corners=0.8mm, fill=padc!35!white, draw=padc!80!black, line width=0.4pt]
+    (36+#1*13.2, 21+#2*13.2) rectangle ++(12,12);
+  \node[font=\fontsize{5.2}{5.8}\selectfont, text=ink, align=center, text width=11.5mm]
+    at (36+#1*13.2+6, 21+#2*13.2+6) {#3};}
+\newcommand{\fader}[3]{%
+  \draw[fill=black!12, draw=black!50] (#1-0.7,26) rectangle (#1+0.7,52);
+  \draw[fill=#3!60!white, draw=#3!70!black, rounded corners=0.4mm] (#1-2.6,36) rectangle (#1+2.6,40);
+  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, text=#3!70!black, align=center] at (#1,56) {#2};}
+\newcommand{\btn}[5]{%
+  \draw[rounded corners=0.6mm, fill=#4!25!white, draw=#4!70!black, line width=0.4pt]
+    (#1-#5/2,#2-2.6) rectangle (#1+#5/2,#2+2.6);
+  \node[font=\fontsize{4.9}{5.4}\selectfont, text=ink, align=center] at (#1,#2) {#3};}
+
+\begin{document}
+%=========================================================================== 1
+\head{five voices of spectral pads: the controls}{1}
+\panel{\begin{tikzpicture}[x=1mm,y=1mm]
+  \draw[rounded corners=3mm, fill=black!3, draw=black!40, line width=0.6pt] (0,0) rectangle (278,78);
+
+  \draw[fill=black!70, draw=black!80, rounded corners=0.8mm] (4,62) rectangle (30,72);
+  \node[font=\fontsize{5}{6}\selectfont, text=white] at (17,67) {Launchkey screen};
+  \btn{10.5}{54}{\(\blacktriangleleft\) \BL{PROFILE}}{bldc}{12}
+  \btn{23.5}{54}{\BL{PROFILE} \(\blacktriangleright\)}{bldc}{12}
+  \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (6,8) rectangle (13,40);
+  \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (20,8) rectangle (27,40);
+  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center] at (9.5,4.2) {BEND\\[-0.6mm]\(\pm\)2 st};
+  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center, text=lfoc] at (23.5,4.2) {MOD\\[-0.6mm]more LFO};
+
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,76) {KNOBS: pot mode 1 SOUND (above),
+     \BL{2 BUILD}, \FX{3 FX} (below) \quad Shift + top pad 5, 6, 7};
+  \knob{42}{\LF{LFO}\\\LF{RATE}}{BAND-\\[-0.5mm]WIDTH}{GLIDE}
+  \knob{55.2}{\LF{LFO>}\\\FL{CUTOFF}}{BW\\[-0.5mm]SCALE}{DLY TIME}
+  \knob{68.4}{\LF{VIB-}\\\LF{RATO}}{STRETCH}{DLY FB}
+  \knob{81.6}{WIDTH}{BRIGHT}{DLY MIX}
+  \knob{94.8}{\FL{ENV>}\\\FL{CUTOFF}}{ODD/\\[-0.5mm]EVEN}{REVERB}
+  \knob{108}{\FL{LOW}\\\FL{CUT}}{FORMANT}{REV TIME}
+  \knob{121.2}{\FL{CUTOFF}}{FORMANT\\[-0.5mm]DEPTH}{DIFFUSION}
+  \knob{134.4}{\FL{RESO}}{HARMO-\\[-0.5mm]NICS}{REV LP}
+  \btn{148}{65.5}{\FR{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
+  \btn{148}{58.5}{\FR{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
+
+  % pads: top row presets, bottom row performance
+  \pad{0}{1}{1 warm\\pad} \pad{1}{1}{2 choir} \pad{2}{1}{3 strings} \pad{3}{1}{4 organ}
+  \pad{4}{1}{5 bell} \pad{5}{1}{6 hollow} \pad{6}{1}{7 wind} \pad{7}{1}{8 dark\\drone}
+  \pad{0}{0}{\FL{\textbf{SWEEP}}\st{cutoff up}} \pad{1}{0}{\textbf{DIVE}\st{pitch down}}
+  \pad{2}{0}{\LF{\textbf{VIBRATO}}\st{6 Hz}} \pad{3}{0}{\textbf{OCTAVE}\st{up}}
+  \pad{4}{0}{\FX{\textbf{THROW}}\st{into the delay}} \pad{5}{0}{\FX{\textbf{SWELL}}\st{more reverb}}
+  \pad{6}{0}{\EV{\textbf{TREMOLO}}\st{5 Hz}} \pad{7}{0}{\FL{\textbf{DARK}}\st{cutoff down}}
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,15) {PADS: top = presets 1--8 \quad
+     bottom = while held, harder = more};
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,34.2) rectangle ++(12,12);
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,21) rectangle ++(12,12);
+  \node[font=\fontsize{5}{6}\selectfont, text=freec] at (147.6,40.2) {--};
+  \node[font=\fontsize{5}{6}\selectfont, text=freec] at (147.6,27) {--};
+
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,76) {FADERS \quad
+     \EV{\textbf{amp envelope}} \quad \FL{\textbf{filter envelope}}};
+  \fader{164}{ATK}{envc} \fader{172}{DEC}{envc} \fader{180}{SUS}{envc} \fader{188}{REL}{envc}
+  \fader{198}{F.ATK}{fltc} \fader{206}{F.DEC}{fltc} \fader{214}{F.SUS}{fltc} \fader{222}{F.REL}{fltc}
+  \fader{233}{VOL}{black}
+  \btn{164}{17}{\FL{FILTER}\\\FL{MODE}}{fltc}{7.4}
+  \btn{172}{17}{\BL{NEW}\\\BL{TAKE}}{bldc}{7.4}
+  \btn{180}{17}{\LF{LFO}\\\LF{WAVE}}{lfoc}{7.4}
+  \btn{188}{17}{\FR{--}}{freec}{7.4}
+  \btn{198}{17}{GLIDE}{black}{7.4}
+  \btn{206}{17}{\FL{KEY}\\\FL{TRACK}}{fltc}{7.4}
+  \btn{214}{17}{VELO-\\CITY}{black}{7.4}
+  \btn{222}{17}{\FX{DELAY}}{fxc}{7.4}
+  \btn{233}{17}{\textbf{NEXT}\\PRESET}{black}{7.4}
+
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60] at (259,62) {TRANSPORT};
+  \btn{245}{54}{\BL{\textbf{DICE}}\\\cc{Capture}}{bldc}{8.5}
+  \btn{254.5}{54}{\FR{--}\\\cc{Quantise}}{freec}{8.5}
+  \btn{264}{54}{\FX{TAP}\\\cc{Click}}{fxc}{8.5}
+  \btn{273.5}{54}{RESET\\\cc{Undo}}{black}{8.5}
+  \btn{245}{45}{\textbf{HOLD}\\\cc{Play}}{black}{8.5}
+  \btn{254.5}{45}{\FR{--}\\\cc{Stop}}{freec}{8.5}
+  \btn{264}{45}{\FR{--}\\\cc{Record}}{freec}{8.5}
+  \btn{273.5}{45}{\FR{--}\\\cc{Loop}}{freec}{8.5}
+\end{tikzpicture}}
+
+\vspace{1mm}\body
+\begin{col}{86mm}
+\sect[bldc]{Quick start}
+\begin{enumerate}
+\item Hold a chord: preset 1, \emph{warm pad}, the power-on sound, swells in over half a second. Five voices.
+      Right after the patch starts the board builds the sound: the middle octaves are ready first.
+\item Move \FL{CUTOFF} (SOUND knob 7) and \FL{ENV>CUTOFF} (knob 5) while you play.
+\item Shift + top pad 6: the \BL{BUILD} knobs. Turn \BL{BANDWIDTH} (knob 1) and let go: a quarter second
+      later the board rebuilds the sound, and the held chord melts into the new one.
+\item \BL{PROFILE} (Track \(\blacktriangleleft\) \(\blacktriangleright\)) picks the kind of spectrum; \BL{DICE}
+      (Capture) a random one.
+\item Tap a top pad for a preset. Play holds the keys (HOLD); so does the sustain pedal.
+\end{enumerate}
+\end{col}\nextblk
+\begin{col}{86mm}
+\sect[padc!80!black]{Pads}
+Top row: presets 1--8 (page 3). Bottom row, while held: the strike sets how much, then the pressure.
+\begin{ctl}
+\FL{SWEEP} / \FL{DARK} & the cutoff up / down, up to 4 octaves. \\
+DIVE / OCTAVE & the pitch down, up to an octave / up an octave. \\
+\LF{VIBRATO} & a 6 Hz vibrato, up to \(\pm\)0.7 semitone. \\
+\FX{THROW} & into the delay: on even when the delay is off, with more feedback and mix; the echoes ring out. \\
+\FX{SWELL} & more reverb and a longer one. \\
+\EV{TREMOLO} & the level wavers at 5 Hz, down to silence at full pressure. \\
+PATCH mode & Shift + bottom pad 5: top row loads patch 1--8, bottom row patch 9--16.
+  Shift + Drum pad: back. \\
+\end{ctl}
+\end{col}\nextblk
+\begin{col}{86mm}
+\sect[black!60]{Faders, buttons, transport}
+\begin{ctl}
+Faders 1--4 & the \EV{amp envelope}: attack, decay, sustain, release. \\
+Faders 5--8 & the \FL{filter envelope}, the same four; \FL{ENV>CUTOFF} sets how far it moves the cutoff. \\
+Fader 9 & volume. \\
+Buttons 1--3 & \FL{FILTER MODE} (LP, BP, HP); \BL{NEW TAKE}; \LF{LFO WAVE}. \\
+Buttons 5--8 & GLIDE, \FL{KEY TRACK}, VELOCITY, \FX{DELAY}: on or off. \\
+Buttons 4, 9 & free; next preset. \\
+Track \(\blacktriangleleft\) \(\blacktriangleright\) & \BL{PROFILE}: SAW, SOFT, HOLLOW, ORGAN, CHOIR, BELL. \\
+Play & \textbf{HOLD}: keeps the keys played; again to let go. \\
+Capture & \BL{DICE}: a random profile and \BL{BUILD} page. \\
+Click & \FX{TAP}: two taps set the delay time. \\
+Undo & RESET: preset 1. \\
+\end{ctl}
+Each button press acts; the button's light only alternates.
+\end{col}
+
+%=========================================================================== 2
+\pg
+\head{the knobs, and how the sound is made}{2}
+\body
+Three knob pages, the pot modes (Shift + top pad 5, 6, 7). After a preset or \BL{DICE} changes a value, the knob
+or fader takes over smoothly as you move it (no jump); it catches up at the end of its travel at the latest.
+
+\begin{col}{88mm}
+\sect[black!75]{SOUND \quad\textmd{\fontsize{8}{9}\selectfont pot mode 1}}
+\begin{ctl}
+\LF{LFO RATE} & 0.05 -- 20 Hz; \LF{LFO WAVE} (button 3): sine, triangle, saw, square, S\&H. \\
+\LF{LFO>}\FL{CUTOFF} & the LFO on the cutoff, up to \(\pm\)3 octaves. The mod wheel adds to it. \\
+\LF{VIBRATO} & the LFO on the pitch, up to \(\pm\)1 semitone. \\
+WIDTH & 0: mono; full: left and right unrelated (below). \\
+\FL{ENV>CUTOFF} & the filter envelope on the cutoff, \(-5\) to \(+5\) octaves; centre: none. \\
+\FL{LOW CUT} & a high-pass after the voices: off at 0, then 20 Hz -- 2.6 kHz. \\
+\FL{CUTOFF} & 20 Hz -- 20 kHz. \\
+\FL{RESO} & resonance, Q 0.5 -- 20. \\
+\end{ctl}
+\end{col}\nextblk
+\begin{col}{88mm}
+\sect[bldc]{BUILD \quad\textmd{\fontsize{8}{9}\selectfont pot mode 2: rebuilds the sound}}
+\begin{ctl}
+\BL{BANDWIDTH} & how wide each partial spreads: 1 -- 256 cents. Narrow: clear, still; wide: a large, soft
+  ensemble; very wide: wind. \\
+\BL{BW SCALE} & how the width grows up the spectrum: centre, the same width in cents for every partial; below,
+  the highs stay narrow; above, they blur into noise. \\
+\BL{STRETCH} & moves the partials off the harmonic series (up to \(r^{1.25}\)): metal, bells. \\
+\BL{BRIGHT} & the slope of the spectrum; centre: the profile as it is. \\
+\BL{ODD/EVEN} & the even partials, from none (hollow) through as is (centre) to twice as strong. \\
+\BL{FORMANT} & a resonance's frequency, 150 Hz -- 6.8 kHz \dots \\
+\BL{FORMANT DEPTH} & \dots{} and its height, up to +18 dB; 0: none. \\
+\BL{HARMONICS} & how many partials: 1 -- 128 (1: a single band, a soft whistle). \\
+\end{ctl}
+\end{col}\nextblk
+\begin{col}{88mm}
+\sect[fxc]{FX \quad\textmd{\fontsize{8}{9}\selectfont pot mode 3}}
+\begin{ctl}
+GLIDE & 0 -- 2 s, with GLIDE (button 5) on. \\
+\FX{DLY TIME} & 10 ms -- 1.5 s (or \FX{TAP}). \\
+\FX{DLY FB} & feedback, up to 0.95. \\
+\FX{DLY MIX} & how much of the echoes; \FX{DELAY} (button 8) switches it. \\
+\FX{REVERB} & the reverb's amount. \\
+\FX{REV TIME} & its length. \\
+\FX{DIFFUSION} & how smeared its echoes are. \\
+\FX{REV LP} & how dark its tail is. \\
+\end{ctl}
+\end{col}
+
+\vspace{1mm}
+\begin{col}{134mm}
+\sect[bldc]{How the sound is made}
+Each partial of the \BL{profile} (a harmonic series and its strengths) becomes a band of frequencies around it,
+\BL{BANDWIDTH} wide. Every frequency in the band gets a random phase, and one large Fourier transform turns the
+whole spectrum into a sound 2.7 seconds long that loops without a seam. Played back, it sounds like many players on
+one note: the beating and the motion are in the sound itself, with no LFO or chorus.
+
+The board builds seven of these, one per octave from C1, each with only the partials that stay below 20 kHz in its
+octave; a voice plays the one for its key. Left and right read the same sound half its length apart: with random
+phases the two are unrelated, a wide stereo image from one sound. Every note starts at a random place in it.
+\end{col}\nextblk
+\begin{col}{134mm}
+\sect[bldc]{Rebuilding}
+A \BL{BUILD} knob, \BL{PROFILE}, \BL{NEW TAKE}, \BL{DICE} or a preset asks for new sounds once the knobs have rested
+for a quarter second. The board builds them in the background, the most-played octaves first (C3, C4, C2, C5,
+C6, C1, C7), into a second set of memory; each held note crossfades into its new sound in 43 ms, so the change
+is a morph, not a click. One octave takes half a second on an idle board (measured), so a whole rebuild about
+3 s; it only gets the time the voices leave, so with many voices sounding expect around 10 s (estimated). Turning
+a knob while it builds starts it again with the newest setting.
+
+\BL{NEW TAKE} keeps the spectrum and draws new phases: the same sound, another recording of it.
+
+\sect[black!60]{Voices}
+Eight. A new key takes the voice released longest ago, or the oldest note when all eight sound; a key already
+sounding takes its own voice back. Per voice: the sound \(\to\) WIDTH \(\to\) \FL{filter} (LP, BP or HP, two
+poles; \FL{KEY TRACK}: the cutoff follows the keys from C4) \(\to\) the \EV{amp envelope}. VELOCITY on: the level
+(0.3 -- 1) and the cutoff follow how hard you play.
+\end{col}
+
+%=========================================================================== 3
+\pg
+\head{presets, profiles and the numbers}{3}
+\body
+\begin{col}{150mm}
+\sect[black!75]{Presets \quad\textmd{\fontsize{8}{9}\selectfont top pads 1--8; NEXT PRESET (button 9) steps; RESET (Undo) = 1}}
+\begin{ctl}
+1 warm pad & SAW, bandwidth 33 cents, a little darker than the profile; a 0.5 s swell, 1 s release; the filter
+  envelope opens the cutoff (2.1 kHz) a little further. The power-on sound. \\
+2 choir & CHOIR (an "ah"), 23 cents, a formant at 1.2 kHz (+10 dB); a slow pitch drift. \\
+3 strings & SAW, 16 cents, the highs a little wider (BW SCALE 1.26), brighter, a formant at 1.9 kHz; a 3.5 Hz
+  vibrato; velocity on. \\
+4 organ & ORGAN (nine footages), 3.7 cents: nearly pure partials; instant attack and release; a 5.9 Hz
+  vibrato. \\
+5 bell & BELL (a church bell's partials), 2.9 cents; struck: it decays over 3 s, sustain 0; velocity on. \\
+6 hollow & HOLLOW (odd partials), 66 cents, resonant filter (Q 1.6) at 1.6 kHz moved slowly by the LFO and the
+  filter envelope. \\
+7 wind & SOFT, 189 cents and BW SCALE 1.7: the partials blur into noise; a resonant filter swept very slowly;
+  a 1.4 s swell, 3 s release. \\
+8 dark drone & SAW, 79 cents, dark, a formant at 370 Hz; the filter at 530 Hz opens with a slow filter envelope;
+  2 s swell, 4 s release. \\
+\end{ctl}
+A preset sets the profile, the three knob pages, faders 1--8 and the switches; the volume stays.
+{\fontsize{7.8}{9.4}\selectfont\color{black!60}Set from the parameter meanings, not yet tuned by ear.}
+
+\sect[bldc]{Profiles \quad\textmd{\fontsize{8}{9}\selectfont Track \(\blacktriangleleft\) \(\blacktriangleright\)}}
+\begin{ctl}
+SAW & every harmonic, strength 1/n: full and bright. \\
+SOFT & every harmonic, 1/\(n^2\): round, flute-like. \\
+HOLLOW & the odd harmonics (the even ones at 8\,\%): clarinet-like. \\
+ORGAN & nine partials at the footages 16', 8', 5\(\tfrac13\)', 4', 2\(\tfrac23\)', 2', 1\(\tfrac35\)',
+  1\(\tfrac13\)', 1'. \\
+CHOIR & every harmonic through three vowel formants (650, 1080, 2650 Hz): "ah". \\
+BELL & twelve partials of a church bell: hum, prime, minor third, fifth, nominal and above. \\
+\end{ctl}
+\end{col}\nextblk
+\begin{col}{118mm}
+\sect[black!60]{Where the values fall \quad\textmd{\fontsize{8}{9}\selectfont knob or fader at \dots}}
+{\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l r r r r r@{}}
+\toprule
+ & 0 & 1/4 & 1/2 & 3/4 & full \\ \midrule
+\BL{\textbf{BANDWIDTH}}: cents & 1 & 4 & 16 & 63 & 256 \\
+\BL{\textbf{BW SCALE}} & 0 & 0.5 & 1 & 1.5 & 2 \\
+\BL{\textbf{STRETCH}}: partial \(r \to r^{1+s}\), \(s\) & 0 & 0.016 & 0.063 & 0.14 & 0.25 \\
+\BL{\textbf{FORMANT}}: Hz & 150 & 390 & 1020 & 2600 & 6800 \\
+\BL{\textbf{FORMANT DEPTH}}: dB & 0 & 8.8 & 13.1 & 15.9 & 18.1 \\
+\BL{\textbf{HARMONICS}} & 1 & 3 & 12 & 38 & 128 \\
+\FL{\textbf{CUTOFF}}: Hz & 20 & 115 & 660 & 3600 & 20k \\
+\FL{\textbf{RESO}}: Q & 0.5 & 1.3 & 3.2 & 7.9 & 20 \\
+\FL{\textbf{ENV>CUTOFF}}: octaves & \textminus{}5 & \textminus{}2.5 & 0 & +2.5 & +5 \\
+\FL{\textbf{LOW CUT}}: Hz & off & 68 & 230 & 750 & 2560 \\
+\LF{\textbf{LFO RATE}}: Hz & 0.05 & 0.23 & 1 & 4.4 & 20 \\
+\EV{\textbf{envelope times}}: s & 0.001 & 0.01 & 0.1 & 1 & 10 \\
+\FX{\textbf{DLY TIME}}: s & 0.01 & 0.035 & 0.125 & 0.42 & 1.5 \\
+\textbf{GLIDE}: s & 0 & 0.13 & 0.51 & 1.1 & 2 \\ \bottomrule
+\end{tabular}}
+
+\sect[black!60]{Recipes}
+\begin{ctl}
+Ensemble & SAW, \BL{BANDWIDTH} at 1/2 -- 3/5, \BL{BW SCALE} centre, WIDTH full. \\
+Vocal & CHOIR, \BL{FORMANT DEPTH} at 1/2, then turn \BL{FORMANT}. \\
+Glass & BELL or ORGAN, \BL{BANDWIDTH} low, \BL{STRETCH} at 1/4. \\
+Noise wash & SOFT, \BL{BANDWIDTH} and \BL{BW SCALE} high, \FL{RESO} at 1/2, LFO slow on the cutoff. \\
+Thin & \BL{HARMONICS} low, \FL{LOW CUT} up. \\
+\end{ctl}
+\end{col}
+
+%=========================================================================== 4
+\pg
+\head{inside, and reference}{4}
+\body
+\begin{col}{134mm}
+\sect[black!60]{Something seems wrong?}
+\begin{ctl}
+Silence just after the patch starts & the board is building the sound: the middle octaves come first, the
+  lowest and highest last. \\
+A key sounds the old setting & its octave is not rebuilt yet; it changes within seconds. \\
+Silence & VOL down, \FL{CUTOFF} closed (or HP mode with the cutoff high), or a short attack with SUS at 0. \\
+A note that will not stop & HOLD (Play) or the sustain pedal; a long \EV{release}. \\
+Harsh or metallic & \BL{STRETCH} up, \BL{BRIGHT} high, or \FL{RESO} high. \\
+A knob does nothing & check the pot mode (Shift + top pad 5, 6, 7), or the knob has not caught up yet: keep
+  turning. GLIDE acts only with GLIDE on, \FL{ENV>CUTOFF} only off centre. \\
+A button's light is off & the light only alternates; each press acts. \\
+Lost & RESET (Undo). \\
+\end{ctl}
+\end{col}\nextblk
+\begin{col}{134mm}
+\sect[black!60]{Inside}
+The spectra follow the PADsynth algorithm (Nasca Octavian Paul); this is a new implementation from its published
+description. Here each partial's power is spread over its band, so its loudness does not depend on its width; a
+band is at most 1.5 kHz wide; each sound is 2\(^{17}\) samples, set to the same loudness. The transform: an inverse
+FFT of 2\(^{17}\) real points (a complex one of 2\(^{16}\), two stages per pass over the memory); tested against
+direct sums (error \(4\cdot10^{-6}\)); a built sound matches its design to \(3\cdot10^{-5}\), with nothing above
+its band limit (\(-90\) dB); the voices play in tune to 0.4 cent. Code: \texttt{lib/pads\_build.h},
+\texttt{lib/pads\_voice.h}.
+
+\sect[black!60]{Load and memory}
+Load (board): idle 38.5\,\%, five voices held 64\,\%, all five struck again at once 85\,\%. SDRAM: 4.3 of 8 MB
+(the delay and reverb another 0.7 MB); patch RAM 31 of 44 KB.
+
+\sect[black!60]{Another patch}
+pads (\texttt{patches/pads/pads\_v1.axp}) is slot 9. PATCH pad mode (Shift + bottom pad 5), or both buttons
+left of the pads held, then a pad: top 1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian,
+8 westcoast; bottom 9 pads, 10 strings, 11 duo, 12 soliton, 13 dream.
+\end{col}
+
+\vspace{2mm}
+\begin{col}{150mm}
+\sect[black!60]{MIDI reference \quad\textmd{\fontsize{8}{9}\selectfont Launchkey 49 MK3, standalone}}
+{\fontsize{8}{9.6}\selectfont\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{@{}l L@{}}
+\toprule
+keys, wheels, pedal & ch 1: notes with velocity, pitch bend (\(\pm\)2 semitones), CC 1 mod wheel, CC 64 sustain;
+  CC 120 / 123 all notes off \\
+knobs & ch 1 CC 21--28 SOUND, 41--48 \BL{BUILD}, 51--58 \FX{FX} (pot modes 1, 2, 3) \\
+faders / fader buttons & ch 1 CC 71--79 / 11--19 \\
+pads (Drum mode) & ch 10 notes 36--51, velocity, poly pressure \\
+PATCH pads: top / bottom & ch 15 / ch 14 notes 60--72, white keys \\
+\(\blacktriangleleft\) \(\blacktriangleright\) \BL{PROFILE} (Track) & ch 16 CC 102 / 103 \\
+transport & ch 16 CC 74 \BL{DICE} (Capture), 76 \FX{TAP} (Click), 77 RESET (Undo), 115 HOLD (Play) \\
+free & ch 16 CC 75, 116, 117, 118 (transport), 104 / 105 (right of the pads), 51 / 52 (Device Select / Lock) \\
+patch switch (both buttons left of the pads) & ch 16 CC 106 / 107 (107 held arms it) \\ \bottomrule
+\end{tabularx}}
+\end{col}
+
+\end{document}

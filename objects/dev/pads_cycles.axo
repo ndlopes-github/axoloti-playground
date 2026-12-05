@@ -1,0 +1,110 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="pads_cycles" uuid="b57d737e-df43-49bf-803b-eb0b70e126e3">
+      <sDescription>Development aid: CPU cycles (DWT cycle counter) of the pads patch: one voice for one 16-sample block (minimum over 1000 blocks), the same voice while it crossfades between two tables, the controller's tick; and, in a background thread below the firmware's, one whole table build (preset 1, octave 3: spectrum, phases, inverse FFT of 2^17 points, 16 bits), in cycles of that thread's wall time. Lines to the patcher log, for -runTest. 900 KB of SDRAM.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets/>
+      <displays/>
+      <params/>
+      <attribs/>
+      <includes>
+         <include>../../lib/pads_ctl.h</include>
+      </includes>
+      <code.declaration><![CDATA[// what the bench thread shares with the object (passed as its argument)
+struct Bench {
+   freak::PadTables T;
+   freak::PadsCtl pc;
+   int16_t *tab;
+   volatile bool go, done;
+   volatile uint32_t c_spec, c_phase, c_fft, c_conv;
+};
+Bench B;
+freak::PadVoice pv;
+freak::PadParams P;
+float L[BUFSIZE], R[BUFSIZE];
+volatile float sink;
+uint32_t blocks, c_voice, c_xfade, c_ctl;
+THD_WORKING_AREA(waBench, 2048);
+thread_t *thd;
+
+static void bench(void *arg) {
+   Bench *self = (Bench *)arg;
+   while (!self->go) {
+      if (chThdShouldTerminateX()) return;
+      chThdSleepMilliseconds(5);
+   }
+   freak::PadSpec sp;
+   self->pc.make_spec(sp);
+   uint32_t t0 = DWT->CYCCNT;
+   freak::pad_spectrum(sp, 3, self->T.work);
+   uint32_t t1 = DWT->CYCCNT;
+   freak::pad_phases(sp, 3, self->T.work, self->T.sintab);
+   uint32_t t2 = DWT->CYCCNT;
+   struct Stop { bool operator()() const { return chThdShouldTerminateX(); } };
+   if (!freak::pad_real_ifft(self->T.work, freak::kPadN, self->T.sintab, freak::kPadN, Stop())) return;
+   uint32_t t3 = DWT->CYCCNT;
+   freak::pad_to_table(self->T.work, self->tab);
+   uint32_t t4 = DWT->CYCCNT;
+   self->c_spec = t1 - t0; self->c_phase = t2 - t1; self->c_fft = t3 - t2; self->c_conv = t4 - t3;
+   self->done = true;
+}]]></code.declaration>
+      <code.init><![CDATA[CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+freak::PadTables &T = B.T;
+freak::pad_tables_init(T);
+const uint32_t need = freak::kPadN * 2 * 2 + freak::kPadM * sizeof(freak::Cpx) + (freak::kPadN / 4 + 1) * 4 + 16;
+uint8_t *mem = sdram_get_free() > (int32_t)need ? (uint8_t *)sdram_malloc(need) : 0;
+thd = 0;
+B.go = B.done = false;
+if (mem) {
+   uint8_t *p = (uint8_t *)(((uintptr_t)mem + 7) & ~(uintptr_t)7);
+   T.work = (freak::Cpx *)p; p += freak::kPadM * sizeof(freak::Cpx);
+   T.sintab = (float *)p; p += (freak::kPadN / 4 + 1) * 4;
+   p = (uint8_t *)(((uintptr_t)p + 3) & ~(uintptr_t)3);
+   T.tab[0][2] = (int16_t *)p; p += freak::kPadN * 2;
+   B.tab = (int16_t *)p;
+   freak::pad_sin_table(T.sintab, freak::kPadN);
+   // a table to play: any content costs the same; a sine of 300 cycles
+   for (uint32_t i = 0; i < freak::kPadN; i++) {
+      const freak::Cpx w = freak::pad_twiddle(T.sintab, freak::kPadN, i * 300u);
+      T.tab[0][2][i] = (int16_t)(8000.0f * w.im);
+   }
+   freak::pad_publish(T, 2, 0);
+   T.tab[1][2] = T.tab[0][2];
+   thd = chThdCreateStatic(waBench, sizeof(waBench), NORMALPRIO - 20, bench, &B);
+}
+B.pc.init();
+P = freak::pbus().P;
+P.width = 0.7f; P.q = 2.0f; P.cutoff_oct = 7.0f; P.env_oct = 1.0f; P.level = 0.3f;
+pv.init(1);
+pv.note = 57; pv.gate = true; pv.trig = 1;
+blocks = 0;
+c_voice = c_xfade = c_ctl = 0xFFFFFFFFu;]]></code.init>
+      <code.dispose><![CDATA[if (thd) {
+   chThdTerminate(thd);
+   chThdWait(thd);
+   thd = 0;
+}]]></code.dispose>
+      <code.krate><![CDATA[freak::PadTables &T = B.T;
+B.go = true;
+blocks++;
+#define MINC(var, code) { const uint32_t t0 = DWT->CYCCNT; code; const uint32_t d = DWT->CYCCNT - t0; if (d < var) var = d; }
+if (blocks < 1000 && T.work) {
+   for (int i = 0; i < BUFSIZE; i++) L[i] = R[i] = 0.0f;
+   if (blocks > 100) { MINC(c_voice, pv.render(P, T, L, R)); } else pv.render(P, T, L, R);
+   pv.old = pv.cur; pv.xf = freak::kPadXf;  // the next block crossfades
+   if (blocks > 100) { MINC(c_xfade, pv.render(P, T, L, R)); } else pv.render(P, T, L, R);
+   pv.xf = 0;
+   MINC(c_ctl, B.pc.tick());
+   sink = L[3] + R[5];
+}
+if (blocks == 1100)
+   LogTextMessage("pads cycles per 16-sample block (min): one voice %d | crossfading %d | controller tick %d", c_voice, c_xfade, c_ctl);
+if (blocks > 1200 && (blocks & 63) == 0 && B.done) {
+   B.done = false;
+   LogTextMessage("pads table build (cycles): spectrum %u, phases %u, inverse FFT %u, 16 bits %u", B.c_spec, B.c_phase, B.c_fft, B.c_conv);
+}
+if (!T.work && blocks == 1100) LogTextMessage("pads cycles: no SDRAM");]]></code.krate>
+   </obj.normal>
+</objdefs>

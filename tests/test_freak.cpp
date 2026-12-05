@@ -370,7 +370,8 @@ static void test_pads() {
     k.midi(0x99, 51, 90); CHECK(k.preset == 7, "top pad 8 -> preset 7");
     k.midi(0x99, 51, 0);  CHECK(k.preset == 7, "top pad release changes nothing");
     k.midi(0xA9, 51, 80); CHECK(k.preset == 7, "top pad pressure changes nothing");
-    k.midi(0x9D, patch_pad_note(5), 90); CHECK(k.preset == 5 && k.shape == kPresets[5].shape, "PATCH mode bottom pad 6 (ch 14) -> preset 5");
+    k.midi(0x99, 49, 90); CHECK(k.preset == 5 && k.shape == kPresets[5].shape, "top pad 6 -> preset 5");
+    k.midi(0x9D, patch_pad_note(1), 90); CHECK(k.preset == 5, "PATCH mode bottom pad 2 (ch 14: patches 9-16) changed the preset");
     k.midi(0x9D, patch_pad_note(2), 0); k.midi(0x8D, patch_pad_note(2), 0); k.midi(0x9D, 61, 90); k.midi(0x9D, 2, 90); k.midi(0xAD, patch_pad_note(2), 90); k.midi(0x9E, patch_pad_note(1), 90);
     CHECK(k.preset == 5, "ch 14 release, a black key, an old note 2, pressure, ch 15 (patches) leave the preset");
     k.midi(0x99, 40, 90); CHECK(k.preset == 0 && k.shape == kInitShape, "top pad 1 -> preset 0");

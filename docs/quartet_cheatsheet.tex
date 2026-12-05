@@ -166,7 +166,7 @@ Bottom row & 1--3 free; 4--7 the assign mode; 8 the S\&H switch: \\
 \quad 6 POLY 1 & a new key takes the voice released longest ago (power-on). \\
 \quad 7 UNISON 1 & all four voices on the lowest key held. \\
 \quad 8 \FL{S\&H} & on/off: random steps of the cutoff. \\
-PATCH mode & Shift + bottom pad 5: top row loads patch 1--8, bottom row preset 1--8. Shift + Drum pad: back. \\
+PATCH mode & Shift + bottom pad 5: top row loads patch 1--8, bottom row patch 9--16. Shift + Drum pad: back. \\
 \end{ctl}
 \end{blk}\nextblk
 \begin{blk}{86mm}
@@ -226,7 +226,7 @@ LFO DELAY & 0 -- 10 s: after a fresh key (all keys were up) the LFO fades in ove
 \sect[black!60]{Presets \quad\textmd{\fontsize{8}{9}\selectfont top pads 1--8; NEXT PRESET steps; RESET (Undo) = 1}}
 \begin{ctl}
 1 power-on chord & triangle through the LPF at 1.6 kHz, resonance 0.24; the envelope opens it 2.8 octaves;
-  portamento 0.11 s. The power-on sound. \\
+  portamento 0.11 s; a 1.4 Hz LFO moves the cutoff \(\pm\)0.22 octave. The power-on sound. \\
 2 sweep pad & saw + sub; a 1.5 s attack opens the cutoff 4 octaves from 244 Hz at resonance 0.6, a 0.3 Hz LFO moves
   it half an octave; long decay and release; Ensemble. \\
 3 pwm strings & PWM (width 50 to 18.5 \%) at 0.7 Hz; 0.6 s attack, 1.2 s release; HPF at 86 Hz, LPF at 3.5 kHz;
@@ -411,8 +411,9 @@ Lost & RESET (Undo). \\
 \end{ctl}
 
 \sect[black!60]{Another patch}
-PATCH pad mode (Shift + bottom pad 5) and a top pad, or hold both buttons left of the pads and tap a top pad:
-1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast (on the SD card).
+PATCH pad mode (Shift + bottom pad 5) and a pad, or hold both buttons left of the pads and tap a pad: top
+1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast; bottom 9 pads,
+10 strings, 11 duo, 12 soliton, 13 dream (on the SD card).
 \end{blk}\nextblk
 \begin{blk}{86mm}\raggedright
 \sect[black!60]{MIDI reference \quad\textmd{\fontsize{8}{9}\selectfont Axoloti Core + Launchkey 49 MK3, standalone}}

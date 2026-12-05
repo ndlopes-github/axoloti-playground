@@ -28,7 +28,7 @@
 // 8 PORTAMENTO on/off (under its time fader: Nuno, 2026-12-05), 9 next preset.
 // Track < >: VCO range 32', 16', 8', 4'. Play: HOLD. Stop: VCA GATE.
 // Click: tap the trigger rate. Undo: back to the power-on sound (preset 1).
-// Top pads: presets 1-8 (or the PATCH pad mode's bottom row). Bottom pads:
+// Top pads: presets 1-8. Bottom pads:
 // 4 POLY 2, 5 UNISON 2 (2026-12-03, the JP-4's other assign modes), 6 POLY
 // (POLY 1), 7 UNISON (UNISON 1), 8 S&H on/off (Nuno: a switch); 1-3 free.
 //
@@ -130,7 +130,7 @@ struct QuartetPreset {
 // fader:       attack, decay, sustain, release, hpf, (input: not part of a preset), detune, portamento time
 static const QuartetPreset kQPresets[] = {
     {"power-on chord", QWS_TRI, 1, QL_SINE, 2, QMODE_POLY, QP_PORTA,
-     {{70, 0, 0, 0, 0, 50, 80, 30}, {60, 64, 0, 0, 21, 0, 0, 60}},
+     {{50, 30, 0, 0, 0, 50, 80, 30}, {60, 64, 0, 0, 21, 0, 0, 60}},
      {10, 70, 90, 60, 0, 0, 40, 30}},
     {"sweep pad", QWS_SAW, 1, QL_SINE, 2, QMODE_POLY, QP_PORTA | QP_SUB | QP_ENSEMBLE,
      {{21, 45, 0, 0, 0, 73, 46, 75}, {60, 64, 0, 0, 21, 0, 0, 60}},
@@ -482,10 +482,7 @@ struct QuartetCtl {
 
     void handle(uint8_t status, uint8_t d1, uint8_t d2) {
         const uint8_t type = status & 0xF0, ch = status & 0x0F;
-        const int pn = preset_note(status, d1, d2);
-        if (pn >= 0) {
-            apply_preset(pn);  // PATCH pad mode, bottom row
-        } else if (type == 0x90 && ch == 0) {
+        if (type == 0x90 && ch == 0) {
             if (d2 > 0) key_on(d1 & 127); else key_off(d1 & 127);
         } else if (type == 0x80 && ch == 0) {
             key_off(d1 & 127);

@@ -1,0 +1,23 @@
+# The patch switcher's slots (lib/patch_switch.h). Every patch's
+# Upload to SD Card or Live writes this file to the card as /slots.txt.
+# One line per slot, 1-16 in order: a folder name (the slot loads
+# /<name>/patch.bin), or - for a free slot. Comment lines do not count;
+# blank lines do (a free slot). Names: 1-31 of A-Z a-z 0-9 _ -.
+# PATCH pads: top row = slots 1-8, bottom row = slots 9-16
+# (or hold both buttons left of the pads and tap a Drum-mode pad).
+quartet_v1
+raw_v1
+dexed_v1
+groove_v1
+freak_v1
+grains_v1
+aeolian_v1
+westcoast_v1
+pads_v1
+strings_v1
+duo_v1
+soliton_v1
+dream_v1
+-
+-
+-

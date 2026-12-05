@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="patch_switch" uuid="9d061696-b8e2-49b3-a225-b7848d2bd4ce">
-      <sDescription>Switch to another patch on the SD card from the Launchkey: hold both buttons left of the pads and tap a top pad, or tap a top pad in the PATCH pad custom mode (ch 15, the white keys C3-C4 = notes 60-72, lib/patch_pads.h). Pad 1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast (each uploaded with Upload to SD Card, so it is at /name_v1/patch.bin). A patch that is not on the card is logged and ignored. Put one in every patch on the card. The logic is lib/patch_switch.h.</sDescription>
+      <sDescription>Switch to another patch on the SD card from the Launchkey: hold both buttons left of the pads and tap a pad (top pad n = slot n, bottom pad n = slot 8 + n), or tap a pad in the PATCH pad custom mode (top row ch 15 = slots 1-8, bottom row ch 14 = slots 9-16, the white keys C3-C4 = notes 60-72, lib/patch_pads.h). Slots: 1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast, 9 pads, 10 strings, 11 duo, 12 soliton, 13 dream, 14-16 free (each patch uploaded with Upload to SD Card, so it is at /name_v1/patch.bin). A free slot, or a patch that is not on the card, is logged and ignored. The slot list on the card, /slots.txt (from patches/slots.txt: Upload to SD Card or Live of any patch writes it), decides at each switch; without it the compiled table does. Put one in every patch on the card. The logic is lib/patch_switch.h.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>
@@ -8,33 +8,72 @@
       <displays/>
       <params/>
       <attribs/>
+      <file-depends>
+         <file-depend localFilename="../patches/slots.txt" targetPath="/slots.txt"/>
+      </file-depends>
       <includes>
          <include>../lib/patch_switch.h</include>
       </includes>
       <code.declaration><![CDATA[freak::PatchSwitch ps;
-volatile int req;      // slot asked for by the MIDI thread, -1 = none]]></code.declaration>
+volatile int req;      // slot asked for by the MIDI thread, -1 = none
+// A switch to slot s (0-based): find its patch in /slots.txt on the card
+// (lib/patch_switch.h), or in the compiled table when the file is missing;
+// check the file is there; log; load. In the DSP thread (7.3 KB of stack):
+// the MIDI handlers run in threads with 256-byte stacks, and FatFs puts a
+// 512-byte long-file-name buffer on the stack (_USE_LFN 2): f_stat in a MIDI
+// handler hung the board. LoadPatch only signals this thread, which stops
+// this patch after the cycle and loads the other one (the factory patch/load
+// object calls it from k-rate code too). Out of line, compiled for size and
+// placed in SRAM3 (SRAM1 is nearly full in groove; see SLOT_CODE): it runs
+// once per switch, and its locals are on the stack only then. Reads of
+// kSlotChunk (< 512) bytes are copied from FatFs's sector window: this
+// stack is in CCM, which the card's DMA cannot reach. One log message per
+// switch (the log keeps one per burst); a slots.txt with wrong lines logs
+// the first one's number instead.
+__attribute__((noinline, optimize("Os"), section(".sram3"))) void do_switch(int s) {
+   char path[freak::kSlotPathMax];
+   path[0] = 0;
+   int r = -1, bad = 0, first = 0;
+   FIL f;
+   if (f_open(&f, "/slots.txt", FA_READ | FA_OPEN_EXISTING) == FR_OK) {
+      freak::SlotLookup L;
+      L.begin(s);
+      char buf[freak::kSlotChunk];
+      int total = 0;
+      UINT got = 0;
+      while (total < freak::kSlotFileMax && f_read(&f, buf, freak::kSlotChunk, &got) == FR_OK && got > 0) {
+         L.feed(buf, (int)got);
+         total += (int)got;
+         if (got < (UINT)freak::kSlotChunk) break;
+      }
+      f_close(&f);
+      bad = L.bad;
+      first = L.first_bad;
+      r = L.finish(path) == freak::SLOT_NAME ? 1 : 0;
+   }
+   const char *p = freak::slot_choice(r, path, s);
+   FILINFO fi;
+   fi.lfname = 0;
+   fi.lfsize = 0;
+   const bool there = p && f_stat(p, &fi) == FR_OK;
+   if (bad) LogTextMessage("switch: slots.txt line %d is wrong", first);
+   else if (!p) LogTextMessage("switch: slot %d is free", s + 1);
+   else if (there) LogTextMessage("switch: %s", p);
+   else LogTextMessage("switch: no %s", p);
+   if (there) LoadPatch(p);
+}
+]]></code.declaration>
       <code.init><![CDATA[ps.init();
 req = -1;]]></code.init>
-      <code.krate><![CDATA[// The card check, the log and LoadPatch run here, in the DSP thread (7.3 KB
-// of stack): the MIDI handlers run in threads with 256-byte stacks, and
-// FatFs puts a 512-byte long-file-name buffer on the stack (_USE_LFN 2).
-// Calling f_stat from the MIDI handler hung the board. LoadPatch only
-// signals this thread, which stops this patch after the cycle and loads the
-// other one (the factory patch/load object calls it from k-rate code too).
+      <code.krate><![CDATA[// The switch runs here, at k-rate (see do_switch), so playing never pays
+// for reading the slot list.
 ps.tick();
 const int s = req;
 if (s >= 0) {
    req = -1;
-   FILINFO fi;
-   fi.lfname = 0;
-   fi.lfsize = 0;
-   if (f_stat(freak::kSwitchSlots[s], &fi) == FR_OK) {
-      LogTextMessage("switch: %s", freak::kSwitchSlots[s]);
-      LoadPatch(freak::kSwitchSlots[s]);
-   } else {
-      LogTextMessage("switch: no %s", freak::kSwitchSlots[s]);
-   }
-}]]></code.krate>
+   do_switch(s);
+}
+]]></code.krate>
       <code.midihandler><![CDATA[// Arithmetic only (see the k-rate code).
 const int s = ps.midi(status, data1, data2);
 if (s >= 0) req = s;]]></code.midihandler>

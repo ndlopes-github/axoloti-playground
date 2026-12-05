@@ -1,0 +1,51 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="pads_build" uuid="698b16ba-aa15-4eb1-81e4-d373a3b7ea6e">
+      <sDescription>The pads patch's table builder: a background thread, below every firmware thread, that builds the seven spectral wavetables (one per octave, 2^17 samples each, the PADsynth algorithm) whenever pads_ctl asks (power-on, a preset, the BUILD knobs at rest, the profile, a new take), the most-played octaves first, into the buffers the voices are not playing; held notes then crossfade into the new tables. 4.3 MB of SDRAM. It logs each build's time. The code is lib/pads_build.h and lib/pads_build_board.h. Use one per patch, next to pads_ctl and pads_voices.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets/>
+      <displays/>
+      <params/>
+      <attribs/>
+      <includes>
+         <include>../lib/pads_build_board.h</include>
+      </includes>
+      <code.declaration><![CDATA[THD_WORKING_AREA(waBuild, 2048);  // iterative code, small frames; generous, as an overflow would hang the board
+thread_t *thd;
+uint32_t ticks, seen_oct, seen_builds;
+bool reported_mem;
+
+static void builder(void *arg) {
+   (void)arg;
+   freak::pad_build_loop(freak::padtab(), freak::pbus());
+}]]></code.declaration>
+      <code.init><![CDATA[uint8_t *mem = 0;  // the tables, the FFT work and the sine table (lib/pads_build_board.h)
+if (sdram_get_free() > (int32_t)freak::kPadMemBytes + 720000) mem = (uint8_t *)sdram_malloc(freak::kPadMemBytes);
+freak::pad_mem_init(freak::padtab(), mem);
+thd = mem ? chThdCreateStatic(waBuild, sizeof(waBuild), NORMALPRIO - 20, builder, 0) : 0;
+ticks = seen_oct = seen_builds = 0;
+reported_mem = false;]]></code.init>
+      <code.dispose><![CDATA[if (thd) {
+   chThdTerminate(thd);
+   chThdWait(thd);
+   thd = 0;
+}]]></code.dispose>
+      <code.krate><![CDATA[freak::PadTables &T = freak::padtab();
+T.go = true;
+ticks++;
+if ((ticks & 63) == 40) {  // staggered from pads_ctl's log (the log keeps one message per burst)
+   if (T.status == freak::PADT_NO_MEM && !reported_mem) {
+      reported_mem = true;
+      LogTextMessage("pads: no SDRAM for the tables (%u bytes), silent", freak::kPadMemBytes);
+   } else if (T.builds != seen_builds) {
+      seen_builds = T.builds;
+      seen_oct = T.oct_done;
+      LogTextMessage("pads: 7 tables in %u ms (the last: spectrum %u, FFT %u, 16 bits %u ms)", T.last_ms, T.ms_spec, T.ms_fft, T.ms_conv);
+   } else if (T.oct_done != seen_oct) {
+      seen_oct = T.oct_done;
+      LogTextMessage("pads: table %d ready (spectrum %u, FFT %u, 16 bits %u ms)", T.last_oct, T.ms_spec, T.ms_fft, T.ms_conv);
+   }
+}]]></code.krate>
+   </obj.normal>
+</objdefs>

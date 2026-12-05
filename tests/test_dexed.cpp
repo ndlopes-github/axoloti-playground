@@ -243,11 +243,14 @@ static void test_ctl() {
     c.midi(0x80, 65, 0);
     c.midi(0xB0, 17, 0);  // each press acts: velocity back on
     CHECK(c.velocity, "the second press of button 7 (value 0) did not act");
-    // presets: top pad 3 (Drum mode), PATCH bottom pad 7, button 9
+    // presets: top pads 3 and 7 (Drum mode), button 9; the PATCH pad mode's
+    // bottom row (ch 14) loads patches 9-16 (patch_switch), not voices
     c.midi(0x99, 42, 100);
     CHECK(c.preset == 2, "top pad 3 -> preset 3 (%d)", c.preset);
     c.midi(0x9D, patch_pad_note(6), 100);
-    CHECK(c.preset == 6, "PATCH bottom pad 7 -> preset 7 (%d)", c.preset);
+    CHECK(c.preset == 2, "PATCH bottom pad 7 (ch 14) changed the voice (%d)", c.preset);
+    c.midi(0x99, 50, 100);
+    CHECK(c.preset == 6, "top pad 7 -> preset 7 (%d)", c.preset);
     c.midi(0xB0, 19, 127);
     CHECK(c.preset == 7, "button 9 -> next preset (%d)", c.preset);
     c.tick();
@@ -504,8 +507,8 @@ static void test_library() {
     uint8_t u[156];
     dx7_unpack(g_carts[1], u);
     CHECK(std::memcmp(dxbus().voice, u, 156) == 0, "the bus voice is not Rhodes 1");
-    c.midi(0x9D, patch_pad_note(3), 100);  // PATCH bottom pad 4: this group
-    CHECK(c.preset == 43, "PATCH pad 4 in the group: %d", c.preset);
+    c.midi(0x99, 43, 100);  // top pad 4: this group
+    CHECK(c.preset == 43, "top pad 4 in the group: %d", c.preset);
     c.apply_preset(135);
     c.midi(0xB0, 19, 127);  // Arm/Select at the last voice
     CHECK(c.preset == 0, "Arm/Select wraps to voice 1: %d", c.preset);

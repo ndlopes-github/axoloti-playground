@@ -10,8 +10,8 @@
 // TIMBRE; each press acts), Track < > = engine, Capture MIDI = dice, Click
 // = tap tempo, Undo = reset, Loop = cycling mod envelope, Quantise =
 // freeze latch, top pads = presets, bottom pads = pressure performance
-// pads, PATCH pad mode bottom row = presets, mod wheel = more LFO, pitch
-// bend +-2 semitones. Knob pages are the pot modes: 1 SOUND, 2 FIELD, 3
+// pads, mod wheel = more LFO, pitch bend +-2 semitones (the PATCH pad
+// mode's rows load patches: lib/patch_switch.h). Knob pages are the pot modes: 1 SOUND, 2 FIELD, 3
 // FX. The keys go to the 3 voices of the polyphonic subpatch
 // (midi/in/keyb), not through here.
 // New: the FIELD knob page: RATE, AMOUNT, VEL > AMOUNT, SEED, MOD > RATE,
@@ -356,10 +356,7 @@ struct SolitonCtl {
     // voices' (midi/in/keyb in the polyphonic subpatch).
     void midi(uint8_t status, uint8_t d1, uint8_t d2) {
         const uint8_t type = status & 0xF0, ch = status & 0x0F;
-        const int pn = preset_note(status, d1, d2);
-        if (pn >= 0) {
-            apply_preset(pn);  // PATCH pad mode, bottom row
-        } else if (type == 0xB0 && ch == 0) {
+        if (type == 0xB0 && ch == 0) {
             const int pc = pot_cc(d1);
             if (pc >= 0) on_pot(pc, d2, d1);                     // pot mode = page
             else if (d1 >= 71 && d1 <= 79) on_fader(d1 - 71, d2);

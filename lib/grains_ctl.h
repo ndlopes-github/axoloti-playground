@@ -9,7 +9,7 @@
 // POSITION, SIZE, SPICE, ENV AMT, CUTOFF, RESONANCE), the FX knob page,
 // Capture MIDI = dice, Click = tap tempo, Undo = reset, Loop = cycling mod
 // envelope, Quantise = freeze latch, top pads = presets, bottom pads =
-// pressure performance pads, PATCH pad mode bottom row = presets, mod wheel
+// pressure performance pads, mod wheel
 // = more LFO, pitch bend +-2 semitones.
 // Knob pages are the pot modes: 1 SOUND, 2 GRAIN, 3 FX.
 // Play = HOLD (or the sustain pedal), Stop = the next grain mode (SCAN,
@@ -415,10 +415,7 @@ struct GrainsCtl {
     // Raw MIDI from the Launchkey's MIDI port. count: sources in the bank.
     void midi(uint8_t status, uint8_t d1, uint8_t d2, int count) {
         const uint8_t type = status & 0xF0, ch = status & 0x0F;
-        const int pn = preset_note(status, d1, d2);
-        if (pn >= 0) {
-            apply_preset(pn);  // PATCH pad mode, bottom row
-        } else if (type == 0x90 && ch == 0) {
+        if (type == 0x90 && ch == 0) {
             if (d2 > 0) key_on(d1, d2);
             else key_off(d1);
         } else if (type == 0x80 && ch == 0) {

@@ -22,7 +22,7 @@ keep the engineering sources (service notes, papers) as they are.
 ## Toolchain (identical layout on both machines)
 
 - Ksoloti Patcher 1.1.0 at `~/.local/opt/ksoloti-1.1.0/ksoloti-1.1.0`, set to
-  Firmware Mode "Axoloti Core". It bundles a JRE, arm-none-eabi-gcc 9.3.1 and
+  Firmware Mode "Axoloti Core".   (12 two-op PM voices, uint32 phases, 1024-point table, |I| <= 3 rad sot bundles a JRE, arm-none-eabi-gcc 9.3.1 and
   dfu-util in `platform_linux_x64/bin`.
 - Object libraries live in `~/ksoloti/1.1.0/`. This repo is registered as a
   local library, `<filelib>` "axoloti-playground", in `ksoloti.prefs`.
@@ -84,7 +84,7 @@ keep the engineering sources (service notes, papers) as they are.
   one translation unit, so there is one instance. `freak_voice` and
   `fx_delay` read it, with no wires. Change the mapping in the header, keep
   `tests/` and `docs/cheatsheet.tex` in step, and run `make test cheatsheet`.
-- **One Launchkey layout for all eight patches** (Nuno, 2026-12-01; the
+- **One Launchkey layout for every patch** (Nuno, 2026-12-01; the
   common ground is in `lib/launchkey_ctl.h`, the Components set-up in
   `docs/launchkey_custom_modes.md`):
   - Knob pages are the pot Custom Modes (Shift + top pad 5/6/7): CC 21-28
@@ -103,8 +103,12 @@ keep the engineering sources (service notes, papers) as they are.
   - Fader buttons act on **every** CC 11-19 message: the factory buttons
     toggle 127/0, so each press acts (Nuno asked). Keep the faders' custom
     mode at the factory Toggle: Momentary would act twice per press.
-  - PATCH pad mode (pad Custom Mode 1): top row ch 15 = patch
-    (`lib/patch_switch.h`), bottom row ch 14 = preset (`preset_note`).
+  - PATCH pad mode (pad Custom Mode 1): top row ch 15 = patches 1-8,
+    bottom row ch 14 = patches 9-16 (`lib/patch_switch.h`; Nuno,
+    2026-12-05: "16 patches thru the custom mode 1 for pads"; it recalled
+    presets until then, and `preset_note` is gone from every controller:
+    presets are the Drum mode's top pads, groove's synth presets NEXT
+    PRESET only).
     Nuno wrote the pads as the white keys C3..C4 in Components, which is
     MIDI 60 62 64 65 67 69 71 72 (Components names middle C "C3"; logged
     with aseqdump 2026-12-02, with velocity and poly pressure); the
@@ -251,7 +255,9 @@ keep the engineering sources (service notes, papers) as they are.
   `make render_groove` with mode `tour` renders every style for one lap.
 
 - soliton (fourth patch 2026-11-12 to 2026-12-02, when dexed took switcher
-  slot 4; its folder stays on the card, out of the switcher; sources kept):
+  slot 4; back as slot 12 on 2026-12-05, its sheet rewritten as a manual;
+  Play is free in it, no HOLD: its keys go to midi/in/keyb in the
+  polyphonic subpatch, not through the controller):
   each voice's oscillator is a periodic field evolving under Burgers, KdV,
   Kuramoto–Sivashinsky or focusing NLS (`lib/soliton_field.h`; numerics and
   their reasons are in its header). Lessons:
@@ -475,8 +481,8 @@ keep the engineering sources (service notes, papers) as they are.
     A cartridge Nuno adds may still have them; a float or table exp in
     dx7note.cc would remove the cost (not done: he asked to replace them).
   - Two engines (Nuno, 2026-12-02, accepted GPL-3.0 for dexed): Dexed's
-    Mark I (`third_party/dexed_mki`, GPL-3.0, Dexed's default; power-on
-    here) and msfa's Modern; fader button 1 switches the engine for new
+    Mark I (`third_party/dexed_mki`, GPL-3.0, Dexed's default) and msfa's
+    Modern (power-on here since 2026-12-05, Nuno's choice; Mark I until then); fader button 1 switches the engine for new
     notes (each Dx7Note keeps the engine it started with: the engines keep
     gain_out on different scales). Levels match within 0.1 dB; the sound
     differs 38-53 dB below the signal. Board (patches/bench_dexed): Mark
@@ -503,6 +509,92 @@ keep the engineering sources (service notes, papers) as they are.
     a 53 KB buffer there became 53 KB of zeros uploaded with every load.
     Runtime buffers go in SDRAM (`sdram_malloc` in init); SRAM3 is for
     code and initialised data.
+- pads (slot 9, 2026-12-05; Nuno: "implement first the PADSynth and string
+  machine"): PADsynth tables built on the board by a thread
+  (`lib/pads_build.h`, `lib/pads_build_board.h`, `objects/pads_build.axo`,
+  NORMALPRIO-20), 7 octaves x 2^17 int16, double-buffered in SDRAM (4.33
+  MB); voices crossfade when a table's generation changes (43 ms). Board
+  (2026-12-05): a voice 2,919 cycles a block (four int16 reads from SDRAM
+  a sample dominate; the first version 4,584), a crossfading voice 4,914
+  (it reads two tables); idle 38.5 %; five voices held 64 %, all five
+  struck again together 85 % (`bench_pads/restrike`); six 68.5 % / 95 %,
+  eight about 110 %: so kPadVoices = 5. A rebuild starts at most
+  kPadMaxFades = 2 crossfades at once (a voice waits <= kPadMaxWait = 256
+  blocks on its old buffer, which the builder now leaves alone for
+  kPadRewriteMs = 200 ms > 386 blocks; tested). A table build is 75 M
+  cycles (inverse FFT 59.8 M), about 0.6 s while playing. Lessons:
+  - Hot loops writing to the output buffers keep filter state in locals:
+    writes to L and R made the compiler reload the voice's members each
+    sample.
+  - The real inverse FFT runs as a complex FFT of half the size, two
+    radix-2 stages per pass over SDRAM; the sine table's size is passed
+    apart from the transform's (a small transform given the big table's
+    size was wrong while the full-size checks passed).
+  - Round each table's fundamental to a bin, or narrow bands land up to 7
+    cents off at 45 Hz.
+  - `ST2MS` of an absolute `chVTGetSystemTimeX()` overflows after about 7
+    minutes at 10 kHz ticks; convert tick differences only.
+  - `-runTest` uploads whenever the board is connected: an "offline"
+    compile is offline only while it is unplugged (check `lsusb` first).
+- strings (slot 10, 2026-12-05; generic divide-down, not modelled on a
+  machine): `lib/strings_voice.h`, `lib/strings_ctl.h`. Twelve uint32
+  counters at the lowest octave; a note 12o+c reads `acc[c] << o`, so octave
+  lock and no reset at a key press are exact integer facts (tested against
+  independent counters). The BLEP's near-the-edge tests are integer
+  compares on the phase (no VMRS stall), bit-identical to `q_saw`. The
+  saw's two windows are one unsigned compare, `ph + w - 1 < 2w - 1`, with
+  `__builtin_expect` (no taken branch in the common case), and the
+  section filters run one at a time with their state in locals: 16 keys
+  100.5 % -> 93.5 % on the board, the output bit-identical
+  (`tests/strings_ref.h` keeps the old engine; test_engine_ref compares
+  them sample for sample). Then kSSlots 16 -> 12: all 12 slots, every
+  section, the deepest ensemble and the delay 83 %; idle 49.5 %, chord
+  59.5 %, 8 keys 72 % (2026-12-05). A key costs about 1,470 cycles a block
+  (2.6 %). Tried and dropped (no gain, +2 KB): all three footages of a
+  key in one loop, and 2p - 1 from one integer conversion. Lesson: the
+  cycles bench struck four keys twice (a repeated key retriggers its own
+  slot), so its "16 keys" were 12 and its numbers 20 % low; a DWT timer
+  around render inside the real patch found it. When a bench and the
+  patch disagree, time the code inside the patch. Offline: SRAM1 24.2
+  KB, CCM 5.6 KB, atexit 0. Button 5 (under the BASS fader) = bass
+  split/all.
+- duo (2026-12-05, Nuno: "Add one Arp Odyssey patch (as faithful as it
+  can be)"; slot 11): `lib/duo_voice.h` (sources: owner's manual 1976
+  [OM], service manual models 2800-2823 [SM], graded in its header),
+  `lib/duo_ctl.h`, rules in `mk/duo.mk`. The keyboard as the original's:
+  VCO1 = lowest key through the portamento memory (frozen with no key),
+  VCO2 = memory + (highest - lowest) at once. Every step of saw, pulse, sync
+  reset and the XOR ring is an event ordered in time within the sample,
+  each with a 2-point PolyBLEP, so coincident sync and pulse edges get the
+  right heights. TYPE I = raw's 2-pole diode filter, TYPE II = quartet's
+  ladder (assumed: the modules' circuits are not in the texts). Four knob
+  pages, the fourth on pot mode 4 (CC 81-88, as groove's BEAT); no FX, no
+  velocity. Offline: SRAM1 26.6 KB, CCM 11.0 KB, atexit 0. Board
+  (2026-12-05): idle 66 %, two keys 62.5 %, the costliest settings
+  77-77.5 % (the estimate was 30-40 %); a controller tick 3,778 cycles
+  (6.7 %) and DuoOsc::step's 68 float compares are where to look if it
+  must get cheaper. Lesson: offline without
+  uploading = the patcher makefile run by hand on an adapted translation
+  unit (-runTest uploads whenever the board is connected).
+- dream (2026-12-05, slot 13; Nuno: "add a generative dreamy patch
+  somehow"): `lib/dream_gen.h` (8 loops, 2 per layer, periods CYCLE x
+  layer x (1 + SPREAD frac(k phi)) +-3 %; MUTATE random walk, DENSITY
+  strike draw, a splitmix32 stream per kind of draw), `lib/dream_voice.h`
+  (16 two-op PM voices, uint32 phases, 1024-point table, |I| <= 3 rad so
+  the offset fits an int32), `lib/dream_ctl.h` (keys set the harmony as a
+  12-bit pitch-class mask: one pitch class = a scale on it, more = a chord,
+  latched per gesture; buttons 5-8 mute the layers). Guarantees proved in
+  the header and tested on long runs: <= 16 notes/s (T >= 1.55 s), gaps <=
+  G + T_max with a gap guard, same seed same output. Offline: SRAM1 23.8
+  KB, CCM 9.2 KB, atexit 0. Board (2026-12-05): 16 voices sounding 91.5 %,
+  so kDVoices = 12: every voice sounding 79 %, idle 48 %, densest 57 %; a
+  voice 1,626 cycles a block; over 3 minutes each preset keeps at most 11
+  busy. Its demo is rendered through the delay
+  and reverb (the Elements reverb from the firmware tree, -DTEST). Lessons:
+  a test that queues more than the controller's 64-entry MIDI ring before
+  a tick drops messages (it looked like stuck notes); make the first
+  arrival after a preset strike for sure, or a probabilistic generator can
+  stay silent for its first cycle.
 - Launchkey and the board, learned 2026-11-13:
   - **Shift sends no MIDI** in standalone mode, and while it is held the keys
     send nothing either (the Launchkey keeps Shift + key for itself).
@@ -519,11 +611,32 @@ keep the engineering sources (service notes, papers) as they are.
 - patch switcher (2026-11-12, Nuno's request; gesture changed 2026-11-13,
   Nuno asked for another): `objects/patch_switch.axo` in every patch.
   **Order since 2026-12-03 (Nuno): 1 quartet, 2 raw, 3 dexed, 4 groove,
-  5 freak, 6 grains, 7 aeolian, 8 westcoast** (`kSwitchSlots`;
-  `tests/test_switch.cpp` checks it; the cheat-sheet binder, the overlays
-  and the README's instruments follow it). The table is compiled into each
-  patch, so a new order means uploading all eight again. The gesture:
-  hold both buttons left of the pads and tap a top pad (first tried with
+  5 freak, 6 grains, 7 aeolian, 8 westcoast; since 2026-12-05 sixteen
+  slots, the bottom row 9 pads, 10 strings, 11 duo, 12 soliton, 13 dream,
+  14-16 free** (`kSwitchSlots`; `tests/test_switch.cpp` checks it; the
+  cheat-sheet binder, the overlays and the README's instruments follow
+  it). The slot list on the card (Nuno, 2026-12-05): at each switch the
+  object reads `/slots.txt` (one folder name per slot line, `-` or blank
+  = free, `#` comments; `patches/slots.txt` is the source, a file-depends
+  of `objects/patch_switch.axo`, so any patch's Upload to SD Card or Live
+  writes it; the patcher skips it when size and date match) and falls
+  back to the compiled table without it. So a new patch later = a line in
+  `patches/slots.txt` + uploading that patch; the 16-slot change itself
+  needed every patch uploaded again. Lessons from it:
+    - The DSP thread's stack is in CCM (`.ccmramend`), which the SD DMA
+      cannot reach: a file read from k-rate code goes in chunks under
+      512 bytes, which FatFs (_FS_TINY) copies from its sector window.
+    - SRAM1 is nearly full in groove (43.4 of 44 KB): the switch code
+      (`do_switch`, the parser) is `-Os` and in `.sram3` (720 B there,
+      +40 B of SRAM1); at -O3 in SRAM1 it was 1.3 KB. The patcher uploads
+      a patch's SRAM3 part as `patch.bin_sram3` and `sdcard_loadPatch1`
+      loads it (read in the sources); the first code we put in SRAM3, so
+      not yet seen working on the board.
+    - `LoadPatch` copies the name (`strcpy` into a 64-byte buffer), so a
+      stack path is fine.
+  The gesture:
+  hold both buttons left of the pads and tap a pad, top n = slot n,
+  bottom n = slot 8 + n (first tried with
   7 slots: freak, grains, groove, soliton, aeolian, raw, quartet; Nuno:
   works, holding one alone did not;
   the code arms on CC 107) loads `/<name>_v1/patch.bin`
@@ -550,6 +663,14 @@ keep the engineering sources (service notes, papers) as they are.
     does not know that slot: adding one means re-uploading the others.
 
 ## Open items
+
+- 16 slots (2026-12-05): upload every patch again (quartet both ways),
+  then try the PATCH bottom row and the gesture with a bottom pad, and a
+  switch reading /slots.txt (the reader runs from SRAM3: first code
+  there; tested over USB 2026-12-05: a tap on a missing slot logged and
+  went on). pads, strings, duo and dream were measured with -runTest
+  (2026-12-05; voice counts lowered to fit: pads 5, strings 12 keys, dream
+  12): Nuno to play them and judge the voice counts by ear.
 
 - SD card: `/start.bin` is quartet (2026-11-13); grains' bank is `/grains/01..08.wav`. Standalone boot
   from the card was confirmed by Nuno on 2026-11-05. Reach the card via *Board →

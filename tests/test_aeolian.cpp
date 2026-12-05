@@ -341,8 +341,11 @@ static void test_ctl() {
     CHECK(c.page == APAGE_FX, "pot mode 2 = FX page too (no MOD page)");
     c.midi(0xB0, 28, 64);
     CHECK(c.page == APAGE_SOUND, "pot mode 1 = SOUND page");
-    c.midi(0x9D, patch_pad_note(7), 100);
-    CHECK(c.preset == 7, "PATCH pad mode bottom pad 8 = preset 7");
+    {   // PATCH pad mode bottom row (ch 14): patches 9-16 since 2026-12-05, not presets
+        const int p0 = c.preset;
+        c.midi(0x9D, patch_pad_note(7), 100);
+        CHECK(c.preset == p0, "PATCH pad mode bottom pad 8 (ch 14) changed the preset");
+    }
     // weather buttons, freeze
     cc16(c, 117); pub(c);
     CHECK(aeobus().weather == WX_LORENZ, "Record = LORENZ");

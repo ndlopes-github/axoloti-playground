@@ -1,0 +1,66 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="dream_cycles" uuid="132fb237-d9f3-4a03-8a9e-7a19a8de1888">
+      <sDescription>Development aid: CPU cycles (DWT cycle counter, minimum over 1000 blocks) of the dream engine for one 16-sample block: the render with no voice, 4 voices and every voice sounding (timbre, detune and drift up), the controller's tick (with the generator), and the generator's tick alone at its densest. One line to the patcher log, for -runTest.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets/>
+      <displays/>
+      <params/>
+      <attribs/>
+      <includes>
+         <include>../../lib/dream_ctl.h</include>
+      </includes>
+      <code.declaration><![CDATA[freak::DreamCtl dc;
+freak::DreamEngine e0, e4, e16;
+freak::DreamBus b0, b4, b16;
+freak::DGen g;
+freak::DGenParams gp;
+float l[16], r[16];
+volatile float sink;
+uint32_t blocks, c_idle, c_4, c_16, c_tick, c_gen;]]></code.declaration>
+      <code.init><![CDATA[CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+dc.init();
+dc.knob[freak::DPAGE_SOUND][freak::DK_TIMBRE] = 127;
+dc.knob[freak::DPAGE_SOUND][freak::DK_DETUNE] = 100;
+dc.knob[freak::DPAGE_SOUND][freak::DK_DRIFT] = 100;
+dc.fader[freak::DF_A] = 0;
+dc.fader[freak::DF_S] = 127;
+dc.freeze_latch = true;
+dc.release_struck();
+dc.publish();
+b0 = freak::dbus();
+for (int i = 0; i < 4; i++) dc.start_slot(i, 48 + 3 * i, 48.0f + 3 * i, 0.8f, 0.0f, 0x7FFFFFFF, 255);
+dc.publish();
+b4 = freak::dbus();
+for (int i = 4; i < freak::kDVoices; i++) dc.start_slot(i, 36 + 3 * i, 36.0f + 3 * i, 0.8f, 0.0f, 0x7FFFFFFF, 255);
+dc.publish();
+b16 = freak::dbus();
+e0.init(); e4.init(); e16.init();
+for (int k = 0; k < 400; k++) { e4.render(b4, l, r); e16.render(b16, l, r); }  // past the attacks
+dc.freeze_latch = false;
+dc.knob[freak::DPAGE_GEN][freak::DG_DENSITY] = 127;
+dc.knob[freak::DPAGE_GEN][freak::DG_CYCLE] = 0;
+dc.knob[freak::DPAGE_GEN][freak::DG_SHIMMER] = 127;
+dc.update_gen_params();
+gp = dc.gp;
+gp.scatter = 1.0f;
+g.init(12345u, 0x0AB5);
+blocks = 0;
+c_idle = c_4 = c_16 = c_tick = c_gen = 0xFFFFFFFFu;]]></code.init>
+      <code.krate><![CDATA[blocks++;
+#define MINC(var, code) { const uint32_t t0 = DWT->CYCCNT; code; const uint32_t d = DWT->CYCCNT - t0; if (d < var) var = d; }
+if (blocks < 1000) {
+   MINC(c_idle, e0.render(b0, l, r));
+   MINC(c_4, e4.render(b4, l, r));
+   MINC(c_16, e16.render(b16, l, r));
+   MINC(c_tick, dc.tick());
+   MINC(c_gen, g.tick(gp));
+   sink = l[3] + r[5];
+}
+if (blocks == 1100)
+   LogTextMessage("dream cycles per 16-sample block (min): render, no voice %d | 4 voices %d | %d voices %d | controller tick %d | generator tick %d",
+      c_idle, c_4, freak::kDVoices, c_16, c_tick, c_gen);]]></code.krate>
+   </obj.normal>
+</objdefs>

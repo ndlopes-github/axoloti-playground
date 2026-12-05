@@ -1,0 +1,67 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="duo_cycles" uuid="5327ccdf-24d2-4adc-9eee-0b345f5f77cd">
+      <sDescription>Development aid: CPU cycles (DWT cycle counter, minimum over 400 blocks each, one measurement per block in turn, within -runTest's second) of the duo engine for one 16-sample block: the render with two keys and the plain path (saw and square, TYPE II), the same with TYPE I, the costliest path (sync, every source, the S/H mixer on VCO2 and the VCF per sample) with TYPE I and TYPE II, the oscillator core alone (32 oversampled steps), the controller's tick. One line to the patcher log, for -runTest.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets/>
+      <displays/>
+      <params/>
+      <attribs/>
+      <includes>
+         <include>../../lib/duo_ctl.h</include>
+      </includes>
+      <code.declaration><![CDATA[freak::DuoCtl dc;
+freak::DuoVoice e2, e1, w1, w2;
+freak::DuoOsc osc;
+freak::DuoBus b2, b1, bw1, bw2;
+float o[16], in[16];
+volatile float sink;
+uint32_t blocks, c_2, c_1, c_w1, c_w2, c_osc, c_tick;]]></code.declaration>
+      <code.init><![CDATA[CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+dc.init();
+dc.key_on(48); dc.key_on(64);
+dc.vcf_type = freak::DUO_TYPE2;
+dc.publish();
+b2 = freak::duobus();
+dc.vcf_type = freak::DUO_TYPE1;
+dc.publish();
+b1 = freak::duobus();
+dc.sync = true;
+dc.knob[freak::DPAGE_VCO2][freak::DV_FMMIX] = 90;
+dc.knob[freak::DPAGE_SOUND][freak::DK_FKBD] = 20;
+dc.knob[freak::DPAGE_MOD][freak::DM_SHA] = 127;
+dc.knob[freak::DPAGE_SOUND][freak::DK_RES] = 100;
+dc.fader[freak::DF_NR] = 100; dc.fader[freak::DF_V1] = 100; dc.fader[freak::DF_V2] = 100;
+dc.publish();
+bw1 = freak::duobus();
+dc.vcf_type = freak::DUO_TYPE2;
+dc.publish();
+bw2 = freak::duobus();
+e2.init(); e1.init(); w1.init(); w2.init();
+osc.init();
+for (int i = 0; i < 16; i++) in[i] = 0.0f;
+blocks = 0;
+c_2 = c_1 = c_w1 = c_w2 = c_osc = c_tick = 0xFFFFFFFFu;]]></code.init>
+      <code.krate><![CDATA[blocks++;
+#define MINC(var, code) { const uint32_t t0 = DWT->CYCCNT; code; const uint32_t d = DWT->CYCCNT - t0; if (d < var) var = d; }
+// one measurement per block, in turn (the DSP stays within its budget)
+if (blocks < 2400) {  // -runTest runs 1 s = 3000 blocks
+   float acc = 0.0f, sg[freak::NUM_DS], nv[freak::NUM_DS];
+   const float d1 = 523.25f / freak::kDuoRate, d2 = 0.0131f;
+   switch (blocks % 6) {
+   case 0: MINC(c_2, e2.render(b2, in, o)); break;
+   case 1: MINC(c_1, e1.render(b1, in, o)); break;
+   case 2: MINC(c_w1, w1.render(bw1, in, o)); break;
+   case 3: MINC(c_w2, w2.render(bw2, in, o)); break;
+   case 4: MINC(c_osc, for (int i = 0; i < 32; i++) { osc.step(d1, 1.0f / d1, d2, 1.0f / d2, 0.3f, 0.5f, true, sg, nv); acc += sg[0] + sg[4]; }); break;
+   default: MINC(c_tick, dc.tick()); break;
+   }
+   sink = acc + o[3];
+}
+if (blocks == 2500)
+   LogTextMessage("duo cycles per 16-sample block (min): two keys TYPE II %d | TYPE I %d | worst TYPE I %d | worst TYPE II %d | osc x32 %d | controller tick %d",
+      c_2, c_1, c_w1, c_w2, c_osc, c_tick);]]></code.krate>
+   </obj.normal>
+</objdefs>

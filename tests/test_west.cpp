@@ -376,8 +376,11 @@ static void test_ctl() {
     CHECK(P.lpg_mode == (lpg0 + 1) % NUM_WL && P.mo_track != tr0 && P.ping != ping0, "buttons 1, 6, 7");
     ev(0xB0, 11, 0);
     CHECK(P.lpg_mode == (lpg0 + 2) % NUM_WL, "the next press of button 1 (value 0) acts too");
-    ev(0x9D, patch_pad_note(2), 90);
-    CHECK(wc.preset == 2, "PATCH pad mode bottom pad 3 = preset 3");
+    {   // PATCH pad mode bottom row (ch 14): patches 9-16 since 2026-12-05, not presets
+        const int p0 = wc.preset;
+        ev(0x9D, patch_pad_note(2), 90);
+        CHECK(wc.preset == p0, "PATCH pad mode bottom pad 3 (ch 14) changed the preset");
+    }
     // every preset publishes in-range values
     for (int i = 0; i < kNumWPresets; i++) {
         wc.apply_preset(i);
@@ -388,11 +391,14 @@ static void test_ctl() {
 }
 
 
-// Every preset sounds: one key at velocity 0.8 through the controller,
-// the voices and the mixer reaches -20 dBFS at least (the first presets
+// Every preset sounds, at a firm and at a soft key: one key through the
+// controller, the voices and the mixer reaches min_peak (the first presets
 // that pinged a COMBO gate peaked at -26 dB: the strike only opened the
-// vactrol to 0.59). And a strike opens a closed gate to the key's velocity.
-static void test_presets_audible() {
+// vactrol to 0.59; later, pinging to the velocity itself left them at
+// -45 dBFS at velocity 0.3, silent on the board). A strike opens a closed
+// gate to kWPingFloor + (1 - kWPingFloor) vel.
+static void test_presets_audible(float vel, double min_peak) {
+    std::printf("presets, one key at velocity %.2f:\n", vel);
     for (int p = 0; p < kNumWPresets; p++) {
         static WestCtl c;
         c.init();
@@ -403,7 +409,7 @@ static void test_presets_audible() {
         mix.init();
         double pk = 0, vmax = 0;
         for (int b = 0; b < 3000; b++) {
-            if (b == 10) c.key_on(60, 0.8f);
+            if (b == 10) c.key_on(60, vel);
             if (b == 1500) c.key_off(60);
             c.tick();
             WestBus &B = wbus();
@@ -420,8 +426,9 @@ static void test_presets_audible() {
             for (float s : o) pk = std::fmax(pk, std::fabs(s));
         }
         std::printf("  preset %d %-16s peak %.3f (%.1f dBFS), vactrol max %.2f\n", p + 1, kWPresets[p].name, pk, 20 * std::log10(pk), vmax);
-        CHECK(pk > 0.1, "preset %d (%s) peaks at %.3f", p + 1, kWPresets[p].name, pk);
-        if (wbus().P.ping) CHECK(std::fabs(vmax - 0.8) < 0.01, "preset %d: the strike opened the gate to %.3f, not 0.8", p + 1, vmax);
+        CHECK(pk > min_peak, "preset %d (%s) at velocity %.2f peaks at %.3f", p + 1, kWPresets[p].name, vel, pk);
+        const double want = kWPingFloor + (1.0 - kWPingFloor) * vel;
+        if (wbus().P.ping) CHECK(std::fabs(vmax - want) < 0.01, "preset %d: the strike opened the gate to %.3f, not %.3f", p + 1, vmax, want);
     }
 }
 
@@ -436,8 +443,9 @@ int main() {
     test_aliasing();
     test_bounds();
     test_ctl();
-    std::printf("presets, one key at velocity 0.8:\n");
-    test_presets_audible();
+    test_presets_audible(0.8f, 0.1);
+    test_presets_audible(0.5f, 0.0);
+    test_presets_audible(0.3f, 0.05);  // a soft key: -26 dBFS at least
     if (failures) {
         std::printf("%d failure(s)\n", failures);
         return 1;

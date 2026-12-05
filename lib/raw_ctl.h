@@ -24,8 +24,8 @@
 // reset; Play: HOLD. Mod wheel: vibrato (MG on pitch, up to 1 semitone);
 // pitch bend +-2 semitones.
 // Pads: top = presets 0-7; bottom = SCREAM, OPEN, DIVE, VIBRATO, OCTAVE,
-// S&H, THROW, DRIVE (while held, by pressure); PATCH pad mode bottom row =
-// presets.
+// S&H, THROW, DRIVE (while held, by pressure). The PATCH pad mode's rows
+// load patches (lib/patch_switch.h).
 //
 // Results go on two buses: the RawBus (the voice) and freak's Bus (delay,
 // reverb, volume: fx_delay_st and fx_reverb work unchanged).
@@ -426,10 +426,7 @@ struct RawCtl {
 
     void midi(uint8_t status, uint8_t d1, uint8_t d2) {
         const uint8_t type = status & 0xF0, ch = status & 0x0F;
-        const int pn = preset_note(status, d1, d2);
-        if (pn >= 0) {
-            apply_preset(pn);  // PATCH pad mode, bottom row
-        } else if (type == 0x90 && ch == 0) {
+        if (type == 0x90 && ch == 0) {
             if (d2 > 0) key_on(d1, d2);
             else key_off(d1);
         } else if (type == 0x80 && ch == 0) {

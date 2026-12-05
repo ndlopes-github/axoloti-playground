@@ -1,8 +1,8 @@
 # Launchkey 49 MK3: one set-up for every patch
 
 Set up 2026-12-01. Write it once with Novation Components; it lives on the
-keyboard and serves all eight patches. The code side is `pot_cc` and
-`preset_note` in `lib/launchkey_ctl.h` and the PATCH notes in
+keyboard and serves every patch. The code side is `pot_cc` in
+`lib/launchkey_ctl.h` and the PATCH notes in `lib/patch_pads.h` and
 `lib/patch_switch.h`.
 
 ## What to set in Components
@@ -20,13 +20,13 @@ Components shows them.
 | **Pads 1** (PATCH) | top row, pads 1-8 | notes **C3 D3 E3 F3 G3 A3 B3 C4** (MIDI 60 62 64 65 67 69 71 72) | **15** | velocity | Momentary |
 | | bottom row, pads 1-8 | the same notes | **14** | velocity | Momentary |
 | Faders 1 | faders 1-9, buttons 1-9 | leave the factory mode (faders CC 71-79, buttons CC 11-19, ch 1) | | | buttons stay **Toggle** |
-| **Pots 4** (BEAT, groove only; 2026-12-03) | pots 1-8 | CC **81-88** | 1 | 0-127 | not 61-68: CC 64 is the sustain pedal |
+| **Pots 4** (groove's BEAT 2026-12-03, duo's MOD 2026-12-05) | pots 1-8 | CC **81-88** | 1 | 0-127 | not 61-68: CC 64 is the sustain pedal |
 | **Pads 2** (PERFORM, groove only; 2026-12-03) | top row, pads 1-8 | notes **C3 D3 E3 F3 G3 A3 B3 C4** (MIDI 60 62 64 65 67 69 71 72) | **13** | velocity | **Momentary** (the pads act while held) |
 | | bottom row, pads 1-8 | the same notes | **12** | velocity | Momentary |
 
 Pads are numbered left to right. Suggested pad colours for the PATCH mode,
-so it can't be mistaken for the Drum layer: top row one colour (patches),
-bottom row another (presets).
+so it can't be mistaken for the Drum layer: top row one colour (patches
+1-8), bottom row another (patches 9-16).
 
 Do not edit Pads 3-4 or Faders 2-4: no patch uses them. Pots 4 and Pads 2
 only do something in groove; elsewhere they are ignored.
@@ -43,21 +43,26 @@ comes up in the playing layer. Without it, it keeps the pot mode last used
 | Shift + top pad 5 | knobs = **SOUND** page (pot mode 1) |
 | Shift + top pad 6 | knobs = **MOD** page (pot mode 2; in a patch with no MOD page, its FX page) |
 | Shift + top pad 7 | knobs = **FX** page (pot mode 3) |
-| Shift + top pad 8 | knobs = **BEAT** page (pot mode 4; groove only) |
-| Shift + bottom pad 5 | pads = **PATCH** mode: top row loads patch 1-8, bottom row recalls preset 1-8 |
+| Shift + top pad 8 | knobs = pot mode 4: groove's **BEAT** page, duo's **MOD** page |
+| Shift + bottom pad 5 | pads = **PATCH** mode: top row loads patch 1-8, bottom row patch 9-16 (it recalled presets until 2026-12-05) |
 | Shift + bottom pad 6 | pads = **PERFORM** mode (pad mode 2; groove only) |
 | Shift + the pad marked **Drum** | pads = the playing layer: top row presets 1-8, bottom row performance pads |
 | any fader button | acts on **every** press (the light only alternates) |
-| hold both buttons left of the pads + top pad 1-8 | loads patch 1-8 (the old gesture; still works) |
+| hold both buttons left of the pads + a Drum-mode pad | loads patch 1-8 (top pads) or 9-16 (bottom pads) |
 
 Shift + top pad 8 and Shift + bottom pad 6 follow the pattern of modes 1-3
 (user guide p. 34-35: Shift + the top pads 5-8 select the pot custom modes,
 the bottom pads 5-8 the pad custom modes); not yet checked on the keyboard.
 
 So there are no page buttons and no held two-button chords left for pages,
-and the pot mode the Launchkey shows is the page. Patches, top row in PATCH
-mode (and the two-button gesture): 1 quartet, 2 raw, 3 dexed, 4 groove,
-5 freak, 6 grains, 7 aeolian, 8 westcoast.
+and the pot mode the Launchkey shows is the page. Patches (Nuno,
+2026-12-05: sixteen slots), PATCH mode and the two-button gesture alike:
+top row 1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian,
+8 westcoast; bottom row 9 pads, 10 strings, 11 duo, 12 soliton, 13 dream,
+14-16 free. The list is `/slots.txt` on the card (from `patches/slots.txt`;
+every patch's Upload to SD Card or Live writes it): a new patch later means
+a line there and an upload of that patch only. Without the file, the table
+built into each patch (`kSwitchSlots`) decides.
 
 Without this set-up the patches still play: pot mode 1 (factory) reaches
 the SOUND page, the Drum pads, faders and buttons work, and the two-button
@@ -95,6 +100,11 @@ Per patch (pot mode 1 = SOUND knobs 1-8; "same" = the common ground):
 | aeolian | gust rate, gusts, wind, coupling, air, body, bright, ring | FX | FX (as freak) | string diameters | strings on/off, next preset |
 | raw | MG rate, LPF<MG, VCO2 pitch, VCO2 level, HPF cutoff, HPF peak, LPF cutoff, LPF peak | MOD: MG shape, pitch<MG, VCO1 level, PW, HPF<MG, HPF<EG2, pitch<EG1, LPF<EG2 | FX: glide, delay time, fb, mix, reverb, time, drive, noise | EG2 A D S R, EG2 hold, INPUT, EG1 attack, release | VCO1 scale, VCO2 wave, MG S&H, VCO2 scale, legato, key track, velocity, delay, next preset |
 | quartet | LFO rate, VCF<LFO, VCO<LFO, VCA<LFO, LFO delay, env > VCF, LPF cutoff, resonance | MOD: trig rate, S&H depth, -, -, bend > VCO, VCF, VCA, vibrato | MOD | ADSR, HPF, INPUT, detune, portamento time | wave, sub, LFO wave, noise, ensemble, kybd follow, env polarity, portamento (under its time fader), next preset |
+| pads | LFO rate, LFO > cutoff, vibrato, width, env > cutoff, low cut, cutoff, resonance | BUILD: bandwidth, bw scale, stretch, brightness, odd/even, formant, formant depth, harmonics | FX (as freak) | amp ADSR, filter ADSR | filter mode, new take, LFO wave, -, glide, key track, velocity, delay, next preset |
+| strings | LFO rate, vibrato, ensemble depth, ensemble speed, split, env > cutoff, cutoff, resonance | FX: width, delay time, fb, mix, reverb, time, diffusion, lowpass | FX | key ADSR; bass, cello, viola, violin | -, -, LFO wave, -, bass split / all, key track, velocity, ensemble, next preset |
+| duo | LFO freq, VCF S/H<>LFO, VCF AR<>ADSR, VCF mix<>kybd, VCA AR<>ADSR, VCA gain, VCF freq, resonance (<> = two-sided knob) | VCO 1: coarse, fine, sin<>sq, S/H<>ADSR, PW, PWM LFO<>ADSR | VCO 2: the same, S/H mix; pot mode 4 MOD: saw1<>sq1, noise<>sq2, lag, AR attack, AR release, HPF, INPUT | ADSR; ring/noise, VCO 1, VCO 2; porta | VCO 1 kybd/LF, S/H trig, sync, VCF type, ring/white/pink, saw/sq 1, saw/sq 2, porta, next preset |
+| soliton | LFO rate, LFO amount, timbre, color, spice, env amt, cutoff, resonance | FIELD: rate, amount, vel > amount, seed, mod > rate, damp, -, - | FX (as freak) | amp ADSR, mod ADSR | as freak |
+| dream | drift rate, drift, timbre, color, detune, width, cutoff, resonance | GEN: density, cycle, spread, range, register, mutate, dynamics, shimmer | FX (as freak) | key ADSR; deep, mid, high, air | keys mode, glide, drift shape, delay, deep, mid, high, air (on/off), next preset |
 | westcoast | drift rate, drift > timbre, func > timbre, func > FM, uncertainty, glide, LPG bias, bend range (one page) | same page | same page | ratio, FM index, mod shape, timbre, symmetry, rise, fall, LPG decay | LPG mode, ratio snap, func mode, func response, -, MO track, ping, -, next preset |
 
 Where a patch departs from the common ground, it is because the instrument

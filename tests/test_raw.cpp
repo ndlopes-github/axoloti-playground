@@ -679,8 +679,11 @@ static void test_mapping() {
     c.midi(0xB0, 73, 127); c.midi(0xB0, 73, 0); c.midi(0xB0, 73, 127);
     c.publish();
     CHECK(rawbus().e2_s == 1.0f, "fader 3 = EG2 sustain");
-    c.midi(0x9D, patch_pad_note(3), 100);
-    CHECK(c.preset == 3, "PATCH pad mode bottom pad 4 = preset 3");
+    {   // PATCH pad mode bottom row (ch 14): patches 9-16 since 2026-12-05, not presets
+        const int p0 = c.preset;
+        c.midi(0x9D, patch_pad_note(3), 100);
+        CHECK(c.preset == p0, "PATCH pad mode bottom pad 4 (ch 14) changed the preset");
+    }
     // fader 6 = INPUT (as in quartet): not part of a preset; EG1 delay stays 0
     for (int v : {0, 127, 90}) c.midi(0xB0, 76, (uint8_t)v);
     c.publish();

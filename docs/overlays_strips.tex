@@ -11,8 +11,10 @@
 %      up to the faders, the labels down to the buttons.
 %   card: track, wheels, PATCH pads, the faders' caption, the transport;
 %      anywhere free (right of the Master fader, above the transport).
-% Pages 1-3: quartet, raw, dexed / groove, freak, grains / aeolian,
-% westcoast and the notes (the switcher's order). Build: make overlays.
+% Pages 1-5: quartet, raw, dexed / groove, freak, grains / aeolian,
+% westcoast, pads / strings, duo / soliton, dream and the notes (the
+% switcher's order).
+% Build: make overlays.
 %
 % One source: the labels and colours are docs/overlay_labels.tex (shared
 % with docs/overlays.tex, the panels with windows); the measured pitches
@@ -164,7 +166,7 @@
     \nm{\Pname}\\[0.8mm]
     \textbf{TRACK \(\blacktriangleleft\blacktriangleright\)} \Ptrack\\
     \textbf{PITCH} \Pbend \quad \textbf{MOD} \Pmodw\\
-    \textbf{PATCH pads} (Shift + bottom pad 5): top patches, bottom \Ppatchrow\\[0.6mm]
+    \textbf{PATCH pads} (Shift + bottom pad 5): top patches 1--8, bottom \Ppatchrow\\[0.6mm]
     \textbf{FADERS} \Pfadercap\\[0.6mm]
     \textbf{FADER BUTTONS} each press acts\\[0.6mm]
     \textbf{TRANSPORT}\\[0.3mm]
@@ -196,9 +198,9 @@
 
 \newcommand{\header}[2]{%
   \node[anchor=north west, inner sep=0pt] at (6, 205) {{\fontsize{13}{15}\selectfont\bfseries Launchkey 49 MK3 label strips}\hspace{3mm}%
-    {\fontsize{9}{11}\selectfont page #1 of 3: #2}};
+    {\fontsize{9}{11}\selectfont page #1 of 5: #2}};
   \node[anchor=north east, inner sep=0pt, font=\fontsize{6.5}{8}\selectfont, text=black!55] at (291, 205)
-    {cut along the outlines; where each strip goes: page 3};}
+    {cut along the outlines; where each strip goes: page 5};}
 
 \newcommand{\page}[2]{\begin{tikzpicture}[x=1mm, y=1mm]
   \useasboundingbox (0,0) rectangle (297,210);
@@ -218,9 +220,20 @@
   \patch{grains}\block{81}
 \pageend
 
-\page{3}{aeolian, westcoast; where the strips go}
+\page{3}{aeolian, westcoast, pads}
   \patch{aeolian}\block{196}
   \patch{westcoast}\block{143}
+  \patch{pads}\block{90}
+\pageend
+
+\page{4}{strings, duo}
+  \patch{strings}\block{196}
+  \patch{duo}\block{143}
+\pageend
+
+\page{5}{soliton, dream; where the strips go}
+  \patch{soliton}\block{196}
+  \patch{dream}\block{143}
   \node[note, text width=275mm] at (6,84) {%
     \textbf{Where each strip goes.} \textbf{A} (the knobs, with the presets under them) lies between the knobs and
     the top row of pads, each label under its knob and over its pad; its left end (the name and which colour is which

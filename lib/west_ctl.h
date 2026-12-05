@@ -21,7 +21,7 @@
 // ground's velocity), 5 and 8 free, 9 next preset.
 // Track < >: range 32' .. 4'. Capture MIDI: DICE (the oscillator and the
 // folder at random, within playable ranges). Play: HOLD. Undo: preset 1.
-// Top pads (or the PATCH pad mode's bottom row): presets 1-8. Bottom pads
+// Top pads: presets 1-8. Bottom pads
 // (while held): 1 FOLD (pressure adds timbre), 2 FM (pressure adds index),
 // 3 STRIKE (pings the sounding voices again, at the pad's velocity),
 // 4 RANDOM (new stored random values for the sounding voices); 5-8 free.
@@ -338,10 +338,7 @@ struct WestCtl {
 
     void handle(uint8_t status, uint8_t d1, uint8_t d2) {
         const uint8_t type = status & 0xF0, ch = status & 0x0F;
-        const int pn = preset_note(status, d1, d2);
-        if (pn >= 0) {
-            apply_preset(pn);  // PATCH pad mode, bottom row
-        } else if (type == 0x90 && ch == 0) {
+        if (type == 0x90 && ch == 0) {
             if (d2 > 0) key_on(d1 & 127, w_unit(d2)); else key_off(d1 & 127);
         } else if (type == 0x80 && ch == 0) {
             key_off(d1 & 127);

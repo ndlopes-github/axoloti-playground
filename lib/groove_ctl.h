@@ -42,8 +42,8 @@
 //                 chords; sub oscillator; velocity -> cutoff; chorus (off,
 //                 I, II, I+II); next synth preset
 //   track < >     <: the wave (saw, triangle, pulse, sine); >: how far the
-//                 LFO moves its shape (0-3). Synth presets: NEXT PRESET and
-//                 the PATCH pad mode's bottom row.
+//                 LFO moves its shape (0-3). Synth presets: NEXT PRESET (the
+//                 PATCH pad mode's bottom row loads patches 9-16 now).
 //   mod wheel     vibrato; pitch bend +-2 semitones
 //
 // Header-only, C++11, no allocation; every type is a POD.
@@ -504,9 +504,7 @@ struct GrooveCtl {
 
     void handle(uint8_t s, uint8_t d1, uint8_t d2, BlockOut &out) {
         const uint8_t type = s & 0xF0, ch = s & 0x0F;
-        const int pn = preset_note(s, d1, d2);
-        if (pn >= 0) apply_preset(pn);  // PATCH pad mode, bottom row: synth presets 1-8
-        else if (ch == 0 && type == 0x90) { if (d2 > 0) key_on(d1, d2, out); else key_off(d1, out); }
+        if (ch == 0 && type == 0x90) { if (d2 > 0) key_on(d1, d2, out); else key_off(d1, out); }
         else if (ch == 0 && type == 0x80) key_off(d1, out);
         else if (ch == 0 && type == 0xB0) {
             const int pc = pot_cc(d1);

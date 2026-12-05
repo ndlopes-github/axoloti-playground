@@ -164,7 +164,7 @@ Top row: presets 1--8 (page 3). Bottom row: gestures.
   with \LG{PING} on. \\
 \RN{RANDOM} & draws new uncertainty values for the voices whose keys are down (or held). \\
 Pads 5--8 & free. \\
-PATCH mode & Shift + bottom pad 5: top row loads patch 1--8, bottom row presets 1--8.
+PATCH mode & Shift + bottom pad 5: top row loads patch 1--8, bottom row patch 9--16.
   Shift + Drum pad: back. \\
 \end{ctl}
 \end{col}\nextblk
@@ -293,8 +293,7 @@ summed and leave in mono, on both outputs. No delay, no reverb.
 7 uncertain plonk & uncertainty 0.87: every strike differs in fold and FM; ratio 1.43; a faster drift. \\
 8 low thump & 16', the modulator at half the pitch, FM 1.5, fold 0.28, a pinged gate with a 0.47 s tail. \\
 \end{ctl}
-A preset sets the switches, the range, faders 1--8 and the knobs; the volume stays. PATCH pad mode's bottom row
-recalls them too.
+A preset sets the switches, the range, faders 1--8 and the knobs; the volume stays.
 {\fontsize{7.8}{9.4}\selectfont\color{black!60}Set from the parameter meanings, not yet tuned by ear.}
 
 \sect[black!60]{Recipes}
@@ -361,8 +360,9 @@ a 1024-point table (error \(< 10^{-5}\)). The folder's harmonics match the Jacob
 DSP 13\,\% idle, 74.5\,\% with four voices held and the gate open; patch RAM 15 of 44 KB.
 
 \sect[black!60]{Another patch}
-PATCH pad mode (Shift + bottom pad 5) and a top pad, or hold both buttons left of the pads and tap a top pad:
-1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast. Launchkey set-up:
+PATCH pad mode (Shift + bottom pad 5) and a pad, or hold both buttons left of the pads and tap a pad: top
+1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast; bottom 9 pads,
+10 strings, 11 duo, 12 soliton, 13 dream. Launchkey set-up:
 \texttt{docs/launchkey\_custom\_modes.md}.
 
 The patch: \texttt{patches/westcoast/westcoast\_v1.axp} (Axoloti Core; Launchkey 49 MK3 in standalone mode).

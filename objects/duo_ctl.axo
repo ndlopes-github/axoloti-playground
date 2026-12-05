@@ -1,0 +1,97 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="duo_ctl" uuid="9c60f80b-5c69-41cc-baf5-cae97eafcf61">
+      <sDescription>Launchkey 49 MK3 control hub for the duo patch (a duophonic two-oscillator synth): keys (lowest key on VCO1, highest on VCO2, every key retriggers the ADSR; HOLD on Play, the sustain pedal), knobs on four pages (pot mode 1 SOUND: LFO FREQ, VCF S/H &lt; &gt; LFO, VCF AR &lt; &gt; ADSR, VCF S/H MIX &lt; &gt; KYBD, VCA AR &lt; &gt; ADSR, VCA GAIN, VCF FREQ, RESONANCE; 2 VCO 1 and 3 VCO 2: COARSE, FINE, FM SINE &lt; &gt; SQUARE, FM S/H &lt; &gt; ADSR, PULSE WIDTH, PWM LFO &lt; &gt; ADSR, VCO2 FM S/H MIXER; 4 MOD, CC 81-88: S/H MIX A, S/H MIX B, LAG, AR ATTACK, AR RELEASE, HPF, INPUT; two-sided knobs: the centre is 0, one source per side), faders (ADSR, the mixer RING/NOISE, VCO1, VCO2, PORTAMENTO, volume), fader buttons (1 VCO1 KYBD/LF, 2 S/H trigger KYBD/LFO, 3 SYNC, 4 VCF TYPE, 5 RING/WHITE/PINK, 6 VCO1 SAW/SQUARE, 7 VCO2 SAW/SQUARE, 8 PORTAMENTO on/off, 9 next preset; each press acts), Track &lt; &gt; TRANSPOSE, Loop REPEAT, Capture MIDI dice, Click tap (the LFO), Undo preset 1, top pads presets, bottom pads BEND DOWN, VIBRATO, BEND UP, PEDAL, PORTA, DRONE, REPEAT, S/H (while held, by pressure). It publishes on the bus duo_voice reads and the master gain. The mapping lives in lib/duo_ctl.h; docs/duo_cheatsheet.pdf documents it. Use one per patch.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets>
+         <frac32.positive name="master" description="gain for gain/vca, 64 = unity"/>
+      </outlets>
+      <displays/>
+      <params/>
+      <attribs>
+         <combo name="startpreset">
+            <MenuEntries>
+               <string>1 two voices</string>
+               <string>2 sync sweep</string>
+               <string>3 brass</string>
+               <string>4 string chorus</string>
+               <string>5 flute</string>
+               <string>6 bass</string>
+               <string>7 S/H percussion</string>
+               <string>8 ring bells</string>
+            </MenuEntries>
+            <CEntries>
+               <string>0</string>
+               <string>1</string>
+               <string>2</string>
+               <string>3</string>
+               <string>4</string>
+               <string>5</string>
+               <string>6</string>
+               <string>7</string>
+            </CEntries>
+         </combo>
+         <combo name="test">
+            <MenuEntries>
+               <string>off</string>
+               <string>two keys held</string>
+               <string>two keys, sync, audio-rate FM of VCO2 and the VCF, every source, TYPE I</string>
+               <string>two keys, sync, audio-rate FM of VCO2 and the VCF, every source, TYPE II</string>
+            </MenuEntries>
+            <CEntries>
+               <string>0</string>
+               <string>1</string>
+               <string>2</string>
+               <string>3</string>
+            </CEntries>
+         </combo>
+      </attribs>
+      <includes>
+         <include>../lib/duo_ctl.h</include>
+      </includes>
+      <code.declaration><![CDATA[freak::DuoCtl dc;]]></code.declaration>
+      <code.init><![CDATA[dc.init();
+if (attr_startpreset) dc.apply_preset(attr_startpreset);
+// test aids for -runTest: held keys, and the costliest settings
+if (attr_test >= 1) { dc.key_on(48); dc.key_on(64); }
+if (attr_test >= 2) {
+   dc.sync = true;
+   dc.knob[freak::DPAGE_VCO2][freak::DV_FMMIX] = 90;     // the S/H mixer on VCO2, per sample
+   dc.knob[freak::DPAGE_SOUND][freak::DK_FKBD] = 20;     // and on the VCF, per sample
+   dc.knob[freak::DPAGE_MOD][freak::DM_SHA] = 127;       // VCO1 square into the S/H mixer
+   dc.knob[freak::DPAGE_SOUND][freak::DK_RES] = 100;
+   dc.fader[freak::DF_NR] = 100; dc.fader[freak::DF_V1] = 100; dc.fader[freak::DF_V2] = 100;
+   dc.vcf_type = attr_test == 2 ? freak::DUO_TYPE1 : freak::DUO_TYPE2;
+}
+dc.publish();]]></code.init>
+      <code.krate><![CDATA[dc.tick();
+// Events to the patcher log, at most one per 64 ticks (the log keeps one
+// message per burst). No-op when no patcher is connected.
+if ((dc.ticks & 63) == 0) {
+   freak::DEvent e;
+   if (dc.pop_event(e)) {
+      switch (e.type) {
+      case freak::DEV_PAGE: LogTextMessage("duo: knob page %s (CC %d)", freak::kDPageNames[e.a % freak::NUM_DPAGES], e.b); break;
+      case freak::DEV_PRESET: LogTextMessage("duo: preset %d %s", e.a + 1, freak::kDPresets[e.a % freak::kNumDPresets].name); break;
+      case freak::DEV_RESET: LogTextMessage("duo: back to preset 1"); break;
+      case freak::DEV_TOGGLE: LogTextMessage("duo: %s %s", freak::kDToggleNames[e.a % freak::NUM_DT], e.b ? "on" : "off"); break;
+      case freak::DEV_NR: LogTextMessage("duo: mixer slider 1 %s", freak::kDNrNames[e.a % freak::NUM_DUO_NR]); break;
+      case freak::DEV_TYPE: LogTextMessage("duo: VCF %s", freak::kDTypeNames[e.a % freak::NUM_DUO_TYPES]); break;
+      case freak::DEV_REPEAT: LogTextMessage("duo: envelopes %s", freak::kDRepNames[e.a % freak::NUM_DUO_REP]); break;
+      case freak::DEV_TRANSPOSE: LogTextMessage("duo: transpose %d octaves", 2 * ((int)e.a - 1)); break;
+      case freak::DEV_HOLD: LogTextMessage("duo: hold %s", e.a ? "on" : "off"); break;
+      case freak::DEV_TAP: LogTextMessage("duo: LFO %d.%d Hz (tap)", e.a / 10, e.a % 10); break;
+      case freak::DEV_DICE: LogTextMessage("duo: dice"); break;
+      case freak::DEV_PICKED:
+         if (e.a == freak::kDPickedFader) LogTextMessage("duo: fader %d caught up at %d", e.b + 1, e.c);
+         else LogTextMessage("duo: knob %d caught up on page %s at %d", e.b + 1, freak::kDPageNames[e.a % freak::NUM_DPAGES], e.c);
+         break;
+      case freak::DEV_UNMAPPED: LogTextMessage("duo: unmapped CC %d on ch %d (value %d)", e.b, e.a, e.c); break;
+      }
+   }
+}
+outlet_master = (int32_t)(freak::bus().master * (1 << 27));]]></code.krate>
+      <code.midihandler><![CDATA[dc.midi(status, data1, data2);]]></code.midihandler>
+   </obj.normal>
+</objdefs>
