@@ -238,6 +238,13 @@ struct DuoCtl {
     uint32_t trig, ticks, last_tap, dice_seed;
     DEvent events[kDEvents];
     uint8_t ev_head, ev_count;
+    // Something publish() reads changed since it last ran. Every mutator
+    // sets it (handle() covers every MIDI message); tick() publishes only
+    // then. publish() is a function of this state alone (not of time), so
+    // skipping it leaves the bus as it would have written it: proved by
+    // the frozen-copy test in tests/test_duo.cpp. Code that writes fields
+    // directly calls publish() itself (the tests, the cycles bench).
+    bool dirty;
     uint32_t unmapped_seen[16][4];
 
     void push_event(uint8_t type, uint8_t a, uint8_t b = 0, uint8_t c = 0) {
@@ -256,6 +263,7 @@ struct DuoCtl {
 
     // ---- presets and pickup
     void load(const DuoPreset &p) {
+        dirty = true;
         const uint8_t input = knob[DPAGE_MOD][DM_INPUT];  // not part of a preset
         for (int g = 0; g < NUM_DPAGES; g++)
             for (int k = 0; k < 8; k++) knob[g][k] = p.knob[g][k];
@@ -297,6 +305,7 @@ struct DuoCtl {
     }
 
     void init() {
+        dirty = true;
         rhead = rtail = 0;
         for (int k = 0; k < 8; k++) { phys[k] = 0; phys_known[k] = false; }
         for (int f = 0; f < NUM_DF; f++) {
@@ -350,23 +359,27 @@ struct DuoCtl {
         return -1;
     }
     void key_on(int n) {
+        dirty = true;
         down[n] = 1;
         if (hold) latched[n] = 1;
         if (pedal) pedaled[n] = 1;
         trig++;  // every key depression makes a trigger [SM 2.4.8]
     }
-    void key_off(int n) { down[n] = 0; }
+    void key_off(int n) { down[n] = 0; dirty = true; }
     void set_hold(bool on) {
+        dirty = true;
         hold = on;
         push_event(DEV_HOLD, on);
         for (int n = 0; n < 128; n++) latched[n] = on ? down[n] : 0;
     }
     void set_pedal(bool on) {
+        dirty = true;
         if (on == pedal) return;
         pedal = on;
         for (int n = 0; n < 128; n++) pedaled[n] = on ? down[n] : 0;
     }
     void all_off() {
+        dirty = true;
         for (int n = 0; n < 128; n++) down[n] = latched[n] = pedaled[n] = 0;
     }
 
@@ -429,6 +442,7 @@ struct DuoCtl {
     }
     uint8_t rnd_in(int lo, int hi) { return (uint8_t)(lo + (int)(rnd() % (uint32_t)(hi - lo + 1))); }
     void dice() {
+        dirty = true;
         static const int8_t intervals[8] = {0, 0, 7, 12, -12, 5, 19, 24};
         uint8_t *v1 = knob[DPAGE_VCO1], *v2 = knob[DPAGE_VCO2], *s = knob[DPAGE_SOUND];
         v1[DV_COARSE] = 64;
@@ -468,6 +482,7 @@ struct DuoCtl {
     }
 
     void handle(uint8_t status, uint8_t d1, uint8_t d2) {
+        dirty = true;
         const uint8_t type = status & 0xF0, ch = status & 0x0F;
         if (type == 0x90 && ch == 0) {
             if (d2 > 0) key_on(d1 & 127); else key_off(d1 & 127);
@@ -518,7 +533,7 @@ struct DuoCtl {
             rhead = (uint8_t)((rhead + 1) % kDRing);
             handle(mm.s, mm.d1, mm.d2);
         }
-        publish();
+        if (dirty) publish();
     }
 
     // The pitch wheel as the Odyssey-II knob: +-1 octave, a dead zone of 3 %
@@ -531,6 +546,7 @@ struct DuoCtl {
     }
 
     void publish() {
+        dirty = false;
         DuoBus &B = duobus();
         const uint8_t *s = knob[DPAGE_SOUND], *v1 = knob[DPAGE_VCO1], *v2 = knob[DPAGE_VCO2], *md = knob[DPAGE_MOD];
         const float *pf = perf;

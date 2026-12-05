@@ -1,0 +1,112 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="prism_ctl" uuid="d36da1f6-cce0-477d-ba7e-ff44f14d0a89">
+      <sDescription>Launchkey 49 MK3 control hub for the prism patch, a spectral sculpture. The keys set the comb that TUNE pulls the spectrum to (a gesture's notes, latched; Track &lt; &gt; picks the partials: HARMONIC, ODD, OCTAVES, FIFTHS, BELL, STIFF) and play the saws; KEYS (fader button 1) chooses TUNE + PLAY, TUNE or PLAY. Knobs SOUND (pot mode 1: LFO RATE, LFO DEPTH, TUNE, FOCUS, SHIFT, STRETCH, CUTOFF, RESONANCE), SPECTRAL (pot mode 2: BLUR, SUSTAIN, SMEAR, GATE, TILT, WIDTH, DUST, DETUNE), FX (pot mode 3: GLIDE of the comb, delay time, feedback, mix, reverb, reverb time, diffusion, low-pass); faders (envelope A D S R, NOISE, DUST, SAWS, INPUT, volume); fader buttons (1 KEYS, 2 LFO TARGET, 3 LFO WAVE, 4 DELAY, 5 NOISE drone/keyed, 6 DUST rain/pulse/keyed, 7 SAWS saw/square, 8 INPUT dry, 9 next preset; each press acts); Capture MIDI dice, Quantise FREEZE, Click tap tempo (delay), Undo preset 1, Play HOLD, Stop CLEAR; top pads presets, bottom pads FREEZE, BLUR, SMEAR, DIVE, GATE, TUNE, SCATTER, THROW (while held, by pressure). It publishes on the buses prism_voices, fx_delay_st and fx_reverb read. The mapping lives in lib/prism_ctl.h; docs/prism_cheatsheet.pdf documents it. Use one per patch.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets>
+         <frac32.positive name="master" description="gain for gain/vca, 64 = unity"/>
+      </outlets>
+      <displays/>
+      <params/>
+      <attribs>
+         <combo name="startpreset">
+            <MenuEntries>
+               <string>1 noise choir</string>
+               <string>2 glass rain</string>
+               <string>3 frozen strings</string>
+               <string>4 shifted metal</string>
+               <string>5 whistle wind</string>
+               <string>6 octave cloud</string>
+               <string>7 underwater</string>
+               <string>8 stiff bells</string>
+            </MenuEntries>
+            <CEntries>
+               <string>0</string>
+               <string>1</string>
+               <string>2</string>
+               <string>3</string>
+               <string>4</string>
+               <string>5</string>
+               <string>6</string>
+               <string>7</string>
+            </CEntries>
+         </combo>
+         <combo name="test">
+            <MenuEntries>
+               <string>off</string>
+               <string>every source, 8 voices, stereo, tune, gate, smear, scatter, delay</string>
+               <string>the same, and a new chord every hop (the map rebuilt)</string>
+            </MenuEntries>
+            <CEntries>
+               <string>0</string>
+               <string>1</string>
+               <string>2</string>
+            </CEntries>
+         </combo>
+      </attribs>
+      <includes>
+         <include>../lib/prism_ctl.h</include>
+      </includes>
+      <code.declaration><![CDATA[freak::PrismCtl pc;
+int test;]]></code.declaration>
+      <code.init><![CDATA[pc.init();
+if (attr_startpreset) pc.apply_preset(attr_startpreset);
+test = attr_test;
+// test aids for -runTest: the costliest settings
+if (test) {
+   for (int f = freak::PF_NOISE; f <= freak::PF_INPUT; f++) pc.fader[f] = 127;
+   pc.fader[freak::PF_A] = 0;
+   pc.fader[freak::PF_S] = 127;
+   pc.knob[freak::PPAGE_SOUND][freak::PK_TUNE] = 127;
+   pc.knob[freak::PPAGE_SOUND][freak::PK_CUT] = 100;
+   pc.knob[freak::PPAGE_SOUND][freak::PK_RES] = 80;
+   pc.knob[freak::PPAGE_SPEC][freak::PG_GATE] = 64;
+   pc.knob[freak::PPAGE_SPEC][freak::PG_SMEAR] = 64;
+   pc.knob[freak::PPAGE_SPEC][freak::PG_TILT] = 40;
+   pc.knob[freak::PPAGE_SPEC][freak::PG_WIDTH] = 127;
+   pc.knob[freak::PPAGE_SPEC][freak::PG_DUST] = 127;
+   pc.perf[freak::PPERF_SCATTER] = 0.5f;
+   pc.input_dry = true;
+   pc.delay_on = true;
+   for (int i = 0; i < freak::kPVoices; i++) pc.key_on(40 + 5 * i, 100);  // 8 voices, a comb of 8 notes
+}
+pc.publish();]]></code.init>
+      <code.krate><![CDATA[if (test == 2 && (pc.ticks & 15) == 0) pc.comb_version++;  // the map rebuilt every hop
+pc.tick();
+// Events to the patcher log, at most one per 64 ticks (the log keeps one
+// message per burst). No-op when no patcher is connected.
+if ((pc.ticks & 63) == 0) {
+   freak::PEvent e;
+   if (pc.pop_event(e)) {
+      switch (e.type) {
+      case freak::PEV_PAGE: LogTextMessage("prism: knob page %s (CC %d)", freak::kPPageNames[e.a % freak::NUM_PPAGES], e.b); break;
+      case freak::PEV_PRESET: LogTextMessage("prism: preset %d %s", e.a + 1, freak::kPPresets[e.a % freak::kNumPPresets].name); break;
+      case freak::PEV_RESET: LogTextMessage("prism: back to preset 1"); break;
+      case freak::PEV_DICE: LogTextMessage("prism: dice %d", e.a); break;
+      case freak::PEV_COMB: LogTextMessage("prism: comb %s", freak::kPCombNames[e.a % freak::NUM_PCOMB]); break;
+      case freak::PEV_CHORD: LogTextMessage("prism: comb of %d notes from %d", e.a, e.b); break;
+      case freak::PEV_KEYS: LogTextMessage("prism: keys %s", freak::kPKeysNames[e.a % freak::NUM_PKEYS]); break;
+      case freak::PEV_LFOTGT: LogTextMessage("prism: LFO to %s", freak::kPLfoTargetNames[e.a % freak::NUM_PLT]); break;
+      case freak::PEV_LFOWAVE: LogTextMessage("prism: LFO wave %s", freak::kPLfoWaveNames[e.a % freak::NUM_PLW]); break;
+      case freak::PEV_DELAY: LogTextMessage("prism: delay %s", e.a ? "on" : "off"); break;
+      case freak::PEV_NOISE: LogTextMessage("prism: noise %s", e.a ? "keyed" : "drone"); break;
+      case freak::PEV_DUST: LogTextMessage("prism: dust %s", freak::kPDustNames[e.a % freak::NUM_PDUST]); break;
+      case freak::PEV_SAWS: LogTextMessage("prism: saws %s", e.a ? "square" : "saw"); break;
+      case freak::PEV_DRY: LogTextMessage("prism: input dry %s", e.a ? "on" : "off"); break;
+      case freak::PEV_HOLD: LogTextMessage("prism: hold %s", e.a ? "on" : "off"); break;
+      case freak::PEV_FREEZE: LogTextMessage("prism: freeze %s", e.a ? "on" : "off"); break;
+      case freak::PEV_CLEAR: LogTextMessage("prism: clear"); break;
+      case freak::PEV_TAP: LogTextMessage("prism: delay %d0 ms (tap)", e.a); break;
+      case freak::PEV_PICKED:
+         if (e.a == freak::kPPickedFader) LogTextMessage("prism: fader %d caught up at %d", e.b + 1, e.c);
+         else LogTextMessage("prism: knob %d caught up on page %s at %d", e.b + 1, freak::kPPageNames[e.a % freak::NUM_PPAGES], e.c);
+         break;
+      case freak::PEV_UNMAPPED: LogTextMessage("prism: unmapped CC %d on ch %d (value %d)", e.b, e.a, e.c); break;
+      }
+   }
+}
+outlet_master = (int32_t)(freak::bus().master * (1 << 27));]]></code.krate>
+      <code.midihandler><![CDATA[pc.midi(status, data1, data2);]]></code.midihandler>
+   </obj.normal>
+</objdefs>

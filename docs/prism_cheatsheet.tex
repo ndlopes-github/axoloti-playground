@@ -1,0 +1,357 @@
+% prism manual: three landscape A4 pages on the sheet template (as dream's).
+% Slot 16, in the binder:  make prism_sheet or make cheatsheet
+% Every number here comes from lib/prism_ctl.h, lib/prism_engine.h and
+% lib/prism_fft.h (values computed from that code; measurements from
+% tests/test_prism.cpp).
+\documentclass{article}
+\newcommand{\sheetname}{prism}
+\newcommand{\sheetdate}{v1 \textperiodcentered{} 2026-12-05}
+\newcommand{\sheetpages}{3}
+\input{sheet_layout}% A4 landscape, or the iPad page: make prism_sheet
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[default]{sourcesanspro}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.2mm}
+
+\definecolor{ink}{RGB}{30,30,30}
+\definecolor{snd}{RGB}{20,20,20}       % SOUND page (pot mode 1)
+\definecolor{spc}{RGB}{110,60,170}     % SPECTRAL page (pot mode 2)
+\definecolor{fxc}{RGB}{0,130,120}      % FX page (pot mode 3)
+\definecolor{srcc}{RGB}{170,90,20}     % the sources
+\definecolor{combc}{RGB}{30,120,60}    % the comb (TUNE)
+\definecolor{fltc}{RGB}{190,40,60}     % the spectral low-pass
+\definecolor{egc}{RGB}{40,110,190}     % envelope
+\definecolor{freec}{RGB}{170,170,170}  % unassigned
+\definecolor{padc}{RGB}{120,170,230}
+
+\newcommand{\SP}[1]{\textcolor{spc}{#1}}
+\newcommand{\FX}[1]{\textcolor{fxc}{#1}}
+\newcommand{\SR}[1]{\textcolor{srcc}{#1}}
+\newcommand{\CB}[1]{\textcolor{combc}{#1}}
+\newcommand{\FL}[1]{\textcolor{fltc}{#1}}
+\newcommand{\EG}[1]{\textcolor{egc}{#1}}
+\newcommand{\FR}[1]{\textcolor{freec}{#1}}
+\newcommand{\cc}[1]{\textcolor{black!45}{\fontsize{4.6}{5}\selectfont #1}}
+\newcommand{\st}[1]{\\[-0.5mm]{\fontsize{4.4}{5}\selectfont\color{black!50}#1}}
+
+% a section: a coloured bar and a title
+\newcommand{\sect}[2][black!75]{%
+  \par\vspace{1.2mm}{\color{#1}\rule[-0.4mm]{1.2mm}{3.6mm}}\hspace{1.5mm}{\fontsize{10.5}{12}\selectfont\bfseries #2}\par\vspace{0.4mm}}
+% the body text and table style
+\newcommand{\body}{\fontsize{9.2}{11.6}\selectfont}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newenvironment{ctl}{\renewcommand{\arraystretch}{1.18}\tabularx{\linewidth}{@{}>{\raggedright\arraybackslash\bfseries}p{27mm} L@{}}}{\endtabularx}
+\setlist{nosep, leftmargin=4.5mm, itemsep=0.6mm}
+
+% panel pieces
+% \knob{x}{SOUND (pot mode 1), above}{SPECTRAL (pot mode 2), below}{FX (pot mode 3), under it}
+\newcommand{\knob}[4]{%
+  \draw[fill=black!8, draw=black!60, line width=0.4pt] (#1,62) circle (3.6);
+  \draw[black!60, line width=0.5pt] (#1,62) -- ++(110:3.1);
+  \node[font=\fontsize{5.6}{6.2}\selectfont\bfseries, text=snd, align=center] at (#1,69.8) {#2};
+  \node[font=\fontsize{5.6}{6.2}\selectfont, text=spc, align=center] at (#1,55.2) {#3};
+  \node[font=\fontsize{5.6}{6.2}\selectfont, text=fxc, align=center] at (#1,50.6) {#4};}
+\newcommand{\pad}[3]{%
+  \draw[rounded corners=0.8mm, fill=padc!35!white, draw=padc!80!black, line width=0.4pt]
+    (36+#1*13.2, 21+#2*13.2) rectangle ++(12,12);
+  \node[font=\fontsize{5.2}{5.8}\selectfont, text=ink, align=center, text width=11.5mm]
+    at (36+#1*13.2+6, 21+#2*13.2+6) {#3};}
+\newcommand{\fader}[3]{%
+  \draw[fill=black!12, draw=black!50] (#1-0.7,26) rectangle (#1+0.7,52);
+  \draw[fill=#3!60!white, draw=#3!70!black, rounded corners=0.4mm] (#1-2.6,36) rectangle (#1+2.6,40);
+  \node[font=\fontsize{5.2}{5.8}\selectfont\bfseries, text=#3!70!black, align=center] at (#1,56) {#2};}
+\newcommand{\btn}[5]{%
+  \draw[rounded corners=0.6mm, fill=#4!25!white, draw=#4!70!black, line width=0.4pt]
+    (#1-#5/2,#2-2.6) rectangle (#1+#5/2,#2+2.6);
+  \node[font=\fontsize{4.9}{5.4}\selectfont, text=ink, align=center] at (#1,#2) {#3};}
+
+\begin{document}
+%=========================================================================== 1
+\head{spectral sculpture: the controls}{1}
+\panel{\begin{tikzpicture}[x=1mm,y=1mm]
+  \draw[rounded corners=3mm, fill=black!3, draw=black!40, line width=0.6pt] (0,0) rectangle (278,78);
+
+  \draw[fill=black!70, draw=black!80, rounded corners=0.8mm] (4,62) rectangle (30,72);
+  \node[font=\fontsize{5}{6}\selectfont, text=white] at (17,67) {Launchkey screen};
+  \btn{10.5}{54}{\CB{\(\blacktriangleleft\) COMB}}{combc}{12}
+  \btn{23.5}{54}{\CB{COMB \(\blacktriangleright\)}}{combc}{12}
+  \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (6,8) rectangle (13,40);
+  \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (20,8) rectangle (27,40);
+  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center] at (9.5,4.2) {BEND\\[-0.6mm]\(\pm\)2 st};
+  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center] at (23.5,4.2) {MOD\\[-0.6mm]more LFO};
+
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,76) {KNOBS: three pages \quad
+     \textbf{\textcolor{snd}{SOUND}} (Shift + top pad 5) above \quad \SP{SPECTRAL} (pad 6) and \FX{FX} (pad 7) below};
+  \knob{42}{LFO RATE}{BLUR}{\CB{GLIDE}}
+  \knob{55.2}{LFO DEPTH}{SUSTAIN}{DELAY TIME}
+  \knob{68.4}{\CB{TUNE}}{SMEAR}{DELAY FB}
+  \knob{81.6}{\CB{FOCUS}}{GATE}{DELAY MIX}
+  \knob{94.8}{SHIFT}{TILT}{REVERB}
+  \knob{108}{STRETCH}{WIDTH}{REV TIME}
+  \knob{121.2}{\FL{CUTOFF}}{\SR{DUST} rate}{DIFFUSION}
+  \knob{134.4}{\FL{RES}}{\SR{DETUNE}}{LOWPASS}
+  \btn{148}{65.5}{\FR{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
+  \btn{148}{58.5}{\FR{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
+
+  % pads: top = presets, bottom = performance (while held, by pressure)
+  \pad{0}{1}{\textbf{1} noise\\choir} \pad{1}{1}{\textbf{2} glass\\rain} \pad{2}{1}{\textbf{3} frozen\\strings}
+  \pad{3}{1}{\textbf{4} shifted\\metal} \pad{4}{1}{\textbf{5} whistle\\wind} \pad{5}{1}{\textbf{6} octave\\cloud}
+  \pad{6}{1}{\textbf{7} under-\\water} \pad{7}{1}{\textbf{8} stiff\\bells}
+  \pad{0}{0}{\textbf{FREEZE}\st{caught, held}} \pad{1}{0}{\SP{\textbf{BLUR}}\st{smoother}}
+  \pad{2}{0}{\SP{\textbf{SMEAR}}\st{clouds}} \pad{3}{0}{\textbf{DIVE}\st{shift down}}
+  \pad{4}{0}{\SP{\textbf{GATE}}\st{loudest only}} \pad{5}{0}{\CB{\textbf{TUNE}}\st{the comb, full}}
+  \pad{6}{0}{\textbf{SCATTER}\st{bins dropped}} \pad{7}{0}{\FX{\textbf{THROW}}\st{into the delay}}
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,15) {PADS: top = presets 1--8 \quad
+     bottom = while held, harder = more};
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,34.2) rectangle ++(12,12);
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,21) rectangle ++(12,12);
+  \node[font=\fontsize{5}{5.6}\selectfont, text=freec] at (147.6,40.2) {--};
+  \node[font=\fontsize{5}{5.6}\selectfont, text=freec] at (147.6,27) {--};
+
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,76) {FADERS \quad
+     \EG{\textbf{ADSR}} saws and keyed sources \quad \SR{\textbf{SOURCES}}};
+  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=egc] at (176,61) {ADSR};
+  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=srcc] at (210,61) {SOURCES};
+  \fader{164}{ATK}{egc} \fader{172}{DEC}{egc} \fader{180}{SUS}{egc} \fader{188}{REL}{egc}
+  \fader{198}{NOISE}{srcc} \fader{206}{DUST}{srcc} \fader{214}{SAWS}{srcc} \fader{222}{INPUT}{srcc}
+  \fader{233}{VOL}{black}
+  \btn{164}{17}{KEYS\\tune/play}{black}{7.4}
+  \btn{172}{17}{LFO\\target}{black}{7.4}
+  \btn{180}{17}{LFO\\wave}{black}{7.4}
+  \btn{188}{17}{DELAY}{fxc}{7.4}
+  \btn{198}{17}{\SR{drone/}\\\SR{keyed}}{srcc}{7.4}
+  \btn{206}{17}{\SR{rain/}\\\SR{pulse}}{srcc}{7.4}
+  \btn{214}{17}{\SR{saw/}\\\SR{square}}{srcc}{7.4}
+  \btn{222}{17}{\SR{INPUT}\\\SR{dry}}{srcc}{7.4}
+  \btn{233}{17}{\textbf{NEXT}\\PRESET}{black}{7.4}
+
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60] at (259,62) {TRANSPORT};
+  \btn{245}{54}{\SP{DICE}\\\cc{Capture}}{spc}{8.5}
+  \btn{254.5}{54}{\textbf{FREEZE}\\\cc{Quantise}}{black}{8.5}
+  \btn{264}{54}{\FX{TAP}\\\cc{Click}}{fxc}{8.5}
+  \btn{273.5}{54}{\textbf{RESET}\\\cc{Undo}}{black}{8.5}
+  \btn{245}{45}{\textbf{HOLD}\\\cc{Play}}{black}{8.5}
+  \btn{254.5}{45}{\textbf{CLEAR}\\\cc{Stop}}{black}{8.5}
+  \btn{264}{45}{\FR{--}}{freec}{8.5}
+  \btn{273.5}{45}{\FR{--}}{freec}{8.5}
+\end{tikzpicture}}
+
+\vspace{1mm}\body
+\begin{blk}{86mm}
+\sect[combc]{Quick start}
+\begin{enumerate}
+\item Preset 1 sings noise into a chord. Play a chord: the noise sings \emph{those} notes, and keeps them when you let
+      go. One key: its harmonics.
+\item \CB{TUNE}: how strongly the sound is pulled onto the notes; \CB{FOCUS}: how narrow each note is.
+\item \(\blacktriangleleft\) \(\blacktriangleright\): which partials a note brings (harmonic, odd, octaves, fifths, bell,
+      stiff string).
+\item FREEZE (Quantise) catches the sound and holds it; CLEAR (Stop) lets go.
+\item Faders 5--8: \SR{NOISE}, \SR{DUST} (clicks), \SR{SAWS} (the keys), \SR{INPUT} (the board's input).
+\end{enumerate}
+\end{blk}\nextblk
+\begin{blk}{86mm}
+\sect[padc!80!black]{Keys and pads}
+\begin{ctl}
+Keys & set the \CB{comb} (a gesture's notes, up to 8, latched) and play the \SR{saws} (six voices). \\
+KEYS (button 1) & TUNE + PLAY (power-on); TUNE (comb only); PLAY (the comb stays). \\
+Top pads & presets 1--8. \\
+Bottom pads & while held; the strike sets how much, harder adds: \\
+\quad 1 FREEZE & catches the spectrum, holds it while pressed. \\
+\quad 2 \SP{BLUR}, 3 \SP{SMEAR} & up to 6 s more blur; random phases. \\
+\quad 4 DIVE, 5 \SP{GATE} & shift down to \(-\)1.5 kHz; the loudest bins only. \\
+\quad 6 \CB{TUNE}, 7 SCATTER & the comb fully, narrower; bins dropped. \\
+\quad 8 \FX{THROW} & into the delay. \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{86mm}
+\sect[black!60]{Faders, buttons, transport}
+\begin{ctl}
+Faders 1--4 & \EG{ADSR} of the saws (and of keyed NOISE and DUST). \\
+Faders 5--8 & the \SR{sources}; \SR{INPUT} is 0 at power-on, not in presets. \\
+Buttons 1--4 & KEYS; LFO TARGET (SHIFT, STRETCH, CUTOFF, TUNE); LFO WAVE (SINE, TRIANGLE, S\&H, DRIFT); DELAY. \\
+Buttons 5--8 & under their faders: \SR{NOISE} drone / keyed; \SR{DUST} rain / pulse / keyed; \SR{SAWS} saw / square;
+  \SR{INPUT} dry too. 9: next preset. \\
+Transport & \SP{DICE}, FREEZE, \FX{TAP}, \textbf{RESET}, \textbf{HOLD}, \textbf{CLEAR} (blur, sustain, freeze let go). \\
+Wheels & bend \(\pm\)2 st; MOD: more LFO; the pedal holds keys. \\
+\end{ctl}
+Each press of a fader button acts; its light only alternates.
+\end{blk}
+
+%=========================================================================== 2
+\pg
+\head{the three knob pages, presets, recipes}{2}
+\body
+The page is the Launchkey's pot mode: Shift + top pad 5 for SOUND, 6 for SPECTRAL, 7 for FX. After a preset changes a
+value, the knob or fader takes over smoothly as you turn it; it catches up by the end of its travel at the latest.
+SHIFT, STRETCH and TILT have a centre: within one step of it they are off. Page 3 has the values between the ends.
+
+\begin{blk}{134mm}
+\sect[snd]{SOUND \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5: tune and warp}}
+\begin{ctl}
+LFO RATE, DEPTH & 0.02 -- 20 Hz; depth; it moves the LFO TARGET (button 2): SHIFT \(\pm\)500 Hz, STRETCH \(\pm\)a quarter
+  octave, CUTOFF \(\pm\)3 octaves, or TUNE \(\pm\)0.5. The MOD wheel adds depth. \\
+\CB{TUNE} & how strongly every bin moves to its nearest partial of the comb, and how much the rest fades: 0 -- 1. \\
+\CB{FOCUS} & how narrow the comb's teeth are: 4 bins (188 Hz) to a quarter bin (12 Hz) wide. \\
+SHIFT & moves every bin by the same Hz, \(-2\) -- \(+2\) kHz: harmonic sounds turn inharmonic, metallic. \\
+STRETCH & scales the spectrum, half to double: a pitch shift that leaves the time alone. \\
+\FL{CUTOFF, RES} & a spectral low-pass, 24 dB per octave, 20 Hz -- 20 kHz, open at the top; a peak at the cutoff, up to
+  5 times (14 dB). \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{134mm}
+\sect[spc]{SPECTRAL \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 6: time and texture}}
+\begin{ctl}
+\SP{BLUR} & every bin's level smoothed over 0 -- 6 s: transients melt, chords linger and cross-fade. \\
+\SP{SUSTAIN} & every bin's peak held, falling 60 dB in 0 -- 15 s: clicks ring like struck strings. \\
+\SP{SMEAR} & each bin's phase stumbles at random: from shimmer to a cloud. \\
+\SP{GATE} & keeps only the bins within 60 dB (at the bottom) to 3 dB (at the top) of the loudest: sparse, whistling. \\
+\SP{TILT} & \(\pm\)6 dB per octave about 1 kHz: darker or brighter. \\
+\SP{WIDTH} & a decorrelated copy added to the left and taken from the right: wide, and mono-safe. \\
+\SR{DUST}, \SR{DETUNE} & clicks per second, 0.5 -- 300; the saws' second oscillator, 0 -- 25 cents above. \\
+\end{ctl}
+\end{blk}
+
+\begin{blk}{134mm}
+\sect[fxc]{FX \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 7: glide, delay, reverb}}
+\begin{ctl}
+\CB{GLIDE} & the comb slides to a new chord in 0 -- 3 s (each of its notes from the old one in the same place). \\
+\FX{DELAY TIME, FB, MIX} & 50 ms -- 1.55 s (or TAP); feedback 0 -- 0.95; wet level. On with DELAY (button 4). \\
+\FX{REVERB, REV TIME} & amount; time. \FX{DIFFUSION, LOWPASS}: the reverb's diffusion and damping. \\
+\end{ctl}
+
+\sect[black!60]{Presets \quad\textmd{\fontsize{8}{9}\selectfont top pads 1--8; NEXT PRESET steps; RESET (Undo) = 1}}
+{\fontsize{8.4}{10.2}\selectfont
+\begin{ctl}
+1 noise choir & noise sung into C, G, B\(\flat\), D, F (harmonic comb, full tune); a little blur; delay. Power-on. \\
+2 glass rain & random clicks rung on a bell comb (C, G, C, E), sharp focus, 5 s sustain; delay. \\
+3 frozen strings & the saws in a 2.4 s blur, smeared and wide; slow envelope, the LFO on the cutoff. \\
+4 shifted metal & the saws shifted up 90 Hz and stretched 6 \%: inharmonic; the LFO sways the shift. \\
+5 whistle wind & noise through a fifths comb (G, D), a high gate: whistling; a drifting shift. \\
+6 octave cloud & noise and clicks on octaves of C, smeared into a cloud; the stretch drifts. \\
+7 underwater & dark saws: cutoff 580 Hz with a peak, the tilt down, the LFO swaying the cutoff. \\
+8 stiff bells & a slow pulse of clicks rung on a stiff-string comb (C, G, E), 10 s sustain, wide. \\
+\end{ctl}}
+{\fontsize{7.8}{9.4}\selectfont\color{black!60}A preset sets the comb (its partials and notes), the switches, the
+three knob pages and faders 1--7; INPUT, the volume and KEYS stay. Set from the parameter meanings, not yet tuned by
+ear. Clicks presets (2, 8) are the quietest.}
+\end{blk}\nextblk
+\begin{blk}{134mm}
+\sect[black!60]{Recipes}
+\begin{ctl}
+Sing anything & INPUT up, the other sources down, TUNE at the top, FOCUS at 3/4: the input sings your chord. \\
+Drone that stays & a chord, TUNE up, FREEZE: let go of everything and play over it. \\
+Struck strings & DUST at PULSE, SUSTAIN at 3/4, TUNE at the top: every click rings the comb. \\
+Bells from saws & STRETCH a little up, SHIFT a little: inharmonic partials. \\
+Spectral reverb & BLUR at 1/2 and SUSTAIN at 1/2 on anything. \\
+Whisper & GATE at 3/4 on noise: only the loudest bins whistle. \\
+\end{ctl}
+\end{blk}
+
+%=========================================================================== 3
+\pg\ipadnewpage % the diagram and the values table would not fit below page 2's end
+\head{how it works, reference}{3}
+\body
+\panel{\begin{tikzpicture}[x=1mm,y=1mm,
+  blk/.style={draw=#1!70!black, fill=#1!10!white, rounded corners=0.8mm, minimum height=7mm, minimum width=19mm,
+              inner sep=0.8mm, font=\fontsize{8.5}{9.5}\selectfont\bfseries, text=#1!75!black, align=center},
+  src/.style={draw=srcc!70!black, fill=srcc!10!white, rounded corners=0.6mm, minimum height=4.8mm, minimum width=17mm,
+              inner sep=0.5mm, font=\fontsize{7.2}{8}\selectfont\bfseries, text=srcc!75!black},
+  nt/.style={font=\fontsize{6.8}{8}\selectfont, text=black!60, align=center},
+  ar/.style={-{Stealth[length=1.6mm]}, black!55, line width=0.6pt}]
+  \node[src] (n) at (14,22) {NOISE};
+  \node[src] (d) at (14,14.7) {DUST};
+  \node[src] (s) at (14,7.3) {SAWS};
+  \node[src] (i) at (14,0) {INPUT};
+  \node[blk=black] (fft) at (50,10.5) {ANALYSIS\\[-0.5mm]1024 points};
+  \node[blk=spc] (tim) at (88,10.5) {FREEZE, BLUR,\\[-0.5mm]SUSTAIN};
+  \node[blk=combc] (tun) at (128,10.5) {SHIFT, STRETCH,\\[-0.5mm]TUNE, GATE};
+  \node[blk=fltc] (eq) at (166,10.5) {LOW-PASS,\\[-0.5mm]TILT, SMEAR};
+  \node[blk=black] (ifft) at (202,10.5) {RESYNTHESIS,\\[-0.5mm]WIDTH};
+  \node[blk=black] (dl) at (240,10.5) {DELAY,\\[-0.5mm]REVERB, VOL};
+  \foreach \x in {n,d,s,i} \draw[ar] (\x.east) -- (fft.west);
+  \draw[ar] (fft) -- (tim); \draw[ar] (tim) -- (tun); \draw[ar] (tun) -- (eq); \draw[ar] (eq) -- (ifft);
+  \draw[ar] (ifft) -- (dl); \draw[ar] (dl.east) -- ++(10,0) node[nt, anchor=south east] {L, R};
+  \node[nt] at (50,1.5) {every 5.3 ms;\\513 bins, 46.9 Hz apart};
+  \node[nt] at (128,1.5) {the comb: the keys'\\partials, latched};
+  \node[nt] at (202,1.5) {26 ms after\\the input};
+\end{tikzpicture}}
+
+\begin{blk}{100mm}\raggedright
+\sect[black!60]{Where the values fall \quad\textmd{\fontsize{8}{9}\selectfont knob or fader at \dots}}
+{\fontsize{8}{9.8}\selectfont\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l r r r r r@{}}
+\toprule
+ & 0 & 1/4 & 1/2 & 3/4 & full \\ \midrule
+\EG{\textbf{ATTACK}} (s) & 0.002 & 0.016 & 0.13 & 1.0 & 8 \\
+\EG{\textbf{DECAY}} (s) & 0.02 & 0.095 & 0.45 & 2.1 & 10 \\
+\EG{\textbf{RELEASE}} (s) & 0.02 & 0.10 & 0.55 & 2.9 & 15 \\
+\textbf{LFO RATE} (Hz) & 0.02 & 0.11 & 0.63 & 3.6 & 20 \\
+\CB{\textbf{FOCUS}} (Hz wide) & 188 & 94 & 47 & 23 & 12 \\
+\textbf{SHIFT} (Hz) & \(-\)2000 & \(-\)500 & 0 & +470 & +2000 \\
+\textbf{STRETCH} & 0.5 & 0.71 & 1 & 1.40 & 2 \\
+\FL{\textbf{CUTOFF}} (Hz) & 20 & 110 & 630 & 3500 & open \\
+\SP{\textbf{BLUR}} (s) & 0 & 0.38 & 1.5 & 3.4 & 6 \\
+\SP{\textbf{SUSTAIN}} (s to \(-\)60 dB) & 0 & 0.94 & 3.8 & 8.4 & 15 \\
+\SP{\textbf{TILT}} (dB/oct) & \(-\)6 & \(-\)3 & 0 & +2.9 & +6 \\
+\SR{\textbf{DUST}} (per s) & 0.5 & 2.5 & 12 & 60 & 300 \\
+\CB{\textbf{GLIDE}} (s) & 0 & 0.19 & 0.75 & 1.7 & 3 \\
+\FX{\textbf{DELAY TIME}} (s) & 0.05 & 0.12 & 0.28 & 0.67 & 1.55 \\ \bottomrule
+\end{tabular}}
+
+\sect[black!60]{Inside}
+{\fontsize{8}{9.8}\selectfont
+A short-time Fourier transform: 1024 points every 256 (5.3 ms), a Hann window before and after; the overlap-add is
+exact (the four windows' squares sum to 3/2 everywhere), so with everything neutral the input comes back unchanged
+(tested: within 6e-5 of its peak, to 18 kHz; above 18 kHz the engine is silent, to save a quarter of the work), 1264
+samples (26.3 ms) later. Each bin's true frequency comes from its phase's advance between frames; TUNE moves it to
+the nearest partial and the phase advances by the new frequency, so noise becomes pitched exactly. Tested: TUNE puts
+noise 27 dB louder on a note's partials than between them; a frozen tone holds its level (0.0 dB after 3 s).
+A frame's work is spread over its 16 blocks.
+Code: \texttt{lib/prism\_engine.h}, \texttt{lib/prism\_fft.h}; patch: \texttt{patches/prism/prism\_v1.axp}.
+
+\textbf{Load}: not yet measured on the board (estimate 70--80\,\% at the costliest settings); patch RAM 37 of 44 KB.}
+\end{blk}\nextblk
+\begin{blk}{82mm}\raggedright
+\sect[black!60]{Something seems wrong?}
+\begin{ctl}
+Silence & every source down (INPUT is 0 at power-on); KEYS at TUNE with only SAWS up; GATE at the top on a quiet
+  input; CUTOFF at the bottom; or VOL down. \\
+A sound will not stop & FREEZE (Quantise) is on, or the FREEZE pad is held: CLEAR (Stop). SUSTAIN high rings on. \\
+Wrong notes & the comb is the last gesture's notes; TUNE pulls to their partials (\(\blacktriangleleft\)
+  \(\blacktriangleright\): which). \\
+It sounds late & the transform needs 26 ms: play slow things. \\
+A knob does nothing & check the pot mode: SOUND 1, SPECTRAL 2, FX 3. Or it has not caught up yet: keep turning. \\
+Lost & RESET (Undo). \\
+\end{ctl}
+
+\sect[black!60]{Another patch}
+PATCH pad mode (Shift + bottom pad 5) and a pad, or hold both buttons left of the pads and tap a pad: top
+1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast; bottom 9 pads,
+10 strings, 11 duo, 12 soliton, 13 dream, 14 plate, 15 howl, 16 prism. prism is slot 16.
+\end{blk}\nextblk
+\begin{blk}{86mm}\raggedright
+\sect[black!60]{MIDI reference \quad\textmd{\fontsize{8}{9}\selectfont Axoloti Core + Launchkey 49 MK3, standalone}}
+{\fontsize{8}{9.6}\selectfont\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{29mm} L@{}}
+\toprule
+keys, bend, mod, pedal & ch 1: notes, pitch bend, CC 1, CC 64 \\
+knobs: SOUND / SPECTRAL / FX & ch 1 CC 21--28 / 41--48 / 51--58 (pot modes 1 / 2 / 3) \\
+faders / fader buttons & ch 1 CC 71--79 / 11--19 \\
+pads (Drum mode) & ch 10: top 40--43, 48--51 (presets); bottom 36--39, 44--47 (performance, with pressure) \\
+PATCH pads: top / bottom & ch 15 / ch 14 notes 60--72, white keys (the patch switcher) \\
+\(\blacktriangleleft\) \(\blacktriangleright\) COMB (Track) & ch 16 CC 102 / 103 \\
+transport & ch 16 CC 74 DICE, 75 FREEZE, 76 TAP, 77 RESET, 115 HOLD, 116 CLEAR; 117, 118 free \\
+patch switch (both buttons left of the pads) & ch 16 CC 106 / 107 (107 held arms it) \\ \bottomrule
+\end{tabularx}}
+\end{blk}
+\end{document}

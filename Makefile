@@ -55,7 +55,8 @@ tools/axo_dfu: tools/axo_dfu.c
 	$(CC) -O2 -Wall -o $@ $< -l:libusb-1.0.so.0
 
 SHEETS = docs/cheatsheet.pdf docs/grains_cheatsheet.pdf docs/groove_cheatsheet.pdf docs/dexed_cheatsheet.pdf docs/aeolian_cheatsheet.pdf docs/raw_cheatsheet.pdf docs/quartet_cheatsheet.pdf docs/westcoast_cheatsheet.pdf \
-  docs/pads_cheatsheet.pdf docs/strings_cheatsheet.pdf docs/duo_cheatsheet.pdf docs/soliton_cheatsheet.pdf docs/dream_cheatsheet.pdf
+  docs/pads_cheatsheet.pdf docs/strings_cheatsheet.pdf docs/duo_cheatsheet.pdf docs/soliton_cheatsheet.pdf docs/dream_cheatsheet.pdf \
+  docs/plate_cheatsheet.pdf docs/howl_cheatsheet.pdf docs/prism_cheatsheet.pdf
 
 # All the cheat sheets in one document (a cover page, then the sheets in
 # slot order); the per-patch PDFs are its build steps. Twice, from the same
@@ -190,7 +191,7 @@ tests/render_raw: tests/render_raw.cpp $(RAW_DEPS)
 docs/raw_cheatsheet.pdf: docs/raw_cheatsheet.tex
 	cd docs && latexmk -pdf -interaction=nonstopmode -halt-on-error raw_cheatsheet.tex >/dev/null && latexmk -c raw_cheatsheet.tex >/dev/null
 
-QUARTET_DEPS = lib/quartet_ctl.h lib/quartet_voice.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
+QUARTET_DEPS = lib/quartet_ctl.h lib/quartet_voice.h lib/ladder_nl.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
 
 tests/run_quartet: tests/test_quartet.cpp $(QUARTET_DEPS)
 	$(CXX) $(CXXFLAGS) -o $@ $<

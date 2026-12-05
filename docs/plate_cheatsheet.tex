@@ -1,0 +1,369 @@
+% plate manual: three landscape A4 pages on the sheet template (as
+% strings'). Slot 14, in the binder:  make plate_sheet or make cheatsheet
+% Every number here comes from lib/plate_ctl.h and lib/plate_voice.h
+% (values printed from that code; measurements from tests/test_plate.cpp).
+\documentclass{article}
+\newcommand{\sheetname}{plate}
+\newcommand{\sheetdate}{v1 \textperiodcentered{} 2026-12-05}
+\newcommand{\sheetpages}{3}
+\input{sheet_layout}% A4 landscape, or the iPad page: make plate_sheet
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[default]{sourcesanspro}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.2mm}
+
+\definecolor{ink}{RGB}{30,30,30}
+\definecolor{snd}{RGB}{20,20,20}       % SOUND page (pot mode 1)
+\definecolor{objc}{RGB}{40,100,170}    % OBJECT page (pot mode 2)
+\definecolor{fxc}{RGB}{0,130,120}      % FX page (pot mode 3)
+\definecolor{excc}{RGB}{190,90,20}     % the exciters
+\definecolor{egc}{RGB}{150,60,170}     % envelope
+\definecolor{geoc}{RGB}{120,90,40}     % geometry
+\definecolor{freec}{RGB}{170,170,170}  % unassigned
+\definecolor{padc}{RGB}{120,170,230}
+
+\newcommand{\OB}[1]{\textcolor{objc}{#1}}
+\newcommand{\FX}[1]{\textcolor{fxc}{#1}}
+\newcommand{\EX}[1]{\textcolor{excc}{#1}}
+\newcommand{\EG}[1]{\textcolor{egc}{#1}}
+\newcommand{\GE}[1]{\textcolor{geoc}{#1}}
+\newcommand{\FR}[1]{\textcolor{freec}{#1}}
+\newcommand{\cc}[1]{\textcolor{black!45}{\fontsize{4.6}{5}\selectfont #1}}
+\newcommand{\st}[1]{\\[-0.5mm]{\fontsize{4.4}{5}\selectfont\color{black!50}#1}}
+
+% a section: a coloured bar and a title
+\newcommand{\sect}[2][black!75]{%
+  \par\vspace{1.2mm}{\color{#1}\rule[-0.4mm]{1.2mm}{3.6mm}}\hspace{1.5mm}{\fontsize{10.5}{12}\selectfont\bfseries #2}\par\vspace{0.4mm}}
+% the body text and table style
+\newcommand{\body}{\fontsize{9.2}{11.6}\selectfont}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newenvironment{ctl}{\renewcommand{\arraystretch}{1.18}\tabularx{\linewidth}{@{}>{\raggedright\arraybackslash\bfseries}p{27mm} L@{}}}{\endtabularx}
+\setlist{nosep, leftmargin=4.5mm, itemsep=0.6mm}
+
+% panel pieces
+% \knob{x}{SOUND (pot mode 1), above}{OBJECT (pot mode 2), below}{FX (pot mode 3), under it}
+\newcommand{\knob}[4]{%
+  \draw[fill=black!8, draw=black!60, line width=0.4pt] (#1,62) circle (3.6);
+  \draw[black!60, line width=0.5pt] (#1,62) -- ++(110:3.1);
+  \node[font=\fontsize{5.6}{6.2}\selectfont\bfseries, text=snd, align=center] at (#1,69.8) {#2};
+  \node[font=\fontsize{5.6}{6.2}\selectfont, text=objc, align=center] at (#1,55.2) {#3};
+  \node[font=\fontsize{5.6}{6.2}\selectfont, text=fxc, align=center] at (#1,50.6) {#4};}
+\newcommand{\pad}[3]{%
+  \draw[rounded corners=0.8mm, fill=padc!35!white, draw=padc!80!black, line width=0.4pt]
+    (36+#1*13.2, 21+#2*13.2) rectangle ++(12,12);
+  \node[font=\fontsize{5.2}{5.8}\selectfont, text=ink, align=center, text width=11.5mm]
+    at (36+#1*13.2+6, 21+#2*13.2+6) {#3};}
+\newcommand{\fader}[3]{%
+  \draw[fill=black!12, draw=black!50] (#1-0.7,26) rectangle (#1+0.7,52);
+  \draw[fill=#3!60!white, draw=#3!70!black, rounded corners=0.4mm] (#1-2.6,36) rectangle (#1+2.6,40);
+  \node[font=\fontsize{5.2}{5.8}\selectfont\bfseries, text=#3!70!black, align=center] at (#1,56) {#2};}
+\newcommand{\btn}[5]{%
+  \draw[rounded corners=0.6mm, fill=#4!25!white, draw=#4!70!black, line width=0.4pt]
+    (#1-#5/2,#2-2.6) rectangle (#1+#5/2,#2+2.6);
+  \node[font=\fontsize{4.9}{5.4}\selectfont, text=ink, align=center] at (#1,#2) {#3};}
+
+\begin{document}
+%=========================================================================== 1
+\head{a resonant-object sculpture: the controls}{1}
+\panel{\begin{tikzpicture}[x=1mm,y=1mm]
+  \draw[rounded corners=3mm, fill=black!3, draw=black!40, line width=0.6pt] (0,0) rectangle (278,78);
+
+  \draw[fill=black!70, draw=black!80, rounded corners=0.8mm] (4,62) rectangle (30,72);
+  \node[font=\fontsize{5}{6}\selectfont, text=white] at (17,67) {Launchkey screen};
+  \btn{10.5}{54}{\(\blacktriangleleft\) \GE{GEOMETRY}}{geoc}{12}
+  \btn{23.5}{54}{\GE{GEOMETRY} \(\blacktriangleright\)}{geoc}{12}
+  \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (6,8) rectangle (13,40);
+  \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (20,8) rectangle (27,40);
+  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center] at (9.5,4.2) {BEND\\[-0.6mm]\(\pm\)2 st};
+  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center] at (23.5,4.2) {MOD\\[-0.6mm]morph};
+
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,76) {KNOBS: three pages \quad
+     \textbf{\textcolor{snd}{SOUND}} (Shift + top pad 5) above \quad \OB{OBJECT} (pad 6) and \FX{FX} (pad 7) below};
+  \knob{42}{BREATH RATE}{SIZE}{WIDTH}
+  \knob{55.2}{BREATH}{SPREAD}{DELAY TIME}
+  \knob{68.4}{\GE{MORPH}}{MODES}{DELAY FB}
+  \knob{81.6}{MATERIAL}{\EX{HARDNESS}}{DELAY MIX}
+  \knob{94.8}{POSITION}{\EX{BOW SPEED}}{REVERB}
+  \knob{108}{CRACK}{\EX{PRESSURE}}{REV TIME}
+  \knob{121.2}{BRIGHT}{\EX{GRIT}}{DIFFUSION}
+  \knob{134.4}{RING}{\EX{FEED TONE}}{LOWPASS}
+  \btn{148}{65.5}{\FR{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
+  \btn{148}{58.5}{\FR{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
+
+  % pads: top = presets, bottom = performance (while held, by pressure)
+  \pad{0}{1}{\textbf{1} glass\\plate} \pad{1}{1}{\textbf{2} temple\\bell} \pad{2}{1}{\textbf{3} wood\\bars}
+  \pad{3}{1}{\textbf{4} bowed\\bowl} \pad{4}{1}{\textbf{5} frame\\drum} \pad{5}{1}{\textbf{6} feedback\\gong}
+  \pad{6}{1}{\textbf{7} scraped\\wire} \pad{7}{1}{\textbf{8} chaos\\sculpture}
+  \pad{0}{0}{\textbf{DAMP}\st{a hand on it}} \pad{1}{0}{\EX{\textbf{SWELL}}\st{bow, feed, in}}
+  \pad{2}{0}{\EX{\textbf{SCRAPE}}\st{every object}} \pad{3}{0}{\EX{\textbf{BOW}}\st{every object}}
+  \pad{4}{0}{\textbf{CRACK}\st{beating}} \pad{5}{0}{\GE{\textbf{TWIST}}\st{more morph}}
+  \pad{6}{0}{\textbf{THROW}\st{into the delay}} \pad{7}{0}{\textbf{BLOOM}\st{reverb}}
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,15) {PADS: top = presets 1--8 \quad
+     bottom = while held, harder = more};
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,34.2) rectangle ++(12,12);
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,21) rectangle ++(12,12);
+  \node[font=\fontsize{5}{5.6}\selectfont, text=freec] at (147.6,40.2) {--};
+  \node[font=\fontsize{5}{5.6}\selectfont, text=freec] at (147.6,27) {--};
+
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,76) {FADERS \quad
+     \EG{\textbf{ADSR}} of bow, scrape, feed, input \quad \EX{\textbf{EXCITERS}}};
+  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=egc] at (176,61) {ADSR};
+  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=excc] at (210,61) {EXCITERS};
+  \fader{164}{ATK}{egc} \fader{172}{DEC}{egc} \fader{180}{SUS}{egc} \fader{188}{REL}{egc}
+  \fader{198}{MALLET}{excc} \fader{206}{INPUT}{excc} \fader{214}{BOW}{excc} \fader{222}{FEED}{excc}
+  \fader{233}{VOL}{black}
+  \btn{164}{17}{KEYS\\pitch/place}{black}{7.4}
+  \btn{172}{17}{RELEASE\\ring/damp}{black}{7.4}
+  \btn{180}{17}{BREATH\\WAVE}{black}{7.4}
+  \btn{188}{17}{\FR{--}}{freec}{7.4}
+  \btn{198}{17}{\EX{MALLET}\\\EX{1/bounce/roll}}{excc}{7.4}
+  \btn{206}{17}{\EX{INPUT}\\\EX{keys/open}}{excc}{7.4}
+  \btn{214}{17}{\EX{BOW}\\\EX{/SCRAPE}}{excc}{7.4}
+  \btn{222}{17}{\EX{FEED}\\\EX{+ / --}}{excc}{7.4}
+  \btn{233}{17}{\textbf{NEXT}\\PRESET}{black}{7.4}
+
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60] at (259,62) {TRANSPORT};
+  \btn{245}{54}{\GE{DICE}\\\cc{Capture}}{geoc}{8.5}
+  \btn{254.5}{54}{FREEZE\\\cc{Quantise}}{black}{8.5}
+  \btn{264}{54}{\FX{TAP}\\\cc{Click}}{fxc}{8.5}
+  \btn{273.5}{54}{\textbf{RESET}\\\cc{Undo}}{black}{8.5}
+  \btn{245}{45}{\textbf{HOLD}\\\cc{Play}}{black}{8.5}
+  \btn{254.5}{45}{DAMP\\\cc{Stop}}{black}{8.5}
+  \btn{264}{45}{\FR{--}}{freec}{8.5}
+  \btn{273.5}{45}{\FR{--}}{freec}{8.5}
+\end{tikzpicture}}
+
+\vspace{1mm}\body
+\begin{blk}{86mm}
+\sect[excc]{Quick start}
+\begin{enumerate}
+\item Play: each key strikes its own copy of the object, tuned to the key (four ring at once). Preset 1, a glass
+      plate, plays at power-on. Harder strikes harder; a soft key still sounds.
+\item \(\blacktriangleleft\) \(\blacktriangleright\) (Track) change the \GE{GEOMETRY}: string, bar, drum, plate, bell,
+      stretch, squeeze, chaos. \GE{MORPH} (SOUND knob 3, or the MOD wheel) bends it towards the next one while it rings.
+\item \EX{BOW} (fader 7) bows the held keys; \EX{FEED} (fader 8) makes them sing on their own. Faders 1--4 shape
+      that while the key is down.
+\item RING (SOUND knob 8) is how long it rings; MATERIAL (knob 4) whether the high partials die fast (wood) or ring
+      on (metal).
+\item Tap a top pad for another preset, or press NEXT PRESET (fader button 9); \textbf{RESET} (Undo) brings preset 1
+      back.
+\end{enumerate}
+\end{blk}\nextblk
+\begin{blk}{86mm}
+\sect[padc!80!black]{Pads}
+\begin{ctl}
+Top row & presets 1--8 (page 2). \\
+Bottom row & while held; the strike sets how much, pressing harder adds: \\
+\quad 1 DAMP & a hand on every object: the ring shortens to 3 \% at the most. \\
+\quad 2 \EX{SWELL} & bow, feedback and input up by half (where their fader is up). \\
+\quad 3 \EX{SCRAPE}, 4 \EX{BOW} & scrape or bow every object, held or not. \\
+\quad 5 CRACK & pairs of partials pulled together: they beat. \\
+\quad 6 \GE{TWIST} & up to half again more morph. \\
+\quad 7 THROW, 8 BLOOM & into the delay (it switches on); more reverb. \\
+PATCH mode & Shift + bottom pad 5: top row loads patch 1--8, bottom row patch 9--16. Shift + Drum pad: back. \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{86mm}
+\sect[black!60]{Faders, buttons, transport}
+\begin{ctl}
+Faders 1--4 & \EG{ADSR} of the continuous exciters (bow, scrape, feedback, the input with INPUT on KEYS): a held
+  key opens it. The mallet strikes once, whatever they say. \\
+Faders 5--8 & \EX{MALLET}, \EX{INPUT} (the board's audio in), \EX{BOW} (or \EX{SCRAPE}), \EX{FEED}. \\
+Fader 9 & volume. \\
+Buttons 5--8 & under their faders: \EX{MALLET} single, bounce, roll; \EX{INPUT} keys / open; fader 7 \EX{BOW} /
+  \EX{SCRAPE}; \EX{FEED} polarity + / \(-\). \\
+Buttons 1--3 & KEYS: PITCH or PLACE (one object; the key is where it is struck); RELEASE: ring on or damp; BREATH
+  WAVE: sine, drift, steps. Button 4 free; 9 next preset. \\
+Transport & \GE{DICE} (Capture) a new random object; FREEZE (Quantise) stops the decays; \FX{TAP} (Click) the delay
+  time; \textbf{RESET} preset 1; \textbf{HOLD} (Play) keeps the keys; DAMP (Stop) a quarter second. \\
+\end{ctl}
+Every press of a fader button acts; its light only alternates.
+\end{blk}
+
+%=========================================================================== 2
+\pg
+\head{the three knob pages, presets, recipes}{2}
+\body
+Turn a knob on the page you are on: the page is the Launchkey's pot mode (Shift + top pad 5 SOUND, 6 OBJECT, 7 FX).
+After a preset changes a value, the knob or fader takes over smoothly as you turn it. Page 3 has the values between
+the ends.
+
+\begin{blk}{134mm}
+\sect[snd]{SOUND \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5: the body, its motion, its decay}}
+\begin{ctl}
+BREATH RATE, BREATH & the sculpture breathes: every partial drifts by up to \(\pm\)0.04 octave, each with its own
+  phase, at 0.02 -- 4 Hz (button 3: smooth sine, random drift or steps). \\
+\GE{MORPH} & from the geometry towards the next one, the partials gliding while they ring (MOD wheel and TWIST add). \\
+MATERIAL & wood -- metal: high partials ring for RING / (f/f\(_0\))\(^{1.8}\) down to RING / (f/f\(_0\))\(^{0.2}\). \\
+POSITION & where it is struck, from the edge to the middle: each partial is excited by its shape there. \\
+CRACK & pulls every second partial to within 0.006 octave of its neighbour: they beat. \\
+BRIGHT & how hard the high partials are excited: dark (\(\sim\)(f/f\(_0\))\(^{-1.6}\)) -- flat. \\
+RING & the lowest partial's decay to \(-60\) dB: 0.15 -- 40 s. \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{134mm}
+\sect[objc]{OBJECT \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 6: size and the exciters}}
+\begin{ctl}
+\OB{SIZE} & the object's pitch: \(\pm\)2 octaves (centre: the key). \\
+\OB{SPREAD} & stretches or squeezes every geometry: ratios to the power 0.7 -- 1.3. \\
+\OB{MODES} & how many partials sound: 4 -- 20 (fewer: purer, and cheaper). \\
+\EX{HARDNESS} & the mallet's contact: 8 ms (felt) -- 0.15 ms (steel). \\
+\EX{BOW SPEED, PRESSURE} & the bow: faster is louder; more pressure grips harder (a slow bow can lock to a lower
+  partial). \\
+\EX{GRIT} & the scrape's bursts and the roll's rate: 2 -- 400 per second. \\
+\EX{FEED TONE} & the feedback's low-pass, 150 Hz -- 12 kHz: which partials sing. \\
+\end{ctl}
+\end{blk}
+
+\begin{blk}{134mm}
+\sect[fxc]{FX \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 7: width, delay, reverb}}
+\begin{ctl}
+\FX{WIDTH} & mono -- full (even partials left, odd right). A struck object has no glide, so knob 1 is this. \\
+\FX{DELAY TIME, FB, MIX} & 10 ms -- 1.5 s (or TAP); feedback 0 -- 0.95; wet level (on in preset 8 or with THROW). \\
+\FX{REVERB, TIME, DIFFUSION, LOWPASS} & the reverb. \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{134mm}
+\sect[black!60]{Presets \quad\textmd{\fontsize{8}{9}\selectfont top pads 1--8; NEXT PRESET steps; RESET (Undo) = 1}}
+\begin{ctl}
+1 glass plate & a plate struck near the edge, 0.56 ms mallet; ring 5.5 s, glassy material. The power-on sound. \\
+2 temple bell & a bell, a ninth down, metal; ring 15 s; a slight crack, a slow drift. \\
+3 wood bars & bars struck in the middle; wood (ring 1.7 s, highs gone fast). \\
+4 bowed bowl & a bell bowed while the key is held (0.2 s attack); a light strike first; ring 12 s. \\
+5 frame drum & a drum hit near the rim, 0.4 ms stick; a released key damps it. \\
+6 feedback gong & half plate, half bell; struck, then it sings while held (FEED). \\
+7 scraped wire & a stretched string scraped while held; stepping breath. \\
+8 chaos sculpture & a random object, rolled while held (13 per second), breathing; the delay on. \\
+\end{ctl}
+{\fontsize{7.8}{9.4}\selectfont\color{black!60}A preset sets the switches, the geometry, the three knob pages and
+faders 1--8; the volume stays. Presets are set from the parameter meanings, not yet tuned by ear.}
+\end{blk}
+
+\begin{blk}{134mm}
+\sect[black!60]{Recipes}
+\begin{ctl}
+Gamelan & BELL or PLATE, MATERIAL at the top, CRACK at 1/3, RING 3/4: struck pairs that beat. \\
+Morphing gong & FEED at 1/2, hold a key, sweep the MOD wheel: the singing partials move from one body to the next. \\
+The object as a reverb & INPUT up, button 6 OPEN, RING 3/4, MALLET down: whatever comes in rings in the object. \\
+Rain on metal & MALLET roll (button 5), GRIT at 3/4, HARDNESS at the top, PLACE (button 1) and many keys held. \\
+Bowed glass & PLATE, BOW at 3/4, BOW SPEED 1/2, PRESSURE 3/4, MALLET down. \\
+Frozen cloud & strike a chord, FREEZE (Quantise), then BREATH up and MORPH around. \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{134mm}
+\sect[black!60]{Keys: PITCH and PLACE}
+PITCH (power-on): each key strikes a copy of the object tuned to it; a fifth key takes the quietest copy not held.
+PLACE (button 1): one object at C3 (SIZE moves it), and the keyboard is its surface: C2 strikes at the edge, C6 in
+the middle, the keys between in between. Hold several keys with a roll and walk across it.
+
+\sect[black!60]{Exciters}
+\EX{MALLET}: a short pulse; HARDNESS sets its length, so a soft mallet only darkens. \EX{BOW}: friction at the strike
+point, sticking and slipping on the object's motion. \EX{SCRAPE}: noise in bursts at the GRIT rate. \EX{INPUT}: the
+audio input. \EX{FEED}: the object's own motion, filtered (FEED TONE) and fed back: it rises from silence and holds.
+\end{blk}
+
+%=========================================================================== 3
+\pg\ipadnewpage % the diagram and the values table would not fit below page 2's end
+\head{how it sounds, reference}{3}
+\body
+\panel{\begin{tikzpicture}[x=1mm,y=1mm,
+  blk/.style={draw=#1!70!black, fill=#1!10!white, rounded corners=0.8mm, minimum height=7mm, minimum width=19mm,
+              inner sep=0.8mm, font=\fontsize{8.5}{9.5}\selectfont\bfseries, text=#1!75!black, align=center},
+  src/.style={draw=excc!70!black, fill=excc!10!white, rounded corners=0.6mm, minimum height=4.8mm, minimum width=17mm,
+              inner sep=0.5mm, font=\fontsize{7.2}{8}\selectfont\bfseries, text=excc!75!black},
+  nt/.style={font=\fontsize{6.8}{8}\selectfont, text=black!60, align=center},
+  ar/.style={-{Stealth[length=1.6mm]}, black!55, line width=0.6pt}]
+  \node[src] (m) at (14,26) {MALLET};
+  \node[src] (b) at (14,19) {BOW};
+  \node[src] (s) at (14,12) {SCRAPE};
+  \node[src] (i) at (14,5) {INPUT};
+  \node[blk=geoc] (obj) at (78,15.5) {OBJECT\\[-0.5mm]{\mdseries\fontsize{6.5}{7}\selectfont 20 partials \(\times\) 4 copies}};
+  \node[blk=black] (w) at (140,15.5) {WIDTH,\\[-0.5mm]LIMITER};
+  \node[blk=black] (dl) at (184,15.5) {DELAY,\\[-0.5mm]REVERB};
+  \node[blk=black] (vol) at (226,15.5) {VOL};
+  \foreach \e in {m,b,s,i} \draw[ar] (\e.east) -- (obj.west);
+  \draw[ar] (obj) -- (w); \draw[ar] (w) -- (dl); \draw[ar] (dl) -- (vol); \draw[ar] (vol.east) -- ++(10,0)
+    node[nt, anchor=south east] {L, R};
+  \draw[ar, excc!80!black] (obj.south) -- ++(0,-7) -| node[nt, pos=0.25, below] {FEED: its motion back in} (36,10) -- (obj.west |- 0,12);
+  \node[nt] at (78,28.5) {geometry, morph, material, position,\\crack, breath, size, spread, ring};
+  \node[nt] at (140,4) {even partials left,\\odd right};
+\end{tikzpicture}}
+
+\begin{blk}{100mm}\raggedright
+\sect[black!60]{Where the values fall \quad\textmd{\fontsize{8}{9}\selectfont knob or fader at \dots}}
+{\fontsize{8}{9.8}\selectfont\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l r r r r r@{}}
+\toprule
+ & 0 & 1/4 & 1/2 & 3/4 & full \\ \midrule
+\textbf{RING} (s) & 0.15 & 0.61 & 2.5 & 9.8 & 40 \\
+\textbf{MATERIAL} (exponent) & 1.8 & 1.4 & 1.0 & 0.6 & 0.2 \\
+\textbf{BREATH RATE} (Hz) & 0.02 & 0.076 & 0.29 & 1.05 & 4 \\
+\textbf{POSITION} (edge -- middle) & 0.03 & 0.15 & 0.27 & 0.38 & 0.5 \\
+\textbf{CRACK} & 0 & 0.06 & 0.25 & 0.56 & 1 \\
+\OB{\textbf{SIZE}} (semitones) & \(-24\) & \(-12\) & 0 & \(+12\) & \(+24\) \\
+\OB{\textbf{MODES}} & 4 & 8 & 12 & 16 & 20 \\
+\EX{\textbf{HARDNESS}} (ms) & 8 & 2.9 & 1.1 & 0.41 & 0.15 \\
+\EX{\textbf{BOW SPEED}} & 0.02 & 0.043 & 0.09 & 0.19 & 0.4 \\
+\EX{\textbf{GRIT}} (per s) & 2 & 7.6 & 29 & 105 & 400 \\
+\EX{\textbf{FEED TONE}} (Hz) & 150 & 450 & 1400 & 4000 & 12000 \\
+\EG{\textbf{ATTACK}} (s) & 0.001 & 0.009 & 0.073 & 0.59 & 5 \\
+\EG{\textbf{DECAY, RELEASE}} (s) & 0.01 & 0.057 & 0.33 & 1.8 & 10 \\ \bottomrule
+\end{tabular}}
+
+\sect[black!60]{Inside}
+{\fontsize{8}{9.8}\selectfont
+Each partial is a rotating phasor that shrinks by its decay every sample: retuning it (a morph, a new key) changes
+only its speed, never its level, so nothing clicks. Geometries: string (n), free bar (the beam's roots), drum (the
+Bessel zeros), plate (m\(^2\) + 0.64 n\(^2\)), bell (hum, prime, tierce, quint, nominal, then a stand-in), stretch
+and squeeze (n\(^{1.15}\), n\(^{0.8}\)), chaos (random, DICE draws). Tuning within 0.15 cent of the formulas; partials
+above 20 kHz are muted. Bow and feedback hear the four lowest partials sample by sample; their drive is scaled to RING,
+so they are bounded. Code: \texttt{lib/plate\_voice.h}; patch: \texttt{patches/plate/plate\_v1.axp}.
+
+\textbf{Load}: not yet measured on the board. Estimated from the compiled code: four struck objects about 57\,\%,
+bowed with feedback about 70\,\%, every exciter on all four about 77\,\%; patch RAM 31 of 44 KB.}
+\end{blk}\nextblk
+\begin{blk}{82mm}\raggedright
+\sect[black!60]{Something seems wrong?}
+\begin{ctl}
+Silence & MALLET down and no bow, scrape or feed; RING at the bottom with a soft mallet; MODES low with BRIGHT down;
+  or VOL down. \\
+Rings forever & FREEZE is on (Quantise), or RING is high: DAMP (Stop) or the DAMP pad. \\
+It will not stop singing & FEED is up and a key is held (or HOLD is on): pull FEED down or let go. \\
+The bow only hisses & more PRESSURE, or a slower BOW SPEED. \\
+Notes cut off & a fifth key takes the quietest copy. \\
+A knob does nothing & check the pot mode: SOUND is 1, OBJECT 2, FX 3. Or it has not caught up yet: keep turning. \\
+Lost & RESET (Undo). \\
+\end{ctl}
+
+\sect[black!60]{Another patch}
+PATCH pad mode (Shift + bottom pad 5) and a pad, or hold both buttons left of the pads and tap a pad: top
+1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast; bottom 9 pads,
+10 strings, 11 duo, 12 soliton, 13 dream, 14 plate, 15 howl, 16 prism. plate is slot 14.
+\end{blk}\nextblk
+\begin{blk}{86mm}\raggedright
+\sect[black!60]{MIDI reference \quad\textmd{\fontsize{8}{9}\selectfont Axoloti Core + Launchkey 49 MK3, standalone}}
+{\fontsize{8}{9.6}\selectfont\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{29mm} L@{}}
+\toprule
+keys, bend, mod, pedal & ch 1: notes, pitch bend, CC 1, CC 64 \\
+knobs: SOUND / OBJECT / FX & ch 1 CC 21--28 / 41--48 / 51--58 (pot modes 1 / 2 / 3) \\
+faders / fader buttons & ch 1 CC 71--79 / 11--19 \\
+pads (Drum mode) & ch 10: top 40--43, 48--51 (presets); bottom 36--39, 44--47 (performance, with pressure) \\
+PATCH pads: top / bottom & ch 15 / ch 14 notes 60--72, white keys \\
+\(\blacktriangleleft\) \(\blacktriangleright\) GEOMETRY (Track) & ch 16 CC 102 / 103 \\
+transport & ch 16 CC 74 DICE, 75 FREEZE, 76 TAP, 77 RESET, 115 HOLD, 116 DAMP; 117, 118 free \\
+patch switch (both buttons left of the pads) & ch 16 CC 106 / 107 (107 held arms it) \\ \bottomrule
+\end{tabularx}}
+\end{blk}
+
+\end{document}

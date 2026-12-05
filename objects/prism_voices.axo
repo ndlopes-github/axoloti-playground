@@ -1,0 +1,38 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="prism_voices" uuid="379985b9-95c9-4490-9a97-7bc360b3c944">
+      <sDescription>The prism patch's sound: sources (white noise, dust clicks, six voices of two band-limited saws or squares on the keys, and the board's input from audio/in stereo) analysed by a short-time Fourier transform (1024 points, hop 256, Hann windows, exact overlap-add), reshaped bin by bin (freeze, blur, sustain, shift, stretch, tune to the comb of the latched keys, gate, scatter, spectral low-pass with a resonant peak, tilt, smear) and resynthesised; WIDTH adds a decorrelated copy (three all-passes) to the left and takes it from the right. The hop's work is spread over its 16 blocks. Latency 1264 samples (26.3 ms). 12 KB of SDRAM for the input and output rings. Stereo out. Settings come from prism_ctl's bus, so it only works next to one. The code is lib/prism_engine.h and lib/prism_fft.h, shared with the host tests and renderer.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets>
+         <frac32buffer name="inl" description="external input, left (from audio/in stereo); left + right are a source, at the INPUT fader"/>
+         <frac32buffer name="inr" description="external input, right"/>
+      </inlets>
+      <outlets>
+         <frac32buffer name="l"/>
+         <frac32buffer name="r"/>
+      </outlets>
+      <displays/>
+      <params/>
+      <attribs/>
+      <includes>
+         <include>../lib/prism_ctl.h</include>
+      </includes>
+      <code.declaration><![CDATA[freak::PrismEngine eng;
+float bl[BUFSIZE], br[BUFSIZE], il[BUFSIZE], ir[BUFSIZE];]]></code.declaration>
+      <code.init><![CDATA[// the input ring (1024 floats) and the output ring (2048) in SDRAM; without
+// room the engine stays silent (null rings)
+const int32_t words = freak::kPInLen + freak::kPOutLen;
+float *m = 0;
+if (sdram_get_free() > (int32_t)(words * sizeof(float)) + 65536) m = (float *)sdram_malloc(words * sizeof(float));
+eng.init(m, m ? m + freak::kPInLen : 0);]]></code.init>
+      <code.krate><![CDATA[for (int i = 0; i < BUFSIZE; i++) {
+   il[i] = (float)inlet_inl[i] * (1.0f / (1 << 27));
+   ir[i] = (float)inlet_inr[i] * (1.0f / (1 << 27));
+}
+eng.render(freak::pbus(), il, ir, bl, br);
+for (int i = 0; i < BUFSIZE; i++) {
+   outlet_l[i] = (int32_t)(freak::clampf(bl[i], -1.0f, 1.0f) * (1 << 27));
+   outlet_r[i] = (int32_t)(freak::clampf(br[i], -1.0f, 1.0f) * (1 << 27));
+}]]></code.krate>
+   </obj.normal>
+</objdefs>

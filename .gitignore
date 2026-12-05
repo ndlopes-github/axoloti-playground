@@ -46,3 +46,9 @@ tests/run_dream
 tests/render_dream
 tests/run_duo
 tests/render_duo
+tests/run_prism
+tests/render_prism
+tests/run_plate
+tests/render_plate
+tests/run_howl
+tests/render_howl

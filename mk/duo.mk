@@ -5,11 +5,11 @@
 #   make duo_sheet      docs/duo_cheatsheet.pdf and docs/duo_cheatsheet_ipad.pdf
 #   make demo_duo       docs/audio/duo.mp3 (ffmpeg, bc)
 
-DUO_DEPS = lib/duo_ctl.h lib/duo_voice.h lib/raw_voice.h lib/quartet_voice.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
+DUO_DEPS = lib/duo_ctl.h lib/duo_voice.h lib/raw_voice.h lib/quartet_voice.h lib/ladder_nl.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
 
 NEW_TESTS += test_duo
 
-tests/run_duo: tests/test_duo.cpp $(DUO_DEPS)
+tests/run_duo: tests/test_duo.cpp tests/duo_ctl_ref.h tests/duo_osc_ref.h $(DUO_DEPS)
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 test_duo: tests/run_duo

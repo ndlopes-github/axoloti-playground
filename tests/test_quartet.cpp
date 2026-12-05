@@ -17,6 +17,10 @@
 
 using namespace freak;
 
+// The reference model (OtaLadder, the full four-stage OTA solve) keeps the
+// feedback its tests were written for; the board filter uses kQResMax.
+const float kQResRef = 4.6f;
+
 static int failures = 0;
 #define CHECK(cond, ...)                                    \
     do {                                                    \
@@ -185,14 +189,14 @@ static void test_threshold() {
     }
 }
 
-// The full model at RESONANCE 1 (k = kQResMax): it settles to a steady
+// The full model at RESONANCE 1 (k = kQResRef): it settles to a steady
 // oscillation; its frequency falls below fc as the stages saturate.
 static void test_self_oscillation() {
-    std::printf("self-oscillation at k %.1f (c %.1f, L %.1f):", kQResMax, kQOta, kQLim);
+    std::printf("self-oscillation at k %.1f (c %.1f, L %.1f):", kQResRef, kQOta, kQLim);
     for (double fc : {100.0, 440.0, 1000.0, 4000.0, 10000.0}) {
         OtaLadder f;
         f.init();
-        f.set_k(kQResMax);
+        f.set_k(kQResRef);
         const float g = q_g((float)fc);
         const int n = 144000;
         std::vector<float> y(n);
@@ -225,7 +229,7 @@ static void test_solver() {
     for (float drive : {1.0f, 2.0f}) {  // the voice's level, and twice it
         OtaLadder f;
         f.init();
-        f.set_k(kQResMax);
+        f.set_k(kQResRef);
         SawSub src;
         const int n = 4 * 48000;
         for (int i = 0; i < n; i++) {
@@ -240,20 +244,20 @@ static void test_solver() {
             // converged root of y + Gm F(y) = A
             double y = A;
             for (int it = 0; it < 60; it++) {
-                const double z = kQResMax * y / f.lim;
+                const double z = kQResRef * y / f.lim;
                 const double F = z >= 1 ? 2.0 / 3 : (z <= -1 ? -2.0 / 3 : z - z * z * z / 3);
                 const double Fd = (z >= 1 || z <= -1) ? 0 : 1 - z * z;
-                y -= (y + Gm * f.lim * F - A) / (1 + Gm * kQResMax * Fd);
+                y -= (y + Gm * f.lim * F - A) / (1 + Gm * kQResRef * Fd);
             }
             for (int s = 0; s < 3; s++) {
-                const float w = OtaLadder::solve(w0, f.kl * (Gm * x + S), kQResMax * Gm, s);
+                const float w = OtaLadder::solve(w0, f.kl * (Gm * x + S), kQResRef * Gm, s);
                 worst[s] = std::fmax(worst[s], std::fabs(f.lk * w - y));
             }
             f.process(x, g);
         }
     }
     std::printf("solve error in y (max over a swept saw, k %.1f, 1x and 2x level): corrector from the predictor: start %.1e, +1 Newton %.1e, +2 %.1e (kQNewton = %d)\n",
-                kQResMax, worst[0], worst[1], worst[2], kQNewton);
+                kQResRef, worst[0], worst[1], worst[2], kQNewton);
     CHECK(worst[kQNewton] < 5e-5, "solve error %.2e", worst[kQNewton]);
 }
 
@@ -346,11 +350,11 @@ static void test_lag_vs_implicit() {
             std::printf("  k %.1f fc %4.0f: pred-corr %.4f; linear stages %.4f\n", k, fc, lag, nl);
             CHECK(lag < 0.005, "k %.1f fc %.0f: pred-corr %.4f rms from the exact solve (nonlinearity %.4f)", k, fc, lag, nl);
         }
-    std::printf("  self-oscillation at k %.1f, pred-corr / implicit:", kQResMax);
+    std::printf("  self-oscillation at k %.1f, pred-corr / implicit:", kQResRef);
     for (double fc : {300.0, 1000.0, 4000.0, 10000.0}) {
         OtaLadder f;
         f.init();
-        f.set_k(kQResMax);
+        f.set_k(kQResRef);
         RefLadder ref;
         const float g = q_g((float)fc);
         const int n = 48000;
@@ -358,7 +362,7 @@ static void test_lag_vs_implicit() {
         for (int i = 0; i < n; i++) {
             const float x = i == 0 ? 0.1f : 0.0f;
             yf[i] = f.process(x, g);
-            yr[i] = (float)ref.process(x, g, kQResMax);
+            yr[i] = (float)ref.process(x, g, kQResRef);
         }
         const double ff = freq_zc(yf, 24000, n), fr = freq_zc(yr, 24000, n);
         const double pf = peak(yf, 24000, n), pr = peak(yr, 24000, n);
@@ -512,6 +516,209 @@ static double alias_db(const std::vector<float> &y, double f0) {
         else alias += pw;
     }
     return 10 * std::log10(alias / sig);
+}
+
+// The board's low-pass since 2026-12-05 (OtaCascade, lib/ladder_nl.h:
+// stage 1 an OTA solved with the limited feedback, stages 2-4 linear).
+// Exact: the linear limit (c -> 0, L -> inf) against the bilinear ladder,
+// and its threshold k = 4. Measured: self-oscillation at RESONANCE 1 on
+// its cutoff (kQCal) within 1 % from 100 Hz to 8 kHz, its level rising with
+// RESONANCE, the Newton solve against a bisection root, the slew of a loud
+// saw at low cutoffs (its distance from the linear stages), aliasing of a
+// loud sine, and bounds under a huge input.
+static double ota_root(const OtaCascade &f, double x, double g, double G) {
+    const double H = 1 - G, G3 = G * G * G, B = H * ((G * (double)f.s2 + f.s3) * G + f.s4);
+    auto ff = [](double z) { return z >= 1 ? 2.0 / 3 : (z <= -1 ? -2.0 / 3 : z - z * z * z / 3); };
+    double lo = f.s1 - g / f.c, hi = f.s1 + g / f.c, y = 0;
+    for (int it = 0; it < 200; it++) {
+        y = 0.5 * (lo + hi);
+        const double w = f.k / f.lim * (G3 * y + B), z = f.c * (x - f.lim * ff(w) - y);
+        if (y - f.s1 - g / f.c * ff(z) > 0) hi = y; else lo = y;
+    }
+    return y;
+}
+static void test_ota_cascade() {
+    // linear limit, uncalibrated coefficients
+    double worst = 0;
+    for (double fc : {200.0, 2000.0, 12000.0})
+        for (double k : {0.0, 2.0, 3.8})
+            for (double r : {0.25, 1.0, 4.0}) {
+                const double f = r * fc;
+                if (f > 20000) continue;
+                OtaCascade lf;
+                lf.init(1e-4f, 1e6f);
+                lf.set_k((float)k);
+                const float g = q_g((float)fc), G = q_G((float)fc);
+                const int n = 72000;
+                std::vector<float> y(n);
+                for (int i = 0; i < n; i++) y[i] = lf.process(0.01f * (float)std::sin(2 * kPiD * f * i / kFs), g, G);
+                worst = std::fmax(worst, std::fabs(amp_at(y, 48000, n, f) / 0.01 / ladder_mag(f, fc, k) - 1));
+            }
+    std::printf("OtaCascade: linear |H| vs bilinear ladder, max relative error %.2e\n", worst);
+    CHECK(worst < 2e-3, "OtaCascade linear response error %.2e", worst);
+    for (double k : {3.95, 4.05}) {
+        OtaCascade lf;
+        lf.init(1e-4f, 1e6f);
+        lf.set_k((float)k);
+        std::vector<float> y(96000);
+        for (int i = 0; i < 96000; i++) y[i] = lf.process(i == 0 ? 1e-3f : 0.0f, q_g(1000), q_G(1000));
+        const double a = peak(y, 4800, 9600), b = peak(y, 86400, 96000);
+        CHECK(k < 4 ? b < 0.5 * a : b > 2 * a, "OtaCascade k %.2f: peak %.3g then %.3g", k, a, b);
+    }
+    // self-oscillation at RESONANCE 1 with the board's calibrated coefficients
+    std::printf("OtaCascade self-oscillation at RESONANCE 1 (k %.2f, c %.2f, L %.1f, kQCal %.4f):", kQResMax, kQDrive, kQFbLim, kQCal);
+    for (double fc : {100.0, 440.0, 1000.0, 4000.0, 8000.0, 14000.0}) {
+        OtaCascade lf;
+        lf.init(kQDrive, kQFbLim);
+        lf.set_k(kQResMax);
+        float g, G;
+        q_gG((float)fc, g, G);
+        const int n = 96000;
+        std::vector<float> y(n);
+        for (int i = 0; i < n; i++) y[i] = lf.process(i == 0 ? 0.1f : 0.0f, g, G);
+        const double fr = freq_zc(y, 48000, n), p1 = peak(y, 48000, 72000), p2 = peak(y, 72000, n);
+        std::printf(" %.0f Hz -> %.4f fc peak %.3f;", fc, fr / fc, p2);
+        if (fc <= 8000) CHECK(std::fabs(fr / fc - 1) < 0.01, "OtaCascade fc %.0f: oscillates at %.4f fc", fc, fr / fc);
+        CHECK(std::fabs(p1 / p2 - 1) < 0.02 && p2 > 0.2 && p2 < 0.6, "OtaCascade fc %.0f: peak %.3f / %.3f", fc, p1, p2);
+    }
+    std::printf("\n");
+    // the level and pitch with RESONANCE (onset at 0.75)
+    std::printf("OtaCascade at 1 kHz by RESONANCE:");
+    double last = 0;
+    for (double res : {0.8, 0.9, 1.0}) {
+        OtaCascade lf;
+        lf.init(kQDrive, kQFbLim);
+        lf.set_k((float)(kQResMax * res));
+        float g, G;
+        q_gG(1000, g, G);
+        const int n = 96000;
+        std::vector<float> y(n);
+        for (int i = 0; i < n; i++) y[i] = lf.process(i == 0 ? 0.1f : 0.0f, g, G);
+        const double fr = freq_zc(y, 48000, n), p = peak(y, 72000, n);
+        std::printf(" %.1f: %.4f fc peak %.3f;", res, fr / 1000, p);
+        CHECK(p > last, "OtaCascade: level at RESONANCE %.1f (%.3f) not above the last (%.3f)", res, p, last);
+        last = p;
+    }
+    std::printf("\n");
+    // the solve against a bisection root: a swept saw + sub at RESONANCE 1, 1x and 2x
+    double err = 0;
+    for (float drive : {1.0f, 2.0f}) {
+        OtaCascade lf;
+        lf.init(kQDrive, kQFbLim);
+        lf.set_k(kQResMax);
+        SawSub src;
+        const int n = 4 * 48000;
+        for (int i = 0; i < n; i++) {
+            const double t = (double)i / n;
+            float g, G;
+            q_gG((float)(50 * std::pow(360.0, t < 0.5 ? 2 * t : 2 - 2 * t)), g, G);
+            const float x = drive * src.next();
+            const double root = ota_root(lf, x, g, G);
+            const float s1 = lf.s1;
+            lf.process(x, g, G);
+            err = std::fmax(err, std::fabs(0.5 * (lf.s1 + s1) - root));
+        }
+    }
+    std::printf("OtaCascade solve: max |y1 - root| %.2e (kNlNewton = %d; isolated samples at saw edges)\n", err, kNlNewton);
+    CHECK(err < 0.2, "OtaCascade solve error %.2e", err);
+    // what that does to the output: the same filter with the exact root at
+    // every sample (bisection, double), a swept saw + sub at 1x
+    std::printf("OtaCascade vs the exact-root filter, output rms difference / rms:");
+    for (double kk : {0.0, 3.0, (double)kQResMax}) {
+        OtaCascade lf;
+        lf.init(kQDrive, kQFbLim);
+        lf.set_k((float)kk);
+        OtaCascade ex = lf;  // its states, advanced with the exact root
+        double es[4] = {0, 0, 0, 0};
+        SawSub src;
+        double d2 = 0, r2 = 0;
+        const int n = 2 * 48000;
+        for (int i = 0; i < n; i++) {
+            const double t = (double)i / n;
+            float g, G;
+            q_gG((float)(50 * std::pow(360.0, t < 0.5 ? 2 * t : 2 - 2 * t)), g, G);
+            const float x = src.next();
+            const double y = lf.process(x, g, G);
+            ex.s1 = (float)es[0]; ex.s2 = (float)es[1]; ex.s3 = (float)es[2]; ex.s4 = (float)es[3];
+            const double r = ota_root(ex, x, g, G), H = 1.0 - G;
+            es[0] = 2 * r - es[0];
+            const double y2 = G * r + H * es[1]; es[1] = 2 * y2 - es[1];
+            const double y3 = G * y2 + H * es[2]; es[2] = 2 * y3 - es[2];
+            const double y4 = G * y3 + H * es[3]; es[3] = 2 * y4 - es[3];
+            d2 += (y - y4) * (y - y4);
+            r2 += y4 * y4;
+        }
+        const double rel = std::sqrt(d2 / r2);
+        std::printf(" k %.1f %.1e;", kk, rel);
+        CHECK(rel < (kk < 4 ? 1e-4 : 5e-3), "OtaCascade k %.1f: output %.1e from the exact-root filter", kk, rel);
+    }
+    std::printf("\n");
+    // the OTA's slew: a saw + sub (C3) through the stage-1 OTA vs linear stages
+    std::printf("OtaCascade vs linear stages, saw + sub at C3 (rms difference / rms):");
+    for (double k : {0.0, 3.0})
+        for (double fc : {300.0, 2000.0, 8000.0}) {
+            OtaCascade a, b;
+            a.init(kQDrive, kQFbLim);
+            b.init(1e-4f, kQFbLim);
+            a.set_k((float)k);
+            b.set_k((float)k);
+            SawSub s;
+            float g, G;
+            q_gG((float)fc, g, G);
+            double d2 = 0, r2 = 0;
+            for (int i = 0; i < 9600; i++) {
+                const float x = s.next();
+                const double ya = a.process(x, g, G), yb = b.process(x, g, G);
+                if (i >= 4800) { d2 += (ya - yb) * (ya - yb); r2 += yb * yb; }
+            }
+            std::printf(" k%.0f/%.0f Hz %.3f;", k, fc, std::sqrt(d2 / r2));
+        }
+    std::printf("\n");
+    // aliasing: a sine of 4.1 kHz at 2x the voice's level, cutoff 16 kHz: power
+    // off the harmonic grid below 20 kHz, relative to the fundamental
+    {
+        OtaCascade lf;
+        lf.init(kQDrive, kQFbLim);
+        float g, G;
+        q_gG(16000, g, G);
+        const int n = 65536;
+        std::vector<double> re(n), im(n, 0.0);
+        for (int i = 0; i < 2 * n; i++) {
+            const float y = lf.process(2.0f * (float)std::sin(2 * kPiD * 4100.0 * i / kFs), g, G);
+            if (i >= n) {
+                const double w = 0.5 - 0.5 * std::cos(2 * kPiD * (i - n) / n);  // Hann
+                re[i - n] = y * w;
+            }
+        }
+        fft(re, im);
+        double sig = 0, ali = 0;
+        for (int b = 1; b < n / 2; b++) {
+            const double f = (double)b * kFs / n, p = re[b] * re[b] + im[b] * im[b];
+            if (f > 20000) continue;
+            const double h = f / 4100.0, d = std::fabs(h - std::floor(h + 0.5));
+            if (d * 4100.0 < 30.0) { if (std::floor(h + 0.5) == 1) sig += p; }
+            else ali += p;
+        }
+        std::printf("OtaCascade aliasing, 4.1 kHz sine at 2x level: %.1f dB\n", 10 * std::log10(ali / sig));
+        CHECK(ali / sig < 1e-4, "OtaCascade aliasing %.1f dB", 10 * std::log10(ali / sig));
+    }
+    // bounds: a huge input at RESONANCE 1, cutoff swept to the top
+    {
+        OtaCascade lf;
+        lf.init(kQDrive, kQFbLim);
+        lf.set_k(kQResMax);
+        double pk = 0;
+        for (int i = 0; i < 96000; i++) {
+            float g, G;
+            q_gG((float)(20 + 19980 * (i % 4800) / 4800.0), g, G);
+            const float x = (i % 7 < 3 ? 1.0f : -1.0f) * 50.0f;
+            const float y = lf.process(x, g, G);
+            CHECK(std::isfinite(y), "OtaCascade: non-finite output");
+            if (!std::isfinite(y)) break;
+            pk = std::fmax(pk, std::fabs(y));
+        }
+        std::printf("OtaCascade, a +-50 square at RESONANCE 1, cutoff swept: max |y| %.1f\n", pk);
+    }
 }
 
 static void test_oscillators() {
@@ -886,12 +1093,12 @@ static void cc1(int n, int v) { qc.midi(0xB0, (uint8_t)n, (uint8_t)v); qc.tick()
 static void test_controls() {
     qc.init();
     const QuartetParams &P = qbus().P;
-    CHECK(P.wave == QW_TRI && P.sub == 0 && std::fabs(P.res - 30 / 127.0f) < 1e-6, "power-on is not preset 1 (a triangle)");
+    CHECK(P.wave == QW_TRI && P.sub == 0 && std::fabs(P.res - 26 / 127.0f) < 1e-6, "power-on is not preset 1 (a triangle)");
     CHECK(P.input == 0 && qc.fader[QF_INPUT] == 0, "the input is open at power-on");
     CHECK(P.sh_vcf == 0, "S&H on at power-on");
     // top pad 2 (note 41): sweep pad
     pad(41);
-    CHECK(P.sub == kQLvlSub && !P.noise && P.wave == QW_SAW && std::fabs(P.res - 75 / 127.0f) < 1e-6 && P.a > 1.0f && qbus().ensemble, "preset 2 not loaded");
+    CHECK(P.sub == kQLvlSub && !P.noise && P.wave == QW_SAW && std::fabs(P.res - 65 / 127.0f) < 1e-6 && P.a > 1.0f && qbus().ensemble, "preset 2 not loaded");
     // pickup: the LPF knob (7) stored at 46, physically at 20: no jump
     cc1(27, 20);
     CHECK(qc.knob[QPAGE_SOUND][QK_LPF] == 46, "LPF jumped to %d on the first move", qc.knob[QPAGE_SOUND][QK_LPF]);
@@ -1077,6 +1284,45 @@ static void test_input() {
     }
 }
 
+// Every preset sounds: a C minor 7 chord (velocity 96) through the
+// controller, the four voices and the Ensemble reaches -20 dBFS within 2 s.
+static void test_presets_audible() {
+    std::printf("presets, C minor 7 for 2 s, peak:");
+    for (int p = 0; p < kNumQPresets; p++) {
+        static QuartetCtl c;
+        static QuartetMod qm;
+        static QuartetVoice qv[kQVoices];
+        static QEnsemble ens;
+        c.init();
+        c.apply_preset(p);
+        qm.init();
+        for (int i = 0; i < kQVoices; i++) qv[i].init((uint32_t)i + 1);
+        ens.init();
+        uint32_t restart_seen = qbus().restart;
+        for (uint8_t n : {48, 51, 55, 58}) c.midi(0x90, n, 96);
+        double pk = 0;
+        for (long b = 0; b < (long)(2 * kControlRate); b++) {
+            c.tick();
+            QuartetBus &B = qbus();
+            if (B.restart != restart_seen) { restart_seen = B.restart; qm.restart(); }
+            qm.block(B.P);
+            float buf[kBlock] = {0}, ext[kBlock] = {0}, bl[kBlock], br[kBlock];
+            for (int i = 0; i < kQVoices; i++) {
+                qv[i].note = B.note[i];
+                qv[i].gate = B.gate[i];
+                qv[i].trig = B.trig[i];
+                qv[i].detune = B.detune[i];
+                qv[i].render(B.P, qm, ext, buf);
+            }
+            ens.process(B.ensemble, buf, bl, br);
+            for (int i = 0; i < kBlock; i++) pk = std::fmax(pk, std::fmax(std::fabs(bl[i]), std::fabs(br[i])));
+        }
+        std::printf(" %d %.1f dB;", p + 1, 20 * std::log10(pk));
+        CHECK(pk > 0.1, "preset %d (%s) peaks at %.3f", p + 1, kQPresets[p].name, pk);
+    }
+    std::printf("\n");
+}
+
 int main() {
     test_q_g();
     test_tanh();
@@ -1087,6 +1333,7 @@ int main() {
     test_solver();
     test_lag_vs_implicit();
     test_ladder4();
+    test_ota_cascade();
     test_oscillators();
     test_pitch();
     test_envelope();
@@ -1097,6 +1344,7 @@ int main() {
     test_assign_cards();
     test_keys();
     test_controls();
+    test_presets_audible();
     if (failures) {
         std::printf("%d failure(s)\n", failures);
         return 1;

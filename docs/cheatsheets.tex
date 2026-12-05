@@ -60,7 +60,9 @@ slot & patch & & page \\
 11 & \sheet{sh:duo}{duo} & duophonic two-oscillator synth & \pageref{sh:duo} \\
 12 & \sheet{sh:soliton}{soliton} & fields under nonlinear equations & \pageref{sh:soliton} \\
 13 & \sheet{sh:dream}{dream} & generative: it plays itself, slowly & \pageref{sh:dream} \\
-14--16 & \textmd{free} & & \\
+14 & \sheet{sh:plate}{plate} & resonant objects, struck or bowed & \pageref{sh:plate} \\
+15 & \sheet{sh:howl}{howl} & a feedback network that sings & \pageref{sh:howl} \\
+16 & \sheet{sh:prism}{prism} & spectral: noise sings a chord & \pageref{sh:prism} \\
 \end{tabularx}
 \end{card}}
 \newcommand{\cardswitching}{%
@@ -75,8 +77,8 @@ line, upload that patch alone. Without the file, the list built into each patch 
 \end{card}}
 \newcommand{\cardnotyet}{%
 \begin{card}{Not yet tried on the Launchkey (2026-12-05)}
-16 slots and the card's slot list: upload every patch again (all twelve; the switch changed in each), then try the
-PATCH pads' bottom row. pads, strings, duo and dream: measured with -runTest only (2026-12-05), not yet played. groove's BEAT page and PERFORM pads, quartet's POLY 2, UNISON 2 and voice cards, raw's new filters.
+16 slots and the card's slot list: upload every patch again (the switch changed in each), then try the
+PATCH pads' bottom row. pads, strings, duo and dream: measured with -runTest only (2026-12-05), not yet played; plate, howl and prism not yet measured. groove's BEAT page and PERFORM pads, quartet's POLY 2, UNISON 2 and voice cards, raw's new filters.
 \end{card}}
 \newcommand{\cardsetup}{%
 \begin{card}{The Launchkey set-up (Novation Components, once)}
@@ -146,6 +148,9 @@ its brightness and feedback stand in for timbre, its operator envelopes for the 
 \patchrow{duo}{LFO freq, VCF S/H<>LFO, VCF AR<>ADSR, VCF mix<>kybd, VCA AR<>ADSR, VCA gain, VCF freq, resonance}{VCO 1 / VCO 2; MOD on pot 4}{ADSR; ring/noise, VCO 1, VCO 2; porta}{VCO 1 kybd/LF, S/H trig, sync, VCF type, ring/white/pink, saw/sq 1, saw/sq 2, porta, next}
 \patchrow{soliton}{LFO rate, LFO amount, timbre, color, spice, env amt, cutoff, resonance}{FIELD / FX}{amp ADSR, mod ADSR}{as freak}
 \patchrow{dream}{drift rate, drift, timbre, color, detune, width, cutoff, resonance}{GEN / FX}{key ADSR; deep, mid, high, air}{keys mode, glide, drift shape, delay, deep, mid, high, air (on/off), next}
+\patchrow{plate}{breath rate, breath, morph, material, position, crack, bright, ring}{OBJECT / FX}{ADSR; mallet, input, bow, feed}{keys pitch/place, release, breath wave, --, mallet, input, bow/scrape, feed +/--, next}
+\patchrow{howl}{motion rate, motion, matrix, spread, spiral, width, cutoff, resonance}{NET / FX}{gain ADSR; feedback, breathe, input, drive}{flip, new seed, motion wave, delay, drone, breathe fast, input thru, saturator, next}
+\patchrow{prism}{LFO rate, LFO depth, tune, focus, shift, stretch, cutoff, resonance}{SPECTRAL / FX}{ADSR; noise, dust, saws, input}{keys, LFO target, LFO wave, delay, noise, dust, saws, input dry, next}
 }
 \newcommand{\eachtitle}{Each patch on the common ground (SOUND = pot mode 1, MOD = pot mode 2, FX = pot mode 3)}
 
@@ -188,7 +193,7 @@ its brightness and feedback stand in for timbre, its operator envelopes for the 
 \cardgestures
 \end{multicols}
 \newpage
-\begin{multicols}{2}
+\begin{multicols*}{2}% unbalanced: the cards flow, the last page's columns stay as they fall
 \cardsetup
 \cardnotyet
 \cardcommon
@@ -204,7 +209,7 @@ its brightness and feedback stand in for timbre, its operator envelopes for the 
   \end{card}}
 {\fontsize{9.6}{11}\selectfont\bfseries \eachtitle\par}\vspace{1.5mm}
 \patchrows
-\end{multicols}
+\end{multicols*}
 \else
 %---------------------------------------------------------------- A4 cover
 {\fontsize{18}{20}\selectfont\bfseries axoloti-playground}\hspace{3mm}%
@@ -254,4 +259,7 @@ its brightness and feedback stand in for timbre, its operator envelopes for the 
 \bindsheet{duo_cheatsheet}{11 duo}{sh:duo}
 \bindsheet{soliton_cheatsheet}{12 soliton}{sh:soliton}
 \bindsheet{dream_cheatsheet}{13 dream}{sh:dream}
+\bindsheet{plate_cheatsheet}{14 plate}{sh:plate}
+\bindsheet{howl_cheatsheet}{15 howl}{sh:howl}
+\bindsheet{prism_cheatsheet}{16 prism}{sh:prism}
 \end{document}

@@ -87,13 +87,38 @@
 // range: 16 Hz to 16 KHz. Maximum usable Q: 30. Resonance 1/2 to self
 // oscillate" [SM 1.9]. Control inputs: KYBD CV or the S/H mixer (or pedal),
 // S/H or LFO sine, ADSR or AR (three sliders with switches [OM]), plus the
-// FREQ slider. The modules' circuits are not in these texts. Here (assumed):
-// TYPE I = a 2-pole 12 dB/oct low-pass, raw's loaded Sallen-Key with its
-// diode gain stage (lib/raw_voice.h: K35, self-oscillating from K = 7/3);
-// TYPE II = a 4-pole 24 dB/oct ladder, quartet's Ladder4 (linear stages,
-// a memoryless limiter in the loop, self-oscillating from k = 4 exactly at
-// fc). RESONANCE: the threshold at 1/2 (as the spec), beyond it up to 1.1 x
-// the threshold. The modulation depths have no figures: KYBD 0..1 octave per
+// FREQ slider. The modules' circuits are not in these texts; since
+// 2026-12-05 they come from [40235]: P. Till's 40235 dual filter (till.com
+// /arptech/40235, 1997: schematic and notes), a board that "integrates the
+// circuitry of ... the ARP 4023 and 4035": "The 4023 is the filter found in
+// early Odyssey synthesizers (model 2800), a 2-pole (12 dB/oct) OTA-based
+// biquad design. The 4035 is a 4-pole (24 dB/oct) design built around
+// Moog's transistor ladder"; "the signal output levels in the two filter
+// modes are equal at low resonance settings ... the 4-pole mode features
+// the typical drop in passband gain"; the 2-pole's self-oscillation is
+// loud ("care should be taken"); it is trimmed to oscillate where the
+// 4-pole does. Its 2-pole schematic: two CA3080 integrators; the input
+// through 10k/100R into OTA 1, the output back into OTA 1 through
+// 61k9/100R; OTA 1's output into OTA 2 through 15k/100R; damping around
+// OTA 2 from the output (R18 15k against R22 61k9), the resonance input
+// FBK (R23 22k), and a diode pair through 8k2/470R that adds damping above
+// about 10 V. Its 4023 values are taken as the 4023's (assumed: it is a
+// re-creation). The 4075, the 4035's successor, is described as a
+// transistor ladder buffered by Norton amplifiers (forum and wiki texts;
+// not checked against a schematic). Here (lib/ladder_nl.h): TYPE I =
+// OtaSvf, the two OTA integrators with the cubic tanh stand-in at each
+// input, the damping, the resonance and the diode path, the drives from
+// those resistors (OTA 2 driven 4.1 x OTA 1; z = 1.27 at the diode knee);
+// pass band 1 at every RESONANCE, Q 1.32 at RESONANCE 0 (R18, R22 against
+// R8). At the knee OTA 2 saturates, so the oscillation runs low (0.658 fc
+// uncalibrated: kDuoCal1 corrects it at RESONANCE 1, within 1 % from 100 Hz
+// to 8 kHz; near the threshold it runs up to 6 % sharp, as a level-
+// dependent OTA loop does). TYPE II = TransistorLadder, the ladder's input
+// pair (the stage that sees input minus feedback) saturating, four linear
+// stages: in tune at every level (a memoryless non-linearity in the loop),
+// pass band 1/(1 + k). RESONANCE: the threshold at 1/2 (as the spec);
+// beyond it TYPE II's feedback rises to 1.1 x the threshold and TYPE I's
+// damping falls to -0.1 q0 (assumed). The modulation depths have no figures: KYBD 0..1 octave per
 // octave, S/H and S/H mixer +-3 octaves per unit, LFO +-3 octaves, the
 // envelopes 0..+10 octaves (assumed; 10 V at 1 V/oct for a full envelope).
 // The ladder's pass band drops with resonance (no compensation), as in a
@@ -141,8 +166,9 @@
 #include <stdint.h>
 
 #include "freak_dsp.h"
-#include "raw_voice.h"      // Halfband, raw_g, K35 and its diode table, blep_r
-#include "quartet_voice.h"  // Ladder4, q_G
+#include "raw_voice.h"      // Halfband, raw_g, raw_G, blep_r, RawRng
+#include "quartet_voice.h"  // q_G
+#include "ladder_nl.h"      // OtaSvf (TYPE I), TransistorLadder (TYPE II)
 
 namespace freak {
 
@@ -152,8 +178,29 @@ const int kDuoSub = 4;                          // 48 kHz samples per control up
 const float kDuoCtlRate = kSampleRate / kDuoSub;  // 12 kHz
 const float kDuoMaxDt = 0.45f;                  // phase step per 96 kHz sample (43 kHz)
 const float kDuoLvl = 0.5f;                     // mixer: a source at full level
-const float kDuoK35Max = 1.1f * 7.0f / 3.0f;    // TYPE I feedback at RESONANCE 1
-const float kDuoLadMax = 1.1f * 4.0f;           // TYPE II feedback at RESONANCE 1
+// TYPE I, the two-integrator OTA filter (lib/ladder_nl.h OtaSvf; the values
+// from the 40235 schematic's 2-pole section, see the header): q0 the
+// damping at RESONANCE 0 (R18/R22 against R8: Q 1.32), the diode knee and
+// slope (R17, R9, D1/D2), the OTAs' drives (OTA 2 sees R8/R6 = 4.1 x what
+// OTA 1 sees through R3/R1, and z = 1.27 at the knee: 10 V x 0.0066 / 52 mV).
+// The knee sits at 1.2 here (about 2.4 x one VCO at full: "care should be
+// taken" with the 2-pole's self-oscillation, the 40235 notes). RESONANCE 1
+// takes q to -0.1 q0 (assumed). kDuoCal1: the self-oscillation's pitch at
+// RESONANCE 1 over the cutoff without calibration (measured, test_duo); the
+// coefficient is divided by it, as the 40235's 2-pole is trimmed to
+// oscillate where the 4-pole does.
+const float kDuoQ0 = 0.757f;
+const float kDuoQMin = -0.1f * kDuoQ0;
+const float kDuoKnee = 1.2f;
+const float kDuoDiode = 1.5f;
+const float kDuoOta2 = 1.27f / kDuoKnee;
+const float kDuoOta1 = 0.2437f * kDuoOta2;
+const float kDuoCal1 = 0.6579f;
+// TYPE II, the transistor ladder (TransistorLadder): the input pair's drive
+// (assumed: a full source, 0.5, gives z = 0.15; the oscillation at
+// RESONANCE 1 peaks near 0.45) and the feedback at RESONANCE 1.
+const float kDuoLadDrive = 0.3f;
+const float kDuoLadMax = 1.1f * 4.0f;
 const float kDuoCutLo = 16.0f;                  // Hz at FREQ 0 [SM 1.9]
 const float kLog2_3 = 1.58496250f;              // ADSR attack: aimed at 1.5, cut at 1
 const float kLog2_20 = 4.32192809f;             // AR attack: 95 %
@@ -225,6 +272,16 @@ struct DuoEvent {
     int kind;
 };
 
+// a >= b and a < b for non-negative finite floats with no -0: their bit
+// patterns order as unsigned integers (sign 0, then exponent, then
+// mantissa), so the integer compare is exact and avoids the M4's VMRS stall
+// (raw's lesson). DuoOsc's phases and widths qualify: phases are sums of
+// +0 or positive values and positive steps, or x - 1 for x >= 1 (+0 at
+// x = 1 in round-to-nearest); widths are clamped to [0.05, 0.95].
+inline uint32_t duo_bits(float x) { union { float f; uint32_t u; } b; b.f = x; return b.u; }
+inline bool duo_ge(float a, float b) { return duo_bits(a) >= duo_bits(b); }
+inline bool duo_lt(float a, float b) { return duo_bits(a) < duo_bits(b); }
+
 struct DuoOsc {
     float p1, p2;      // phases [0, 1)
     bool hi1, hi2;     // pulse states (high on [0, w))
@@ -257,12 +314,12 @@ struct DuoOsc {
         int ne = 0;
         // VCO1
         float q1 = p1 + dt1;
-        const bool wrap1 = q1 >= 1.0f;
+        const bool wrap1 = duo_ge(q1, 1.0f);
         if (wrap1) {
             q1 -= 1.0f;
             ev_add(ev, ne, q1 * id1, DE_W1, 0.0f);
-            if (q1 >= w1) ev_add(ev, ne, (q1 - w1) * id1, DE_F1, 0.0f);
-        } else if (p1 < w1 && q1 >= w1) {
+            if (duo_ge(q1, w1)) ev_add(ev, ne, (q1 - w1) * id1, DE_F1, 0.0f);
+        } else if (duo_lt(p1, w1) && duo_ge(q1, w1)) {
             ev_add(ev, ne, (q1 - w1) * id1, DE_F1, 0.0f);
         }
         // VCO2: natural edges, and the sync reset at VCO1's edge
@@ -270,23 +327,23 @@ struct DuoOsc {
         if (sync && wrap1) {
             const float dw = clampf(q1 * id1, 0.0f, 1.0f);  // VCO1's edge, dw samples ago
             float rph = p2 + (1.0f - dw) * dt2;             // VCO2's phase at that instant
-            if (rph >= 1.0f) {                              // a natural edge before it
+            if (duo_ge(rph, 1.0f)) {                              // a natural edge before it
                 rph -= 1.0f;
                 ev_add(ev, ne, dw + rph * id2, DE_W2, 0.0f);
-                if (rph >= w2) ev_add(ev, ne, dw + (rph - w2) * id2, DE_F2, 0.0f);
-            } else if (p2 < w2 && rph >= w2) {
+                if (duo_ge(rph, w2)) ev_add(ev, ne, dw + (rph - w2) * id2, DE_F2, 0.0f);
+            } else if (duo_lt(p2, w2) && duo_ge(rph, w2)) {
                 ev_add(ev, ne, dw + (rph - w2) * id2, DE_F2, 0.0f);
             }
             ev_add(ev, ne, dw, DE_R2, 2.0f * rph);  // the saw 1 - 2 rph jumps to 1
             q2 = dw * dt2;
-            if (q2 >= w2) ev_add(ev, ne, (q2 - w2) * id2, DE_F2, 0.0f);
+            if (duo_ge(q2, w2)) ev_add(ev, ne, (q2 - w2) * id2, DE_F2, 0.0f);
         } else {
             q2 = p2 + dt2;
-            if (q2 >= 1.0f) {
+            if (duo_ge(q2, 1.0f)) {
                 q2 -= 1.0f;
                 ev_add(ev, ne, q2 * id2, DE_W2, 0.0f);
-                if (q2 >= w2) ev_add(ev, ne, (q2 - w2) * id2, DE_F2, 0.0f);
-            } else if (p2 < w2 && q2 >= w2) {
+                if (duo_ge(q2, w2)) ev_add(ev, ne, (q2 - w2) * id2, DE_F2, 0.0f);
+            } else if (duo_lt(p2, w2) && duo_ge(q2, w2)) {
                 ev_add(ev, ne, (q2 - w2) * id2, DE_F2, 0.0f);
             }
         }
@@ -316,7 +373,7 @@ struct DuoOsc {
         }
         // a width that moved past the phase flips a pulse with no edge in
         // time: a step now (rare under PWM; unsmoothed)
-        const bool h1n = p1 < w1, h2n = p2 < w2;
+        const bool h1n = duo_lt(p1, w1), h2n = duo_lt(p2, w2);
         if (h1n != hi1 || h2n != hi2) {
             const bool x0 = hi1 != hi2;
             const float r0 = blep_r(0.0f);
@@ -368,8 +425,8 @@ const float kDuoFloor = 1e-4f;  // -80 dB of noise at the VCF's input: its self-
 struct DuoVoice {
     HalfbandCoefs hc;
     Halfband dec;
-    K35 k35;
-    Ladder4 lad;
+    OtaSvf svf;            // TYPE I
+    TransistorLadder lad;  // TYPE II
     DuoOsc osc;
     DuoAdsr adsr;
     float ar;              // the AR's value
@@ -391,10 +448,9 @@ struct DuoVoice {
 
     void init() {
         raw_halfband_design(hc);
-        raw_diode_build();  // the TYPE I filter's diode table (bss)
         dec.init();
-        k35.init();
-        lad.init();
+        svf.init(kDuoOta1, kDuoOta2, kDuoKnee, kDuoDiode);
+        lad.init(kDuoLadDrive);
         osc.init();
         adsr.init();
         ar = 0.0f;
@@ -419,19 +475,21 @@ struct DuoVoice {
         return clampf(440.0f * fast_exp2((note - 69.0f) * (1.0f / 12.0f)) / kDuoRate, 1e-7f, kDuoMaxDt);
     }
 
-    // The filter coefficient at the oversampled rate: g = tan for TYPE I,
-    // G = g/(1 + g) for TYPE II (raw's clamps keep fc in [5 Hz, 22 kHz]).
+    // The filter coefficient at the oversampled rate: g = tan / kDuoCal1 for
+    // TYPE I, G = g/(1 + g) for TYPE II (raw's clamps keep fc in [5 Hz,
+    // 22 kHz]).
     static float vcf_coef(int type, float oct) {
         const float fc = kDuoCutLo * fast_exp2(clampf(oct, -2.0f, 10.5f));
-        return type == DUO_TYPE1 ? raw_g(fc) : raw_G(fc);
+        return type == DUO_TYPE1 ? raw_g(fc) * (1.0f / kDuoCal1) : raw_G(fc);
     }
-    // The feedback for RESONANCE r: the threshold at r = 1/2, then up to
-    // 1.1 x the threshold at r = 1.
+    // RESONANCE r: TYPE II's feedback k, the threshold 4 at r = 1/2, then
+    // up to 1.1 x it at r = 1; TYPE I's damping q, from q0 at r = 0 to 0 at
+    // r = 1/2 (the threshold: "Resonance 1/2 to self oscillate" [SM 1.9]),
+    // then to kDuoQMin at r = 1.
     static float feedback(int type, float r) {
         r = clampf(r, 0.0f, 1.0f);
-        const float th = type == DUO_TYPE1 ? 7.0f / 3.0f : 4.0f;
-        const float top = type == DUO_TYPE1 ? kDuoK35Max : kDuoLadMax;
-        return r <= 0.5f ? th * 2.0f * r : th + (top - th) * (2.0f * r - 1.0f);
+        if (type == DUO_TYPE1) return r <= 0.5f ? kDuoQ0 * (1.0f - 2.0f * r) : kDuoQMin * (2.0f * r - 1.0f);
+        return r <= 0.5f ? 8.0f * r : 4.0f + (kDuoLadMax - 4.0f) * (2.0f * r - 1.0f);
     }
 
     // One block of kBlock samples at 48 kHz; in: the external input (48 kHz).
@@ -452,14 +510,13 @@ struct DuoVoice {
         const float lin = clampf(b.input, 0.0f, 1.0f);
         const int type = b.vcf_type == DUO_TYPE2 ? DUO_TYPE2 : DUO_TYPE1;
         if (type != type_prev) {  // a filter switched in starts from rest
-            k35.init();
-            lad.init();
+            svf.init(kDuoOta1, kDuoOta2, kDuoKnee, kDuoDiode);
+            lad.init(kDuoLadDrive);
             dt1 = 0.0f;  // and the interpolation restarts (below)
             type_prev = type;
         }
         const float kfb = feedback(type, b.res);
         lad.set_k(kfb);
-        const float stage1 = kRawStage, inv_stage1 = 1.0f / raw_phi(kRawStage);
         const bool hp_on = b.hpf_hz > kDuoCutLo;
         const float Ghp = q_G(clampf(b.hpf_hz, kDuoCutLo, 16000.0f));  // 48 kHz one-pole
         const float mixc = 2.0f * kPi * 5.0f / kDuoRate;                 // coupling: 5 Hz
@@ -566,13 +623,7 @@ struct DuoVoice {
                     // the VCF
                     float gnow = gv;
                     if (audio_fv) gnow = vcf_coef(type, voct + b.f_shmix * shm);
-                    if (type == DUO_TYPE1) {
-                        K35Coef c;
-                        k35_coef(c, gnow);
-                        y2[o] = k35.lp(stage1 * x, c, kfb) * inv_stage1;
-                    } else {
-                        y2[o] = lad.process(x, gnow);
-                    }
+                    y2[o] = type == DUO_TYPE1 ? svf.process(x, gnow, kfb) : lad.process(x, gnow);
                 }
                 float y = dec.process(hc, y2[0], y2[1]);
                 // HPF (48 kHz, one pole, no resonance)

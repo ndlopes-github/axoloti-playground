@@ -1,0 +1,60 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="plate_cycles" uuid="59ffbcba-ecaf-42b9-8cdb-f1b018d06fec">
+      <sDescription>Development aid: CPU cycles (DWT cycle counter, minimum over 400 blocks) of the plate engine for one 16-sample block: the render with every object silent, 4 objects ringing (every mode), 4 objects bowed and fed back, 4 bowed + fed back + scraped + the input; a full coefficient update of one object; the controller's tick. One line to the patcher log, for -runTest.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets/>
+      <displays/>
+      <params/>
+      <attribs/>
+      <includes>
+         <include>../../lib/plate_ctl.h</include>
+      </includes>
+      <code.declaration><![CDATA[freak::PlateCtl pc;
+freak::PlateEngine e0, e4, eb, ew;
+freak::PlateBus b0, b4, bb, bw;
+float l[16], r[16], in[16];
+volatile float sink;
+uint32_t blocks, c_idle, c_4, c_b, c_w, c_upd, c_tick;]]></code.declaration>
+      <code.init><![CDATA[CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+pc.init();
+pc.knob[freak::PLPAGE_OBJECT][freak::PO_MODES] = 127;
+pc.knob[freak::PLPAGE_SOUND][freak::PK_RING] = 110;
+pc.knob[freak::PLPAGE_OBJECT][freak::PO_SIZE] = 40;
+pc.geo = freak::PG_DRUM;
+pc.fader[freak::PF_MALLET] = 110;
+pc.fader[freak::PF_A] = 0; pc.fader[freak::PF_S] = 127;
+pc.publish();
+b0 = freak::plbus();
+for (int i = 0; i < freak::kPlVoices; i++) pc.key_on(48 + 5 * i);
+pc.publish();
+b4 = freak::plbus();
+pc.fader[freak::PF_BOW] = 110; pc.fader[freak::PF_FEED] = 90;
+pc.knob[freak::PLPAGE_OBJECT][freak::PO_PRESS] = 100;
+pc.publish();
+bb = freak::plbus();
+pc.fader[freak::PF_INPUT] = 110; pc.in_open = true; pc.perf[freak::PPERF_SCRAPE] = 0.8f;
+pc.publish();
+bw = freak::plbus();
+e0.init(); e4.init(); eb.init(); ew.init();
+for (int i = 0; i < 16; i++) in[i] = 0.1f * (float)((i & 3) - 1);
+blocks = 0;
+c_idle = c_4 = c_b = c_w = c_upd = c_tick = 0xFFFFFFFFu;]]></code.init>
+      <code.krate><![CDATA[blocks++;
+#define MINC(var, code) { const uint32_t t0 = DWT->CYCCNT; code; const uint32_t d = DWT->CYCCNT - t0; if (d < var) var = d; }
+if (blocks < 400) {
+   MINC(c_idle, e0.render(b0, in, l, r));
+   if (blocks > 8) { MINC(c_4, e4.render(b4, in, l, r)); } else e4.render(b4, in, l, r);
+   if (blocks > 8) { MINC(c_b, eb.render(bb, in, l, r)); } else eb.render(bb, in, l, r);
+   if (blocks > 8) { MINC(c_w, ew.render(bw, in, l, r)); } else ew.render(bw, in, l, r);
+   MINC(c_upd, for (int m = 0; m < freak::kPlModes; m++) e4.update_mode(e4.v[0], m, b4.P));
+   MINC(c_tick, pc.tick());
+   sink = l[3] + r[5];
+}
+if (blocks == 420)
+   LogTextMessage("plate cycles per 16-sample block (min): render, silent %d | 4 ringing %d | 4 bowed + fed back %d | + scraped + input %d | one object's %d modes updated %d | controller tick %d",
+      c_idle, c_4, c_b, c_w, freak::kPlModes, c_upd, c_tick);]]></code.krate>
+   </obj.normal>
+</objdefs>

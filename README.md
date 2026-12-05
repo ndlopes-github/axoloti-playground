@@ -22,7 +22,9 @@ share one layout.
 | 11 | **duo** | duophonic two-oscillator synth: sync, a ring modulator, sample and hold, a filter in two types | 2 | [listen](docs/audio/duo.mp3) |
 | 12 | **soliton** | three voices, each a wave field under a nonlinear equation | 3 | [listen](docs/audio/soliton.mp3) |
 | 13 | **dream** | generative: plays by itself, slowly, with no beat; a touch sets the harmony | 12 | [listen](docs/audio/dream.mp3) |
-| 14–16 | free | | | |
+| 14 | **plate** | resonant objects by modal synthesis: struck, bowed, scraped, fed the input or fed back | 4 | [listen](docs/audio/plate.mp3) |
+| 15 | **howl** | a feedback network that sings by itself: six loops tuned by the keys | 6 loops | [listen](docs/audio/howl.mp3) |
+| 16 | **prism** | spectral sculpture: noise, clicks, saws or the input sing the chord you hold | 6 saws | [listen](docs/audio/prism.mp3) |
 
 The printed reference is [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf): a
 cover page with the shared layout, then a short manual for each instrument.
@@ -244,7 +246,9 @@ Each instrument has a full map on its cheat-sheet pages. Presets marked
 analog-style polysynth: a VCO (triangle at power-on, square, pulse in four widths,
 PWM, saw), a sub-oscillator in four levels, noise and the audio input (the
 INPUT fader: each held key filters the input through its voice), a 1-pole
-high-pass and a 4-pole low-pass that self-oscillates at the cutoff in tune.
+high-pass and a 4-pole low-pass of four OTA stages (since 2026-12-05 the first
+slews loud edges as an OTA does; it self-oscillates from RESONANCE 3/4, as the
+service notes calibrate it, and on its cutoff at full resonance).
 One ADSR per voice drives the cutoff (either polarity) and the VCA, or the
 VCA follows the gate. One LFO with a delay, a sample-and-hold on the cutoff,
 the Ensemble (a stereo chorus), POLY or UNISON, portamento. No arpeggiator
@@ -435,14 +439,16 @@ presets, dry.
 plays VCO1, the highest VCO2 (one key plays both). Saw and pulse with PWM,
 VCO2 hard-synced on demand, a digital ring modulator (the XOR of the two
 pulses), white and pink noise, a three-slider mixer with a source switch
-under each fader, a resonant low-pass in two types (2-pole 12 dB, 4-pole
-24 dB; it whistles on its own from RESONANCE 1/2), a fixed high-pass, the
+under each fader, a resonant low-pass in two types (since 2026-12-05 TYPE I
+is the first module's 2-pole OTA filter, two saturating OTA integrators that
+keep the bass and whistle loudly, and TYPE II a 4-pole transistor ladder whose
+bass thins with resonance; both whistle from RESONANCE 1/2), a fixed high-pass, the
 AR or the ADSR on the VCA, an LFO that restarts at each key, a sample and
 hold with lag, portamento on the low key. Four knob pages (the fourth on
 pot mode 4, CC 81–88, as groove's BEAT page); two-sided knobs replace the
 original's slider switches. No effects, no velocity. Presets not tuned by
-ear. Board (2026-12-05): idle 66 %, two keys 62.5 %, the costliest settings
-77–77.5 %.
+ear. Board (2026-12-05, before the new filters; not yet re-measured): idle
+66 %, two keys 62.5 %, the costliest settings 77–77.5 %.
 
 Listen: [`docs/audio/duo.mp3`](docs/audio/duo.mp3) (0:45): the eight
 presets, dry.
@@ -478,6 +484,55 @@ Board (2026-12-05): idle 48 %, densest 57 %, every voice sounding 79 %
 Listen: [`docs/audio/dream.mp3`](docs/audio/dream.mp3) (1:28): the presets
 playing by themselves, rendered **through the patch's delay and reverb**
 (unlike the other demos: a generative patch is mostly its tails).
+
+### 14 plate
+
+`patches/plate/plate_v1.axp`. A resonant-object sculpture by modal
+synthesis: each key strikes its own copy of an object tuned to it (four at
+once; PLACE turns the keyboard into one object's surface, edge to middle).
+Track ◀ ▶ picks the geometry (string, bar, drum, plate, bell, stretched,
+squeezed, chaos); MORPH (or the MOD wheel) bends it towards the next one
+while it rings; MATERIAL, POSITION, CRACK and a slow BREATH reshape it.
+Struck by a mallet (single, bounce, roll), bowed, scraped, fed with the
+audio input, or fed back into itself until it sings. Presets not tuned by
+ear; DSP not yet measured.
+
+Listen: [`docs/audio/plate.mp3`](docs/audio/plate.mp3) (0:45): the eight
+presets, dry.
+
+### 15 howl
+
+`patches/howl/howl_v1.axp`. A feedback network that sings by itself, as a
+mixing desk patched back into its own inputs. Six channels, each a delay
+line tuned by the keys, a band-pass and a saturator (soft, diode, fold,
+hard), feed themselves and, through a coupling that morphs from pairs to a
+ring to all-to-all to random, each other. Up to three keys set the notes
+(two channels each, the second SPREAD away) and strike them. Faders 1–4
+shape the feedback, not the level, so a held key blooms into a howl and
+dies away when released; DRONE lets it sing alone. A spiral (a frequency
+shift in one loop), warp, breathing (it chokes when loud and swells back),
+FLIP (an octave down, hollow), the audio input through the loops. No
+reverb: the network makes its own space. Presets not tuned by ear; DSP not
+yet measured.
+
+Listen: [`docs/audio/howl.mp3`](docs/audio/howl.mp3) (1:04): the eight
+presets, dry, each fading in and out.
+
+### 16 prism
+
+`patches/prism/prism_v1.axp`. Spectral sculpture: noise, clicks, six saw
+voices and the board's input go through a short-time Fourier transform
+(1024 points, 46.9 Hz bins), are reshaped bin by bin and resynthesised.
+The keys set a comb (the notes of the last gesture, latched) and TUNE pulls
+the spectrum onto its partials, so noise, clicks or anything plugged in
+sing your chord. Track ◀ ▶ chooses the partials: harmonic, odd, octaves,
+fifths, bell, stiff string. FREEZE holds a spectrum; BLUR, SUSTAIN, SMEAR,
+GATE, SHIFT, STRETCH, a spectral low-pass with a peak, TILT and WIDTH shape
+it. Latency 26 ms; above 18 kHz it is silent. Presets not tuned by ear; DSP
+not yet measured.
+
+Listen: [`docs/audio/prism.mp3`](docs/audio/prism.mp3) (0:52): the eight
+presets, dry.
 
 ---
 
@@ -546,12 +601,15 @@ count CPU cycles with the DWT counter.
 | 128-point real FFT / complex FFT (CMSIS radix 8, firmware bit reversal) | 5,700 / 9,300 cycles (radix 2 before: 14,000 / 22,000) | |
 | `aeolian_v1` (8 strings, stereo delay, reverb), constant | 75.5 % (104.5 % before the string loop was rewritten) | 20.8 KB |
 | `raw_v1` (mono voice at 96 kHz, mono delay, reverb), constant | 72–80 % (by preset; most with VCO2 on ring; the diode filters, 2026-12-03; 70.5–79.5 % with the former filters) | 23.4 KB |
-| `quartet_v1`, idle / four voices / every source, full resonance, Ensemble | 11 % / 70 % / 73 % (2026-12-03, with the triangle, the input and the voice cards; 8.5 % / 64.5 % / 72 % before them) | 21.9 KB |
+| `quartet_v1`, idle / four voices / every source, full resonance, Ensemble | 11 % / 70 % / 73 % (2026-12-03, with the triangle, the input and the voice cards; 8.5 % / 64.5 % / 72 % before them). Filter changed 2026-12-05 (OTA stage): estimated +11 %, DSP not yet re-measured | 22.3 KB |
 | `westcoast_v1`, idle / four voices held (gate open) | 13 % / 74.5 % | 15.3 KB |
 | `pads_v1`, idle / five voices held in one table / all five struck again together every 43 ms, each crossfading (`bench_pads/held8`, `restrike`; 2026-12-05) | 38.5 % / 64 % / 85 % (six voices: 68.5 % / 95 %) | 30.8 KB |
 | pads voice, per block (`bench_pads/cycles`) / one table build | 2,919 cycles, crossfading 4,914 (first version 4,584) / 75 M cycles (inverse FFT 59.8 M; 0.6 s a table while playing) | |
 | `strings_v1`, idle / chord / 8 keys / all 12 key slots, every section, deepest ensemble, delay (`bench_strings`, 2026-12-05) | 49.5 % / 59.5 % / 72 % / 83 % (16 slots: 100.5 % at first, 93.5 % after the saw and section loops were sped up) | 24.2 KB |
-| `duo_v1`, idle / two keys / the costliest settings, TYPE I and II (`bench_duo`, 2026-12-05) | 66 % / 62.5 % / 77–77.5 % | 26.7 KB |
+| `duo_v1`, idle / two keys / the costliest settings, TYPE I and II (`bench_duo`, 2026-12-05) | 66 % / 62.5 % / 77–77.5 %. Filters changed later on 2026-12-05 (and the controller publishes only after a change): DSP not yet re-measured | 26.4 KB |
+| `plate_v1` (`patches/bench_plate/`) | not yet measured (estimate 57 / 70 / 77 % struck / bowed / worst) | 30.9 KB (offline) |
+| `howl_v1` (`patches/bench_howl/`) | not yet measured (estimate 46–52 % typical, 57–66 % worst) | 28.9 KB (offline) |
+| `prism_v1` (`patches/bench_prism/`) | not yet measured (estimate 72–77 %) | 36.8 KB (offline) |
 | `dream_v1`, idle / densest / every voice sounding, delay (`bench_dream`, 2026-12-05) | 48 % / 57 % / 79 % (sixteen voices: 91.5 %) | 24.0 KB |
 | `dexed_v1`, idle (delay + reverb) / six voices held + delay (`bench_dexed/held8`, Mark I; `held8_modern`) | 34 % / 84.5 % Mark I, 82 % Modern (eight voices on Modern: 95.5 %; without the reverb, idle 12 %) | 39.0 KB |
 | FM voice, per 16-sample block / per note-on (`bench_dexed/cycles`) | Modern 2,400–5,900 / 2,700–3,900 cycles (before the msfa changes: 2,700–6,400 / 18,300–44,900, a double exp and log per operator at note-on); Mark I 3,800–5,900 (5,100–8,800 before its branch-free sine) | |
@@ -594,13 +652,16 @@ count CPU cycles with the DWT counter.
 | `tests/test_aeolian.cpp`, `tests/render_aeolian.cpp`, `objects/dev/aeolian_cycles.axo` | Tests against exact results (tuning, ring time, the van der Pol limit cycle at the Strouhal frequency, lock-in and its hysteresis, the gusts' statistics, bounds, mapping), a preset renderer (`make render_aeolian`, with a `probe` mode), and cycle counts on the board. |
 | `lib/raw_voice.h`, `lib/raw_ctl.h`, `objects/raw_*.axo` | The raw monosynth: band-limited oscillators (PolyBLEP, PolyBLAMP), the diode filters (zero-delay feedback, the diode stage as a table of its exact curve, a scalar solve per sample, its uniqueness and stability arguments in the comments), the half-band decimator, the envelopes; its Launchkey mapping (the single source of truth for the raw cheat sheet) and objects. |
 | `tests/test_raw.cpp`, `tests/render_raw.cpp`, `objects/dev/raw_cycles.axo`, `patches/bench_raw/` | Tests against exact results (the filters against the bilinear transform, the self-oscillation threshold and amplitude, the solve, the decimator's bands, aliasing, envelope timing, the mono key logic, the mapping), a preset renderer (`make render_raw`, with a `probe` mode), cycle counts on the board and the DSP-load benchmarks. |
-| `lib/quartet_voice.h`, `lib/quartet_ctl.h`, `objects/quartet_*.axo` | The quartet voices: 4-point BLEP oscillators and the flip-flop sub, the 4-pole low-pass (linear zero-delay stages, the diode-like limiter solved per sample with exactly one root, its stability argument; and the full OTA model with saturating stages kept as a host reference), ADSR and gate, LFO, S&H, the Ensemble; its Launchkey mapping (the single source of truth for the quartet cheat sheet), voice assignment, presets and objects. |
+| `lib/quartet_voice.h`, `lib/quartet_ctl.h`, `objects/quartet_*.axo` | The quartet voices: 4-point BLEP oscillators and the flip-flop sub, the 4-pole low-pass (since 2026-12-05 lib/ladder_nl.h's OtaCascade: the first OTA stage saturating, solved with the limited feedback, exactly one root, its boundedness argument; the 2026-12-03 linear-stage version and the full OTA model kept as references), ADSR and gate, LFO, S&H, the Ensemble; its Launchkey mapping (the single source of truth for the quartet cheat sheet), voice assignment, presets and objects. |
 | `tests/test_quartet.cpp`, `tests/render_quartet.cpp`, `objects/dev/quartet_cycles.axo`, `patches/bench_quartet/` | Tests against exact results (the low-pass against the bilinear ladder, the threshold k = 4, self-oscillation at the cutoff, the solve, the full model against a double-precision implicit solve, aliasing, envelope timing, the Ensemble, key assignment, presets, pickup), a scene renderer (`make render_quartet`), cycle counts on the board and the DSP-load benchmarks. |
 | `lib/west_voice.h`, `lib/west_ctl.h`, `objects/west_*.axo`, `tests/test_west.cpp` | The westcoast voices (complex oscillator, wavefolder, vactrol low-pass gate, function generator, drift; 96 kHz with one shared decimator), its Launchkey mapping and objects, and tests against exact results (the folder's harmonics against Bessel functions, through-zero FM sidebands, every preset audible). |
 | `patches/slots.txt` | The switcher's slot list, written to the card as `/slots.txt` by every patch's upload (a file-depends of `objects/patch_switch.axo`). |
 | `lib/pads_ctl.h`, `lib/pads_voice.h`, `lib/pads_build.h`, `lib/pads_build_board.h`, `lib/pad_fft.h`, `objects/pads_*.axo`, `tests/test_pads.cpp`, `tests/render_pads.cpp`, `patches/bench_pads/`, `mk/pads.mk` | The pads patch: the controller, the voices, the PADsynth table builder (spectrum, a real inverse FFT of 2^17 points, the board thread), tests and the demo render. |
 | `lib/strings_ctl.h`, `lib/strings_voice.h`, `objects/strings_*.axo`, `objects/dev/strings_cycles.axo`, `tests/test_strings.cpp`, `tests/render_strings.cpp`, `patches/bench_strings/`, `mk/strings.mk` | The strings patch: the divide-down clocks, the per-key envelopes, the sections, the three-phase ensemble; tests and the demo render. |
-| `lib/duo_voice.h`, `lib/duo_ctl.h`, `objects/duo_*.axo`, `tests/test_duo.cpp`, `tests/render_duo.cpp`, `mk/duo.mk` | The duo patch: two oscillators with time-ordered BLEP events (saw, pulse, sync, the XOR ring), noise, sample and hold, the two filter types, AR and ADSR, the duophonic keyboard and portamento memory; tests and the demo render. |
+| `lib/duo_voice.h`, `lib/duo_ctl.h`, `lib/ladder_nl.h`, `objects/duo_*.axo`, `tests/test_duo.cpp`, `tests/duo_ctl_ref.h`, `tests/duo_osc_ref.h`, `tests/render_duo.cpp`, `mk/duo.mk` | The duo patch: two oscillators with time-ordered BLEP events (saw, pulse, sync, the XOR ring), noise, sample and hold, the two filter types (lib/ladder_nl.h: the 2-pole OTA filter and the transistor ladder, shared with quartet's OTA cascade), AR and ADSR, the duophonic keyboard and portamento memory; tests (with frozen copies of the controller and the oscillators, which the current ones must match bit for bit) and the demo render. |
+| `lib/plate_voice.h`, `lib/plate_ctl.h`, `objects/plate_*.axo`, `objects/dev/plate_cycles.axo`, `tests/test_plate.cpp`, `tests/render_plate.cpp`, `patches/bench_plate/`, `mk/plate.mk` | The plate patch: four voices of twenty modes as decaying phasors (geometries, morph, the exciters: mallet, bow, scrape, input, feedback), its controller; tests and the demo render. |
+| `lib/prism_fft.h`, `lib/prism_engine.h`, `lib/prism_ctl.h`, `objects/prism_*.axo`, `objects/dev/prism_cycles.axo`, `tests/test_prism.cpp`, `tests/render_prism.cpp`, `patches/bench_prism/`, `mk/prism.mk` | The prism patch: the STFT (1024 points, hop 256), the bin-by-bin engine (tune to the comb, freeze, blur, smear, gate, shift, stretch), the sources and controller; tests and the demo render. |
+| `lib/howl_net.h`, `lib/howl_ctl.h`, `objects/howl_*.axo`, `objects/dev/howl_cycles.axo`, `tests/test_howl.cpp`, `tests/render_howl.cpp`, `patches/bench_howl/`, `mk/howl.mk` | The howl patch: six feedback channels (delay line, damping, band-pass at the note, saturator) coupled by a morphing matrix, the output limiter and DC blocker; its controller; tests and the demo render. |
 | `lib/dream_gen.h`, `lib/dream_voice.h`, `lib/dream_ctl.h`, `objects/dream_*.axo`, `tests/test_dream.cpp`, `tests/render_dream.cpp`, `mk/dream.mk` | The dream patch: the generator (eight loops in four layers, the harmony mask), sixteen phase-modulation voices, the controller; tests (note rate, gaps, determinism) and the demo render (with the Elements reverb: needs the firmware tree). |
 | `lib/patch_switch.h`, `objects/patch_switch.axo`, `tests/test_switch.cpp` | The patch switcher (in every patch): a pad in the PATCH pad mode (top row slots 1–8, bottom row 9–16), or hold both buttons left of the pads + a pad; it reads `/slots.txt` at each switch (the parser is host-tested; the reader runs from SRAM3), tested on the host; the object checks the card and calls the firmware's `LoadPatch` from k-rate code. |
 | `objects/dev/sd_list.axo`, `load_test.axo`, `patches/dev/switch_test.axp` | Read-only card listing, a load-by-file-name test, and the switcher alone (send it the gesture over USB MIDI with `amidi` during `-runTest`). |

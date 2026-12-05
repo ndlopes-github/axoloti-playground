@@ -1,0 +1,344 @@
+% howl manual: three landscape A4 pages on the sheet template (as strings').
+% Slot 15, in the binder:  make howl_sheet or make cheatsheet
+% Every number here comes from lib/howl_ctl.h and lib/howl_net.h (values
+% printed from that code; measurements from tests/test_howl.cpp).
+\documentclass{article}
+\newcommand{\sheetname}{howl}
+\newcommand{\sheetdate}{v1 \textperiodcentered{} 2026-12-05}
+\newcommand{\sheetpages}{3}
+\input{sheet_layout}% A4 landscape, or the iPad page: make howl_sheet
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[default]{sourcesanspro}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.2mm}
+
+\definecolor{ink}{RGB}{30,30,30}
+\definecolor{snd}{RGB}{20,20,20}       % SOUND page (pot mode 1)
+\definecolor{netc}{RGB}{0,130,120}     % NET page (pot mode 2)
+\definecolor{fxc}{RGB}{30,90,170}      % FX page (pot mode 3)
+\definecolor{fbc}{RGB}{170,90,20}      % feedback, the network
+\definecolor{satc}{RGB}{190,40,60}     % drive, the saturators
+\definecolor{egc}{RGB}{150,60,170}     % the feedback envelope
+\definecolor{freec}{RGB}{170,170,170}  % unassigned
+\definecolor{padc}{RGB}{120,170,230}
+
+\newcommand{\NT}[1]{\textcolor{netc}{#1}}
+\newcommand{\FX}[1]{\textcolor{fxc}{#1}}
+\newcommand{\FB}[1]{\textcolor{fbc}{#1}}
+\newcommand{\SA}[1]{\textcolor{satc}{#1}}
+\newcommand{\EG}[1]{\textcolor{egc}{#1}}
+\newcommand{\FR}[1]{\textcolor{freec}{#1}}
+\newcommand{\cc}[1]{\textcolor{black!45}{\fontsize{4.6}{5}\selectfont #1}}
+\newcommand{\st}[1]{\\[-0.5mm]{\fontsize{4.4}{5}\selectfont\color{black!50}#1}}
+
+% a section: a coloured bar and a title
+\newcommand{\sect}[2][black!75]{%
+  \par\vspace{1.2mm}{\color{#1}\rule[-0.4mm]{1.2mm}{3.6mm}}\hspace{1.5mm}{\fontsize{10.5}{12}\selectfont\bfseries #2}\par\vspace{0.4mm}}
+% the body text and table style
+\newcommand{\body}{\fontsize{9.2}{11.6}\selectfont}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newenvironment{ctl}{\renewcommand{\arraystretch}{1.18}\tabularx{\linewidth}{@{}>{\raggedright\arraybackslash\bfseries}p{27mm} L@{}}}{\endtabularx}
+\setlist{nosep, leftmargin=4.5mm, itemsep=0.6mm}
+
+% panel pieces
+% \knob{x}{SOUND (pot mode 1), above}{NET (pot mode 2)}{FX (pot mode 3)}
+\newcommand{\knob}[4]{%
+  \draw[fill=black!8, draw=black!60, line width=0.4pt] (#1,62) circle (3.6);
+  \draw[black!60, line width=0.5pt] (#1,62) -- ++(110:3.1);
+  \node[font=\fontsize{5.6}{6.2}\selectfont\bfseries, text=snd, align=center] at (#1,69.8) {#2};
+  \node[font=\fontsize{5.4}{6}\selectfont, text=netc, align=center] at (#1,54.4) {#3};
+  \node[font=\fontsize{5.4}{6}\selectfont, text=fxc, align=center] at (#1,50.3) {#4};}
+\newcommand{\pad}[3]{%
+  \draw[rounded corners=0.8mm, fill=padc!35!white, draw=padc!80!black, line width=0.4pt]
+    (36+#1*13.2, 21+#2*13.2) rectangle ++(12,12);
+  \node[font=\fontsize{5.2}{5.8}\selectfont, text=ink, align=center, text width=11.5mm]
+    at (36+#1*13.2+6, 21+#2*13.2+6) {#3};}
+\newcommand{\fader}[3]{%
+  \draw[fill=black!12, draw=black!50] (#1-0.7,26) rectangle (#1+0.7,52);
+  \draw[fill=#3!60!white, draw=#3!70!black, rounded corners=0.4mm] (#1-2.6,36) rectangle (#1+2.6,40);
+  \node[font=\fontsize{5.2}{5.8}\selectfont\bfseries, text=#3!70!black, align=center] at (#1,56) {#2};}
+\newcommand{\btn}[5]{%
+  \draw[rounded corners=0.6mm, fill=#4!25!white, draw=#4!70!black, line width=0.4pt]
+    (#1-#5/2,#2-2.6) rectangle (#1+#5/2,#2+2.6);
+  \node[font=\fontsize{4.9}{5.4}\selectfont, text=ink, align=center] at (#1,#2) {#3};}
+
+\begin{document}
+%=========================================================================== 1
+\head{a feedback network that sings by itself: the controls}{1}
+\panel{\begin{tikzpicture}[x=1mm,y=1mm]
+  \draw[rounded corners=3mm, fill=black!3, draw=black!40, line width=0.6pt] (0,0) rectangle (278,78);
+
+  \draw[fill=black!70, draw=black!80, rounded corners=0.8mm] (4,62) rectangle (30,72);
+  \node[font=\fontsize{5}{6}\selectfont, text=white] at (17,67) {Launchkey screen};
+  \btn{10.5}{54}{\(\blacktriangleleft\) OCTAVE}{black}{12}
+  \btn{23.5}{54}{OCTAVE \(\blacktriangleright\)}{black}{12}
+  \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (6,8) rectangle (13,40);
+  \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (20,8) rectangle (27,40);
+  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center] at (9.5,4.2) {BEND\\[-0.6mm]\(\pm\)2 st};
+  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center] at (23.5,4.2) {MOD\\[-0.6mm]motion};
+
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,76) {KNOBS: three pages \quad
+     \textbf{\textcolor{snd}{SOUND}} (Shift + top pad 5) \quad \NT{NET} (6) \quad \FX{FX} (7)};
+  \knob{42}{MOTION\\[-0.6mm]RATE}{SKEW}{GLIDE}
+  \knob{55.2}{MOTION}{DAMP}{DLY TIME}
+  \knob{68.4}{\FB{MATRIX}}{KICK}{DLY FB}
+  \knob{81.6}{SPREAD}{BURST}{DLY MIX}
+  \knob{94.8}{SPIRAL}{NOISE}{\FR{--}}
+  \knob{108}{WIDTH}{WARP}{\FR{--}}
+  \knob{121.2}{CUTOFF}{TILT}{\FR{--}}
+  \knob{134.4}{RES}{\FB{LINK}}{\FR{--}}
+  \btn{148}{65.5}{\FR{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
+  \btn{148}{58.5}{\FR{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
+
+  % pads: top = presets, bottom = performance (while held, by pressure)
+  \pad{0}{1}{\textbf{1} singing\\wire} \pad{1}{1}{\textbf{2} feedback\\choir} \pad{2}{1}{\textbf{3} ring\\of fire}
+  \pad{3}{1}{\textbf{4} spiral\\stair} \pad{4}{1}{\textbf{5} breathing\\machine} \pad{5}{1}{\textbf{6} struck\\room}
+  \pad{6}{1}{\textbf{7} warp\\storm} \pad{7}{1}{\textbf{8} low\\hum}
+  \pad{0}{0}{\FB{\textbf{CHOKE}}\st{gain down}} \pad{1}{0}{\SA{\textbf{SCREAM}}\st{gain, drive}}
+  \pad{2}{0}{\FB{\textbf{FLIP}}\st{octave down}} \pad{3}{0}{\textbf{SHORT}\st{up to 2 oct}}
+  \pad{4}{0}{\textbf{SPIRAL}\st{rising}} \pad{5}{0}{\FB{\textbf{SMEAR}}\st{detune, mix}}
+  \pad{6}{0}{\textbf{KICK}\st{noise in}} \pad{7}{0}{\FX{\textbf{DROWN}}\st{into the delay}}
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,15) {PADS: top = presets 1--8 \quad
+     bottom = while held, harder = more};
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,34.2) rectangle ++(12,12);
+  \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,21) rectangle ++(12,12);
+  \node[font=\fontsize{5}{5.6}\selectfont, text=freec] at (147.6,40.2) {--};
+  \node[font=\fontsize{5}{5.6}\selectfont, text=freec] at (147.6,27) {--};
+
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,76) {FADERS \quad
+     \EG{\textbf{ADSR}} of the feedback \quad \FB{\textbf{FEEDBACK}}, BREATHE, INPUT, \SA{\textbf{DRIVE}}};
+  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=egc] at (176,61) {ADSR};
+  \fader{164}{ATK}{egc} \fader{172}{DEC}{egc} \fader{180}{SUS}{egc} \fader{188}{REL}{egc}
+  \fader{198}{FEED-\\[-0.5mm]BACK}{fbc} \fader{206}{BREATHE}{fbc} \fader{214}{INPUT}{black} \fader{222}{DRIVE}{satc}
+  \fader{233}{VOL}{black}
+  \btn{164}{17}{\FB{FLIP}}{fbc}{7.4}
+  \btn{172}{17}{\FB{NEW}\\\FB{SEED}}{fbc}{7.4}
+  \btn{180}{17}{MOTION\\WAVE}{black}{7.4}
+  \btn{188}{17}{\FX{DELAY}}{fxc}{7.4}
+  \btn{198}{17}{\FB{DRONE}}{fbc}{7.4}
+  \btn{206}{17}{\FB{BREATHE}\\\FB{fast}}{fbc}{7.4}
+  \btn{214}{17}{INPUT\\thru}{black}{7.4}
+  \btn{222}{17}{\SA{SATU-}\\\SA{RATOR}}{satc}{7.4}
+  \btn{233}{17}{\textbf{NEXT}\\PRESET}{black}{7.4}
+
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60] at (259,62) {TRANSPORT};
+  \btn{245}{54}{\FB{DICE}\\\cc{Capture}}{fbc}{8.5}
+  \btn{254.5}{54}{FREEZE\\\cc{Quantise}}{black}{8.5}
+  \btn{264}{54}{\FX{TAP}\\\cc{Click}}{fxc}{8.5}
+  \btn{273.5}{54}{\textbf{RESET}\\\cc{Undo}}{black}{8.5}
+  \btn{245}{45}{\textbf{HOLD}\\\cc{Play}}{black}{8.5}
+  \btn{254.5}{45}{SILENCE\\\cc{Stop}}{black}{8.5}
+  \btn{264}{45}{\FR{--}}{freec}{8.5}
+  \btn{273.5}{45}{\FR{--}}{freec}{8.5}
+\end{tikzpicture}}
+
+\vspace{1mm}\body
+\begin{blk}{86mm}
+\sect[fbc]{Quick start}
+\begin{enumerate}
+\item Press a key and hold it: the network blooms on that note and sings while you hold. Preset 1 plays at power-on.
+\item Press up to three keys together: the network howls a chord. The notes stay after you let go.
+\item \FB{FEEDBACK} (fader 5) decides whether it sings: above about 2/3 every loop howls; below, a key only rings it.
+\item \FB{DRONE} (fader button 5) lets it sing with no key at all; \textbf{SILENCE} (Stop) lets it die away.
+\item Turn \FB{MATRIX} and \FB{LINK} (SOUND knob 3, NET knob 8): the channels start feeding each other.
+\end{enumerate}
+\end{blk}\nextblk
+\begin{blk}{86mm}
+\sect[padc!80!black]{Pads}
+\begin{ctl}
+Top row & presets 1--8 (page 2). \\
+Bottom row & while held; the strike sets how much, pressing harder adds: \\
+\quad 1 \FB{CHOKE}, 2 \SA{SCREAM} & the loop gain down to a tenth; gain up 0.5 and drive up to 4 times. \\
+\quad 3 \FB{FLIP}, 4 SHORT & every loop inverts (an octave down, hollow); loops up to 4 times shorter. \\
+\quad 5 SPIRAL, 6 \FB{SMEAR} & a rising shift up to 20 Hz a pass; the channels detune apart, coupling to RANDOM. \\
+\quad 7 KICK, 8 \FX{DROWN} & noise into every loop; into the delay (it switches on). \\
+PATCH mode & Shift + bottom pad 5: top row loads patch 1--8, bottom row patch 9--16. Shift + Drum pad: back. \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{86mm}
+\sect[black!60]{Faders, buttons, transport}
+\begin{ctl}
+Faders 1--4 & \EG{ADSR} of the \emph{feedback}, not the level: the keys hold it open. \\
+Faders 5--8 & \FB{FEEDBACK} (loop gain at the top of the envelope), \FB{BREATHE} (loud chokes it, it swells back),
+  INPUT (the audio input into the loops), \SA{DRIVE}. Fader 9: volume. \\
+Buttons 1--4 & \FB{FLIP}; \FB{NEW SEED} (a new RANDOM topology); MOTION WAVE; \FX{DELAY} on/off. \\
+Buttons 5--8 & under their faders: \FB{DRONE}; \FB{BREATHE} slow/fast; INPUT thru (also to the output);
+  \SA{SATURATOR}: SOFT, DIODE, FOLD, HARD. Button 9: next preset. \\
+Transport & \FB{DICE} (Capture) a new network; FREEZE (Quantise) the motion stops; \FX{TAP} (Click) the delay
+  time; \textbf{RESET} (Undo) clears every loop and loads preset 1; \textbf{HOLD} (Play); \textbf{SILENCE} (Stop). \\
+\end{ctl}
+Every press of a fader button acts; its light only alternates.
+\end{blk}
+
+%=========================================================================== 2
+\pg
+\head{the three knob pages, presets, recipes}{2}
+\body
+Turn a knob on the page you are on: the page is the Launchkey's pot mode (Shift + top pad 5 SOUND, 6 NET, 7 FX).
+After a preset changes a value, the knob or fader takes over smoothly as you turn it. Page 3 has the values between
+the ends.
+
+\begin{blk}{134mm}
+\sect[snd]{SOUND \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5: motion, topology, tuning, tone}}
+\begin{ctl}
+MOTION RATE, MOTION & a slow LFO moves the \FB{MATRIX} morph: 0.02 -- 5 Hz; up to 1.5 topology steps (the MOD
+  wheel adds as much again). \\
+\FB{MATRIX} & how the channels feed each other, morphing: \FB{PAIRS} (each note's two channels), \FB{RING} (each
+  into the next), \FB{ALL} (everyone into everyone), \FB{RANDOM} (NEW SEED draws another). It acts with LINK. \\
+SPREAD & each note's second channel: \(-12\) -- \(+12\) semitones; the centre beats 7 cents apart. \\
+SPIRAL & channel 0's loop shifted in frequency every pass, a stair that keeps rising or falling: 0.05 -- 200 Hz
+  each way; the centre is off. \\
+WIDTH, CUTOFF, RES & stereo spread; the output low-pass (20 Hz -- 20 kHz); the loops' band-pass Q (0.7 -- 20:
+  narrow = pure, wide = rough and wandering). \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{134mm}
+\sect[netc]{NET \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 6: the loops}}
+\begin{ctl}
+\NT{SKEW} & each delay off its pitch, its own way, up to 25 \%: the howl hunts between the filter and the loop. \\
+\NT{DAMP} & a low-pass in every loop (20 kHz down to 80 Hz): darker, and high howls die. \\
+\NT{KICK, BURST} & a key's strike: how hard (the band-pass rings at once, then noise), and how long the noise
+  lasts (5 ms -- 2 s). \\
+\NT{NOISE} & noise into every loop, always: the network roars. \\
+\NT{WARP} & each channel's signal moves the next one's read point, up to 20 \% of its delay: it bends and tears. \\
+\NT{TILT} & the low channels sing louder (left) or the high ones (right). \\
+\FB{LINK} & how hard the channels feed each other: 0 = six separate howls, up to 1.5. \\
+\end{ctl}
+\end{blk}
+
+\begin{blk}{134mm}
+\sect[black!60]{Presets \quad\textmd{\fontsize{8}{9}\selectfont top pads 1--8; NEXT PRESET steps; RESET (Undo) = 1}}
+\begin{ctl}
+1 singing wire & each note a clean SOFT howl with its twin 7 cents away; blooms in 0.08 s, sings at gain 1.11 while
+  held, fades in 1 s; the delay on. The power-on sound. \\
+2 feedback choir & DIODE; each note with its fifth, PAIRS coupled (LINK 0.47); a 0.5 s bloom, 2.3 s release. \\
+3 ring of fire & HARD clipping, drive 3.7, the RING topology (LINK 1.06), from C2; DRONE: it roars by itself. \\
+4 spiral stair & everyone into everyone (ALL, LINK 0.35), channel 0 shifted up 3.2 Hz a pass; DRONE. \\
+5 breathing machine & FOLD, a RANDOM topology; BREATHE 0.87: it swells, chokes, swells (about once a second); DRONE. \\
+6 struck room & below the howl (gain 0.91, no coupling): every key strikes a ringing room, Q 10, delays 10 \% off
+  pitch, damped above 3.5 kHz; release 4 s. \\
+7 warp storm & FOLD at drive 5.5, a RANDOM topology moving (0.4 Hz, random steps), WARP 0.87; DRONE. \\
+8 low hum & an octave down, dark loops (DAMP: 940 Hz), slow breathing; DRONE. \\
+\end{ctl}
+{\fontsize{7.8}{9.4}\selectfont\color{black!60}A preset sets the switches, the octave, all three knob pages and faders
+1--8 except INPUT; the volume stays. Until a key sets notes, a preset howls on its own root (and its octave and
+twelfth). Presets are set from the parameter meanings, not yet tuned by ear.}
+\end{blk}\nextblk
+\begin{blk}{134mm}
+\sect[black!60]{Recipes}
+\begin{ctl}
+Feedback guitar & SOFT, FEEDBACK at 3/4, SUS at the top, LINK 0; press and hold single notes. \\
+Hollow octave & FLIP (button 1) on any droning preset: every loop an octave down, odd harmonics only. \\
+Room tone & LINK at 1/2 on ALL, SKEW at 1/2, RES at 1/4, DAMP at 1/3: a feedback room more than a pitch. \\
+Endless stair & SPIRAL a little off centre (to the right: up), LINK at 1/4, DRONE. \\
+Pumping & BREATHE at 3/4 or more, FEEDBACK at the top, DRONE. \\
+Through the howl & INPUT up (fader 7), INPUT thru on: the audio input rings the loops in tune with your keys. \\
+\end{ctl}
+\end{blk}
+
+%=========================================================================== 3
+\pg\ipadnewpage % the diagram and the values table would not fit below page 2's end
+\head{how it sounds, reference}{3}
+\body
+\panel{\begin{tikzpicture}[x=1mm,y=1mm,
+  blk/.style={draw=#1!70!black, fill=#1!10!white, rounded corners=0.8mm, minimum height=7mm, minimum width=19mm,
+              inner sep=0.8mm, font=\fontsize{8.5}{9.5}\selectfont\bfseries, text=#1!75!black, align=center},
+  nt/.style={font=\fontsize{6.8}{8}\selectfont, text=black!60, align=center},
+  ar/.style={-{Stealth[length=1.6mm]}, black!55, line width=0.6pt}]
+  \node[blk=black] (keys) at (14,14) {keys};
+  \node[blk=fbc] (dl) at (52,14) {DELAY LINE\\[-0.5mm]{\mdseries\fontsize{6.5}{7}\selectfont tuned by a key}};
+  \node[blk=netc] (dm) at (88,14) {DAMP};
+  \node[blk=black] (bp) at (118,14) {BAND-PASS\\[-0.5mm]{\mdseries\fontsize{6.5}{7}\selectfont at the note}};
+  \node[blk=satc] (sat) at (152,14) {SATURATOR};
+  \node[blk=fbc] (mx) at (190,14) {GAIN + MATRIX};
+  \node[blk=black] (out) at (232,14) {OUT, DELAY,\\[-0.5mm]VOL};
+  \draw[ar] (keys) -- (dl); \draw[ar] (dl) -- (dm); \draw[ar] (dm) -- (bp); \draw[ar] (bp) -- (sat);
+  \draw[ar] (sat) -- (mx); \draw[ar] (sat.north) -- ++(0,6) -| (out.north);
+  \draw[ar] (mx.south) -- ++(0,-6) -| (dl.south);
+  \node[nt] at (190,-0.5) {back into its own line (FEEDBACK) and the others' (MATRIX \(\times\) LINK)};
+  \node[nt] at (14,4) {tune, strike};
+  \node[nt] at (152,4) {SOFT, DIODE,\\FOLD, HARD};
+  \node[nt] at (232,4) {limiter: always\\within full scale};
+  \node[nt] at (70,25) {six channels: three notes, two each (note, note + SPREAD)};
+\end{tikzpicture}}
+
+\begin{blk}{100mm}\raggedright
+\sect[black!60]{Where the values fall \quad\textmd{\fontsize{8}{9}\selectfont knob or fader at \dots}}
+{\fontsize{8}{9.8}\selectfont\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l r r r r r@{}}
+\toprule
+ & 0 & 1/4 & 1/2 & 3/4 & full \\ \midrule
+\FB{\textbf{FEEDBACK}} (gain) & 0 & 0.57 & 0.86 & 1.09 & 1.3 \\
+\EG{\textbf{ATTACK}} (s) & 0.002 & 0.014 & 0.10 & 0.71 & 5 \\
+\EG{\textbf{DECAY, RELEASE}} (s) & 0.01 & 0.056 & 0.32 & 1.8 & 10 \\
+\SA{\textbf{DRIVE}} (times) & 1 & 1.6 & 3.3 & 6.1 & 10 \\
+\textbf{CUTOFF} (Hz) & 20 & 112 & 630 & 3600 & 20000 \\
+\textbf{RES} (Q) & 0.7 & 1.9 & 5.5 & 11.6 & 20 \\
+\textbf{SPREAD} (st) & \(-12\) & \(-6\) & 0.07 & \(+6\) & \(+12\) \\
+\textbf{MOTION RATE} (Hz) & 0.02 & 0.08 & 0.32 & 1.3 & 5 \\
+\FB{\textbf{MATRIX}} & PAIRS & & & & RANDOM \\
+\NT{\textbf{DAMP}} (Hz) & 20000 & 5000 & 1250 & 310 & 80 \\
+\NT{\textbf{BURST}} (s) & 0.005 & 0.022 & 0.10 & 0.45 & 2 \\
+\FX{\textbf{GLIDE}} (s) & 0.005 & 0.027 & 0.14 & 0.75 & 4 \\
+\FX{\textbf{DELAY TIME}} (s) & 0.01 & 0.035 & 0.12 & 0.43 & 1.5 \\ \bottomrule
+\end{tabular}}
+\par{\fontsize{7.4}{9}\selectfont\color{black!60}MATRIX: PAIRS at 0, RING at 1/3, ALL at 2/3, RANDOM at the top, morphing
+between. FEEDBACK 1 (a tuned loop starts to howl) is at 0.65 of the fader.}
+
+\sect[black!60]{Inside}
+{\fontsize{8}{9.8}\selectfont
+Six channels, each a delay line read with interpolation, a damping low-pass, a band-pass (zero phase and unit gain
+at its note) and a saturator, fed back into itself and, through the matrix, into the others. A loop is exactly one
+period of its note (the damping's delay subtracted), so it howls on the key: within 0.03 cents from C1 to C7 in the
+tests. Every saturator is bounded and the band-pass blocks DC, so nothing can blow up or stick; the output limiter
+keeps it within full scale; a \(-80\) dB noise floor restarts any loop that can sing. Saturators run at 48 kHz:
+HARD and FOLD alias on high notes (part of the sound; CUTOFF tames it). No reverb: the network makes its own space.
+Code: \texttt{lib/howl\_net.h}; patch: \texttt{patches/howl/howl\_v1.axp}.
+
+\textbf{Load}: not yet measured on the board (estimated from the compiled code: about 50 \% typical, 57--66 \% at
+the costliest settings); patch RAM 29 of 44 KB.}
+\end{blk}\nextblk
+\begin{blk}{82mm}\raggedright
+\sect[black!60]{Something seems wrong?}
+\begin{ctl}
+Silence & FEEDBACK below 2/3 and no key; SILENCE was pressed (DRONE off); CHOKE held; or VOL down. \\
+It will not stop & DRONE is on (button 5), or HOLD (Play), or the pedal. SILENCE (Stop) lets it die. \\
+Out of tune & SKEW, WARP or SPIRAL moves the loops off the keys on purpose; LINK pulls notes together. \\
+Too wild & RESET (Undo): every loop cleared, preset 1. \\
+A knob does nothing & check the pot mode: SOUND is 1, NET 2, FX 3; MATRIX needs LINK above 0. Or it has not caught
+  up yet: keep turning. \\
+A button's light is off & the light only alternates; each press acts. \\
+\end{ctl}
+
+\sect[black!60]{Another patch}
+PATCH pad mode (Shift + bottom pad 5) and a pad, or hold both buttons left of the pads and tap a pad: top
+1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast; bottom 9 pads,
+10 strings, 11 duo, 12 soliton, 13 dream, 14--16 the newest. howl is slot 15.
+\end{blk}\nextblk
+\begin{blk}{86mm}\raggedright
+\sect[black!60]{MIDI reference \quad\textmd{\fontsize{8}{9}\selectfont Axoloti Core + Launchkey 49 MK3, standalone}}
+{\fontsize{8}{9.6}\selectfont\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{29mm} L@{}}
+\toprule
+keys, bend, mod, pedal & ch 1: notes, pitch bend, CC 1, CC 64 \\
+knobs: SOUND / NET / FX & ch 1 CC 21--28 / 41--48 / 51--58 (pot modes 1 / 2 / 3) \\
+faders / fader buttons & ch 1 CC 71--79 / 11--19 \\
+pads (Drum mode) & ch 10: top 40--43, 48--51 (presets); bottom 36--39, 44--47 (performance, with pressure) \\
+PATCH pads: top / bottom & ch 15 / ch 14 notes 60--72, white keys \\
+\(\blacktriangleleft\) \(\blacktriangleright\) OCTAVE (Track) & ch 16 CC 102 / 103 \\
+transport & ch 16 CC 74 DICE, 75 FREEZE, 76 TAP, 77 RESET, 115 HOLD, 116 SILENCE; 117, 118 free \\
+patch switch (both buttons left of the pads) & ch 16 CC 106 / 107 (107 held arms it) \\ \bottomrule
+\end{tabularx}}
+\end{blk}
+
+\end{document}

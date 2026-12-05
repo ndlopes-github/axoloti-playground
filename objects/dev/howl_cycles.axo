@@ -1,0 +1,58 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="howl_cycles" uuid="2d7e9a14-6b3c-4f80-a1c5-8e0f47b92d13">
+      <sDescription>Development aid: CPU cycles (DWT cycle counter) of the howl network for one 16-sample block, minimum and mean over 400 blocks: SOFT droning (the common case), and the costliest settings (FOLD, spiral, warp, full coupling, breathing, input), plus the controller's tick. One line to the patcher log, for -runTest. 192 KB of SDRAM (two networks).</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets/>
+      <displays/>
+      <params/>
+      <attribs/>
+      <includes>
+         <include>../../lib/howl_ctl.h</include>
+      </includes>
+      <code.declaration><![CDATA[freak::HowlCtl hc;
+freak::HowlNet n0, n1;
+freak::HowlParams p0, p1;
+float l[16], r[16], in[16];
+volatile float sink;
+uint32_t blocks, c0, c1, ct;
+uint64_t s0, s1;]]></code.declaration>
+      <code.init><![CDATA[CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+const int32_t bytes = freak::kHCh * freak::kHLen * (int32_t)sizeof(float);
+n0.init(sdram_get_free() > 2 * bytes + 65536 ? (float *)sdram_malloc(bytes) : 0);
+n1.init(sdram_get_free() > bytes + 65536 ? (float *)sdram_malloc(bytes) : 0);
+hc.init();
+hc.drone = true;
+hc.sat = freak::HSAT_SOFT;
+hc.publish();
+p0 = freak::hbus().P;
+hc.sat = freak::HSAT_FOLD;
+hc.knob[freak::HPAGE_SOUND][freak::HK_SPIRAL] = 110;
+hc.knob[freak::HPAGE_SOUND][freak::HK_MATRIX] = 127;
+hc.knob[freak::HPAGE_NET][freak::HN_WARP] = 127;
+hc.knob[freak::HPAGE_NET][freak::HN_LINK] = 127;
+hc.knob[freak::HPAGE_NET][freak::HN_NOISE] = 60;
+hc.knob[freak::HPAGE_NET][freak::HN_DAMP] = 40;
+hc.fader[freak::HF_BREATHE] = 80;
+hc.fader[freak::HF_INPUT] = 60;
+hc.thru = true;
+hc.publish();
+p1 = freak::hbus().P;
+for (int i = 0; i < 16; i++) in[i] = 0.1f * (float)((i & 3) - 1);
+blocks = 0;
+c0 = c1 = ct = 0xFFFFFFFFu;
+s0 = s1 = 0;]]></code.init>
+      <code.krate><![CDATA[blocks++;
+if (blocks < 400) {
+   { const uint32_t t0 = DWT->CYCCNT; n0.render(p0, in, l, r); const uint32_t d = DWT->CYCCNT - t0; if (d < c0) c0 = d; s0 += d; }
+   { const uint32_t t0 = DWT->CYCCNT; n1.render(p1, in, l, r); const uint32_t d = DWT->CYCCNT - t0; if (d < c1) c1 = d; s1 += d; }
+   { const uint32_t t0 = DWT->CYCCNT; hc.tick(); const uint32_t d = DWT->CYCCNT - t0; if (d < ct) ct = d; }
+   sink = l[3] + r[5];
+}
+if (blocks == 420)
+   LogTextMessage("howl cycles per 16-sample block: SOFT droning min %d mean %d | costliest min %d mean %d | controller tick %d",
+      c0, (int)(s0 / 399), c1, (int)(s1 / 399), ct);]]></code.krate>
+   </obj.normal>
+</objdefs>

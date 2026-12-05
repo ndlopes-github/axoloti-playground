@@ -1,0 +1,71 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="prism_cycles" uuid="988c3f9f-f1a4-4900-8d15-e39b1b8f4052">
+      <sDescription>Development aid: CPU cycles (DWT cycle counter) of the prism engine at its costliest settings (every source, 6 voices, width, tune with a comb of 8 notes rebuilt every 4th hop, gate, smear, scatter): per block, the largest and the mean over 40 hops; then one hop step by step, the largest cost of each kind of step (capture, bit reversal, stage 1, a fused pass, half a split, 64 bins of analysis, the map's clear, a comb note's map, 32 bins of synthesis, half a merge, an overlap-add) against the model in lib/prism_engine.h. Two lines to the patcher log, for -runTest.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets/>
+      <displays/>
+      <params/>
+      <attribs/>
+      <includes>
+         <include>../../lib/prism_ctl.h</include>
+      </includes>
+      <code.declaration><![CDATA[freak::PrismEngine eng;
+freak::PrismBus B;
+float l[16], r[16], in[16];
+uint32_t blocks, c_max, step_max[freak::NUM_PS];
+uint64_t c_sum;
+bool logged;]]></code.declaration>
+      <code.init><![CDATA[CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+const int32_t words = freak::kPInLen + freak::kPOutLen;
+float *m = (float *)sdram_malloc(words * sizeof(float));
+eng.init(m, m + freak::kPInLen);
+B = freak::PrismBus();
+freak::PrismParams &P = B.P;
+P.a = 0.002f; P.d = 0.2f; P.s = 1.0f; P.r = 0.3f;
+P.noise = 1.0f; P.dust = 1.0f; P.saws = 1.0f; P.input = 1.0f; P.input_dry = true;
+P.dust_mode = freak::PDUST_RAIN; P.dust_hz = 300.0f; P.detune_ct = 10.0f;
+P.tune = 1.0f; P.focus = 0.5f; P.shift = 3.0f; P.stretch = 1.05f; P.cut = 300.0f; P.res = 0.6f; P.tilt = -0.4f;
+P.blur_c = 0.2f; P.sus_g = 0.98f; P.smear = 0.5f; P.gate = 0.5f; P.width = 1.0f; P.scatter = 0.5f;
+P.comb_type = freak::PCOMB_HARMONIC; P.comb_count = 8; P.level = 1.0f;
+for (int c = 0; c < 8; c++) { P.comb_note[c] = 30.0f + 5.0f * c; P.comb_f0[c] = freak::p_note_bins(P.comb_note[c]); }
+for (int i = 0; i < freak::kPVoices; i++) { B.gate[i] = true; B.note[i] = (uint8_t)(40 + 5 * i); B.trig[i] = 1; B.vel[i] = 0.8f; }
+for (int i = 0; i < 16; i++) in[i] = 0.1f * (float)(i & 3);
+blocks = 0;
+c_max = 0;
+c_sum = 0;
+for (int k = 0; k < freak::NUM_PS; k++) step_max[k] = 0;
+logged = false;]]></code.init>
+      <code.krate><![CDATA[blocks++;
+if (blocks <= 16 * 40) {
+   if ((blocks & 63) == 1) B.P.comb_version++;  // a map rebuild every 4th hop
+   const uint32_t t0 = DWT->CYCCNT;
+   eng.render(B, in, in, l, r);
+   const uint32_t d = DWT->CYCCNT - t0;
+   if (blocks > 32) { if (d > c_max) c_max = d; c_sum += d; }
+} else if (blocks == 16 * 40 + 1) {
+   // one hop by hand, one step per block, each timed (the engine's rings
+   // stay where it left them)
+   B.P.comb_version++;
+   eng.start_hop(B.P);
+} else if (blocks >= 16 * 40 + 2 && blocks < 16 * 40 + 2 + (uint32_t)eng.nsteps) {
+   const int s = (int)(blocks - (16 * 40 + 2));
+   const uint32_t t0 = DWT->CYCCNT;
+   eng.run(eng.steps[s]);
+   const uint32_t d = DWT->CYCCNT - t0;
+   const int k = eng.steps[s].kind;
+   if (d > step_max[k]) step_max[k] = d;
+} else if (blocks == 16 * 40 + 200 && !logged) {
+   LogTextMessage("prism cycles per block: largest %u, mean %u (of 56000); modelled hop %u, %u per block",
+      c_max, (uint32_t)(c_sum / (16 * 40 - 32)), eng.total, eng.total / 16);
+} else if (blocks == 16 * 40 + 800 && !logged) {
+   logged = true;
+   LogTextMessage("prism steps (largest): capture %u bitrev %u stage1 %u pass %u split %u ana64 %u mapclear %u mapnote %u syn32 %u merge %u ola %u",
+      step_max[freak::PS_CAPTURE], step_max[freak::PS_FBITREV], step_max[freak::PS_FSTAGE1], step_max[freak::PS_FPASS],
+      step_max[freak::PS_FSPLIT], step_max[freak::PS_ANA], step_max[freak::PS_MAPCLEAR], step_max[freak::PS_MAPSLOT],
+      step_max[freak::PS_SYN], step_max[freak::PS_IMERGE], step_max[freak::PS_OLA]);
+}]]></code.krate>
+   </obj.normal>
+</objdefs>

@@ -204,7 +204,7 @@ VCA<LFO & tremolo: the level dips by up to 100 \%. \\
 LFO DELAY & 0 -- 10 s: after a fresh key (all keys were up) the LFO fades in over this time. \\
 \FL{ENV>VCF} & how far the ADSR opens the cutoff: 0 -- 7 octaves (or closes it: ENV polarity). \\
 \FL{LPF} & the low-pass cutoff: 20 Hz -- 20 kHz at middle C (KYBD follow sets how it follows the keys). \\
-\FL{RES} & the resonance; past 87 \% (knob at 111) the filter self-oscillates. \\
+\FL{RES} & the resonance; past 75 \% (knob at 96) the filter self-oscillates. \\
 \VC{\(\blacktriangleleft\) \(\blacktriangleright\) RANGE} & the Track buttons: 32', 16', 8', 4' (8' is the key's
   pitch); they stop at the ends. \\
 \end{ctl}
@@ -225,19 +225,19 @@ LFO DELAY & 0 -- 10 s: after a fresh key (all keys were up) the LFO fades in ove
 \begin{blk}{134mm}
 \sect[black!60]{Presets \quad\textmd{\fontsize{8}{9}\selectfont top pads 1--8; NEXT PRESET steps; RESET (Undo) = 1}}
 \begin{ctl}
-1 power-on chord & triangle through the LPF at 1.6 kHz, resonance 0.24; the envelope opens it 2.8 octaves;
+1 power-on chord & triangle through the LPF at 1.6 kHz, resonance 0.20; the envelope opens it 2.8 octaves;
   portamento 0.11 s; a 1.4 Hz LFO moves the cutoff \(\pm\)0.22 octave. The power-on sound. \\
-2 sweep pad & saw + sub; a 1.5 s attack opens the cutoff 4 octaves from 244 Hz at resonance 0.6, a 0.3 Hz LFO moves
+2 sweep pad & saw + sub; a 1.5 s attack opens the cutoff 4 octaves from 244 Hz at resonance 0.51, a 0.3 Hz LFO moves
   it half an octave; long decay and release; Ensemble. \\
 3 pwm strings & PWM (width 50 to 18.5 \%) at 0.7 Hz; 0.6 s attack, 1.2 s release; HPF at 86 Hz, LPF at 3.5 kHz;
   Ensemble. \\
 4 unison lead & UNISON 1, outer voices \(\pm\)9 cents, portamento 0.2 s; vibrato at 5.5 Hz fading in over 0.6 s;
-  resonance 0.45. \\
+  resonance 0.39. \\
 5 s\&h burble & saw + sub, S\&H on: 8 steps a second, up to 1.9 octaves, around a resonant 900 Hz. \\
-6 pluck bass & 16', saw + sub, no sustain: the envelope opens the cutoff 5 octaves from 230 Hz, resonance 0.6. \\
-7 resonance keys & sources off, resonance 1, keyboard follow 100 \%: the filter sings the keys. C4 is about 25 cents
-  flat, each voice up to 15 cents more or less (voice cards): tune with LPF. \\
-8 gate stabs & VCA GATE, the envelope inverted on the cutoff (it dips and opens again), resonance 0.5. \\
+6 pluck bass & 16', saw + sub, no sustain: the envelope opens the cutoff 5 octaves from 230 Hz, resonance 0.52. \\
+7 resonance keys & sources off, resonance 0.87, keyboard follow 100 \%: the filter sings the keys, each voice up
+  to 15 cents apart (voice cards): tune with LPF. \\
+8 gate stabs & VCA GATE, the envelope inverted on the cutoff (it dips and opens again), resonance 0.43. \\
 \end{ctl}
 {\fontsize{7.8}{9.4}\selectfont\color{black!60}A preset sets the switches, the assign mode, both knob pages and faders
 1--5, 7, 8; the volume and INPUT stay. Presets 2--8 are set from the parameter meanings, not yet tuned by ear.}
@@ -245,7 +245,7 @@ LFO DELAY & 0 -- 10 s: after a fresh key (all keys were up) the LFO fades in ove
 \begin{blk}{134mm}
 \sect[black!60]{Recipes}
 \begin{ctl}
-Filter as oscillator & WAVE off, SUB off, RES past 87 \%, KYBD 100 \%; tune with LPF. \\
+Filter as oscillator & WAVE off, SUB off, RES past 75 \%, KYBD 100 \%; tune with LPF. \\
 Burble & S\&H on, RES at 3/4, S\&H DEPTH at half, TRIG RATE to taste (or tap it). \\
 Fat lead & UNISON 1, DETUNE at 1/3, PORTA on, its fader at 1/4. \\
 Strings & WAVE to PWM, LFO RATE at 1/4, ATK and REL at 3/4, ENSEMBLE. \\
@@ -321,8 +321,9 @@ The wave and the noise are switched, not mixed; the sub has four levels.
 
 \sect[fltc]{The filters}
 A high-pass, then a low-pass. \FL{\textbf{HPF}} (fader 5): 1-pole, no resonance; off at the bottom.
-\FL{\textbf{LPF}}: 4-pole (24 dB/oct), its resonance limited by diodes. RES past \textbf{87 \%}: it
-\textbf{self-oscillates}, a sine at the cutoff, even with every source off. More resonance thins the bass.
+\FL{\textbf{LPF}}: 4-pole (24 dB/oct), four OTA stages: loud edges slew at low cutoffs, so a bright sound
+thickens as it closes. RES past \textbf{75 \%}: it \textbf{self-oscillates}, a sine, even with every source off; its level
+grows with RES; at full RES it sits on the cutoff, just past 75 \% up to 2 \% higher. More resonance thins the bass.
 \FL{KYBD} follow (button 6): the cutoff follows the keys by 10, 40, 70 or 100 \% around middle C; at 100 \% a
 self-oscillating filter plays in tune.
 \end{blk}\nextblk
@@ -363,7 +364,7 @@ cutoff, HOLD keeps it open. Not part of a preset; 0 at power-on.
 \EG{\textbf{DECAY, RELEASE}} (s) & 0.014 & 0.073 & 0.38 & 1.9 & 10 \\
 \FL{\textbf{HPF}} (Hz) & off & 135 & 460 & 1500 & 5000 \\
 \FL{\textbf{LPF}} (Hz, at C4) & 20 & 114 & 650 & 3500 & 20000 \\
-\FL{\textbf{RES}} (feedback; self-osc. from 4) & 0 & 1.2 & 2.3 & 3.4 & 4.6 \\
+\FL{\textbf{RES}} (feedback; self-osc. from 4) & 0 & 1.33 & 2.67 & 4 & 5.33 \\
 \FL{\textbf{ENV>VCF}} (oct) & 0 & 1.8 & 3.5 & 5.2 & 7 \\
 \VC{\textbf{INPUT}} (gain on the input) & 0 & 0.06 & 0.25 & 0.56 & 1 \\
 \VC{\textbf{DETUNE}} (cents, outer) & 0 & 5 & 10 & 15 & 20 \\
@@ -383,17 +384,19 @@ cutoff, HOLD keeps it open. Not part of a preset; 0 at power-on.
 
 \sect[black!60]{Inside}
 {\fontsize{8}{9.8}\selectfont
-LPF: four trapezoidal (zero-delay) one-poles in a ladder, the resonance fed back through a soft clip; each sample
-solves one scalar equation, which has exactly one root, by 2 Newton steps (measured error \(< 6\cdot10^{-5}\)). It
-self-oscillates at the cutoff (within 0.1 \%) from feedback 4; a \(-80\) dB noise floor at its input starts it with
-every source off. Oscillators at 48 kHz with 4-point BLEP edges (saw: aliasing \(-57\) dB at C4, \(-48\) dB at C7);
+LPF: four trapezoidal (zero-delay) one-poles in a ladder, the first an OTA (a soft clip of its input difference,
+so it slews), the resonance fed back through a soft clip; each sample solves the OTA and the feedback together, one
+equation with exactly one root, by 2 Newton steps (the output within \(10^{-6}\) rms of the exact root's). Calibrated
+to self-oscillate on the cutoff at full RES (within 0.1 \% from 100 Hz to 14 kHz); a \(-80\) dB noise floor at its
+input starts it with every source off. Service-note sources and assumptions: \texttt{lib/quartet\_voice.h}. Oscillators at 48 kHz with 4-point BLEP edges (saw: aliasing \(-57\) dB at C4, \(-48\) dB at C7);
 the triangle's corners get 4-point BLAMPs (\(-89\) dB at C4, \(-76\) dB at C7). Envelopes per sample; pitch and
 cutoff every 4 samples. Voice cards A--D: envelope times \(\times\)1.00, 1.11, 1.23, 1.35; cutoffs \(+0.010\),
 \(-0.007\), \(+0.004\), \(-0.012\) octave. Code: \texttt{lib/quartet\_voice.h}; patch:
 \texttt{patches/quartet/quartet\_v1.axp}.
 
-\textbf{Load}: DSP 11 \% idle, 70 \% with four voices held, 73 \% with every source, full resonance and the Ensemble;
-patch RAM 22 of 44 KB.}
+\textbf{Load} (measured with the 2026-12-03 filter; the OTA filter is estimated to add about 11 \%, not yet measured):
+DSP 11 \% idle, 70 \% with four voices held, 73 \% with every source, full resonance and the Ensemble; patch RAM 22
+of 44 KB.}
 \end{blk}\nextblk
 \begin{blk}{82mm}\raggedright
 \sect[black!60]{Something seems wrong?}
@@ -413,7 +416,7 @@ Lost & RESET (Undo). \\
 \sect[black!60]{Another patch}
 PATCH pad mode (Shift + bottom pad 5) and a pad, or hold both buttons left of the pads and tap a pad: top
 1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast; bottom 9 pads,
-10 strings, 11 duo, 12 soliton, 13 dream (on the SD card).
+10 strings, 11 duo, 12 soliton, 13 dream, 14 plate, 15 howl, 16 prism (on the SD card).
 \end{blk}\nextblk
 \begin{blk}{86mm}\raggedright
 \sect[black!60]{MIDI reference \quad\textmd{\fontsize{8}{9}\selectfont Axoloti Core + Launchkey 49 MK3, standalone}}

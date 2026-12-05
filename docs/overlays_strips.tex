@@ -1,28 +1,33 @@
 % Launchkey 49 MK3 label strips (Nuno, 2026-12-05: "a strips version of the
-% overlays; the complete panels do not add much"; both kept). Per patch, cut
-% out and laid on the panel between two rows of controls:
-%   A  knobs + presets: between the knobs and the top row of pads, its left
-%      end (name, pot-mode key) left of knob 1, above the up button; its
-%      right tab (dexed, groove) between Device Lock and the upper button
-%      right of the pads. groove has a second strip above the knobs (SYNTH).
-%   B  bottom pads: under the bottom row of pads, from under the down button
-%      (the PATCH gesture) to under the lower button right of the pads.
-%   C  faders: between the fader slots and the fader buttons; the names point
-%      up to the faders, the labels down to the buttons.
-%   card: track, wheels, PATCH pads, the faders' caption, the transport;
-%      anywhere free (right of the Master fader, above the transport).
-% Pages 1-5: quartet, raw, dexed / groove, freak, grains / aeolian,
-% westcoast, pads / strings, duo / soliton, dream and the notes (the
-% switcher's order).
+% overlays; the complete panels do not add much"; both kept). Second version,
+% after Nuno laid the first print on the controller (his photos, 2026-12-05):
+% one strip per row of controls, each where the panel has free room, the
+% text larger, the transport on a rectangle of its own. Per patch:
+%   N+K  the name and pot-mode key (N) with the knob labels (K): K above the
+%        knob row, between the caps and the panel's back edge; N left of
+%        knob 1, above the up/down buttons, top edges together at the back
+%        (one L-shaped piece; the dashed line between them may be cut);
+%   P    the presets: between the knobs and the top pads (over the printed
+%        pot-mode legends); its right tab (dexed, groove) between the >
+%        button and Device Lock;
+%   B    the bottom pads: under them, from under the down button (PATCH);
+%   F    the fader names: above the fader slots, between their top ends and
+%        the back edge;
+%   U    the fader-button labels: under the buttons, toward the keys;
+%   T    the transport: a rectangle beside the transport block, on its right,
+%        the eight labels as the buttons sit (back row on top), not aligned
+%        to them;
+%   card track, wheels, PATCH pads, the faders' caption: anywhere free.
+% Each strip's height follows its labels; the build fails if a strip is
+% taller than the free room estimated for its place (\room* below, from the
+% photos: to check with a ruler). Patches flow onto the pages in the order
+% of the \strippatch lines at the end; a new patch is one more line there.
 % Build: make overlays.
 %
 % One source: the labels and colours are docs/overlay_labels.tex (shared
 % with docs/overlays.tex, the panels with windows); the measured pitches
-% P and F are read from docs/overlays.tex itself (its lines before
+% \Pmm and \Fmm are read from docs/overlays.tex itself (its lines before
 % \documentclass), so a new measurement there moves both documents.
-% Vertical positions are those of the panel overlays, in the same units
-% (P for the pad block, F for the fader block), so every label sits where
-% it sits there.
 \let\stripsdocumentclass\documentclass
 \def\documentclass#1{\endinput}% stop reading overlays.tex at its \documentclass
 \input{overlays}
@@ -39,215 +44,290 @@
 
 \input{overlay_labels}
 
+%------------------------------------------------------------- pitches
+% Printer correction, strips only (Nuno, 2026-12-05: "the strip is slightly
+% short, but that can be a printer issue, nevertheless add a couple more
+% mm"; the first print drifted 2-3 % over the eight knobs): knob 1 -> knob 8
+% 165 -> 167 mm, fader 1 -> Master 195 -> 197 mm. \Pmm, \Fmm and the panel
+% overlays stay as measured; the 100 mm bar stays a true 100 mm, so the next
+% print shows whether the printer is the cause.
+\def\Pfix{167/165}\def\Ffix{197/195}
+\pgfmathsetmacro\Ps{\Pmm*\Pfix}   % the strips' knob and pad pitch, mm
+\pgfmathsetmacro\Fs{\Fmm*\Ffix}   % the strips' fader pitch, mm
+
+%------------------------------------------------------------- sizes
+% Nuno, 2026-12-05: "set the overlays font size a bit larger": labels 7.8 pt
+% bold (the first print 6.6), second lines 6.8 pt (5.8).
+\def\labsz{7.8}\def\labld{8.4}
+\def\toplead{\fontsize{7.8}{8}\selectfont}% groove's three-line presets
+\newcommand{\labfont}{\fontsize{\labsz}{\labld}\selectfont\bfseries}
+\newcommand{\sm}[1]{{\fontsize{6.8}{7.4}\selectfont\mdseries #1}}
+\newcommand{\PF}[1]{{\fontsize{6.8}{7.4}\selectfont\textcolor{engc}{#1}}}
+\newcommand{\nm}[1]{{\fontsize{11}{12}\selectfont\bfseries #1}}
+\newcommand{\keyfont}{\fontsize{7.2}{8.2}\selectfont\bfseries}
+\newcommand{\legfont}{\fontsize{7}{8.4}\selectfont}
+\newcommand{\tabfont}{\fontsize{6.4}{7.2}\selectfont\bfseries}
+
 \tikzset{
   cut/.style={draw=black, line width=0.35pt},
-  lab/.style={font=\fontsize{6.6}{7.4}\selectfont\bfseries, text=ink, align=center, inner sep=0pt},
-  key/.style={font=\fontsize{6.2}{7.2}\selectfont\bfseries, text=ink, align=left, inner sep=0pt, anchor=north west},
-  leg/.style={font=\fontsize{6}{7.3}\selectfont, text=ink, align=left, inner sep=0pt, anchor=north west, execute at begin node={\hyphenpenalty 10000\relax}},
-  note/.style={font=\fontsize{6.6}{8}\selectfont, text=black!65, anchor=north west, align=left, inner sep=0pt},
+  cutopt/.style={draw=black!60, line width=0.35pt, dash pattern=on 1.2mm off 0.8mm},
+  lab/.style={font=\labfont, text=ink, align=center, inner sep=0pt},
+  key/.style={font=\keyfont, text=ink, align=left, inner sep=0pt, anchor=north west},
+  leg/.style={font=\legfont, text=ink, align=left, inner sep=0pt, anchor=north west, execute at begin node={\hyphenpenalty 10000\relax}},
+  tab/.style={font=\tabfont, text=black!55, align=left, inner sep=0pt, anchor=north west},
+  pmark/.style={font=\fontsize{6}{6}\selectfont, text=black!55, inner sep=0pt, anchor=south west},
+  note/.style={font=\fontsize{7}{8.6}\selectfont, text=black!70, anchor=north west, align=left, inner sep=0pt},
   dots/.style={black!40, line width=0.3pt, dash pattern=on 0.4mm off 0.8mm},
 }
-% the strips' sizes: the second lines a little larger than on the panels
-\newcommand{\sm}[1]{{\fontsize{5.8}{6.6}\selectfont\mdseries #1}}
-\newcommand{\PF}[1]{{\fontsize{5.8}{6.5}\selectfont\textcolor{engc}{#1}}}
-\newcommand{\nm}[1]{{\fontsize{10}{11}\selectfont\bfseries #1}}
 
-\pgfmathsetmacro\cellA{0.92*\Pmm}   % label width, mm (as the panels)
-\pgfmathsetmacro\cellB{0.92*\Fmm}
-\pgfmathsetmacro\keyw{0.90*\Pmm}    % strip A's left end: name and key
+\def\mgn{1.0}    % margin inside a strip's edges, mm
+\def\tabw{12}    % a strip's left end: the patch name and the player mark, mm
+\def\gap{2.5}    % between strips on the sheet, mm
+\def\wN{24}      % the name and key piece's width, mm
+\def\wC{43}      % the card's width, mm
+\def\cellT{23}   % the transport rectangle's columns, mm
+\pgfmathsetmacro\cellK{0.92*\Ps}
+\pgfmathsetmacro\cellF{0.92*\Fs}
+\pgfmathsetmacro\tabtw{\tabw-2*\mgn}\pgfmathsetmacro\wNin{\wN-2*\mgn}\pgfmathsetmacro\wCin{\wC-2*\mgn}
+\pgfmathsetmacro\xC{297-6-\wC}
+% The free room at each place (mm; estimated from Nuno's photos at about
+% 6.5 px/mm, to check with a ruler): a taller strip fails the build.
+\def\roomK{14}   % above the knobs: caps to the back edge about 16, beyond the printed arpeggiator names about 11
+\def\roomN{40}   % left of knob 1, from the back edge to the up button
+\def\roomP{10.5} % between knobs and top pads about 15; at the right tab, between the > button and Device Lock 10.6
+\def\roomB{15}   % under the bottom pads, between their printed legends and the arpeggiator legends near the keys
+\def\roomF{13}   % above the fader slots
+\def\roomU{17}   % under the fader buttons, before the printed icons near the keys (about 20 to the keys)
+\def\roomT{40}   % right of the transport block, between the keys and the panel's back
 \def\freetest{\free}
-\newcommand{\sevenP}{\pgfmathparse{7*\Pmm}\pgfmathprintnumber[fixed,precision=1,assume math mode=true]{\pgfmathresult}}
-\newcommand{\eightF}{\pgfmathparse{8*\Fmm}\pgfmathprintnumber[fixed,precision=1,assume math mode=true]{\pgfmathresult}}
+\newcommand{\sevenP}{\pgfmathparse{7*\Ps}\pgfmathprintnumber[fixed,precision=1,assume math mode=true]{\pgfmathresult}}
+\newcommand{\eightF}{\pgfmathparse{8*\Fs}\pgfmathprintnumber[fixed,precision=1,assume math mode=true]{\pgfmathresult}}
 
-% Each patch: reset what groove changes, then its labels.
-\newcommand{\patch}[1]{\def\Ptopy{0.62}\def\Ptoplead{}\def\Pknobsup{}\def\Ppotkeyup{}%
-  \csname Lab#1\endcsname}
+%------------------------------------------------------------- measuring
+% The tallest label of a row (height + depth of the node the strip draws) in
+% \mxd, globally; \mm\macro converts it to mm. Measured with the picture
+% interrupted (inside a tikzpicture text is set in the null font).
+\newsavebox\mb
+\newdimen\mxd
+\newcommand{\maxht}[3]{% #1 list, #2 cell width (mm), #3 a font switch put first in each cell
+  \global\mxd=0pt
+  \foreach \t in #1 {%
+    \sbox\mb{\pgfinterruptpicture\tikz\node[lab, text width=#2 mm]{#3\t};\endpgfinterruptpicture}%
+    \ifdim\dimexpr\ht\mb+\dp\mb\relax>\mxd \global\mxd=\dimexpr\ht\mb+\dp\mb\relax\fi}}
+\newcommand{\boxht}[3]{% #1 style, #2 width (mm), #3 content: its height in \mxd
+  \sbox\mb{\pgfinterruptpicture\tikz\node[#1, text width=#2 mm]{#3};\endpgfinterruptpicture}%
+  \global\mxd=\dimexpr\ht\mb+\dp\mb\relax}
+\newcommand{\mm}[1]{\pgfmathsetmacro#1{\the\mxd/72.27*25.4}}
+\newcommand{\gmax}[2]{\pgfmathsetmacro\tmpa{max(#1,#2)}\xdef#1{\tmpa}}% #1 := max(#1, #2), global
 
-% The transport, upper row #1-#4 (Capture MIDI, Quantise, Click, Undo) and
-% lower row #5-#8 (Play, Stop, Record, Loop), side by side as on the panel.
-\newcommand{\transport}[8]{%
-  \begin{tabular}{@{}l@{\hspace{1mm}}l@{\hspace{2.2mm}}l@{\hspace{1mm}}l@{}}
-  \sm{Capture} & #1 & \sm{Play} & #5\\ \sm{Quantise} & #2 & \sm{Stop} & #6\\
-  \sm{Click} & #3 & \sm{Record} & #7\\ \sm{Undo} & #4 & \sm{Loop} & #8
-  \end{tabular}}
+% The name and key piece, the transport cells and the card, as contents.
+\newcommand{\Ncontent}{\nm{\Pname}\\[0.6mm]\keyfont\ifx\Ppotkeyup\empty\else\Ppotkeyup\\\fi\Ppotkey}
+\newcommand{\Tcells}[8]{%
+  \def\Tback{{\sm{Capture MIDI}\\#1},{\sm{Quantise}\\#2},{\sm{Click}\\#3},{\sm{Undo}\\#4}}%
+  \def\Tfront{{\sm{\(\blacktriangleright\) Play}\\#5},{\sm{\(\blacksquare\) Stop}\\#6},{\sm{\(\bullet\) Record}\\#7},{\sm{Loop}\\#8}}}
+\newcommand{\Ccontent}{\legfont
+  \nm{\Pname}\\[0.8mm]
+  \textbf{TRACK \(\blacktriangleleft\blacktriangleright\)} \Ptrack\\
+  \textbf{PITCH} \Pbend \quad \textbf{MOD} \Pmodw\\
+  \textbf{PATCH pads} (Shift + bottom pad 5): top patches 1--8, bottom \Ppatchrow\\[0.6mm]
+  \textbf{FADERS} \Pfadercap\\[0.6mm]
+  \textbf{FADER BUTTONS} each press acts}
+\newcommand{\PATCHcell}{{\fontsize{8.4}{9.4}\selectfont\Pname}\\PATCH\\\sm{hold \(\blacktriangle\) + \(\blacktriangledown\)}}
 
-%------------------------------------------------------------- the strips' edges
-% Pad-block units (P), origin the centre of pad 1, y up; fader-block units
-% (F), origin the centre of fader button 1; the controls' positions and
-% sizes as in overlays.tex (from the user guide's photo). Each strip keeps
-% the panel overlay's 0.8 mm clearance to the pads and buttons, and 0.6 mm
-% to the knob caps (it lies beside them; the overlay's 1 mm let it drop
-% over them).
-\pgfmathsetmacro\cP{0.8/\Pmm}\pgfmathsetmacro\cF{0.8/\Fmm}\pgfmathsetmacro\kP{0.6/\Pmm}
-\pgfmathsetmacro\Abot{0.4315+\cP}            % A: above the top pads (0.863 square, row 0)
-\pgfmathsetmacro\Atop{1.403-0.2235-\kP}      % A: under the knob caps (0.447 across, at 1.403)
-\pgfmathsetmacro\Atab{1.145-0.189-\cP}       % A's right tab: under Device Lock (x 8)
-\pgfmathsetmacro\Ubot{1.403+0.2235+\kP}      % groove's upper strip: above the caps,
-\def\Utop{1.95}                              % to the panel overlay's top edge
-\pgfmathsetmacro\Btop{-1-0.4315-\cP}         % B: under the bottom pads (row -1),
-\def\Bbot{-1.86}                             % to the panel overlay's bottom edge
-\pgfmathsetmacro\Cbot{0.1895+\cF}            % C: above the fader buttons (0.379 high)
-\pgfmathsetmacro\Ctop{0.842-\cF}             % C: under the fader caps at the bottom of travel
+% One patch's heights (mm, global): each strip's labels + 2 margins, at
+% least the left end's name and mark; checked against the rooms.
+\pgfmathsetmacro\tabmin{6.6}
+\newcommand{\stripcheck}[3]{% #1 height, #2 room, #3 strip letter
+  \pgfmathparse{#1>#2 ? 1 : 0}%
+  \ifnum\pgfmathresult=1 \PackageWarningNoLine{strips}{strip #3 of \Pname\space is #1 mm, room #2 mm}\fi}
+\newcommand{\measure}{%
+  % K: the knob pages stacked, pot mode 1 on top (groove and duo have four)
+  \maxht{\Pknobs}{\cellK}{}\mm\hKlow\xdef\hKlow{\hKlow}%
+  \xdef\hK{\hKlow}%
+  \ifx\Pknobsup\empty\else\maxht{\Pknobsup}{\cellK}{}\mm\tmpb\pgfmathsetmacro\tmpb{\hK+1.0+\tmpb}\xdef\hK{\tmpb}\fi
+  \pgfmathsetmacro\tmpb{\hK+2*\mgn}\xdef\hK{\tmpb}%
+  \boxht{key}{\wNin}{\Ncontent}\mm\tmpb\pgfmathsetmacro\tmpb{\tmpb+2*\mgn+2.6}\xdef\hN{\tmpb}%
+  % P: the presets (and the upper button right of the pads)
+  \maxht{\Ptop}{\cellK}{\Ptoplead}\mm\hP\xdef\hP{\hP}%
+  \ifx\Pupper\freetest\else\maxht{{\Pupper}}{\cellK}{}\mm\tmpb\gmax\hP\tmpb\fi
+  \pgfmathsetmacro\tmpb{max(\hP+2*\mgn,\tabmin)}\xdef\hP{\tmpb}%
+  % B: the bottom pads, the PATCH cell, the lower button right of the pads
+  \maxht{\Pbottom}{\cellK}{}\mm\hB\xdef\hB{\hB}%
+  \maxht{{\PATCHcell}}{\cellK}{}\mm\tmpb\gmax\hB\tmpb
+  \ifx\Plower\freetest\else\maxht{{\Plower}}{\cellK}{}\mm\tmpb\gmax\hB\tmpb\fi
+  \pgfmathsetmacro\tmpb{\hB+2*\mgn}\xdef\hB{\tmpb}%
+  % F, U: the fader names, the button labels
+  \maxht{\Pfaders}{\cellF}{}\mm\hF\pgfmathsetmacro\tmpb{max(\hF+2*\mgn,\tabmin)}\xdef\hF{\tmpb}%
+  \maxht{\Pbuttons}{\cellF}{}\mm\hU\pgfmathsetmacro\tmpb{max(\hU+2*\mgn,\tabmin)}\xdef\hU{\tmpb}%
+  % T: two rows of four
+  \expandafter\Tcells\Ptransport
+  \maxht{\Tback}{\cellT}{}\mm\hTb\xdef\hTb{\hTb}%
+  \maxht{\Tfront}{\cellT}{}\mm\tmpb\pgfmathsetmacro\tmpb{max(\hTb+\tmpb+2.2+2*\mgn,\tabmin+4)}\xdef\hT{\tmpb}%
+  % the card
+  \boxht{leg}{\wCin}{\Ccontent}\mm\tmpb\pgfmathsetmacro\tmpb{\tmpb+2*\mgn}\xdef\hC{\tmpb}%
+  % the block: the strips stacked on the left, the card on the right
+  \pgfmathsetmacro\tmpb{max(\hN,\hK)+\hP+\hB+\hF+\hU+\hT+5*\gap}\xdef\hblock{\tmpb}%
+  \stripcheck{\hK}{\roomK}{K}\stripcheck{\hN}{\roomN}{N}\stripcheck{\hP}{\roomP}{P}%
+  \stripcheck{\hB}{\roomB}{B}\stripcheck{\hF}{\roomF}{F}\stripcheck{\hU}{\roomU}{U}%
+  \stripcheck{\hT}{\roomT}{T}}
 
-%------------------------------------------------------------- strip A
-% Between the knobs and the top pads; left end (name, pot-mode key) left of
-% knob 1, above the up button (x -1, up to 0.426); right tab, when the upper
-% button right of the pads (x 8) is used, between it and Device Lock. The
-% knob labels hang from the top, the preset labels stand on the bottom.
-% #1, #2: the strip's top left corner on the page (mm).
-\newcommand{\stripA}[2]{%
-\pgfmathsetmacro\sx{#1+1.5*\Pmm}\pgfmathsetmacro\sy{#2-\Atop*\Pmm}%
-\begin{scope}[shift={(\sx mm,\sy mm)}, x=\Pmm mm, y=\Pmm mm]
-  \ifx\Pupper\freetest
-    \draw[cut, fill=white] (-1.5,\Abot) rectangle (7.5,\Atop);
-  \else
-    \draw[cut, fill=white] (-1.5,\Abot) -- (8.5,\Abot) -- (8.5,\Atab) -- (7.5,\Atab) -- (7.5,\Atop) -- (-1.5,\Atop) -- cycle;
-    \node[lab, text width=\cellA mm] at (8,{(\Abot+\Atab)/2}) {\Pupper};
-  \fi
-  \node[key, text width=\keyw mm] at (-1.45,\Atop-0.03) {\nm{\Pname}\\[0.5mm]\Ppotkey};
-  \foreach \t [count=\i from 0] in \Pknobs
-    \node[lab, anchor=north, text width=\cellA mm] at (\i,\Atop-0.02) {\t};
-  \draw[dots] (-0.45,0.785) -- (7.45,0.785);
-  \foreach \t [count=\i from 0] in \Ptop
-    \node[lab, anchor=south, text width=\cellA mm] at (\i,\Abot+0.02) {\Ptoplead\t};
-\end{scope}}
+%------------------------------------------------------------- drawing
+% A strip's left end: a dotted line, the patch name at the top, the player
+% mark (the edge facing the player, toward the keys) at the bottom.
+\newcommand{\leftend}[3]{% #1 x, #2 top, #3 height (mm)
+  \draw[dots] ({#1+\tabw},{#2-\mgn}) -- ({#1+\tabw},{#2-#3+\mgn});
+  \node[tab, text width=\tabtw mm] at ({#1+\mgn},{#2-\mgn}) {\Pname};
+  \node[pmark] at ({#1+\mgn},{#2-#3+\mgn}) {\(\blacktriangledown\)};}
+% A row of labels: #1 list, #2 x of the first centre, #3 pitch, #4 y,
+% #5 anchor (south: they stand on y; north: they hang from y), #6 width,
+% #7 a font switch put first.
+\newcommand{\cells}[7]{%
+  \foreach \t [count=\i from 0] in #1
+    \node[lab, anchor=#5, text width=#6 mm] at ({#2+\i*#3},{#4}) {#7\t};}
 
-% groove's first knob page (SYNTH), above the knobs.
-\newcommand{\stripAup}[2]{%
-\pgfmathsetmacro\sx{#1+1.5*\Pmm}\pgfmathsetmacro\sy{#2-\Utop*\Pmm}%
-\begin{scope}[shift={(\sx mm,\sy mm)}, x=\Pmm mm, y=\Pmm mm]
-  \draw[cut, fill=white] (-1.5,\Ubot) rectangle (7.5,\Utop);
-  \node[key, text width=\keyw mm] at (-1.45,\Utop-0.03) {\nm{\Pname}\\[0.3mm]\Ppotkeyup};
-  \foreach \t [count=\i from 0] in \Pknobsup
-    \node[lab, text width=\cellA mm] at (\i,{(\Ubot+\Utop)/2}) {\t};
-\end{scope}}
-
-%------------------------------------------------------------- strip B
-% Under the bottom pads, from under the down button (x -1: the PATCH
-% gesture) to the last pad, or to under the lower button right of the pads
-% (x 8) when it is used.
-\newcommand{\stripB}[2]{%
-\pgfmathsetmacro\sx{#1+1.5*\Pmm}\pgfmathsetmacro\sy{#2-\Btop*\Pmm}%
-\pgfmathsetmacro\ym{(\Btop+\Bbot)/2}%
-\begin{scope}[shift={(\sx mm,\sy mm)}, x=\Pmm mm, y=\Pmm mm]
-  \ifx\Plower\freetest
-    \draw[cut, fill=white] (-1.5,\Bbot) rectangle (7.5,\Btop);
-  \else
-    \draw[cut, fill=white] (-1.5,\Bbot) rectangle (8.5,\Btop);
-    \node[lab, text width=\cellA mm] at (8,\ym) {\Plower};
-  \fi
-  \node[lab, text width=\cellA mm] at (-1,\ym) {{\fontsize{7.5}{8.4}\selectfont\Pname}\\PATCH\\\sm{hold \(\blacktriangle\) + \(\blacktriangledown\)}};
-  \draw[dots] (-0.5,\Bbot+0.03) -- (-0.5,\Btop-0.03);
-  \foreach \t [count=\i from 0] in \Pbottom
-    \node[lab, text width=\cellA mm] at (\i,\ym) {\t};
-\end{scope}}
-
-%------------------------------------------------------------- strip C
-% Between the fader slots and the fader buttons: the fader names hang from
-% the top, the button labels stand on the bottom, the patch name on the
-% dotted line between.
-\newcommand{\stripC}[2]{%
-\pgfmathsetmacro\sx{#1+0.5*\Fmm}\pgfmathsetmacro\sy{#2-\Ctop*\Fmm}%
-\begin{scope}[shift={(\sx mm,\sy mm)}, x=\Fmm mm, y=\Fmm mm]
-  \draw[cut, fill=white] (-0.5,\Cbot) rectangle (8.5,\Ctop);
-  \foreach \t [count=\i from 0] in \Pfaders
-    \node[lab, anchor=north, text width=\cellB mm] at (\i,\Ctop-0.02) {\t};
-  \draw[dots] (-0.47,0.595) -- (8.47,0.595);
-  \node[lab, anchor=west, fill=white, inner xsep=0.6mm, font=\fontsize{6}{7}\selectfont\bfseries, text=black!55] at (-0.49,0.595) {\Pname};
-  \foreach \t [count=\i from 0] in \Pbuttons
-    \node[lab, anchor=south, text width=\cellB mm] at (\i,\Cbot+0.015) {\t};
-\end{scope}}
-
-%------------------------------------------------------------- the card
-% #1, #2: top left (mm); #3 its height (mm).
-\newcommand{\card}[3]{%
-  \draw[cut, fill=white] (#1,#2) rectangle ++(44,{-(#3)});
-  \node[leg, text width=41mm] at ({#1+1.5},{#2-1.5}) {%
-    \nm{\Pname}\\[0.8mm]
-    \textbf{TRACK \(\blacktriangleleft\blacktriangleright\)} \Ptrack\\
-    \textbf{PITCH} \Pbend \quad \textbf{MOD} \Pmodw\\
-    \textbf{PATCH pads} (Shift + bottom pad 5): top patches 1--8, bottom \Ppatchrow\\[0.6mm]
-    \textbf{FADERS} \Pfadercap\\[0.6mm]
-    \textbf{FADER BUTTONS} each press acts\\[0.6mm]
-    \textbf{TRANSPORT}\\[0.3mm]
-    \expandafter\transport\Ptransport};}
-
-% One patch's strips, top at #1 (mm): A (and groove's upper strip above
-% it), B, C, and the card on the right; 2.5 mm between them.
-\newcommand{\gap}{2.5}
-\newcommand{\block}[1]{%
-  \pgfmathsetmacro\ytop{#1}%
+% N+K: the name and key piece on the left, the knob labels on its right,
+% top edges together (one L-shaped piece; the dashed line may be cut).
+\newcommand{\drawNK}[2]{% #1 x, #2 top
+  \pgfmathsetmacro\xK{#1+\wN}\pgfmathsetmacro\wK{8*\Ps}%
+  \pgfmathsetmacro\hmin{min(\hN,\hK)}%
+  \draw[cut, fill=white] (#1,#2) rectangle ++(\wN,-\hN);
+  \draw[cut, fill=white] (\xK,#2) rectangle ++(\wK,-\hK);
+  \draw[white, line width=0.6pt] (\xK,{#2-0.2}) -- (\xK,{#2-\hmin+0.2});
+  \draw[cutopt] (\xK,#2) -- (\xK,{#2-\hmin});
+  \node[key, text width=\wNin mm] at ({#1+\mgn},{#2-\mgn}) {\Ncontent};
+  \node[pmark] at ({#1+\mgn},{#2-\hN+\mgn}) {\(\blacktriangledown\)};
+  \cells{\Pknobs}{\xK+0.5*\Ps}{\Ps}{#2-\hK+\mgn}{south}{\cellK}{}
   \ifx\Pknobsup\empty\else
-    \stripAup{6}{\ytop}%
-    \pgfmathsetmacro\ytop{\ytop-(\Utop-\Ubot)*\Pmm-\gap}%
+    \cells{\Pknobsup}{\xK+0.5*\Ps}{\Ps}{#2-\hK+\mgn+\hKlow+1.0}{south}{\cellK}{}
+  \fi}
+% P: the presets stand on its bottom edge (the top pads below it).
+\newcommand{\drawP}[2]{%
+  \ifx\Pupper\freetest
+    \draw[cut, fill=white] (#1,#2) rectangle ++({\tabw+8*\Ps},-\hP);
+  \else
+    \draw[cut, fill=white] (#1,#2) rectangle ++({\tabw+9*\Ps},-\hP);
+    \node[lab, anchor=south, text width=\cellK mm] at ({#1+\tabw+8.5*\Ps},{#2-\hP+\mgn}) {\Pupper};
   \fi
-  \stripA{6}{\ytop}%
-  \pgfmathsetmacro\yB{\ytop-(\Atop-\Abot)*\Pmm-\gap}%
-  \stripB{6}{\yB}%
-  \pgfmathsetmacro\yC{\yB-(\Btop-\Bbot)*\Pmm-\gap}%
-  \stripC{6}{\yC}%
-  \pgfmathsetmacro\ybot{\yC-(\Ctop-\Cbot)*\Fmm}%
-  \pgfmathsetmacro\xcard{6+10*\Pmm+3}\pgfmathsetmacro\hcard{#1-\ybot}%
-  \card{\xcard}{#1}{\hcard}}
+  \leftend{#1}{#2}{\hP}
+  \cells{\Ptop}{#1+\tabw+0.5*\Ps}{\Ps}{#2-\hP+\mgn}{south}{\cellK}{\Ptoplead}}
+% B: the bottom pads' labels hang from its top edge; the PATCH cell (under
+% the down button) is its left end.
+\newcommand{\drawB}[2]{%
+  \ifx\Plower\freetest
+    \draw[cut, fill=white] (#1,#2) rectangle ++({9*\Ps},-\hB);
+  \else
+    \draw[cut, fill=white] (#1,#2) rectangle ++({10*\Ps},-\hB);
+    \node[lab, anchor=north, text width=\cellK mm] at ({#1+9.5*\Ps},{#2-\mgn}) {\Plower};
+  \fi
+  \node[lab, anchor=north, text width=\cellK mm] at ({#1+0.5*\Ps},{#2-\mgn}) {\PATCHcell};
+  \node[pmark] at ({#1+\mgn},{#2-\hB+\mgn}) {\(\blacktriangledown\)};
+  \draw[dots] ({#1+\Ps},{#2-\mgn}) -- ({#1+\Ps},{#2-\hB+\mgn});
+  \cells{\Pbottom}{#1+1.5*\Ps}{\Ps}{#2-\mgn}{north}{\cellK}{}}
+% F: the fader names stand on its bottom edge (the slots below it).
+\newcommand{\drawF}[2]{%
+  \draw[cut, fill=white] (#1,#2) rectangle ++({\tabw+9*\Fs},-\hF);
+  \leftend{#1}{#2}{\hF}
+  \cells{\Pfaders}{#1+\tabw+0.5*\Fs}{\Fs}{#2-\hF+\mgn}{south}{\cellF}{}}
+% U: the button labels hang from its top edge (the buttons above it).
+\newcommand{\drawU}[2]{%
+  \draw[cut, fill=white] (#1,#2) rectangle ++({\tabw+9*\Fs},-\hU);
+  \leftend{#1}{#2}{\hU}
+  \cells{\Pbuttons}{#1+\tabw+0.5*\Fs}{\Fs}{#2-\mgn}{north}{\cellF}{}}
+% T: the back row (Capture MIDI .. Undo) on top, the front row (Play ..
+% Loop) below, left to right as the player sees them.
+\newcommand{\drawT}[2]{%
+  \expandafter\Tcells\Ptransport
+  \draw[cut, fill=white] (#1,#2) rectangle ++({\tabw+4*\cellT},-\hT);
+  \leftend{#1}{#2}{\hT}
+  \draw[dots] ({#1+\tabw+0.1*\cellT},{#2-\mgn-\hTb-1.1}) -- ({#1+\tabw+3.9*\cellT},{#2-\mgn-\hTb-1.1});
+  \cells{\Tback}{#1+\tabw+0.5*\cellT}{\cellT}{#2-\mgn}{north}{\cellT}{}
+  \cells{\Tfront}{#1+\tabw+0.5*\cellT}{\cellT}{#2-\hT+\mgn}{south}{\cellT}{}}
+\newcommand{\drawC}[2]{%
+  \draw[cut, fill=white] (#1,#2) rectangle ++(\wC,-\hC);
+  \node[leg, text width=\wCin mm] at ({#1+\mgn},{#2-\mgn}) {\Ccontent};}
 
-% A 100 mm bar: measure it after printing.
+%------------------------------------------------------------- pages
+% A 100 mm bar: measure it after printing (a true 100 mm: the printer check).
 \newcommand{\ruler}[2]{%
   \draw[line width=0.5pt] (#1, #2) -- ++(100, 0);
   \foreach \k in {0,...,10} \draw[line width=0.4pt] ({#1+10*\k}, #2) -- ++(0, {\k==5 || \k==0 || \k==10 ? 3 : 1.8});
   \node[note, anchor=west] at ({#1+103}, {#2+1}) {\textbf{100 mm.} Print at \emph{actual size} (100\,\%, no ``fit to page''), then check this bar with a ruler.};}
-
-\newcommand{\header}[2]{%
+\newcommand{\header}{%
   \node[anchor=north west, inner sep=0pt] at (6, 205) {{\fontsize{13}{15}\selectfont\bfseries Launchkey 49 MK3 label strips}\hspace{3mm}%
-    {\fontsize{9}{11}\selectfont page #1 of 5: #2}};
-  \node[anchor=north east, inner sep=0pt, font=\fontsize{6.5}{8}\selectfont, text=black!55] at (291, 205)
-    {cut along the outlines; where each strip goes: page 5};}
-
-\newcommand{\page}[2]{\begin{tikzpicture}[x=1mm, y=1mm]
+    {\fontsize{9}{11}\selectfont page \thepage}};
+  \node[anchor=north east, inner sep=0pt, font=\fontsize{7}{8.4}\selectfont, text=black!60, align=right] at (291, 205)
+    {cut along the outlines; \(\blacktriangledown\) marks the edge that faces you (the keys);\\where each piece goes: the last page};}
+\def\ytopstart{197}\def\ybottom{14}
+\newcommand{\pagebegin}{\begin{tikzpicture}[x=1mm, y=1mm]
   \useasboundingbox (0,0) rectangle (297,210);
-  \header{#1}{#2}}
-\newcommand{\pageend}{\ruler{6}{8}\end{tikzpicture}\newpage}
+  \header\xdef\ycur{\ytopstart}}
+\newcommand{\pageend}{\ruler{6}{5}\end{tikzpicture}\newpage}
+
+% One patch: its labels, its heights, a new page if the block does not fit,
+% then its pieces: N+K, P, B, F, U, T down the left, the card on the right.
+\newcommand{\strippatch}[1]{%
+  \def\Ptopy{0.62}\def\Ptoplead{}\def\Pknobsup{}\def\Ppotkeyup{}\csname Lab#1\endcsname
+  \measure
+  \pgfmathparse{\ycur-\hblock<\ybottom ? 1 : 0}%
+  \ifnum\pgfmathresult=1 \pageend\pagebegin
+    \def\Ptopy{0.62}\def\Ptoplead{}\def\Pknobsup{}\def\Ppotkeyup{}\csname Lab#1\endcsname
+  \fi
+  \pgfmathsetmacro\yy{\ycur}%
+  \drawNK{6}{\yy}%
+  \drawC{\xC}{\yy}%
+  \pgfmathsetmacro\yy{\yy-max(\hN,\hK)-\gap}\drawP{6}{\yy}%
+  \pgfmathsetmacro\yy{\yy-\hP-\gap}\drawB{6}{\yy}%
+  \pgfmathsetmacro\yy{\yy-\hB-\gap}\drawF{6}{\yy}%
+  \pgfmathsetmacro\yy{\yy-\hF-\gap}\drawU{6}{\yy}%
+  \pgfmathsetmacro\yy{\yy-\hU-\gap}\drawT{6}{\yy}%
+  \pgfmathsetmacro\yy{\yy-\hT-2*\gap-3}\xdef\ycur{\yy}}
+
+\newcommand{\notes}{%
+  \pgfmathparse{\ycur-70<\ybottom ? 1 : 0}%
+  \ifnum\pgfmathresult=1 \pageend\pagebegin\fi
+  \node[note, text width=279mm] at (6,\ycur) {%
+    \textbf{Where each piece goes} (the free room is estimated from photos: check it with a ruler; the build refuses a
+    piece taller than its room). \(\blacktriangledown\) marks the edge that faces you, toward the keys.\\[0.8mm]
+    \textbf{N+K} \enspace K above the knob row, between the caps and the panel's back edge (about \roomK\ mm; the
+    printed arpeggiator names lie in it); N left of knob 1, above the up and down buttons, the top edges together at
+    the back. The dashed line between them may be cut.\\
+    \textbf{P} \enspace between the knobs and the top pads, over the printed pot-mode legends (Device, Volume, Pan,
+    Sends, Custom; about 15 mm); the tab of dexed and groove between the \(>\) button and Device Lock (about
+    \roomP\ mm), so P lies against the pads.\\
+    \textbf{B} \enspace under the bottom pads, between their printed legends (Session, Drum, Scale Chord, User Chord,
+    Custom) and the arpeggiator legends near the keys (about \roomB\ mm); its PATCH end under the down button.\\
+    \textbf{F} \enspace above the fader slots, between their top ends and the back edge (about \roomF\ mm). \quad
+    \textbf{U} \enspace under the fader buttons, toward the keys (about \roomU\ mm before the printed icons).\\
+    \textbf{T} \enspace beside the transport block, on its right (a large free area): the top row names the back row
+    (Capture MIDI, Quantise, Click, Undo), the bottom row the row toward the keys (Play, Stop, Record, Loop). It does
+    not need to line up with the buttons. \quad \textbf{Card} \enspace anywhere free.\\[0.8mm]
+    \textbf{Colours.} On K, the knob labels are stacked by pot mode, as N lists them: black = SOUND (pot mode 1), then
+    the other pages in their colours. Grey ``--'' = unassigned.\\[0.8mm]
+    \textbf{Spacing.} The strips' columns are 1/7 of \textbf{\sevenP\ mm} (K, P, B: knob 1 \(\to\) knob 8) and 1/8 of
+    \textbf{\eightF\ mm} (F, U: fader 1 \(\to\) Master), 2 mm more than measured (165, 195 mm in
+    \texttt{docs/overlays.tex}): a printer correction after the first print came out short (Nuno, 2026-12-05). The bar
+    below is a true 100 mm: if it prints short, the printer is the cause, and the correction
+    (\texttt{\textbackslash Pfix}, \texttt{\textbackslash Ffix} in \texttt{docs/overlays\_strips.tex}) can go.
+    The panel overlays (\texttt{docs/overlays.pdf}) stay as measured.};}
 
 \begin{document}
-\page{1}{quartet, raw, dexed}
-  \patch{quartet}\block{196}
-  \patch{raw}\block{143}
-  \patch{dexed}\block{90}
-\pageend
-
-\page{2}{groove, freak, grains}
-  \patch{groove}\block{196}
-  \patch{freak}\block{134}
-  \patch{grains}\block{81}
-\pageend
-
-\page{3}{aeolian, westcoast, pads}
-  \patch{aeolian}\block{196}
-  \patch{westcoast}\block{143}
-  \patch{pads}\block{90}
-\pageend
-
-\page{4}{strings, duo}
-  \patch{strings}\block{196}
-  \patch{duo}\block{143}
-\pageend
-
-\page{5}{soliton, dream; where the strips go}
-  \patch{soliton}\block{196}
-  \patch{dream}\block{143}
-  \node[note, text width=275mm] at (6,84) {%
-    \textbf{Where each strip goes.} \textbf{A} (the knobs, with the presets under them) lies between the knobs and
-    the top row of pads, each label under its knob and over its pad; its left end (the name and which colour is which
-    pot mode) lies left of knob 1, above the \(\blacktriangle\) button; its tab on the right (dexed, groove) between
-    Device Lock and the upper button right of the pads. groove's second strip (SYNTH, pot mode 1) lies above the
-    knobs. \textbf{B} lies under the bottom row of pads; its left end (PATCH, the patch-switch gesture) under the
-    \(\blacktriangledown\) button. \textbf{C} lies between the fader slots and the fader buttons: the names point up
-    to the faders, the labels down to the buttons. The \textbf{card} goes anywhere free, for instance right of the
-    Master fader, above the transport.\\[1.2mm]
-    \textbf{Colours.} On A, the knob labels are stacked by pot mode (the key at the strip's left end): black =
-    SOUND, then the second and third pages in their colours. Grey ``--'' = unassigned.\\[1.2mm]
-    \textbf{Spacing.} The columns are 1/7 of knob 1 \(\to\) knob 8 = \textbf{\sevenP\ mm} apart (A, B) and 1/8 of fader 1
-    \(\to\) Master fader = \textbf{\eightF\ mm} (C), both measured; the strips take them from \texttt{docs/overlays.tex}
-    (\texttt{\textbackslash Pmm}, \texttt{\textbackslash Fmm}). The heights fit the gaps measured on the panel
-    overlays, which stay available whole in \texttt{docs/overlays.pdf}.};
+\pagebegin
+\strippatch{quartet}
+\strippatch{raw}
+\strippatch{dexed}
+\strippatch{groove}
+\strippatch{freak}
+\strippatch{grains}
+\strippatch{aeolian}
+\strippatch{westcoast}
+\strippatch{pads}
+\strippatch{strings}
+\strippatch{duo}
+\strippatch{soliton}
+\strippatch{dream}
+\strippatch{plate}
+\strippatch{howl}
+\strippatch{prism}
+\notes
 \pageend
 \end{document}

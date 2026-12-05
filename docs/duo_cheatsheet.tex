@@ -213,7 +213,8 @@ knobs take over smoothly as you turn them. Page 4 has the values between the end
 \EG{VCA AR \LR{} ADSR} & which envelope opens the VCA, and how far. \\
 \EG{VCA GAIN} & opens the VCA without a key (a drone). \\
 \FL{VCF FREQ} & 16 Hz -- 16 kHz. \\
-\FL{RES} & resonance; past half way the VCF oscillates on its own (a sine at FREQ). \\
+\FL{RES} & resonance; past half way the VCF oscillates on its own. TYPE II: a sine at FREQ, the bass thinning as RES
+  rises; TYPE I: louder, the bass kept, on FREQ at full RES and a little higher just past half way. \\
 \end{ctl}
 \sect[shc]{MOD \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 8: the sample and hold, the AR, the high-pass}}
 \begin{ctl}
@@ -348,12 +349,14 @@ Gong & RING up, both squares, VCO 2 a little off a fifth, \EG{VCA AR \LR{} ADSR}
 {\fontsize{8}{9.8}\selectfont
 Oscillators, mixer and VCF run at 96 kHz; a half-band filter brings them to 48 kHz. Every edge (saw, pulse, sync
 reset, ring) is smoothed at its exact time (aliasing to 20 kHz: saw \(-83\) dB at C4, \(-55\) dB at C7). The ring
-is the XOR of the two pulses, as the original's digital ring modulator. VCF TYPE I: a 2-pole 12 dB/oct low-pass;
-TYPE II: a 4-pole 24 dB/oct ladder; both oscillate from RESONANCE 1/2 at the cutoff (measured: 1000 Hz set, 999.9
-Hz heard). The ADSR's attack aims past the top and stops there, as the original's RC circuit. Code:
+is the XOR of the two pulses, as the original's digital ring modulator. VCF TYPE I: the first module's 2-pole
+OTA filter (two OTA integrators, each saturating; a diode path holds the whistle near twice a VCO's level; pass
+band kept at any RES), calibrated to whistle on FREQ at full RES (within 1 \% to 8 kHz). TYPE II: a 4-pole
+transistor ladder (the input pair saturating; whistles exactly on FREQ). Both from RESONANCE 1/2. The ADSR's attack aims past the top and stops there, as the original's RC circuit. Code:
 \texttt{lib/duo\_voice.h}; patch: \texttt{patches/duo/duo\_v1.axp}.
 
-\textbf{Load} (board, 2026-12-05): idle 66\,\%, two keys 62.5\,\%, the costliest settings 77--77.5\,\%; patch RAM 26.6 of 44 KB.}
+\textbf{Load} (board, 2026-12-05, before the new filters: estimated about the same, not yet re-measured): idle 66\,\%,
+two keys 62.5\,\%, the costliest settings 77--77.5\,\%; patch RAM 26.4 of 44 KB.}
 \end{blk}\nextblk
 \begin{blk}{82mm}\raggedright
 \sect[black!60]{Something seems wrong?}
@@ -371,7 +374,7 @@ Lost & RESET (Undo). \\
 \sect[black!60]{Another patch}
 PATCH pad mode (Shift + bottom pad 5) and a pad, or hold both buttons left of the pads and tap a pad: top
 1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast; bottom 9 pads,
-10 strings, 11 duo, 12 soliton, 13 dream. duo is slot 11.
+10 strings, 11 duo, 12 soliton, 13 dream, 14 plate, 15 howl, 16 prism. duo is slot 11.
 \end{blk}\nextblk
 \begin{blk}{86mm}\raggedright
 \sect[black!60]{MIDI reference \quad\textmd{\fontsize{8}{9}\selectfont Axoloti Core + Launchkey 49 MK3, standalone}}

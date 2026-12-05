@@ -413,6 +413,24 @@ keep the engineering sources (service notes, papers) as they are.
     +-0.012 octave, by voice), POLY 2 and UNISON 2 on bottom pads 4 and 5.
     Proposed to Nuno, not done: two ADSRs, the 50/40/20/10 widths, 6-bit
     steps, the stepped saw and the sub's RC, a LEVEL overload.
+  - 2026-12-05 (Nuno: "improve the filters ... capture the character"):
+    the board low-pass is `OtaCascade` (`lib/ladder_nl.h`): stage 1 an OTA
+    (cubic tanh stand-in) solved together with the limited feedback (one
+    equation, phi' >= 1, exactly one root; bracket and a state clamp make
+    it bounded for any solve error), stages 2-4 linear. Service Notes
+    (sec. 11-A): onset at RES 7-8, so kQResMax 5.333 (the presets' RES
+    scaled by 4.6/5.333 to keep their feedback). kQDrive 0.75, kQFbLim
+    1.5 assumed (the scan shows no attenuators): a saw + sub at C3 through
+    300 Hz slews 8 % rms from linear (the full four-stage model 11.5 %).
+    Lessons: the self-oscillation's detune is set by drive x limit and is
+    flat across the cutoff range, so dividing g (not fc) by the measured
+    ratio (kQCal 0.9672) puts it on the cutoff at every cutoff (0.1 % from
+    100 Hz to 14 kHz at RES 1; up to 2.4 % sharp just past the onset).
+    Two Newton steps leave up to 5e-2 in stage 1 at isolated saw edges but
+    1e-6 rms at the output (three linear poles follow): test the output,
+    not the residual. A plain-Newton reference root diverged: bisect.
+    Estimated +11 % DSP (about 84 % worst), NOT measured; `kQOtaFilter =
+    false` brings back Ladder4.
 
 - westcoast (eighth patch, 2026-11-25; switcher slot 8): Nuno asked for
   "a last west-coast type of patch". Four voices, each a complex oscillator
@@ -566,8 +584,8 @@ keep the engineering sources (service notes, papers) as they are.
   VCO2 = memory + (highest - lowest) at once. Every step of saw, pulse, sync
   reset and the XOR ring is an event ordered in time within the sample,
   each with a 2-point PolyBLEP, so coincident sync and pulse edges get the
-  right heights. TYPE I = raw's 2-pole diode filter, TYPE II = quartet's
-  ladder (assumed: the modules' circuits are not in the texts). Four knob
+  right heights. The filters were raw's diode filter (TYPE I) and quartet's
+  ladder (TYPE II) until later on 2026-12-05 (see Filters below). Four knob
   pages, the fourth on pot mode 4 (CC 81-88, as groove's BEAT); no FX, no
   velocity. Offline: SRAM1 26.6 KB, CCM 11.0 KB, atexit 0. Board
   (2026-12-05): idle 66 %, two keys 62.5 %, the costliest settings
@@ -576,6 +594,66 @@ keep the engineering sources (service notes, papers) as they are.
   must get cheaper. Lesson: offline without
   uploading = the patcher makefile run by hand on an adapted translation
   unit (-runTest uploads whenever the board is connected).
+  - Filters, 2026-12-05 (Nuno: "improve the filters ... capture the
+    character"): P. Till's 40235 (till.com/arptech/40235: schematic and
+    notes; it re-creates the 4023 and 4035) settled TYPE I: the 4023 is
+    a 2-pole OTA biquad (two CA3080 integrators, damping around OTA 2, a
+    diode path adding damping near 10 V, no pass-band loss, a loud
+    whistle). TYPE I = `OtaSvf`, TYPE II = `TransistorLadder` (input
+    pair saturating: in tune at any level) in `lib/ladder_nl.h`. At the
+    diode knee the circuit drives OTA 2 to z 1.27, so its whistle runs at
+    0.658 fc: `kDuoCal1` divides g by it, as the 40235's trimmer does
+    (1 % to 8 kHz; up to 6 % sharp near the threshold). CCM 11.0 -> 2.9
+    KB (raw's diode table gone). Budget: the controller publishes only
+    after a change (a dirty flag in every mutator; a frozen copy,
+    `tests/duo_ctl_ref.h`, gave the same bus bytes over 66,490 ticks)
+    and DuoOsc compares its phases as integer bits (exact for non-negative
+    floats with no -0; frozen copy `tests/duo_osc_ref.h`, 2 M samples
+    bit-identical). DSP not re-measured: `patches/bench_duo/cycles.axp`
+    now logs each VCF alone and a publish.
+- plate (2026-12-05, slot 14; Nuno: "be wild regarding sound sculpture"):
+  `lib/plate_voice.h` (4 voices x 20 modes as decaying phasors; a rotation
+  scaled by r, rescaled by a Newton step so |(c, s)| = r <= 1 - 1e-6, which
+  a retune or morph cannot change in amplitude; geometry tables recomputed
+  in double by the tests; continuous exciters scaled by the voice's 1 - r at
+  RING, so loop gain and bounds do not depend on RING), `lib/plate_ctl.h`,
+  rules in `mk/plate.mk`. Offline: SRAM1 30.9 KB, CCM 5.6 KB, atexit 0;
+  estimate about 57 / 70 / 77 % DSP struck / bowed / worst (unmeasured;
+  kPlModes 16 if high). Lessons: an optimize pragma around engine code
+  blocks inlining of freak_dsp.h helpers (attribute mismatch): leave hot
+  code at the patch's -O3; with -ffp-contract=off each multiply-add is two
+  instructions, so count before choosing mode counts.
+- howl (2026-12-05, slot 15): `lib/howl_net.h` (6 channels: delay line ->
+  damping one-pole -> TPT band-pass at the note -> saturator; u_i = g_i f_i
+  + sum M_ij f_j + noise + input; the band-pass's zero at DC means DC
+  cannot circulate; output limiter then DC blocker, provably within +-1;
+  tuning 0.03 cents in the tests), `lib/howl_ctl.h` (gestures set 3 notes,
+  keys strike; faders 1-4 an envelope on the loop gain), rules in
+  `mk/howl.mk`. Offline: SRAM1 28.9 KB, CCM 3.5 KB, atexit 0; estimate
+  46-52 % typical, 57-66 % worst (unmeasured). Lessons: channels fed shared
+  or mirrored noise cancel exactly when they share a pitch (the network
+  howled inside, -158 dB at the output): give each channel its own noise;
+  a limiter after the DC blocker makes DC from asymmetric waveforms:
+  limiter first; `absf` compiles to vcmp + vmrs in a hot loop (use
+  __builtin_fabsf) and __builtin_lrintf became a libm call; budget: delay +
+  reverb + base measured about 33 % on strings and dream, so eight
+  channels became six and the reverb went.
+- prism (2026-12-05, slot 16): `lib/prism_fft.h`, `lib/prism_engine.h`,
+  `lib/prism_ctl.h`, rules in `mk/prism.mk`. STFT N = 1024, H = 256, Hann
+  before and after: the overlap-add is exact (sum of w^2 over 4 shifts =
+  3/2), so the neutral engine returns its input (5.6e-5) after 1264
+  samples. Phases vocoded and relocked to the analysis phase when nothing
+  modifies them. TUNE reads a per-bin map (nearest partial of the latched
+  comb), rebuilt in steps only when the chord or comb type changes. The
+  hop's work is a list of modelled-cost steps spread over its 16 blocks
+  (bound proved by construction). Bins above 383 (18 kHz) are not
+  processed; WIDTH is a time-domain decorrelator. Offline: SRAM1 36.8 KB,
+  CCM 38.1 KB, atexit 0; estimate 72-77 % DSP (unmeasured;
+  bench_prism/cycles.axp logs per-step cycles against the model). Lesson:
+  read the instruction counts of each step (compile each step alone,
+  noinline) before trusting a cost model; bit-pattern compares and
+  compare-free rounding removed 38 float-compare stalls from the synthesis
+  loop.
 - dream (2026-12-05, slot 13; Nuno: "add a generative dreamy patch
   somehow"): `lib/dream_gen.h` (8 loops, 2 per layer, periods CYCLE x
   layer x (1 + SPREAD frac(k phi)) +-3 %; MUTATE random walk, DENSITY
@@ -670,7 +748,9 @@ keep the engineering sources (service notes, papers) as they are.
   there; tested over USB 2026-12-05: a tap on a missing slot logged and
   went on). pads, strings, duo and dream were measured with -runTest
   (2026-12-05; voice counts lowered to fit: pads 5, strings 12 keys, dream
-  12): Nuno to play them and judge the voice counts by ear.
+  12): Nuno to play them and judge the voice counts by ear. plate (14),
+  howl (15) and prism (16) are not yet measured (`patches/bench_plate/`,
+  `patches/bench_howl/`, `patches/bench_prism/`).
 
 - SD card: `/start.bin` is quartet (2026-11-13); grains' bank is `/grains/01..08.wav`. Standalone boot
   from the card was confirmed by Nuno on 2026-11-05. Reach the card via *Board →

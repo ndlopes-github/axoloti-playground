@@ -1,0 +1,33 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="howl_net" uuid="4f0b6c2e-8d1a-4e73-9a55-c3e8f1b27d64">
+      <sDescription>The howl patch's sound: a feedback network of six channels (three notes, a pair each) that sings by itself. Each channel is a delay line (tuned by the keys) through a damping low-pass, a band-pass at the channel's pitch and a saturator (SOFT, DIODE, FOLD, HARD), fed back into itself and, through a morphing coupling matrix (PAIRS, RING, ALL, RANDOM), into the others; a frequency shift in channel 0's loop (the spiral), signal-driven delay modulation (warp), a breathing gain cut, noise and key strikes, the audio input (inlets inl, inr, from audio/in stereo). Stereo out through a low-pass, a DC blocker and a limiter (always within -1..1). 96 KB of SDRAM (the lines). Settings and keys come from the howl_ctl bus, so it only works next to one. The code is lib/howl_net.h, shared with the host tests and renderer.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets>
+         <frac32buffer name="inl" description="audio input, left (from audio/in stereo); left + right feed every loop at INPUT"/>
+         <frac32buffer name="inr" description="audio input, right"/>
+      </inlets>
+      <outlets>
+         <frac32buffer name="l"/>
+         <frac32buffer name="r"/>
+      </outlets>
+      <displays/>
+      <params/>
+      <attribs/>
+      <includes>
+         <include>../lib/howl_ctl.h</include>
+      </includes>
+      <code.declaration><![CDATA[freak::HowlNet net;
+float bl[BUFSIZE], br[BUFSIZE], ext[BUFSIZE];]]></code.declaration>
+      <code.init><![CDATA[// the lines: 6 x 4096 floats = 96 KB of SDRAM. sdram_malloc hands out the
+// base when it is full, so check first; without memory the network is silent.
+const int32_t bytes = freak::kHCh * freak::kHLen * (int32_t)sizeof(float);
+net.init(sdram_get_free() > bytes + 65536 ? (float *)sdram_malloc(bytes) : 0);]]></code.init>
+      <code.krate><![CDATA[for (int i = 0; i < BUFSIZE; i++) ext[i] = (float)(inlet_inl[i] + inlet_inr[i]) * (1.0f / (1 << 27));
+net.render(freak::hbus().P, ext, bl, br);
+for (int i = 0; i < BUFSIZE; i++) {  // the limiter keeps them within -1..1
+   outlet_l[i] = (int32_t)(bl[i] * (1 << 27));
+   outlet_r[i] = (int32_t)(br[i] * (1 << 27));
+}]]></code.krate>
+   </obj.normal>
+</objdefs>

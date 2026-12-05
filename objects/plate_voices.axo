@@ -1,0 +1,31 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="plate_voices" uuid="f6db033b-86e4-40d2-9c46-1f9f48cd7cc8">
+      <sDescription>The plate patch's sound: four resonant objects by modal synthesis, 32 modes each (rotating phasors with decay), shaped by a geometry (string, bar, drum, plate, bell, stretch, squeeze, chaos), a morph towards the next one, a material, a strike point, a crack and a slow breath, and excited by a mallet (single, bounce, roll), a bow (stick-slip friction), a scrape (noise in bursts), the audio input and their own feedback. Stereo out (even modes left, odd right, WIDTH blends). Settings and keys come from the plate_ctl bus, so it only works next to one. The code is lib/plate_voice.h, shared with the host tests and renderer.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets>
+         <frac32buffer name="inl" description="external input, left (from audio/in stereo); left + right excite every object at INPUT"/>
+         <frac32buffer name="inr" description="external input, right"/>
+      </inlets>
+      <outlets>
+         <frac32buffer name="l"/>
+         <frac32buffer name="r"/>
+      </outlets>
+      <displays/>
+      <params/>
+      <attribs/>
+      <includes>
+         <include>../lib/plate_ctl.h</include>
+      </includes>
+      <code.declaration><![CDATA[freak::PlateEngine eng;
+float bl[BUFSIZE], br[BUFSIZE], ext[BUFSIZE];]]></code.declaration>
+      <code.init><![CDATA[eng.init();]]></code.init>
+      <code.krate><![CDATA[// the external input, mono (left + right; Q27 -> +-1 at full scale)
+for (int i = 0; i < BUFSIZE; i++) ext[i] = (float)(inlet_inl[i] + inlet_inr[i]) * (1.0f / (1 << 27));
+eng.render(freak::plbus(), ext, bl, br);
+for (int i = 0; i < BUFSIZE; i++) {
+   outlet_l[i] = (int32_t)(bl[i] * (1 << 27));  // the engine's limiter keeps |bl|, |br| < 1
+   outlet_r[i] = (int32_t)(br[i] * (1 << 27));
+}]]></code.krate>
+   </obj.normal>
+</objdefs>

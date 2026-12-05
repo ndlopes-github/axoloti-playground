@@ -11,7 +11,7 @@ S=$(mktemp -d)
 trap 'rm -rf "$S"' EXIT
 cd "$R"
 make -s render render_grains render_groove render_aeolian render_raw render_dexed render_west render_quartet_presets \
-  render_pads render_strings render_duo render_soliton render_dream
+  render_pads render_strings render_duo render_soliton render_dream render_plate render_howl render_prism
 mkdir -p "$S/raw" "$S/grains" "$S/aeolian" "$S/soliton" docs/audio
 
 ./tests/render_quartet_presets "$S/quartet.wav" > /dev/null
@@ -30,6 +30,9 @@ setarch "$(uname -m)" -R ./tests/render_freak "$S/freak.wav" presets > /dev/null
 ./tests/render_duo "$S/duo.wav" > /dev/null
 ./tests/render_soliton "$S/soliton" > /dev/null  # its own phrase: C3, then G3 and C4 over it
 ./tests/render_dream "$S/dream.wav" > /dev/null    # through its delay and reverb (needs the firmware tree)
+./tests/render_plate "$S/plate.wav" > /dev/null
+./tests/render_howl "$S/howl.wav" > /dev/null
+./tests/render_prism "$S/prism.wav" > /dev/null
 
 join() {  # out.wav, seconds kept of each (0: all), files...
     local out=$1 trim=$2; shift 2
@@ -71,3 +74,6 @@ encode "$S/strings.wav" strings
 encode "$S/duo.wav" duo
 encode "$S/soliton_all.wav" soliton
 encode "$S/dream.wav" dream
+encode "$S/plate.wav" plate
+encode "$S/howl.wav" howl
+encode "$S/prism.wav" prism

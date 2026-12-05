@@ -120,12 +120,12 @@ static void test_slot_file() {
 int main() {
     test_slot_file();
     // The slots: top pads 1-8 (Nuno's order, 2026-12-03), bottom pads 9-16
-    // (2026-12-05: 9-13 the new and the returning patches, 14-16 free); the
+    // (2026-12-05: the new and the returning patches); the
     // docs list them so.
     {
         static const char *const want[] = {"quartet", "raw", "dexed", "groove",
                                            "freak", "grains", "aeolian", "westcoast",
-                                           "pads", "strings", "duo", "soliton", "dream", 0, 0, 0};
+                                           "pads", "strings", "duo", "soliton", "dream", "plate", "howl", "prism"};
         CHECK(kNumSwitchSlots == 16, "%d slots", kNumSwitchSlots);
         for (int i = 0; i < 16 && i < kNumSwitchSlots; i++) {
             if (!want[i]) {
@@ -231,9 +231,10 @@ int main() {
           "a ch 14 release, pressure or black key loaded a patch");
     CHECK(ps.midi(0x9C, patch_pad_note(2), 90) == -1 && ps.midi(0x99, patch_pad_note(2), 90) == -1,
           "ch 13 or ch 10 (no button held) loaded a patch");
-    // a free slot is returned as asked for; patch_switch.axo logs it and loads nothing
-    for (int n = 5; n < 8; n++) CHECK(ps.midi(0x9D, patch_pad_note(n), 90) == 8 + n && !kSwitchSlots[8 + n],
-                                      "PATCH bottom pad %d: slot %d should be free", n + 1, 9 + n);
+    // the last three: plate, howl, prism (a free slot is returned as asked for;
+    // patch_switch.axo logs it and loads nothing: slot_choice below)
+    for (int n = 5; n < 8; n++) CHECK(ps.midi(0x9D, patch_pad_note(n), 90) == 8 + n && kSwitchSlots[8 + n],
+                                      "PATCH bottom pad %d: slot %d", n + 1, 9 + n);
 
     if (failures) {
         printf("%d failure(s)\n", failures);

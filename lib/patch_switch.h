@@ -7,8 +7,8 @@
 // 6 grains, 7 aeolian, 8 westcoast (Nuno's order, 2026-12-03; before:
 // freak, grains, groove, dexed, aeolian, raw, quartet, westcoast; dexed
 // replaced soliton on 2026-12-02), 9 pads, 10 strings, 11 duo, 12 soliton
-// (back), 13 dream, 14-16 free (a free slot, like a patch missing from the
-// card, is logged and ignored). The card's /slots.txt overrides this table
+// (back), 13 dream, 14 plate, 15 howl, 16 prism (a free slot, or a patch
+// missing from the card, is logged and ignored). The card's /slots.txt overrides this table
 // (below).
 // Gesture: hold both buttons left of the pads and tap a pad: top pad n
 // loads slot n (works on the Launchkey, Nuno, 2026-11-13), bottom pad n
@@ -90,7 +90,8 @@ static const char *const kSwitchSlots[] = {
     "/groove_v1/patch.bin", "/freak_v1/patch.bin", "/grains_v1/patch.bin",
     "/aeolian_v1/patch.bin", "/westcoast_v1/patch.bin",
     "/pads_v1/patch.bin", "/strings_v1/patch.bin", "/duo_v1/patch.bin",
-    "/soliton_v1/patch.bin", "/dream_v1/patch.bin", 0, 0, 0,
+    "/soliton_v1/patch.bin", "/dream_v1/patch.bin", "/plate_v1/patch.bin",
+    "/howl_v1/patch.bin", "/prism_v1/patch.bin",
 };
 const int kNumSwitchSlots = sizeof(kSwitchSlots) / sizeof(kSwitchSlots[0]);
 const int kNumSlotsMax = 16;  // slots in /slots.txt (top and bottom pads)

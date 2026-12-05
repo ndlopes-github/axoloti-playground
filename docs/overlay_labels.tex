@@ -144,7 +144,7 @@
 \def\Ppatchrow{patches 9--16}
 \def\Pupper{\GR{STYLE}\\\sm{hold}\\\PF{+ SCENE: store}}
 \def\Ptopy{0.631}  % three lines: centred between the dotted line and the pads,
-\def\Ptoplead{\fontsize{6.6}{6.8}\selectfont}  % with a tighter leading
+\def\Ptoplead{\toplead}  % with a tighter leading (\toplead: each document's size)
 \def\Plower{\textcolor{modc}{ERASE}\\\sm{hold}}
 \def\Ptrack{wave/shape}
 \def\Pbend{bend \(\pm\)2 st}
@@ -456,4 +456,106 @@
   {NEXT\\\sm{preset}}}
 \def\Ptransport{{\GR{DICE}}{\GR{FREEZE}}{\FX{TAP DLY}}{RESET}{HOLD}{\GR{PAUSE}}{\free}{\free}}
 \def\Ppotkey{SOUND \sm{(pot 1)}\\\GR{GEN \sm{(pot 2)}}\\\FX{FX \sm{(pot 3)}}}
+}
+
+%======================================================================== plate
+\newcommand{\Labplate}{%
+\def\Pname{plate}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \GR{green = OBJECT (pot 2)} \quad \FX{blue = FX (pot 3)}}
+\def\Pknobs{%
+  {\textcolor{lfoc}{BREATH RATE}\\\GR{SIZE}\\\FX{WIDTH}}, {\textcolor{lfoc}{BREATH}\\\GR{SPREAD}\\\FX{DLY TIME}}, {\textcolor{engc}{MORPH}\\\GR{MODES}\\\FX{DLY FDBK}},
+  {\textcolor{engc}{MATERIAL}\\\GR{HARDNESS}\\\FX{DLY MIX}}, {POSITION\\\GR{BOW SPEED}\\\FX{REV AMT}},
+  {CRACK\\\GR{PRESSURE}\\\FX{REV TIME}}, {\textcolor{fltc}{BRIGHT}\\\GR{GRIT}\\\FX{REV DIFF}},
+  {\textcolor{fltc}{RING}\\\GR{FEED TONE}\\\FX{REV LP}}}
+\def\Ptop{{\sm{1}\\glass plate}, {\sm{2}\\temple bell}, {\sm{3}\\wood bars}, {\sm{4}\\bowed bowl}, {\sm{5}\\frame drum},
+  {\sm{6}\\feedback gong}, {\sm{7}\\scraped wire}, {\sm{8}\\chaos sculpture}}
+\def\Pbottom{%
+  {DAMP}, {\textcolor{fltc}{SWELL}}, {\GR{SCRAPE}}, {\GR{BOW}},
+  {\textcolor{engc}{CRACK}}, {\textcolor{engc}{TWIST}}, {\FX{THROW}\\\sm{delay}}, {\FX{BLOOM}\\\sm{reverb}}}
+\def\Ptopcap{presets}
+\def\Pbotcap{performance, while held (pressure = amount)}
+\def\Ppatchrow{patches 9--16}
+\def\Pupper{\free}
+\def\Plower{\free}
+\def\Ptrack{\textcolor{engc}{geometry}}
+\def\Pbend{bend \(\pm\)2 st}
+\def\Pmodw{+morph}
+\def\Pfaders{%
+  \textcolor{ampc}{ATK}, \textcolor{ampc}{DEC}, \textcolor{ampc}{SUS}, \textcolor{ampc}{REL},
+  \textcolor{modc}{MALLET}, \textcolor{modc}{INPUT}, \textcolor{modc}{BOW}, \textcolor{modc}{FEED}, VOL}
+\def\Pfadercap{\textcolor{ampc}{the envelope}, \textcolor{modc}{the exciters: mallet, audio input, bow (or scrape), feedback}, volume}
+\def\Pbuttons{%
+  {\GR{KEYS}\\\sm{pitch / place}}, {RELEASE\\\sm{ring / damp}}, {\textcolor{lfoc}{BREATH}\\\sm{wave}}, {\textcolor{freec}{--}},
+  {\textcolor{modc}{MALLET}\\\sm{single/bounce/roll}}, {\textcolor{modc}{INPUT}\\\sm{keys / open}}, {\textcolor{modc}{BOW}\\\sm{/ scrape}},
+  {\textcolor{modc}{FEED}\\\sm{+ / \(-\)}}, {NEXT\\\sm{preset}}}
+\def\Ptransport{{\GR{DICE}}{\GR{FREEZE}}{\FX{TAP DLY}}{RESET}{HOLD}{DAMP}{\free}{\free}}
+\def\Ppotkey{SOUND \sm{(pot 1)}\\\GR{OBJECT \sm{(pot 2)}}\\\FX{FX \sm{(pot 3)}}}
+}
+
+%======================================================================== howl
+\newcommand{\Labhowl}{%
+\def\Pname{howl}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \GR{green = NET (pot 2)} \quad \FX{blue = FX (pot 3)}}
+\def\Pknobs{%
+  {\textcolor{lfoc}{MOTION RATE}\\\GR{SKEW}\\\FX{GLIDE}}, {\textcolor{lfoc}{MOTION}\\\GR{DAMP}\\\FX{DLY TIME}}, {\textcolor{engc}{MATRIX}\\\GR{KICK}\\\FX{DLY FDBK}},
+  {\textcolor{engc}{SPREAD}\\\GR{BURST}\\\FX{DLY MIX}}, {SPIRAL\\\GR{NOISE}\\\textcolor{freec}{--}},
+  {WIDTH\\\GR{WARP}\\\textcolor{freec}{--}}, {\textcolor{fltc}{CUTOFF}\\\GR{TILT}\\\textcolor{freec}{--}},
+  {\textcolor{fltc}{RESO}\\\GR{LINK}\\\textcolor{freec}{--}}}
+\def\Ptop{{\sm{1}\\singing wire}, {\sm{2}\\feedback choir}, {\sm{3}\\ring of fire}, {\sm{4}\\spiral stair}, {\sm{5}\\breathing machine},
+  {\sm{6}\\struck room}, {\sm{7}\\warp storm}, {\sm{8}\\low hum}}
+\def\Pbottom{%
+  {CHOKE}, {\textcolor{fltc}{SCREAM}}, {FLIP}, {SHORT},
+  {SPIRAL}, {SMEAR}, {\GR{KICK}}, {DROWN}}
+\def\Ptopcap{presets}
+\def\Pbotcap{performance, while held (pressure = amount)}
+\def\Ppatchrow{patches 9--16}
+\def\Pupper{\free}
+\def\Plower{\free}
+\def\Ptrack{octave \(-2\)..+2}
+\def\Pbend{bend \(\pm\)2 st}
+\def\Pmodw{+motion}
+\def\Pfaders{%
+  \textcolor{ampc}{ATK}, \textcolor{ampc}{DEC}, \textcolor{ampc}{SUS}, \textcolor{ampc}{REL},
+  \textcolor{modc}{FEEDBACK}, \textcolor{modc}{BREATHE}, \textcolor{modc}{INPUT}, \textcolor{modc}{DRIVE}, VOL}
+\def\Pfadercap{\textcolor{ampc}{an envelope on the loop gain, not the level}, \textcolor{modc}{the network}, volume}
+\def\Pbuttons{%
+  {FLIP}, {\GR{NEW}\\\GR{SEED}}, {\textcolor{lfoc}{MOTION}\\\sm{wave}}, {\FX{DELAY}},
+  {DRONE}, {\textcolor{modc}{BREATHE}\\\sm{fast}}, {\textcolor{modc}{INPUT}\\\sm{thru}}, {\textcolor{modc}{SATURATOR}\\\sm{soft/diode/fold/hard}},
+  {NEXT\\\sm{preset}}}
+\def\Ptransport{{\GR{DICE}}{\GR{FREEZE}}{\FX{TAP DLY}}{RESET}{HOLD}{\GR{SILENCE}}{\free}{\free}}
+\def\Ppotkey{SOUND \sm{(pot 1)}\\\GR{NET \sm{(pot 2)}}\\\FX{FX \sm{(pot 3)}}}
+}
+
+%======================================================================== prism
+\newcommand{\Labprism}{%
+\def\Pname{prism}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \GR{green = SPECTRAL (pot 2)} \quad \FX{blue = FX (pot 3)}}
+\def\Pknobs{%
+  {\textcolor{lfoc}{LFO RATE}\\\GR{BLUR}\\\FX{GLIDE}}, {\textcolor{lfoc}{LFO DEPTH}\\\GR{SUSTAIN}\\\FX{DLY TIME}}, {\textcolor{engc}{TUNE}\\\GR{SMEAR}\\\FX{DLY FDBK}},
+  {\textcolor{engc}{FOCUS}\\\GR{GATE}\\\FX{DLY MIX}}, {SHIFT\\\GR{TILT}\\\FX{REV AMT}},
+  {STRETCH\\\GR{WIDTH}\\\FX{REV TIME}}, {\textcolor{fltc}{CUTOFF}\\\GR{DUST RATE}\\\FX{REV DIFF}},
+  {\textcolor{fltc}{RESO}\\\GR{DETUNE}\\\FX{REV LP}}}
+\def\Ptop{{\sm{1}\\noise choir}, {\sm{2}\\glass rain}, {\sm{3}\\frozen strings}, {\sm{4}\\shifted metal}, {\sm{5}\\whistle wind},
+  {\sm{6}\\octave cloud}, {\sm{7}\\underwater}, {\sm{8}\\stiff bells}}
+\def\Pbottom{%
+  {\GR{FREEZE}}, {\GR{BLUR}}, {\GR{SMEAR}}, {DIVE},
+  {\GR{GATE}}, {\textcolor{engc}{TUNE}}, {SCATTER}, {\FX{THROW}\\\sm{delay}}}
+\def\Ptopcap{presets}
+\def\Pbotcap{performance, while held (pressure = amount)}
+\def\Ppatchrow{patches 9--16}
+\def\Pupper{\free}
+\def\Plower{\free}
+\def\Ptrack{\textcolor{engc}{comb}: harmonic, odd, octaves, fifths, bell, stiff}
+\def\Pbend{bend \(\pm\)2 st}
+\def\Pmodw{+LFO}
+\def\Pfaders{%
+  \textcolor{ampc}{ATK}, \textcolor{ampc}{DEC}, \textcolor{ampc}{SUS}, \textcolor{ampc}{REL},
+  \textcolor{modc}{NOISE}, \textcolor{modc}{DUST}, \textcolor{modc}{SAWS}, \textcolor{modc}{INPUT}, VOL}
+\def\Pfadercap{\textcolor{ampc}{the envelope}, \textcolor{modc}{the sources: noise, clicks, six saws, audio input}, volume}
+\def\Pbuttons{%
+  {\GR{KEYS}\\\sm{tune+play/tune/play}}, {\textcolor{lfoc}{LFO}\\\sm{target}}, {\textcolor{lfoc}{LFO}\\\sm{wave}}, {\FX{DELAY}},
+  {\textcolor{modc}{NOISE}\\\sm{drone / keyed}}, {\textcolor{modc}{DUST}\\\sm{rain/pulse/keyed}}, {\textcolor{modc}{SAWS}\\\sm{saw / square}},
+  {\textcolor{modc}{INPUT}\\\sm{dry}}, {NEXT\\\sm{preset}}}
+\def\Ptransport{{\GR{DICE}}{\GR{FREEZE}}{\FX{TAP DLY}}{RESET}{HOLD}{\GR{CLEAR}}{\free}{\free}}
+\def\Ppotkey{SOUND \sm{(pot 1)}\\\GR{SPECTRAL \sm{(pot 2)}}\\\FX{FX \sm{(pot 3)}}}
 }

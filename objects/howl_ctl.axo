@@ -1,0 +1,102 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="howl_ctl" uuid="a8e2d5f1-3c64-47b9-8e0d-6b1f9c42e7a3">
+      <sDescription>Launchkey 49 MK3 control hub for the howl patch (a feedback network that sings by itself), on the common ground of every patch where the instrument has the control: keys tune the network (a gesture of up to four keys sets four notes, latched; channel pairs on each note and note + SPREAD) and strike it (a noise burst and a ringing band-pass, by velocity); the keys hold the FEEDBACK envelope open (faders 1-4), DRONE holds it with no key; HOLD on Play, the sustain pedal; knobs SOUND (pot mode 1: MOTION RATE, MOTION, MATRIX, SPREAD, SPIRAL, WIDTH, CUTOFF, RESONANCE), NET (pot mode 2: SKEW, DAMP, KICK, BURST, NOISE, WARP, TILT, LINK) and FX (pot mode 3: GLIDE, delay time, feedback, mix; 5-8 free); faders (ATTACK, DECAY, SUSTAIN, RELEASE of the feedback, FEEDBACK, BREATHE, INPUT, DRIVE, volume); fader buttons (1 FLIP, 2 NEW SEED, 3 MOTION WAVE, 4 DELAY, 5 DRONE, 6 BREATHE fast, 7 INPUT THRU, 8 SATURATOR, 9 next preset; each press acts); Track &lt; &gt; octave; Capture dice, Quantise freeze, Click tap tempo (delay), Undo hard reset (lines cleared, preset 1), Stop silence; top pads presets, bottom pads CHOKE, SCREAM, FLIP, SHORT, SPIRAL, SMEAR, KICK, DROWN (while held, by pressure). It publishes on the buses howl_net and fx_delay_st read (no reverb in this patch). The mapping lives in lib/howl_ctl.h; docs/howl_cheatsheet.pdf documents it. Use one per patch.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets>
+         <frac32.positive name="master" description="gain for gain/vca, 64 = unity"/>
+      </outlets>
+      <displays/>
+      <params/>
+      <attribs>
+         <combo name="startpreset">
+            <MenuEntries>
+               <string>1 singing wire</string>
+               <string>2 feedback choir</string>
+               <string>3 ring of fire</string>
+               <string>4 spiral stair</string>
+               <string>5 breathing machine</string>
+               <string>6 struck room</string>
+               <string>7 warp storm</string>
+               <string>8 low hum</string>
+            </MenuEntries>
+            <CEntries>
+               <string>0</string>
+               <string>1</string>
+               <string>2</string>
+               <string>3</string>
+               <string>4</string>
+               <string>5</string>
+               <string>6</string>
+               <string>7</string>
+            </CEntries>
+         </combo>
+         <combo name="test">
+            <MenuEntries>
+               <string>off</string>
+               <string>droning, SOFT, delay on</string>
+               <string>the costliest: FOLD, spiral, warp, full coupling, breathing, delay, input thru</string>
+            </MenuEntries>
+            <CEntries>
+               <string>0</string>
+               <string>1</string>
+               <string>2</string>
+            </CEntries>
+         </combo>
+      </attribs>
+      <includes>
+         <include>../lib/howl_ctl.h</include>
+      </includes>
+      <code.declaration><![CDATA[freak::HowlCtl hc;]]></code.declaration>
+      <code.init><![CDATA[hc.init();
+if (attr_startpreset) hc.apply_preset(attr_startpreset);
+// test aids for -runTest: the network droning, and the costliest settings
+if (attr_test >= 1) { hc.drone = true; hc.delay_on = true; hc.sat = freak::HSAT_SOFT; }
+if (attr_test == 2) {
+   hc.sat = freak::HSAT_FOLD;
+   hc.knob[freak::HPAGE_SOUND][freak::HK_SPIRAL] = 110;
+   hc.knob[freak::HPAGE_SOUND][freak::HK_MOTION] = 100;
+   hc.knob[freak::HPAGE_SOUND][freak::HK_MATRIX] = 127;
+   hc.knob[freak::HPAGE_NET][freak::HN_WARP] = 127;
+   hc.knob[freak::HPAGE_NET][freak::HN_LINK] = 127;
+   hc.knob[freak::HPAGE_NET][freak::HN_NOISE] = 60;
+   hc.knob[freak::HPAGE_NET][freak::HN_DAMP] = 40;
+   hc.fader[freak::HF_BREATHE] = 80;
+   hc.fader[freak::HF_INPUT] = 60;
+   hc.thru = true;
+}
+hc.publish();]]></code.init>
+      <code.krate><![CDATA[hc.tick();
+// Events to the patcher log, at most one per 64 ticks (the log keeps one
+// message per burst). No-op when no patcher is connected.
+if ((hc.ticks & 63) == 0) {
+   freak::HEvent e;
+   if (hc.pop_event(e)) {
+      static const char *const pages[3] = {"SOUND", "NET", "FX"};
+      switch (e.type) {
+      case freak::HEV_PAGE: LogTextMessage("howl: knob page %s (CC %d)", pages[e.a % 3], e.b); break;
+      case freak::HEV_PRESET: LogTextMessage("howl: preset %d %s", e.a + 1, freak::kHPresets[e.a % freak::kNumHPresets].name); break;
+      case freak::HEV_RESET: LogTextMessage("howl: hard reset, preset 1"); break;
+      case freak::HEV_TOGGLE: LogTextMessage("howl: %s %s", freak::kHToggleNames[e.a % freak::NUM_HT], e.b ? "on" : "off"); break;
+      case freak::HEV_SAT: LogTextMessage("howl: saturator %s", freak::kHSatNames[e.a % freak::NUM_HSAT]); break;
+      case freak::HEV_LFOWAVE: LogTextMessage("howl: motion %s", freak::kHLfoNames[e.a % 5]); break;
+      case freak::HEV_OCTAVE: LogTextMessage("howl: octave %d", (int)e.a - 2); break;
+      case freak::HEV_HOLD: LogTextMessage("howl: hold %s", e.a ? "on" : "off"); break;
+      case freak::HEV_TAP: LogTextMessage("howl: delay %d0 ms (tap)", e.a); break;
+      case freak::HEV_DICE: LogTextMessage("howl: dice (%s)", freak::kHSatNames[e.a % freak::NUM_HSAT]); break;
+      case freak::HEV_SEED: LogTextMessage("howl: new seed %d", e.a); break;
+      case freak::HEV_SILENCE: LogTextMessage("howl: silence"); break;
+      case freak::HEV_NOTES: LogTextMessage("howl: %d keys, last %d", e.a, e.b); break;
+      case freak::HEV_PICKED:
+         if (e.a == freak::kHPickedFader) LogTextMessage("howl: fader %d caught up at %d", e.b + 1, e.c);
+         else LogTextMessage("howl: knob %d caught up on page %s at %d", e.b + 1, pages[e.a % 3], e.c);
+         break;
+      case freak::HEV_UNMAPPED: LogTextMessage("howl: unmapped CC %d on ch %d (value %d)", e.b, e.a, e.c); break;
+      }
+   }
+}
+outlet_master = (int32_t)(freak::bus().master * (1 << 27));]]></code.krate>
+      <code.midihandler><![CDATA[hc.midi(status, data1, data2);]]></code.midihandler>
+   </obj.normal>
+</objdefs>

@@ -3,7 +3,8 @@
 %   block 1: the knobs, the 16 pads and the buttons on either side of them;
 %   block 2: the nine faders and their buttons, with the transport legend.
 % Pages 1-2 quartet, 3-4 raw, 5-6 dexed, 7-8 groove, 9-10 freak, 11-12 grains, 13-14 aeolian, 15-16 westcoast,
-% 17-18 pads, 19-20 strings, 21-22 duo, 23-24 soliton, 25-26 dream (the switcher's order).
+% 17-18 pads, 19-20 strings, 21-22 duo, 23-24 soliton, 25-26 dream, 27-28 plate, 29-30 howl,
+% 31-32 prism (the switcher's order).
 % Build: make overlays.
 % The labels and colours are in docs/overlay_labels.tex (one macro per
 % patch, shared with the label strips, docs/overlays_strips.tex); they come
@@ -36,12 +37,19 @@
 \tikzset{
   cut/.style={draw=black, line width=0.35pt},
   hole/.style={draw=black, line width=0.35pt, fill=win},
-  lab/.style={font=\fontsize{6.6}{7.4}\selectfont\bfseries, text=ink, align=center, inner sep=0pt},
-  leg/.style={font=\fontsize{6}{7.3}\selectfont, text=ink, align=left, inner sep=0pt, anchor=north west, execute at begin node={\hyphenpenalty 10000\relax}},
+  lab/.style={font=\fontsize{\labsz}{\labld}\selectfont\bfseries, text=ink, align=center, inner sep=0pt},
+  labk/.style={lab, font=\fontsize{7}{7.4}\selectfont\bfseries},  % the knob rows: three lines in the 8 mm under the knob holes
+  leg/.style={font=\fontsize{7}{8.2}\selectfont, text=ink, align=left, inner sep=0pt, anchor=north west, execute at begin node={\hyphenpenalty 10000\relax}},
+  legA/.style={leg, font=\fontsize{6}{7.3}\selectfont},  % left of the pads: the room above the up button keeps it at 6 pt
   note/.style={font=\fontsize{6.6}{8}\selectfont, text=black!65, anchor=north west, align=left, inner sep=0pt},
 }
-\newcommand{\sm}[1]{{\fontsize{5.2}{6}\selectfont\mdseries #1}}
-\newcommand{\PF}[1]{{\fontsize{5.6}{6.3}\selectfont\textcolor{engc}{#1}}}  % groove: the PERFORM pads
+% Label sizes (Nuno, 2026-12-05: a bit larger): 7.8 pt, second lines 6.8 pt;
+% the knob rows 7 pt (labk) and groove's three-line preset row 6.6 pt
+% (\toplead), as large as their room under the knob holes allows.
+\def\labsz{7.8}\def\labld{8.4}
+\def\toplead{\fontsize{6.6}{6.8}\selectfont}
+\newcommand{\sm}[1]{{\fontsize{6.8}{7.4}\selectfont\mdseries #1}}
+\newcommand{\PF}[1]{{\fontsize{6.4}{7}\selectfont\textcolor{engc}{#1}}}  % groove: the PERFORM pads
 \def\Ptopy{0.62}\def\Ptoplead{}  % the top pads' labels: centre y (P), a font switch (leading)
 % groove has four knob pages: the first one's labels go above the knobs
 % (\Pknobsup), with the pot-mode line moved up to \Ppotsy to make room.
@@ -119,10 +127,10 @@
   % dotted line) the top pads' labels
   \ifx\Pknobsup\empty\else
     \foreach \t [count=\i from 0] in \Pknobsup
-      \node[lab, text width=\cellA mm] at (\i,1.74) {\t};
+      \node[labk, text width=\cellA mm] at (\i,1.74) {\t};
   \fi
   \foreach \t [count=\i from 0] in \Pknobs
-    \node[lab, text width=\cellA mm] at (\i,0.97) {\t};
+    \node[labk, text width=\cellA mm] at (\i,0.97) {\t};
   \draw[black!40, line width=0.3pt, dash pattern=on 0.4mm off 0.8mm] (-0.45,0.795) -- (7.45,0.795);
   \foreach \t [count=\i from 0] in \Ptop
     \node[lab, text width=\cellA mm] at (\i,\Ptopy) {\Ptoplead\t};
@@ -133,7 +141,7 @@
   \node[lab, text width=\cellA mm] at (8,0.69) {\Pupper};
   \node[lab, text width=\cellA mm] at (8,-1.65) {\Plower};
   % the controls left of the block (and the pad layers), above ▲
-  \node[leg, text width=\legA mm] at (-1.50,1.90) {%
+  \node[legA, text width=\legA mm] at (-1.50,1.90) {%
     {\fontsize{12}{13}\selectfont\bfseries \Pname}\\[1mm]
     \textbf{TRACK \(\blacktriangleleft\blacktriangleright\)} \Ptrack\\
     \textbf{PITCH} \Pbend\\
@@ -247,5 +255,14 @@
 \pages
 %======================================================================== dream
 \Labdream
+\pages
+%======================================================================== plate
+\Labplate
+\pages
+%======================================================================== howl
+\Labhowl
+\pages
+%======================================================================== prism
+\Labprism
 \pages
 \end{document}

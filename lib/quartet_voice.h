@@ -87,6 +87,29 @@
 // |y_4| <= rho^4 (sup|x| + 2L/3), for every setting and every time-varying
 // sigma_i and cutoff (proved, exact arithmetic; the bound is loose).
 //
+// The board's low-pass (2026-12-05; OtaCascade in lib/ladder_nl.h). From
+// the JP-4 Service Notes (2nd ed., archive.org roland_JP-4_SERVICE_NOTES):
+// "IC11 is the high-pass filter. IC12-IC15 are the low-pass filters. IC17
+// is the circuit for setting Q" (the resonance through an OTA, so the
+// feedback is voltage-controlled); BA662 OTAs on module boards 181-020C/D,
+// the IR3109 (four OTAs with buffers) on 181-020E ("VCFs configurations
+// are simplified and leveled by using IR3109"); the four modules "begin
+// resonating simultaneously when RES is raised to 7-8" (sec. 11-A); the
+// level in resonance "depends greatly on RES knob position", 200-300 mVp-p
+// near the onset (sec. 11) against 450 mVp-p for a note at the output
+// (sec. 28); the resonating filters are scaled against the keyboard and
+// "will never track as well as the oscillators" (sec. 12). The scan's
+// schematics do not show the attenuators, so the drive is assumed. Here:
+// the OtaLadder model above with stage 1 alone saturating (its input
+// difference carries the whole input minus the feedback; stages 2-4 see
+// low-passed signals), solved exactly with the limited feedback, so
+// loud edges slew at low cutoffs as an OTA does (a saw + sub at C3 through
+// a 300 Hz cutoff: 8 % rms from linear stages, the full four-stage model
+// 11.5 %); resonance onset at RESONANCE 0.75; the pass band falls with
+// the resonance as in any such ladder (no compensation shown or known:
+// assumed). Ladder4 (below) is the 2026-12-03 board filter, kept behind
+// kQOtaFilter until the board's DSP load is measured.
+//
 // Oscillators, at 48 kHz without oversampling (4 voices; raw's 2x would not
 // fit): the saw 2p - 1, the pulse saw(p) - saw(p - w) (zero mean for every
 // width w), the square as the pulse at w = 1/2, the triangle 1 - 4 |p - 1/2|
@@ -118,6 +141,7 @@
 #include <stdint.h>
 
 #include "freak_dsp.h"
+#include "ladder_nl.h"
 
 namespace freak {
 
@@ -125,7 +149,33 @@ const int kQSub = 4;                     // samples per pitch/cutoff update
 const int kQSubs = kBlock / kQSub;       // sub-blocks per block
 const float kQMaxCut = 20000.0f;         // Hz, low-pass cutoff clamp
 const float kQMaxDt = 0.24f;             // oscillator: < 1/4 for the 4-point BLEP (11.5 kHz)
-const float kQResMax = 4.6f;             // feedback at RESONANCE 1 (self-oscillates from 4)
+// Feedback at RESONANCE 1. The Service Notes' calibration (sec. 11-A) has
+// every module "begin resonating simultaneously when RES is raised to
+// 7-8" (of 10): k = 4 at RESONANCE 0.75, so kQResMax = 4/0.75 (it was 4.6,
+// onset at 0.87, before 2026-12-05; the presets' RESONANCE values were
+// scaled by 4.6/5.333 so their feedback stayed the same).
+const float kQResMax = 5.3333f;
+// The board's low-pass since 2026-12-05 (OtaCascade, lib/ladder_nl.h): the
+// four OTA stages with stage 1 saturating, solved with the limited
+// feedback. kQDrive: stage 1's OTA drive c (a full saw + sub edge, about
+// 1.8, puts z = 0.9 into the OTA: the edge slews at about 3/4 of the
+// linear rate). kQFbLim: the feedback limiter's L. Self-oscillation at
+// RESONANCE 1 then peaks at 0.38 (0.46 of a saw + sub through the open
+// filter; the Service Notes calibrate the resonating modules to 200-300
+// mVp-p near the onset against a 450 mVp-p note at the output, sec. 11,
+// 28, and say the level "depends greatly on RES"). Stage 1's saturation
+// lowers the oscillation by the factor kQCal at RESONANCE 1 (measured,
+// tests/test_quartet.cpp); the cutoff coefficient is divided by kQCal so
+// the resonating filter sits on its cutoff (the Service Notes, sec. 12,
+// scale the resonating filter against the keyboard the same way). Both
+// constants assumed (the scan does not show the attenuators), chosen by
+// measurement within the 1 % tuning the tests check.
+const float kQDrive = 0.75f;
+const float kQFbLim = 1.5f;
+const float kQCal = 0.9672f;
+// true: OtaCascade on the board; false: the 2026-12-03 Ladder4 (linear
+// stages, the limiter only), kept in case the board's DSP load says no
+const bool kQOtaFilter = true;
 // c: OTA drive. With c = 1 a saw + sub at C3 through the low-pass (no
 // resonance) differs from the same filter with linear stages by 12 % rms
 // at a 300 Hz cutoff, 3.7 % at 2 kHz and 1.2 % at 8 kHz: the stages
@@ -236,6 +286,15 @@ inline float q_G(float fc) {
     float s, c;
     q_sincos(fc, s, c);
     return s / (s + c);
+}
+// The board low-pass's two coefficients, calibrated: g = tan(pi fc/fs)/kQCal
+// and G = g/(1 + g) = s/(s + kQCal c), from one sine and cosine.
+inline void q_gG(float fc, float &g, float &G) {
+    float s, c;
+    q_sincos(fc, s, c);
+    const float cc = kQCal * c;
+    g = s / cc;
+    G = s / (s + cc);
 }
 
 // The tanh stand-in T (see the header) and sigma = T(z)/z as N/D.
@@ -647,7 +706,8 @@ inline void q_adsr(int &stage, float &x, float ca, float cd, float cr, float sus
 
 struct QuartetVoice {
     enum { IDLE, ATTACK, DECAY, SUSTAIN, RELEASE };  // as q_adsr
-    Ladder4 lpf;
+    OtaCascade lpf;         // the board low-pass (kQOtaFilter)
+    Ladder4 lpf4;           // the 2026-12-03 low-pass (kQOtaFilter false)
     float hs;               // high-pass state
     float env;              // ADSR output
     int stage;
@@ -658,7 +718,7 @@ struct QuartetVoice {
     float sub_sign;         // the flip-flop
     float pitch;            // glided note, semitones
     bool primed;
-    float dt, idt, G;       // values at the end of the last sub-block
+    float dt, idt, g, G;    // values at the end of the last sub-block (g, G: the low-pass)
     float drift, drift_target;
     uint32_t drift_n;
     float amp_prev;
@@ -670,7 +730,8 @@ struct QuartetVoice {
     int card;               // voice card 0..kQCards-1 (kQEnvCard, kQCutCard)
 
     void init(uint32_t seed) {
-        lpf.init();
+        lpf.init(kQDrive, kQFbLim);
+        lpf4.init();
         hs = 0.0f;
         env = 0.0f;
         stage = IDLE;
@@ -685,7 +746,7 @@ struct QuartetVoice {
         primed = false;
         dt = 0.0f;
         idt = 1.0f;
-        G = 0.0f;
+        g = G = 0.0f;
         drift = drift_target = 0.0f;
         drift_n = 0;
         amp_prev = 0.0f;
@@ -745,6 +806,7 @@ struct QuartetVoice {
         const float ls = clampf(P.sub, 0.0f, 1.0f), ln = (P.noise ? kQLvlNoise : 0.0f) + kQFloor;
         const float lin = clampf(P.input, 0.0f, kQLvlInputMax);
         lpf.set_k(kQResMax * clampf(P.res, 0.0f, 1.0f));
+        lpf4.set_k(kQResMax * clampf(P.res, 0.0f, 1.0f));
         const float poff = 12.0f * (float)P.range + P.bend_st + drift + detune;
         const float coff = P.lp_oct + P.bend_oct + kQCutCard[card];
         const float evcf = P.env_inv ? -P.env_vcf : P.env_vcf;
@@ -760,9 +822,10 @@ struct QuartetVoice {
 
         // locals
         float ph = p, sgn = sub_sign, h = hs, e = env, gx = gate_x, gh = m.ghp0, amp = amp_prev;
-        float cdt = dt, cidt = idt, cG = G;
+        float cdt = dt, cidt = idt, cgv = g, cG = G;
         int st = stage;
-        Ladder4 L = lpf;
+        OtaCascade L = lpf;
+        Ladder4 L4 = lpf4;
         QRng r = rng;
 
         for (int sb = 0; sb < kQSubs; sb++) {
@@ -773,15 +836,18 @@ struct QuartetVoice {
             const float nid = 1.0f / ndt;
             const float oct = coff + P.kybd * (pg - 60.0f) * (1.0f / 12.0f) + evcf * e +
                               P.vcf_lfo * lfo + P.sh_vcf * sh;
-            const float nG = q_G(20.0f * fast_exp2(oct));
-            if (cdt <= 0.0f) { cdt = ndt; cidt = nid; cG = nG; }
+            float ng, nG;
+            if (kQOtaFilter) q_gG(20.0f * fast_exp2(oct), ng, nG);
+            else { nG = q_G(20.0f * fast_exp2(oct)); ng = 0.0f; }
+            if (cdt <= 0.0f) { cdt = ndt; cidt = nid; cgv = ng; cG = nG; }
             const float ddt = (ndt - cdt) * inv, did = (nid - cidt) * inv, dG = (nG - cG) * inv;
+            const float dg = (ng - cgv) * inv;
             const float w = wave == QW_PWM ? 0.5f - pwm * (1.0f + lfo) : pw;
             const float amp1 = level * (1.0f - vca_lfo * (1.0f - lfo));
             const float damp = (amp1 - amp) * inv;
 
             for (int i = sb * kQSub; i < (sb + 1) * kQSub; i++) {
-                cdt += ddt; cidt += did; cG += dG; gh += dgh; amp += damp;
+                cdt += ddt; cidt += did; cgv += dg; cG += dG; gh += dgh; amp += damp;
                 q_adsr(st, e, ca, cd, cr, sus);
                 gx += cg * (gtarget - gx);
                 float v = 0.0f;
@@ -809,14 +875,15 @@ struct QuartetVoice {
                 // high-pass: x minus the TPT one-pole low-pass
                 const float lp1 = gh * (x - h) + h;
                 h = 2.0f * lp1 - h;
-                const float y = L.process(x - lp1, cG);
+                const float y = kQOtaFilter ? L.process(x - lp1, cgv, cG) : L4.process(x - lp1, cG);
                 out[i] += y * amp * (vgate ? gx : e);
             }
         }
         p = ph; sub_sign = sgn; hs = h; env = e; gate_x = gx; amp_prev = amp;
-        dt = cdt; idt = cidt; G = cG;
+        dt = cdt; idt = cidt; g = cgv; G = cG;
         stage = st;
         lpf = L;
+        lpf4 = L4;
         rng = r;
     }
 };
