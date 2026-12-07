@@ -218,7 +218,10 @@ papers) as they are.
     tables break between rows there. A big unbreakable table can still
     overflow a short column: `make cheatsheet` fails on any box > 3 pt
     over (`tools/check_overfull.sh`); fix with `\ipadnewpage` or
-    `\onipad`. The binder adds a contents link on every page and a
+    `\onipad`. The binder opens on a picker (Nuno, 2026-12-07: the labels
+    at hand when changing patch): the PATCH pads as 16 tiles, each a link
+    to its patch's panel page; "◀ patches" and "contents" links on every
+    page, and a
     bookmark per chapter (`*_ipad.chap`). The A4 output stayed
     pixel-identical through the conversion (150 dpi, every page).
   - The overlays (`docs/overlays.pdf`, Nuno 2026-12-01) are two blocks
@@ -895,7 +898,18 @@ papers) as they are.
 
 ## Open items
 
-- groove's PROGRESSION page (2026-12-07, uncommitted): Nuno re-uploads
+- Preset saving (Nuno, 2026-12-07: "just to replace some of the present
+  presets by tweaked ones, if I like one that I want to keep for a song";
+  SD-card patches only). Design proposed, not started: hold Device Lock
+  (ch 16 CC 52, free everywhere) + a preset pad saves the panel into that
+  slot (groove: + NEXT PRESET, the current slot); `/presets/<patch>.bin`
+  outside the upload folders, with a layout version (a mismatch keeps
+  the built-ins); a low-priority writer thread; each controller gets
+  store(), the inverse of its load(). f_write, f_sync and f_mkdir are in
+  the firmware (axoloti.elf); no patch has written to the card yet: a
+  board test patch first.
+
+- groove's PROGRESSION page (2026-12-07, pushed 1bcbd2c): Nuno re-uploads
   groove from a freshly started patcher (axo cache) and tries it on the
   Launchkey: the split at MIDI 48, WANDER, the voicings by ear. My
   choices to confirm: two WANDER zones (major, minor), the split at 48,

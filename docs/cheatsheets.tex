@@ -6,8 +6,10 @@
 % each named by its controller header); this file only binds them.
 % With \def\ipad{} first (jobname cheatsheets_ipad) it binds the iPad
 % versions instead (*_ipad.pdf, docs/sheet_layout.tex): the same page as
-% theirs, the cover in two columns, a "contents" link on every page and a
-% bookmark for each chapter.
+% theirs, the cover in two columns, a bookmark for each chapter, and first
+% a picker (Nuno, 2026-12-07: the labels at hand when changing patch): the
+% PATCH pads as tiles, each a link to its patch's panel page; "patches" and
+% "contents" links on every page.
 \documentclass{article}
 \ifdefined\ipad
   \usepackage[paperwidth=208mm, paperheight=156mm, left=6mm, right=6mm, top=5mm, bottom=9mm,
@@ -41,28 +43,36 @@
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 \newcommand{\sheet}[2]{\hyperref[#1]{#2}}
 
+% ---------------------------------------------------------------- the slots
+% The sixteen slots, once: \pp{slot}{patch}{short line: a picker tile}{the
+% contents line}. Each sheet's label is sh:<patch> (its first page, the panel).
+\newcommand{\patchlist}{%
+\pp{1}{quartet}{analog-style poly, four voices}{four-voice analog-style poly; the startup patch}%
+\pp{2}{raw}{two-oscillator monosynth}{two-oscillator monosynth}%
+\pp{3}{dexed}{6-operator FM, 136 sounds}{6-operator FM, six voices, 136 sounds}%
+\pp{4}{groove}{looper: drums, chords, progressions}{looper: drums and a 4-voice chord synth}%
+\pp{5}{freak}{digital synth, 34 shapes}{3-voice digital synth, 34 shapes; in flash too}%
+\pp{6}{grains}{granular synth, samples on the card}{mono granular synth, samples on the card}%
+\pp{7}{aeolian}{wind harp: eight strings}{wind harp: eight strings in the wind}%
+\pp{8}{westcoast}{complex oscillators, low-pass gates}{complex oscillators into low-pass gates}%
+\pp{9}{pads}{spectral pads, five voices}{spectral pads: five voices}%
+\pp{10}{strings}{string ensemble}{divide-down string ensemble}%
+\pp{11}{duo}{duophonic, two oscillators}{duophonic two-oscillator synth}%
+\pp{12}{soliton}{fields under nonlinear equations}{fields under nonlinear equations}%
+\pp{13}{dream}{generative: it plays itself}{generative: it plays itself, slowly}%
+\pp{14}{plate}{resonant objects, struck or bowed}{resonant objects, struck or bowed}%
+\pp{15}{howl}{a feedback network that sings}{a feedback network that sings}%
+\pp{16}{colony}{a groovebox whose patterns live}{a groovebox whose patterns live}%
+}
+
 % ---------------------------------------------------------------- the cards
 \newcommand{\cardcontents}{%
 \begin{card}{Contents: slot = PATCH pad (top 1--8, bottom 9--16)}
 \renewcommand{\arraystretch}{1.18}
+\def\pp##1##2##3##4{##1 & \sheet{sh:##2}{##2} & ##4 & \pageref{sh:##2} \\}%
 \begin{tabularx}{\linewidth}{@{}c>{\bfseries}lLr@{}}
 slot & patch & & page \\
-1 & \sheet{sh:quartet}{quartet} & four-voice analog-style poly; the startup patch & \pageref{sh:quartet} \\
-2 & \sheet{sh:raw}{raw} & two-oscillator monosynth & \pageref{sh:raw} \\
-3 & \sheet{sh:dexed}{dexed} & 6-operator FM, six voices, 136 sounds & \pageref{sh:dexed} \\
-4 & \sheet{sh:groove}{groove} & looper: drums and a 4-voice chord synth & \pageref{sh:groove} \\
-5 & \sheet{sh:freak}{freak} & 3-voice digital synth, 34 shapes; in flash too & \pageref{sh:freak} \\
-6 & \sheet{sh:grains}{grains} & mono granular synth, samples on the card & \pageref{sh:grains} \\
-7 & \sheet{sh:aeolian}{aeolian} & wind harp: eight strings in the wind & \pageref{sh:aeolian} \\
-8 & \sheet{sh:westcoast}{westcoast} & complex oscillators into low-pass gates & \pageref{sh:westcoast} \\
-9 & \sheet{sh:pads}{pads} & spectral pads: five voices & \pageref{sh:pads} \\
-10 & \sheet{sh:strings}{strings} & divide-down string ensemble & \pageref{sh:strings} \\
-11 & \sheet{sh:duo}{duo} & duophonic two-oscillator synth & \pageref{sh:duo} \\
-12 & \sheet{sh:soliton}{soliton} & fields under nonlinear equations & \pageref{sh:soliton} \\
-13 & \sheet{sh:dream}{dream} & generative: it plays itself, slowly & \pageref{sh:dream} \\
-14 & \sheet{sh:plate}{plate} & resonant objects, struck or bowed & \pageref{sh:plate} \\
-15 & \sheet{sh:howl}{howl} & a feedback network that sings & \pageref{sh:howl} \\
-16 & \sheet{sh:colony}{colony} & a groovebox whose patterns live & \pageref{sh:colony} \\
+\patchlist
 \end{tabularx}
 \end{card}}
 \newcommand{\cardswitching}{%
@@ -160,9 +170,25 @@ its brightness and feedback stand in for timbre, its operator envelopes for the 
   % own footer is on the right)
   \makeatletter
   \def\ps@back{\let\@mkboth\@gobbletwo\let\@oddhead\@empty
-    \def\@oddfoot{{\fontsize{7.5}{9}\selectfont\hyperlink{contents}{\color{black!55}\(\blacktriangleleft\) contents}}\hfill}%
+    \def\@oddfoot{{\fontsize{7.5}{9}\selectfont\hyperlink{patches}{\color{black!55}\(\blacktriangleleft\) patches}%
+      \hspace{4mm}\hyperlink{contents}{\color{black!55}contents}}\hfill}%
     \let\@evenfoot\@oddfoot}
   \makeatother
+  % the picker (the iPad's first page): the PATCH pads as on the Launchkey,
+  % top row slots 1-8, bottom row 9-16; a tile is a link to its patch's
+  % panel (the sheet's first page). #1 slot, #2 column (an expression,
+  % 0-7), #3 row (1 top, 0 bottom), #4 patch, #5 its short line.
+  \definecolor{padc}{RGB}{120,170,230}
+  \newsavebox{\pickbox}% the tile's text, set first: \hyperref's text takes no \par
+  \newcommand{\picktile}[5]{%
+    \node[draw=padc!80!black, fill=padc!28!white, rounded corners=1.6mm, line width=0.6pt,
+          minimum width=22.5mm, minimum height=50mm, inner sep=0pt]
+      at ({(#2)*24.6mm + 11.25mm}, {#3*56mm}) {%
+        \sbox{\pickbox}{\parbox[c][49mm][c]{21.5mm}{\centering
+          {\fontsize{22}{24}\selectfont\bfseries\color{black!40}#1\par}\vspace{3mm}
+          {\fontsize{10}{12}\selectfont\bfseries #4\par}\vspace{2mm}
+          {\fontsize{7.6}{9.2}\selectfont\color{black!70}#5\par}}}%
+        \hyperref[sh:#4]{\usebox{\pickbox}}};}
   % #1 the sheet, #2 its bookmark, #3 its label; a bookmark for each of its
   % chapters too (the sheet lists them in #1_ipad.chap: page, title)
   \newcommand{\bindsheet}[3]{%
@@ -176,15 +202,33 @@ its brightness and feedback stand in for timbre, its operator envelopes for the 
 \fi
 
 \begin{document}
-\pdfbookmark[1]{Contents and the Launchkey set-up}{cover}
 \ifdefined\ipad
+%---------------------------------------------------------------- iPad picker
+\pdfbookmark[1]{Patches: the PATCH pads}{patches}
+\hypertarget{patches}{}%
+{\fontsize{18}{20}\selectfont\bfseries axoloti-playground}\hspace{3mm}%
+{\fontsize{10}{12}\selectfont the sixteen patches}\hfill
+{\fontsize{7.5}{9}\selectfont\color{black!55} 2026-12-07 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}\par
+\vspace{1mm}
+{\fontsize{8.8}{10.6}\selectfont\color{black!65} The pads as in PATCH mode (Shift + bottom pad 5): tap the one you tapped on
+the Launchkey and its panel opens. \(\blacktriangleleft\) patches, bottom left of every page, comes back here.
+\hfill\hyperlink{contents}{\color{black}\textbf{contents and the Launchkey set-up} \(\blacktriangleright\)}}\par
+\vspace{4mm}
+\begin{center}
+\begin{tikzpicture}
+\def\pp#1#2#3#4{\ifnum#1<9 \picktile{#1}{#1-1}{1}{#2}{#3}\else\picktile{#1}{#1-9}{0}{#2}{#3}\fi}%
+\patchlist
+\end{tikzpicture}
+\end{center}
+\newpage
 %---------------------------------------------------------------- iPad cover
+\pdfbookmark[1]{Contents and the Launchkey set-up}{cover}
 \hypertarget{contents}{}%
 {\fontsize{18}{20}\selectfont\bfseries axoloti-playground}\hspace{3mm}%
 {\fontsize{10}{12}\selectfont cheat sheets \textperiodcentered{} sixteen slots}\hfill
-{\fontsize{7.5}{9}\selectfont\color{black!55} 2026-12-05 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}\par
+{\fontsize{7.5}{9}\selectfont\color{black!55} 2026-12-07 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}\par
 {\fontsize{8.4}{10}\selectfont\color{black!60} Axoloti Core + Launchkey 49 MK3 (standalone mode). Tap a patch's name to go there;
-\(\blacktriangleleft\) contents, bottom left of every page, comes back here.}\par
+\(\blacktriangleleft\) patches and contents, bottom left of every page, lead to the pads and back here.}\par
 \vspace{0.5mm}
 \begin{multicols}{2}
 \cardcontents
@@ -212,9 +256,10 @@ its brightness and feedback stand in for timbre, its operator envelopes for the 
 \end{multicols*}
 \else
 %---------------------------------------------------------------- A4 cover
+\pdfbookmark[1]{Contents and the Launchkey set-up}{cover}
 {\fontsize{18}{20}\selectfont\bfseries axoloti-playground}\hspace{3mm}%
 {\fontsize{10}{12}\selectfont cheat sheets \textperiodcentered{} Axoloti Core + Launchkey 49 MK3 (standalone mode) \textperiodcentered{} sixteen slots}\hfill
-{\fontsize{7.5}{9}\selectfont\color{black!55} 2026-12-05 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}
+{\fontsize{7.5}{9}\selectfont\color{black!55} 2026-12-07 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}
 
 \vspace{3mm}
 \begin{minipage}[t]{88mm}\vspace{0pt}

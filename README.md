@@ -75,7 +75,10 @@ Pads 1–8 are the top row of the PATCH pads, 9–16 the bottom row.
 The printed reference is [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf): a
 cover page with the shared layout, then a short manual for each instrument.
 For reading on an iPad, [`docs/cheatsheets_ipad.pdf`](docs/cheatsheets_ipad.pdf) has
-the same text on pages the size of the screen (landscape).
+the same text on pages the size of the screen (landscape). It opens on the
+PATCH pads drawn as sixteen tiles: tap the pad you tapped on the Launchkey
+and that patch's panel opens, with every knob page, fader and pad labelled;
+◀ patches, bottom left of every page, brings the tiles back.
 [`docs/overlays.pdf`](docs/overlays.pdf) holds cut-out overlays that label
 the controls on the Launchkey itself; [`docs/overlays_strips.pdf`](docs/overlays_strips.pdf)
 has the same labels as strips that lie between the rows of controls.
