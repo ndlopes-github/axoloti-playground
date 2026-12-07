@@ -4,7 +4,7 @@
 % lib/groove_synth.h, lib/groove_drums.h and objects/kit_bb/CREDITS.md.
 \documentclass{article}
 \newcommand{\sheetname}{groove}
-\newcommand{\sheetdate}{v2 \textperiodcentered{} 2026-12-03}
+\newcommand{\sheetdate}{v3 \textperiodcentered{} 2026-12-07}
 \newcommand{\sheetpages}{4}
 \input{sheet_layout}% A4 landscape, or the iPad page: make cheatsheet
 \usepackage[T1]{fontenc}
@@ -24,7 +24,7 @@
 \definecolor{snd}{RGB}{20,20,20}       % SYNTH page
 \definecolor{gvc}{RGB}{30,90,170}      % GROOVE page
 \definecolor{bkc}{RGB}{0,120,60}       % BEAT page (pot mode 4)
-\definecolor{ckc}{RGB}{165,105,0}      % CHORDS page (pot mode 2)
+\definecolor{ckc}{RGB}{165,105,0}      % PROGRESSION page (pot mode 2)
 \definecolor{drc}{RGB}{200,90,20}      % drums
 \definecolor{chc}{RGB}{120,60,170}     % chords / synth
 \definecolor{fltc}{RGB}{215,60,50}     % filter
@@ -53,7 +53,7 @@
 \setlist{nosep, leftmargin=4.5mm, itemsep=0.6mm}
 
 % panel pieces
-% \knob{x}{SYNTH (pot mode 1)}{CHORDS (2)}{GROOVE (3)}{BEAT (4)}: modes 1-2 above, 3-4 below
+% \knob{x}{SYNTH (pot mode 1)}{PROGRESSION (2)}{GROOVE (3)}{BEAT (4)}: modes 1-2 above, 3-4 below
 \newcommand{\knob}[5]{%
   \draw[fill=black!8, draw=black!60, line width=0.4pt] (#1,62) circle (3.6);
   \draw[black!60, line width=0.5pt] (#1,62) -- ++(110:3.1);
@@ -91,15 +91,15 @@
   \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center, text=chc] at (23.5,4.2) {MOD\\[-0.6mm]vibrato};
 
   \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,76) {KNOBS: four pages (Shift + top pad 5 / 6 / 7 / 8) \quad
-     \textbf{\textcolor{snd}{1 SYNTH}} and \CK{2 CHORDS} above each knob \quad \GV{3 GROOVE} and \BK{4 BEAT} below};
-  \knob{42}{\textcolor{chc}{LFO RATE}}{RHYTHM}{\GV{TEMPO}}{DENSITY}
-  \knob{55.2}{\textcolor{chc}{LFO DEPTH}}{ARP}{\GV{DLY TIME}}{EVOLVE}
-  \knob{68.4}{\CH{DETUNE}}{LENGTH}{\GV{DLY FDBK}}{GHOSTS}
-  \knob{81.6}{\textcolor{fltc}{ENV AMT}}{TRANSPOSE}{\GV{DLY LEVEL}}{ACCENT}
-  \knob{94.8}{\CH{ATTACK}}{OCTAVE}{\GV{REV LEVEL}}{HAT SWING}
-  \knob{108}{\CH{RELEASE}}{VARIATION}{\GV{REV TIME}}{KICK TUNE}
-  \knob{121.2}{\textcolor{fltc}{CUTOFF}}{VELOCITY}{\GV{SWING}}{SNARE TUNE}
-  \knob{134.4}{\textcolor{fltc}{RESO}}{LAY BACK}{\GV{DRUNK}}{HAT DECAY}
+     \textbf{\textcolor{snd}{1 SYNTH}} and \CK{2 PROGRESSION} above each knob \quad \GV{3 GROOVE} and \BK{4 BEAT} below};
+  \knob{42}{\textcolor{chc}{LFO RATE}}{PROGRESSION}{\GV{TEMPO}}{DENSITY}
+  \knob{55.2}{\textcolor{chc}{LFO DEPTH}}{CHANGES}{\GV{DLY TIME}}{EVOLVE}
+  \knob{68.4}{\CH{DETUNE}}{COLOUR}{\GV{DLY FDBK}}{GHOSTS}
+  \knob{81.6}{\textcolor{fltc}{ENV AMT}}{VOICING}{\GV{DLY LEVEL}}{ACCENT}
+  \knob{94.8}{\CH{ATTACK}}{REGISTER}{\GV{REV LEVEL}}{HAT SWING}
+  \knob{108}{\CH{RELEASE}}{RHYTHM}{\GV{REV TIME}}{KICK TUNE}
+  \knob{121.2}{\textcolor{fltc}{CUTOFF}}{VARIATION}{\GV{SWING}}{SNARE TUNE}
+  \knob{134.4}{\textcolor{fltc}{RESO}}{LENGTH}{\GV{DRUNK}}{HAT DECAY}
   \btn{148}{65.5}{\textcolor{freec}{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
   \btn{148}{58.5}{\textcolor{freec}{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
 
@@ -150,7 +150,9 @@
       and its tempo and swing are set. Tap the same pad again for a variation.
 \item Press \TR{PLAY}.
 \item Press \TR{RECORD} and play chords on the keys. They play back from the next pass; press \TR{RECORD} again to stop.
-\item Shape it while it plays: the \BK{BEAT} knobs for the drums, the \CK{CHORDS} knobs for the chords.
+\item Or let it play chords: on the \CK{PROGRESSION} page (Shift + top pad 6) turn PROGRESSION up, tap a key in
+      the lowest octave for the key, play over it.
+\item Shape it while it plays: the \BK{BEAT} knobs for the drums.
 \item \TR{UNDO} takes back the last change; pressed again, it redoes it.
 \end{enumerate}
 \end{blk}\nextblk
@@ -199,17 +201,28 @@ SHAPE \(\blacktriangleright\) & how far the LFO moves the wave's shape, 0 -- 3: 
 \end{ctl}
 \end{blk}\nextblk
 \begin{blk}{134mm}
-\sect[ckc]{2 \quad CHORDS \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 6: how the recorded chords play}}
+\sect[ckc]{2 \quad PROGRESSION \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 6: chords played for you, on the loop's clock}}
 \begin{ctl}
-RHYTHM & off, or the held chord struck again on a pattern of 16ths: quarters, eighths, off-beats, 3-3-2, broken, pushes, a 16th figure. \\
-ARP & off, up, down, up and down, random: one held note at a time, on RHYTHM's 16ths (or every 16th). \\
-LENGTH & full: as played. Lower, each strike stops after 1 bar down to 1/64: staccato. \\
-TRANSPOSE & \(\pm\)12 semitones. \quad \textbf{OCTAVE} \(-\)2 -- +2. \\
-VARIATION & each lap, notes drop out or jump an octave (up to 3 in 10 each). \\
-VELOCITY & softer (a quarter) -- as played (centre) -- louder (all at full). \\
-LAY BACK & the chords up to a 16th late, behind the beat. \\
+PROGRESSION & off (left), one of 8 progressions of 4 chords, then \textbf{WANDER} major and minor: a new progression each
+  cycle, chord by chord from the harmonic functions (tonic, subdominant, dominant). \\
+CHANGES & a chord every 2 bars, every bar, every bar pushed (an 8th early), 2 a bar. \\
+COLOUR & triads, sevenths, ninths, thirteenths (ninths and thirteenths without the root). \\
+VOICING & close, drop 2, spread (the root low), fourths. Each chord moves as little as it can from the last. \\
+REGISTER & the chords' middle, from an octave below middle C to an octave above. \\
+RHYTHM & held, or struck on a pattern of 16ths: quarters, eighths, off-beats, 3-3-2, broken, pushes, a 16th figure. \\
+VARIATION & each cycle some chords give way to a substitute (a tritone away, a relative, an altered dominant), or a ii comes in before a
+  dominant; with WANDER, chromatic chords and secondary dominants. \\
+LENGTH & full: legato. Lower, each chord stops after 1 bar down to 1/64. \\
+The keys & while PROGRESSION is on, the lowest octave (the 12 keys below MIDI 48 at the default octave) sets the key:
+  the lowest held, at the next bar line, silent and not recorded. The keys above play over the chords and record as
+  usual; while one or two of them sound, the chords drop their 5th, then their root (4 voices in all). \\
 \end{ctl}
-The recording itself never changes: knobs off or centred play it as recorded.
+{\fontsize{8}{9.6}\selectfont
+\mbox{\textbf{1}~ii\,--\,V\,--\,I\,--\,VI} \quad \mbox{\textbf{2}~i\,--\,iv\,--\,\(\flat\)VII\,--\,\(\flat\)III} \quad \mbox{\textbf{3}~IV\,--\,iii\,--\,ii\,--\,V}
+\quad \mbox{\textbf{4}~\(\flat\)III\,--\,ii\,--\,\(\flat\)II\,--\,i} \quad \mbox{\textbf{5}~I\,--\,vi\,--\,ii\,--\,V} \quad \mbox{\textbf{6}~iii\,--\,VI\,--\,ii\,--\,V}
+\quad \mbox{\textbf{7}~ii\textsuperscript{\o}\,--\,V\,--\,i} \quad \mbox{\textbf{8}~i\,--\,IV}\par
+PROGRESSION, CHANGES and the key change at the next bar line, the other knobs at the next chord or 8th. Off: the loop
+plays as before.\par}
 \end{blk}
 
 \begin{blk}{134mm}
@@ -237,7 +250,7 @@ KICK, SNARE TUNE & \(\pm\)1 octave. \quad \textbf{HAT DECAY} full: as recorded; 
 \end{blk}
 
 %=========================================================================== 3
-\pg
+\pg\ipadnewpage % the styles table would not fit below page 2's end (since the PROGRESSION page)
 \head{drums: styles, the loop, performing}{3}
 \body
 \begin{blk}{146mm}
@@ -347,6 +360,7 @@ Chords & kept exactly as played, held notes and all; the sustain pedal holds the
 No drums & PLAY? A group muted (buttons 1--4) or its fader down? \\
 Built-in sounds & no \texttt{/kit} on the card, or still loading: upload the patch again. \\
 A chord hangs & STOP releases the loop's notes; the pedal holds the keys'. \\
+Low keys silent & PROGRESSION is on: the lowest octave sets its key (page 2). \\
 Hits off the grid & QUANTISE was off (drums only). \\
 Capture did nothing & it needs the loop running and something played since. \\
 Knobs do other things & check the pot mode (page 2); modes 2--4 and the PATCH and PERFORM pads need the set-up in \texttt{docs/launchkey\_custom\_modes.md}. \\
@@ -374,7 +388,7 @@ PATCH pad mode (Shift + bottom pad 5) and a pad, or hold both buttons left of th
 \begin{tabularx}{\linewidth}{@{}l L@{}}
 \toprule
 keys, bend, mod, pedal & ch 1: notes, pitch bend, CC 1, CC 64 \\
-knobs: SYNTH / CHORDS / GROOVE / BEAT & ch 1 CC 21--28 / 41--48 / 51--58 / 81--88 (pot modes 1--4) \\
+knobs: SYNTH / PROGRESSION / GROOVE / BEAT & ch 1 CC 21--28 / 41--48 / 51--58 / 81--88 (pot modes 1--4) \\
 faders / fader buttons & ch 1 CC 71--79 / 11--19 \\
 pads (Drum mode) & ch 10 notes 36--51, velocity, poly pressure \\
 PATCH pads: top / bottom & ch 15 / ch 14 notes 60--72, white keys \\

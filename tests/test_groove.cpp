@@ -864,107 +864,492 @@ static void test_perform_ctl() {
     CHECK(snares >= 2 && rising, "FILL: %d rising snare strokes", snares);
 }
 
-// The CHORDS page on a loop holding C E G (60 64 67) from 0 to the middle
-// of the loop: as recorded by default; TRANSPOSE (the release follows the
-// note struck); RHYTHM; LENGTH; ARP; VARIATION; VELOCITY; LAY BACK. In
-// every case each strike gets its release (no stuck notes).
-static void test_chords() {
+// ---- the PROGRESSION page (groove_prog.h)
+
+static int pc_mask(const uint8_t *n, int cnt) {
+    int m = 0;
+    for (int i = 0; i < cnt; i++) m |= 1 << (n[i] % 12);
+    return m;
+}
+// The pitch classes of chord (root pc, q) at colour co, its first nv tones.
+static int tone_mask(int root, int q, int co, int nv) {
+    int m = 0, n = 0;
+    for (int i = 0; i < kProgTones && n < nv; i++) {
+        const int x = kQTones[q][co][i];
+        if (x >= 0) { m |= 1 << ((root + x) % 12); n++; }
+    }
+    return m;
+}
+static int mask_of(std::initializer_list<int> pcs) { int m = 0; for (int p : pcs) m |= 1 << (p % 12); return m; }
+static int popcount12(int m) { int c = 0; for (int i = 0; i < 12; i++) c += (m >> i) & 1; return c; }
+
+// The tables: distinct pitch classes, the right sizes and orders, each
+// quality's ninths, thirteenths and fourths inside its scale, the jazz
+// demo's voicings among the progressions, substitutes sharing tones.
+static void test_prog_theory() {
+    // the scales: ionian, lydian, dorian, mixolydian, altered, lydian dominant, mixolydian (sus), locrian
+    const int scale[NUM_QUALITIES] = {mask_of({0, 2, 4, 5, 7, 9, 11}), mask_of({0, 2, 4, 6, 7, 9, 11}), mask_of({0, 2, 3, 5, 7, 9, 10}),
+                                      mask_of({0, 2, 4, 5, 7, 9, 10}), mask_of({0, 1, 3, 4, 6, 8, 10}), mask_of({0, 2, 4, 6, 7, 9, 10}),
+                                      mask_of({0, 2, 4, 5, 7, 9, 10}), mask_of({0, 1, 3, 5, 6, 8, 10})};
+    for (int q = 0; q < NUM_QUALITIES; q++) {
+        for (int co = 0; co < NUM_COLOURS; co++) {
+            int n = 0;
+            for (int i = 0; i < kProgTones; i++) n += kQTones[q][co][i] >= 0;
+            const int m = tone_mask(0, q, co, kProgTones);
+            CHECK(popcount12(m) == n, "quality %d colour %d: pitch classes repeat", q, co);
+            CHECK(n == (co == CO_TRIADS ? 3 : 4), "quality %d colour %d: %d tones", q, co, n);
+            if (co >= CO_SEVENTHS) {  // the 3rd (or the sus 4th) first, the 7th second
+                const int t0 = kQTones[q][co][0], t1 = kQTones[q][co][1];
+                CHECK((t0 == 3 || t0 == 4 || t0 == 5) && (t1 == 10 || t1 == 11), "quality %d colour %d: guide tones first", q, co);
+            }
+            if (co >= CO_NINTHS) CHECK((m & ~scale[q]) == 0, "quality %d colour %d: a tone outside its scale", q, co);
+        }
+        int f = 0;
+        for (int i = 0; i < kProgTones; i++) f |= 1 << (kQFourths[q][i] % 12);
+        CHECK(popcount12(f) == 4 && (f & ~scale[q]) == 0, "quality %d: fourths outside its scale", q);
+    }
+    // the jazz demo's progressions (2026-12-04), as its voicings' pitch classes
+    struct Want { int prog, slot, co; std::initializer_list<int> pcs; };
+    const Want want[] = {
+        {1, 0, CO_NINTHS, {5, 9, 0, 4}},  {1, 1, CO_THIRTEENTHS, {5, 9, 11, 4}}, {1, 2, CO_NINTHS, {4, 7, 11, 2}},  // Dm9 G13 Cmaj9
+        {1, 3, CO_NINTHS, {5, 7, 10, 1}},                                                                          // A7alt
+        {2, 0, CO_NINTHS, {10, 2, 3, 7}}, {2, 1, CO_NINTHS, {8, 0, 3, 7}}, {2, 2, CO_THIRTEENTHS, {8, 0, 2, 7}},   // Cm9 Fm9 Bb13
+        {2, 3, CO_NINTHS, {7, 10, 2, 5}},                                                                          // Ebmaj9
+        {3, 0, CO_THIRTEENTHS, {9, 11, 4, 7}}, {3, 1, CO_NINTHS, {7, 11, 2, 6}}, {3, 2, CO_NINTHS, {5, 9, 0, 4}},  // Fmaj9#11 Em9 Dm9
+        {4, 0, CO_NINTHS, {7, 10, 2, 5}}, {4, 2, CO_THIRTEENTHS, {5, 7, 11, 3}},                                    // Ebmaj9, Db9#11
+        {4, 3, CO_NINTHS, {3, 7, 10, 2}},                                                                          // Cm9
+    };
+    for (const Want &w : want) {
+        const ProgChord c = kProgs[w.prog - 1][w.slot];
+        CHECK(tone_mask(c.root, c.q, w.co, kProgTones) == mask_of(w.pcs), "progression %d chord %d: not the demo's", w.prog,
+              w.slot + 1);
+    }
+    // substitutes share at least two tones (at SEVENTHS) and change the chord
+    for (int q = 0; q < NUM_QUALITIES; q++) {
+        const ProgChord c = {0, (uint8_t)q}, s = prog_sub(c);
+        const int shared = popcount12(tone_mask(c.root, c.q, CO_SEVENTHS, 4) & tone_mask(s.root, s.q, CO_SEVENTHS, 4));
+        CHECK(!prog_same(c, s) && shared >= 2, "quality %d: its substitute shares %d tones", q, shared);
+    }
+}
+
+// Every voicing: as many notes as it should have, strictly ascending, the
+// chord's first nv tones by priority, priorities 0..cnt-1, and its shape:
+// close spans under an octave; drop 2 is close with the second-highest note
+// an octave down; spread has the root under a close upper part; fourths
+// keep the stack's intervals; the mean (spread: of the upper part) within
+// the window. Close voicings move least: a brute force over every close
+// voicing in the window finds none that moves less from the last.
+static void test_prog_voicer() {
+    uint32_t h = 12345;
+    int checked = 0, worse = 0;
+    Voicing prev;
+    prev.cnt = 0;
+    for (int trial = 0; trial < 6000; trial++) {
+        h = hash32(h, (uint32_t)trial);
+        const ProgChord c = {(int8_t)(h % 12), (uint8_t)((h >> 4) % NUM_QUALITIES)};
+        const int co = (h >> 8) % NUM_COLOURS, vo = (h >> 10) % NUM_VOICINGS, centre = 48 + (int)((h >> 12) % 25);
+        const int nv = 2 + (int)((h >> 20) % 3);
+        if ((h >> 24) % 7 == 0) prev.cnt = 0;  // now and then, nothing before
+        const Voicing v = prog_voice(c, co, vo, centre, nv, prev);
+        bool ok = v.cnt >= 1 && v.cnt <= kProgTones;
+        for (int i = 1; i < v.cnt; i++) ok = ok && v.n[i] > v.n[i - 1];
+        int seen = 0;
+        for (int i = 0; i < v.cnt; i++) seen |= 1 << v.t[i];
+        ok = ok && seen == (1 << v.cnt) - 1;
+        int sum = 0;
+        for (int i = 0; i < v.cnt; i++) sum += v.n[i];
+        if (vo == VO_CLOSE || vo == VO_DROP2) {
+            const int nt = co == CO_TRIADS ? (nv < 3 ? nv : 3) : nv;
+            ok = ok && v.cnt == nt && pc_mask(v.n, v.cnt) == tone_mask(c.root, c.q, co, nv);
+            ok = ok && sum >= v.cnt * (centre - kProgWindow) && sum < v.cnt * (centre + kProgWindow);
+            if (vo == VO_CLOSE || v.cnt < 3) ok = ok && v.n[v.cnt - 1] - v.n[0] < 12;
+            else {  // the lowest note an octave up: a close voicing, in which it is the second-highest
+                uint8_t u[kProgTones];
+                for (int i = 1; i < v.cnt; i++) u[i - 1] = v.n[i];
+                u[v.cnt - 1] = (uint8_t)(v.n[0] + 12);
+                std::sort(u, u + v.cnt);
+                ok = ok && u[v.cnt - 1] - u[0] < 12 && u[v.cnt - 2] == v.n[0] + 12;
+            }
+        } else if (vo == VO_SPREAD) {
+            ok = ok && v.n[0] % 12 == c.root && v.t[0] == 0 && v.cnt <= nv;
+            int us = 0;
+            for (int i = 1; i < v.cnt; i++) us += v.n[i];
+            const int nu = v.cnt - 1;
+            ok = ok && nu >= 1 && v.n[v.cnt - 1] - v.n[1] < 12 && us >= nu * (centre - kProgWindow) && us < nu * (centre + kProgWindow);
+            ok = ok && (pc_mask(v.n + 1, nu) & ~tone_mask(c.root, c.q, co, kProgTones)) == 0 && !((pc_mask(v.n + 1, nu) >> c.root) & 1);
+        } else {
+            int key[kProgTones];
+            for (int i = 0; i < nv; i++) key[i] = kQFourths[c.q][i];
+            std::sort(key, key + nv);
+            ok = ok && v.cnt == nv && sum >= v.cnt * (centre - kProgWindow) && sum < v.cnt * (centre + kProgWindow);
+            for (int i = 1; i < v.cnt; i++) ok = ok && v.n[i] - v.n[i - 1] == key[i] - key[i - 1];
+            ok = ok && (v.n[0] - c.root - key[0]) % 12 == 0;
+        }
+        CHECK(ok, "voicing: chord %d/%d colour %d voicing %d centre %d nv %d", c.root, c.q, co, vo, centre, nv);
+        if (vo == VO_CLOSE && prev.cnt > 0 && ok) {  // brute force: one note per pitch class, in reach of the window
+            int pcs[kProgTones], np = 0;
+            for (int i = 0; i < v.cnt; i++) pcs[np++] = v.n[i] % 12;
+            int best = 1 << 30;
+            int idx[kProgTones] = {0, 0, 0, 0};
+            const int lo = centre - 24;
+            while (true) {
+                uint8_t w[kProgTones];
+                for (int i = 0; i < np; i++) w[i] = (uint8_t)(lo + ((pcs[i] - lo) % 12 + 12) % 12 + 12 * idx[i]);
+                std::sort(w, w + np);
+                int s = 0;
+                for (int i = 0; i < np; i++) s += w[i];
+                if (w[np - 1] - w[0] < 12 && s >= np * (centre - kProgWindow) && s < np * (centre + kProgWindow)) {
+                    Voicing x;
+                    x.cnt = np;
+                    for (int i = 0; i < np; i++) { x.n[i] = w[i]; x.t[i] = 0; }
+                    const int m = prog_motion(prev, x, centre);
+                    if (m < best) best = m;
+                }
+                int k = 0;  // the next combination of octaves
+                while (k < np && ++idx[k] == 4) idx[k++] = 0;
+                if (k == np) break;
+            }
+            checked++;
+            if (prog_motion(prev, v, centre) > best) worse++;
+        }
+        prev = v;
+    }
+    CHECK(checked > 500 && worse == 0, "close voicings: %d of %d move more than the least possible", worse, checked);
+    std::printf("info: close voicings checked against a brute force: %d\n", checked);
+    // ii-V-I in C at NINTHS, close around 60: the rootless voicings lead by at most 2 semitones a voice
+    prev.cnt = 0;
+    const Voicing a = prog_voice({2, Q_MIN7}, CO_NINTHS, VO_CLOSE, 60, 4, prev);
+    const Voicing b = prog_voice({7, Q_DOM7}, CO_NINTHS, VO_CLOSE, 60, 4, a), c = prog_voice({0, Q_MAJ7}, CO_NINTHS, VO_CLOSE, 60, 4, b);
+    int most = 0;
+    for (int i = 0; i < 4; i++) {
+        most = std::max(most, std::abs(b.n[i] - a.n[i]));
+        most = std::max(most, std::abs(c.n[i] - b.n[i]));
+    }
+    CHECK(most <= 2, "ii-V-I at ninths: a voice moved %d semitones", most);
+    std::printf("info: Dm9 %d %d %d %d, G9 %d %d %d %d, Cmaj9 %d %d %d %d\n", a.n[0], a.n[1], a.n[2], a.n[3], b.n[0], b.n[1], b.n[2],
+                b.n[3], c.n[0], c.n[1], c.n[2], c.n[3]);
+}
+
+// WANDER: each cycle tonic - tonic or subdominant - subdominant - dominant
+// from the diatonic pools at VARIATION 0, never a chord twice in a row, and
+// it wanders (many different cycles); at VARIATION 1 chromatic chords and
+// secondary dominants appear. Fixed progressions: at VARIATION 0 every
+// cycle the same; at 1, a substitute in about half the slots.
+static void test_prog_wander() {
+    for (int mode = 0; mode < 2; mode++) {
+        auto in_pool = [&](ProgChord c, int f, int chrom) {
+            for (int i = 0; i < 3; i++)
+                if (prog_same(c, kWander[mode][f][chrom][i]) && (chrom || kWanderW[mode][f][i] > 0)) return true;
+            return false;
+        };
+        std::vector<uint32_t> seen;
+        bool fn_ok = true, rep_ok = true;
+        for (uint32_t cy = 0; cy < 2000; cy++) {
+            ProgChord c[kProgSlots];
+            prog_wander(mode, 0.0f, cy, c);
+            fn_ok = fn_ok && in_pool(c[0], F_T, 0) && (in_pool(c[1], F_T, 0) || in_pool(c[1], F_S, 0)) && in_pool(c[2], F_S, 0) &&
+                    in_pool(c[3], F_D, 0);
+            for (int k = 1; k < kProgSlots; k++) rep_ok = rep_ok && !prog_same(c[k], c[k - 1]);
+            uint32_t key = 0;
+            for (int k = 0; k < kProgSlots; k++) key = key * 97u + (uint32_t)(c[k].root * 16 + c[k].q);
+            if (std::find(seen.begin(), seen.end(), key) == seen.end()) seen.push_back(key);
+        }
+        CHECK(fn_ok && rep_ok, "wander %d: functions %d, no repeats %d", mode, fn_ok, rep_ok);
+        CHECK(seen.size() >= 12, "wander %d: only %zu different cycles in 2000", mode, seen.size());
+        int chrom = 0, sec = 0, all = 0;
+        for (uint32_t cy = 0; cy < 2000; cy++) {
+            ProgChord c[kProgSlots];
+            prog_wander(mode, 1.0f, cy, c);
+            for (int k = 1; k < kProgSlots; k++) rep_ok = rep_ok && !prog_same(c[k], c[k - 1]);
+            for (int k = 0; k < kProgSlots; k++) {
+                const int f = k == 0 ? F_T : k == 3 ? F_D : F_S;
+                chrom += in_pool(c[k], f, 1) && !in_pool(c[k], f, 0);
+                all++;
+            }
+            for (int k = 1; k <= 2; k++) sec += prog_dominant(c[k].q) && prog_pc(c[k].root - c[k + 1].root) == 7;
+        }
+        CHECK(rep_ok && chrom > all / 5 && sec > 1000, "wander %d at VARIATION 1: %d of %d chromatic, %d secondary dominants", mode,
+              chrom, all, sec);
+        std::printf("info: wander %s: %zu different cycles of 2000 at VARIATION 0; at 1, %d of %d chords chromatic, %d secondary dominants\n",
+                    mode ? "minor" : "major", seen.size(), chrom, all, sec);
+    }
+    for (int p = 1; p <= kNumProgs; p++) {
+        bool same = true;
+        int subs = 0, slots = 0;
+        for (uint32_t cy = 0; cy < 1000; cy++)
+            for (int k = 0; k < kProgSlots; k++) {
+                same = same && prog_same(prog_cycle_chord(p, 0.0f, cy, k), kProgs[p - 1][k]);
+                subs += !prog_same(prog_cycle_chord(p, 1.0f, cy, k), kProgs[p - 1][k]);
+                slots++;
+            }
+        CHECK(same && std::fabs(subs / (double)slots - 0.5) < 0.05, "progression %d: VARIATION 0 same %d, at 1 %d of %d substituted",
+              p, same, subs, slots);
+    }
+}
+
+// The engine on the loop's clock (no loop notes): the notes it sounds, and
+// at each change the pitch classes sounding.
+struct ProgRun {
+    std::vector<uint32_t> at;  // ticks of each change of the sounding set
+    std::vector<int> mask;     // its pitch classes
+    int on[128];
+    int ons, max_on;
+    bool balanced;
+};
+static ProgRun prog_run(Groove &g, int blocks, ProgRun *cont = nullptr) {
+    ProgRun r;
+    if (cont) r = *cont;
+    else { r.ons = r.max_on = 0; r.balanced = true; for (int &x : r.on) x = 0; }
+    BlockOut out;
+    for (int b = 0; b < blocks; b++) {
+        g.tick(out);
+        bool changed = false;
+        for (int i = 0; i < out.nn; i++) {
+            const int n = out.nnote[i];
+            if (out.ntype[i] == EV_ON) { if (r.on[n]) r.balanced = false; r.on[n] = 1; r.ons++; }
+            else { if (!r.on[n]) r.balanced = false; r.on[n] = 0; }
+            changed = true;
+        }
+        if (changed) {
+            int m = 0, cnt = 0;
+            for (int k = 0; k < 128; k++) if (r.on[k]) { m |= 1 << (k % 12); cnt++; }
+            r.max_on = std::max(r.max_on, cnt);
+            if (r.mask.empty() || r.mask.back() != m) { r.at.push_back(g.now()); r.mask.push_back(m); }
+        }
+    }
+    return r;
+}
+
+static void prog_setup(Groove &g, int prog, int changes, int colour) {
+    g.init();
+    g.swing = 0.0f;
+    g.prog.set.prog = prog;
+    g.prog.set.changes = changes;
+    g.prog.set.colour = colour;
+    g.prog.set.voicing = VO_CLOSE;
+    g.prog.set.centre = 60;
+    g.prog.set.rhythm = 0;
+    g.prog.set.var = 0.0f;
+    g.prog.set.len = 0;
+}
+
+static void test_prog_timing() {
     static Groove g;
-    const int notes[3] = {60, 64, 67};
-    auto setup = [&](int bars) {
-        g.init();
-        g.loop.init(bars);
-        g.swing = 0.0f;
-        for (int n : notes) {
-            g.loop.insert({0, EV_ON, (uint8_t)n, 100, 0});
-            g.loop.insert({(uint16_t)(bars * kBarTicks / 2), EV_OFF, (uint8_t)n, 0, 0});
+    const uint32_t blk = 2;  // an event lands within the block after its time
+    // I-vi-ii-V in C at SEVENTHS, held: each CHANGES' change points and chords
+    const int chords[4] = {mask_of({0, 4, 7, 11}), mask_of({9, 0, 4, 7}), mask_of({2, 5, 9, 0}), mask_of({7, 11, 2, 5})};
+    for (int ch = 0; ch < NUM_CHANGES; ch++) {
+        prog_setup(g, 5, ch, CO_SEVENTHS);
+        g.play();
+        const ProgRun r = prog_run(g, blocks_for_ticks(g, 8 * kBarTicks - 10));
+        const uint32_t ls = (uint32_t)prog_slot_steps(ch) * kStepTicks, push = (uint32_t)prog_push(ch) * kStepTicks;
+        bool ok = r.balanced && r.max_on == 4 && !r.at.empty() && r.at[0] <= blk;
+        size_t want = 0;
+        for (uint32_t t = 0; t < 8 * kBarTicks - 10; t += ls) want++;
+        if (push) want++;  // pushed: the first slot starts at 0, the next 2 16ths before the bar line
+        ok = ok && r.at.size() == want;
+        for (size_t i = 0; ok && i < r.at.size(); i++) {
+            const uint32_t t0 = i == 0 ? 0 : (uint32_t)i * ls - push;
+            ok = r.at[i] >= t0 && r.at[i] <= t0 + blk && r.mask[i] == chords[i % 4];
         }
-    };
-    auto ons = [](const std::vector<Hit> &h, int n) { int c = 0; for (const Hit &x : h) c += x.type == EV_ON && x.a == n; return c; };
-    auto balanced = [](const std::vector<Hit> &h) {  // per note: never two ons in a row, every on released
-        int on[128] = {0};
-        for (const Hit &x : h) {
-            if (x.type == EV_ON) { if (on[x.a]) return false; on[x.a] = 1; }
-            if (x.type == EV_OFF) on[x.a] = 0;
-        }
-        for (int k = 0; k < 128; k++) if (on[k]) return false;
-        return true;
-    };
-    const uint32_t blk = 2;  // ticks: an event lands within the block after its time (0.64 ticks a block at 120 BPM)
-    // as recorded
-    setup(4);
+        CHECK(ok, "CHANGES %d: %zu changes (want %zu), balanced %d, at most %d notes", ch, r.at.size(), want, r.balanced, r.max_on);
+    }
+    // The key (a low key: E) and PROGRESSION latch at the next bar line
+    prog_setup(g, 5, CH_BAR, CO_SEVENTHS);
+    g.play();
+    ProgRun r = prog_run(g, blocks_for_ticks(g, 1000));
+    g.prog.key_req = 4;   // bar 2 in E: vi = C#m7
+    r = prog_run(g, blocks_for_ticks(g, kBarTicks + 100) - blocks_for_ticks(g, 1000), &r);
+    g.prog.set.prog = 2;  // i-iv-VII-III from bar 3: in E minor its 3rd chord is D7
+    r = prog_run(g, blocks_for_ticks(g, 2 * kBarTicks + 100) - blocks_for_ticks(g, kBarTicks + 100), &r);
+    const bool key_ok = r.at.size() == 3 && r.at[1] >= kBarTicks && r.at[1] <= kBarTicks + blk && r.mask[1] == mask_of({1, 4, 8, 11}) &&
+                        r.at[2] >= 2 * kBarTicks && r.at[2] <= 2 * kBarTicks + blk && r.mask[2] == mask_of({2, 6, 9, 0});
+    CHECK(key_ok, "key E at bar 2 (C#m7), progression 2 at bar 3 (D7): %zu changes", r.at.size());
+    // RHYTHM quarters: 4 strikes a bar of every tone; LENGTH 120 ticks: each released 120 on
+    prog_setup(g, 5, CH_BAR, CO_SEVENTHS);
+    g.prog.set.rhythm = 1;
+    g.prog.set.len = 120;
     g.play();
     std::vector<Hit> h = run(g, blocks_for_ticks(g, 4 * kBarTicks - 10));
-    CHECK(ons(h, 60) == 1 && ons(h, 64) == 1 && ons(h, 67) == 1 && balanced(h), "as recorded: one strike a note");
-    // TRANSPOSE +5, OCTAVE +1: 77 81 84; TRANSPOSE back to 0 while held: the releases still go to 77 81 84
-    setup(4);
-    g.c_transpose = 17;
-    g.play();
-    h = run(g, blocks_for_ticks(g, kBarTicks));
-    g.c_transpose = 0;
-    std::vector<Hit> h2 = run(g, blocks_for_ticks(g, 2 * kBarTicks));
-    h.insert(h.end(), h2.begin(), h2.end());
-    CHECK(ons(h, 77) == 1 && ons(h, 81) == 1 && ons(h, 84) == 1 && ons(h, 60) == 0 && balanced(h), "TRANSPOSE 17");
-    // RHYTHM quarters: bars 1-2 struck on steps 1, 5, 9, 13: 8 strikes a note, on the beat
-    setup(4);
-    g.c_rhythm = 1;
-    g.play();
-    h = run(g, blocks_for_ticks(g, 4 * kBarTicks - 10));
-    bool on_beat = true;
-    for (const Hit &x : h) if (x.type == EV_ON) on_beat = on_beat && x.at % kPPQ <= blk;
-    CHECK(ons(h, 60) == 8 && ons(h, 67) == 8 && on_beat && balanced(h), "RHYTHM quarters: %d strikes", ons(h, 60));
-    // LENGTH 120 ticks, RHYTHM eighths: each strike released 120 ticks on
-    setup(4);
-    g.c_rhythm = 2;
-    g.c_len = 120;
-    g.play();
-    h = run(g, blocks_for_ticks(g, 4 * kBarTicks - 10));
-    bool len_ok = true;
-    uint32_t t_on = 0;
+    int strikes = 0;
+    bool beat = true, len_ok = true;
+    uint32_t t_on[128] = {0};
     for (const Hit &x : h) {
-        if (x.a != 64) continue;
-        if (x.type == EV_ON) t_on = x.at;
-        else len_ok = len_ok && x.at - t_on >= 120 && x.at - t_on <= 120 + blk;
+        if (x.type == EV_ON) { strikes++; beat = beat && x.at % kPPQ <= blk; t_on[x.a] = x.at; }
+        else if (x.type == EV_OFF) len_ok = len_ok && x.at - t_on[x.a] + blk >= 120 && x.at - t_on[x.a] <= 120 + blk;  // both within a block of their time
     }
-    CHECK(ons(h, 64) == 16 && len_ok && balanced(h), "LENGTH 120 with eighths: %d strikes", ons(h, 64));
-    // ARP up, then up and down, every 16th: one note at a time
-    for (int mode : {1, 3}) {
-        setup(4);
-        g.c_arp = mode;
-        g.play();
-        h = run(g, blocks_for_ticks(g, 8 * kStepTicks - 10));
-        std::vector<int> seq;
-        for (const Hit &x : h) if (x.type == EV_ON) seq.push_back(x.a);
-        const std::vector<int> want = mode == 1 ? std::vector<int>{60, 64, 67, 60, 64, 67, 60, 64}
-                                                : std::vector<int>{60, 64, 67, 64, 60, 64, 67, 64};
-        CHECK(seq == want, "ARP %d: %zu strikes", mode, seq.size());
-        int sounding = 0, most = 0;
-        for (const Hit &x : h) { sounding += x.type == EV_ON ? 1 : x.type == EV_OFF ? -1 : 0; most = sounding > most ? sounding : most; }
-        CHECK(most == 1, "ARP %d: %d notes at once", mode, most);
-    }
-    // VARIATION 1 over 40 one-bar laps: a note drops with p 0.3, moves an octave with p 0.3
-    setup(1);
-    g.c_var = 1.0f;
+    CHECK(strikes == 16 * 4 && beat && len_ok, "RHYTHM quarters, LENGTH 120: %d strikes, on the beat %d, lengths %d", strikes, beat,
+          len_ok);
+    // Swing: the 16th figure's off-beat 16ths are struck late, as the drums'
+    prog_setup(g, 5, CH_BAR, CO_SEVENTHS);
+    g.swing = 1.0f;
+    g.prog.set.rhythm = 7;  // "x.xx.x.xx.x.x.xx": step 3 is the first odd 16th struck
     g.play();
-    h = run(g, blocks_for_ticks(g, 40.0 * kBarTicks - 10));
-    int kept = 0, moved = 0;
-    for (int n : notes) { kept += ons(h, n); moved += ons(h, n + 12) + ons(h, n - 12); }
-    const double pd = 1.0 - (kept + moved) / 120.0, pm = moved / 120.0;
-    CHECK(std::fabs(pd - 0.3) < 0.13 && std::fabs(pm - 0.3) < 0.13 && balanced(h), "VARIATION 1: dropped %.2f, moved %.2f", pd, pm);
-    std::printf("info: chords VARIATION 1, 120 notes: dropped %.2f, moved an octave %.2f (want 0.3, 0.3)\n", pd, pm);
-    // VELOCITY -1: 25; +1: 127. LAY BACK 120 ticks: struck at 120
-    for (float v : {-1.0f, 1.0f}) {
-        setup(4);
-        g.c_vel = v;
-        g.play();
-        h = run(g, 20);
-        CHECK(!h.empty() && h[0].vel == (v < 0 ? 25 : 127), "VELOCITY %g: %d", v, h.empty() ? -1 : h[0].vel);
-    }
-    setup(4);
-    g.c_lay = 120;
+    h = run(g, blocks_for_ticks(g, kBarTicks - 10));
+    bool swung = false;
+    for (const Hit &x : h) swung = swung || (x.type == EV_ON && x.at >= 3 * kStepTicks + 120 && x.at <= 3 * kStepTicks + 120 + blk);
+    CHECK(swung, "RHYTHM with swing 1: the 4th 16th struck half a 16th late");
+    // Stop releases everything; off at the bar line too
+    prog_setup(g, 1, CH_BAR, CO_NINTHS);
     g.play();
-    h = run(g, blocks_for_ticks(g, 4 * kBarTicks - 10));
-    CHECK(!h.empty() && h[0].at >= 120 && h[0].at <= 120 + blk && balanced(h), "LAY BACK 120: struck at %u", h.empty() ? 0 : h[0].at);
+    r = prog_run(g, blocks_for_ticks(g, 1000));
+    BlockOut out;
+    out.clear();
+    g.stop(out);
+    int offs = 0;
+    for (int i = 0; i < out.nn; i++) offs += out.ntype[i] == EV_OFF;
+    CHECK(offs == 4 && g.prog.nsnd == 0, "Stop: %d releases", offs);
+    prog_setup(g, 1, CH_BAR, CO_NINTHS);
+    g.play();
+    r = prog_run(g, blocks_for_ticks(g, 1000));
+    g.prog.set.prog = PROG_OFF;
+    r = prog_run(g, blocks_for_ticks(g, kBarTicks + 10) - blocks_for_ticks(g, 1000), &r);
+    CHECK(r.balanced && r.at.size() == 2 && r.mask[1] == 0 && r.at[1] >= kBarTicks && r.at[1] <= kBarTicks + blk,
+          "PROGRESSION off at the bar line");
+}
+
+// The progression under a melody, through the controller and the synth's
+// voice allocation, with every PROGRESSION knob, keys low and high, Play and
+// Stop at random: with at most 2 melody notes, no sounding voice is ever
+// stolen, the progression never releases a melody note, and nothing hangs
+// after Stop. The same run twice gives the same notes.
+static int g_stress_on, g_stress_busy, g_stress_two;  // progression note-ons; blocks it sounds; blocks it sounds under 2 melody notes
+static uint64_t prog_stress(int &steals, int &melody_cut, int &stuck, int &full, int &max_mel) {
+    static GrooveCtl c;
+    static Synth sy;
+    c.init();
+    sy.init();
+    steals = melody_cut = stuck = full = max_mel = 0;
+    g_stress_on = g_stress_busy = g_stress_two = 0;
+    uint64_t sig = 1469598103934665603ull;
+    uint32_t h = 777;
+    bool held[128] = {false};
+    int nheld = 0;
+    c.midi(0xBF, 115, 127);  // Play
+    for (int b = 0; b < 400000; b++) {
+        h = hash32(h, (uint32_t)b);
+        if (h % 900 == 0) c.knob[GV_PROG][(h >> 8) % 8] = (uint8_t)((h >> 12) % 128);  // a PROGRESSION knob, at once (no pickup)
+        if (h % 1500 == 1 && nheld <= 1) {  // a key key (it plays while PROGRESSION is off: melody, so at most 2)
+            c.midi(0x90, (uint8_t)(36 + (h >> 8) % 12), 90);
+            c.midi(0x80, (uint8_t)(36 + (h >> 8) % 12), 0);
+        }
+        if (h % 700 == 2) {  // a melody key: down (at most 2) or up
+            const int n = 60 + (int)((h >> 8) % 5);
+            if (held[n]) { c.midi(0x80, (uint8_t)n, 0); held[n] = false; nheld--; }
+            else if (nheld < 2) { c.midi(0x90, (uint8_t)n, 100); held[n] = true; nheld++; }
+        }
+        if (h % 40000 == 3) { c.midi(0xBF, 116, 127); c.midi(0xBF, 115, 127); }  // Stop, Play
+        c.tick();
+        const BlockOut &o = gbus_groove().out;
+        if (o.nn >= kOutMax) full++;
+        for (int i = 0; i < o.nn; i++) {
+            const int n = o.nnote[i];
+            if (o.ntype[i] == EV_ON) {
+                const SynthVoice &v = sy.v[sy.pick_voice(n)];
+                if (v.gate && v.note != n) steals++;
+                sy.note_on(n, o.nvel[i]);
+            } else {
+                if (held[n]) melody_cut++;  // the test holds it: only the key's own release may end it
+                sy.note_off(n);
+            }
+            sig = (sig ^ (uint64_t)(o.ntype[i] * 131 + n)) * 1099511628211ull;
+        }
+        max_mel = std::max(max_mel, c.g.n_live + c.g.n_loop);
+        g_stress_busy += c.g.prog.nsnd > 0;
+        g_stress_two += c.g.prog.nsnd > 0 && c.g.n_live + c.g.n_loop == 2;
+        for (int i = 0; i < o.nn; i++) g_stress_on += o.ntype[i] == EV_ON && !held[o.nnote[i]];
+        float mono[kBlock];
+        sy.render(gbus_groove().synth, mono);  // the envelopes move (released voices fall idle)
+    }
+    for (int n = 0; n < 128; n++) if (held[n]) { c.midi(0x80, (uint8_t)n, 0); held[n] = false; }
+    c.midi(0xBF, 116, 127);  // Stop
+    c.tick();
+    const BlockOut &o = gbus_groove().out;
+    for (int i = 0; i < o.nn; i++) {
+        if (o.ntype[i] == EV_ON) sy.note_on(o.nnote[i], o.nvel[i]);
+        else sy.note_off(o.nnote[i]);
+    }
+    for (int i = 0; i < kSynthVoices; i++) stuck += sy.v[i].gate;
+    return sig;
+}
+
+static void test_prog_melody() {
+    int steals, cut, stuck, full, max_mel;
+    const uint64_t s1 = prog_stress(steals, cut, stuck, full, max_mel);
+    CHECK(steals == 0 && cut == 0 && stuck == 0 && full == 0 && max_mel <= 2,
+          "under a melody: %d steals, %d melody notes cut, %d stuck, %d full blocks, %d melody notes at most", steals, cut, stuck, full,
+          max_mel);
+    std::printf("info: progression under a melody, 400000 blocks: %d note-ons, sounding in %d blocks, %d of them under 2 melody notes\n",
+                g_stress_on, g_stress_busy, g_stress_two);
+    CHECK(g_stress_on > 400 && g_stress_two > 20000, "the stress run hardly played: %d note-ons, %d blocks under 2 melody notes",
+          g_stress_on, g_stress_two);
+    const uint64_t s2 = prog_stress(steals, cut, stuck, full, max_mel);
+    CHECK(s1 == s2, "the same run twice: different notes");
+    // The controller: pot mode 2 is the page; with PROGRESSION off a low key
+    // plays; on, it sets the key (silent, not recorded) and the keys above play.
+    static GrooveCtl c;
+    c.init();
+    GrooveBus &b = gbus_groove();
+    c.midi(0xB0, 48, 127);  // pot mode 2, knob 8 (LENGTH): the page
+    c.tick();
+    CHECK(c.page == GV_PROG, "pot mode 2 = PROGRESSION");
+    c.midi(0x90, 40, 100);
+    c.tick();
+    CHECK(b.out.nn == 1 && b.out.nnote[0] == 40, "PROGRESSION off: a low key plays");
+    c.midi(0x80, 40, 0);
+    c.knob[GV_PROG][PK_PROG] = 20;  // PROGRESSION zone 1 (set: a first turn only anchors the pickup)
+    c.tick();
+    CHECK(b.out.nn == 1 && b.out.ntype[0] == EV_OFF && c.g.prog.set.prog == 1, "zone 1: progression 1 (%d)", c.g.prog.set.prog);
+    c.midi(0xBF, 117, 127);  // Record: the loop starts
+    c.midi(0x90, 43, 100);   // G: the key
+    c.midi(0x90, 64, 100);   // a melody note
+    c.tick();
+    int ons = 0;
+    for (int i = 0; i < b.out.nn; i++) ons += b.out.ntype[i] == EV_ON && b.out.nnote[i] == 43;
+    CHECK(ons == 0 && c.g.prog.key_req == 7, "a low key: silent, key G asked (%d)", c.g.prog.key_req);
+    c.midi(0x80, 43, 0);
+    c.midi(0x80, 64, 0);
+    for (int i = 0; i < 4; i++) c.tick();
+    bool rec43 = false, rec64 = false;
+    for (int i = 0; i < c.g.loop.n; i++) {
+        rec43 = rec43 || c.g.loop.ev[i].a == 43;
+        rec64 = rec64 || (c.g.loop.ev[i].type == EV_ON && c.g.loop.ev[i].a == 64);
+    }
+    CHECK(!rec43 && rec64, "recorded: the melody, not the key key");
+    CHECK(c.g.prog.tonic == 7, "the key latched at Play's first 16th: %d", c.g.prog.tonic);
+}
+
+// A chord change on a ringing pad of sines (the synth through the chorus):
+// voices move by envelopes, so no step. Wander with VARIATION 1, held, 2
+// changes a bar, measured over 4 bars.
+static void test_prog_clicks() {
+    static GrooveCtl c;
+    static Synth sy;
+    static Chorus ch;
+    c.init();
+    sy.init();
+    ch.init();
+    c.midi(0xBF, 102, 127); c.midi(0xBF, 102, 127); c.midi(0xBF, 102, 127);  // WAVE: saw -> sine
+    c.midi(0xB0, 16, 127);                                                   // SUB off
+    c.knob[GV_SYNTH][SK_CUTOFF] = 127;
+    uint8_t *pk = c.knob[GV_PROG];
+    pk[PK_PROG] = 117; pk[PK_CHANGES] = 127; pk[PK_VARIATION] = 127; pk[PK_VOICING] = 70;
+    c.midi(0xBF, 115, 127);
+    std::vector<float> y;
+    float mono[kBlock], l[kBlock], r[kBlock], ssl[kBlock], ssr[kBlock];
+    const int blocks = blocks_for_ticks(c.g, 5 * kBarTicks);
+    for (int b = 0; b < blocks; b++) {
+        c.tick();
+        groove_synth_block(sy, ch, gbus_groove(), mono, l, r, ssl, ssr);
+        for (int i = 0; i < kBlock; i++) y.push_back(l[i]);
+    }
+    const size_t from = (size_t)blocks_for_ticks(c.g, kBarTicks) * kBlock;
+    const double cr = click_ratio(y.data(), y.size(), from, y.size());
+    double s2 = 0.0;
+    for (size_t i = from; i < y.size(); i++) s2 += (double)y[i] * y[i];
+    const double rms = std::sqrt(s2 / (double)(y.size() - from));
+    std::printf("info: progression changes on a sine pad: click ratio %.1f, rms %.3f\n", cr, rms);
+    CHECK(cr < 3.0 && rms > 0.02, "progression changes: click ratio %.1f, rms %.3f", cr, rms);
 }
 
 static void test_ctl() {
@@ -1031,7 +1416,7 @@ static void test_ctl() {
     CHECK(std::fabs(groove_tempo(kGrooveKnobInit[GK_TEMPO]) - 120.5f) < 0.1f, "init tempo %g", groove_tempo(kGrooveKnobInit[GK_TEMPO]));
     CHECK(delay_beats(0) == 0.25f && delay_beats(127) == 2.0f && delay_beats(64) == 1.0f, "delay divisions");
     // Pot modes: 1 SYNTH (knobs 7-8 cutoff and resonance), 2 CHORDS, 3
-    // GROOVE (knob 1 tempo, 7 swing); the old page buttons do nothing.
+    // GROOVE (knob 1 tempo, 7 swing); the old page buttons do nothing (2: PROGRESSION since 2026-12-07).
     for (int v : {0, 127}) { c.midi(0xB0, 27, (uint8_t)v); c.midi(0xB0, 28, (uint8_t)v); }
     c.tick();
     CHECK(c.page == GV_SYNTH && b.synth.cutoff_oct == 10.0f && b.synth.reso == 1.0f, "SYNTH knobs 7, 8");
@@ -1225,7 +1610,12 @@ int main() {
     test_repeat_scenes();
     test_drum_tune();
     test_perform_ctl();
-    test_chords();
+    test_prog_theory();
+    test_prog_voicer();
+    test_prog_wander();
+    test_prog_timing();
+    test_prog_melody();
+    test_prog_clicks();
     test_no_steps();
     if (failures) {
         std::printf("%d check(s) failed\n", failures);

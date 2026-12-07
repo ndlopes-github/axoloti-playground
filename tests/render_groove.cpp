@@ -10,8 +10,9 @@
 //   make render_groove && ./tests/render_groove out.wav [kit dir] [preset] [drums|chords|tour|demo|perform|jazz]
 // "tour": instead, each of the 16 styles for one lap, drums only, with its levels.
 // "demo": the chords recorded over broken beat in lap 1, then one lap per
-// setting: as written, SPARSE, BUSY, EVOLVE, a variation, and the CHORDS
-// page (rhythm, arp, transpose + variation + lay back).
+// setting: as written, SPARSE, BUSY, EVOLVE, a variation, and three laps of
+// the PROGRESSION page (the recorded chords erased: ii-V-I-VI in E flat,
+// then pushed with a rhythm, then WANDER major).
 // "perform": the chords recorded over broken beat in lap 1, then the synth
 // (WAVE and SHAPE on Track < >, LFO RATE and DEPTH, CRUSH), the BEAT page's
 // KICK TUNE, SNARE TUNE and HAT DECAY, the PERFORM pads (REPEAT 1/4 1/8
@@ -19,11 +20,12 @@
 // style, SCENE 1 and SCENE 2 recalled on bar lines). Every control is the
 // MIDI message the Launchkey sends; knobs and faders move as a hand turns
 // them, through the controller's pickup.
-// "jazz": four sections, each a broken-beat style with a 4-bar progression
-// of 4-note voicings recorded in its first loop and played back in its
-// second, with one CHORDS page or synth setting (ii-V-I-VI over broken
-// ride, a minor one over broken swing, a modal one over broken triplet, a
-// descending one over broken dusty).
+// "jazz": the PROGRESSION page: four sections of two laps, each a
+// broken-beat style and a synth preset under a progression of 4-note
+// voicings (ii-V-I-VI over broken ride, i-iv-VII-III in F over broken
+// swing with a melody on the keys, IV-iii-ii-V in D pushed in fourths over
+// broken triplet, WANDER minor over broken dusty), one more setting in each
+// second lap.
 // Both print each scene's start, peak, rms and tests/click_metric.h's ratio.
 #include <cmath>
 #include <cstdio>
@@ -84,7 +86,7 @@ static void style_msgs(Script &s, double b, int st) {
 static bool groove_slot(uint8_t cc, int &pg, int &k, bool &fader) {
     fader = false;
     const int pc = pot_cc(cc);
-    if (pc >= 0) { const int m = pc >> 3; pg = m == POT_SOUND ? GV_SYNTH : m == POT_MOD ? GV_CHORDS : GV_GROOVE; k = pc & 7; return true; }
+    if (pc >= 0) { const int m = pc >> 3; pg = m == POT_SOUND ? GV_SYNTH : m == POT_MOD ? GV_PROG : GV_GROOVE; k = pc & 7; return true; }
     if (cc >= kBeatCC0 && cc < kBeatCC0 + 8) { pg = GV_BEAT; k = cc - kBeatCC0; return true; }
     if (cc >= 71 && cc <= 79) { pg = 0; k = cc - 71; fader = true; return true; }
     return false;
@@ -199,75 +201,96 @@ static void script_perform(Script &s) {
     s.press(128, 116);
 }
 
-// Rootless or shell 4-note voicings around middle C, led by step.
+// The knob value at the centre of zone z of n (knob_zone(v, n) = v n / 128):
+// v = floor((128 z + 64) / n) gives 128 z <= v n <= 128 z + 64 < 128 (z + 1)
+// for n <= 65.
+static int zone_val(int z, int n) { return (128 * z + 64) / n; }
+
+// The PROGRESSION page (pot mode 2): four sections of two laps, each a
+// broken-beat style and a synth preset under one progression, set before
+// the section's bar line, and one more setting in its second lap. Nothing is
+// recorded: the clock runs from Play.
 static void script_jazz(Script &s, int preset) {
-    struct Sec { int style, synth; bool pushed; const char *rec, *play; uint8_t n[4][4]; };
-    static const Sec sec[4] = {
-        // ii-V-I-VI in C: Dm9 (F A C E), G13 (F A B E), Cmaj9 (E G B D), A7alt (F G Bb C#: b13 7 b9 3)
-        {8, 5, true, "ii-V-I-VI (Dm9 G13 Cmaj9 A7alt) recorded over broken ride, synth dark keys",
-         "played back: CHORDS RHYTHM pushes, LENGTH short",
-         {{53, 57, 60, 64}, {53, 57, 59, 64}, {52, 55, 59, 62}, {53, 55, 58, 61}}},
-        // C minor: Cm9 (Bb D Eb G), Fm9 (Ab C Eb G), Bb13 (Ab C D G), Ebmaj9 (G Bb D F)
-        {15, 2, false, "Cm9 Fm9 Bb13 Ebmaj9 recorded over broken swing, synth soft pad",
-         "played back: CHORDS RHYTHM eighths, ARP up and down",
-         {{58, 62, 63, 67}, {56, 60, 63, 67}, {56, 60, 62, 67}, {55, 58, 62, 65}}},
-        // modal: Fmaj9#11 (A B E G), Em9 (G B D F#), Dm9 (F A C E), G13sus (F G C E)
-        {6, 7, true, "Fmaj9#11 Em9 Dm9 G13sus recorded over broken triplet, synth reso sweep",
-         "played back: SHAPE 2 (a second saw sliding against the first)",
-         {{57, 59, 64, 67}, {55, 59, 62, 66}, {53, 57, 60, 64}, {53, 55, 60, 64}}},
-        // descending: Ebmaj9 (G Bb D F), Dm7 (F A C D), Db9#11 (F G B Eb), Cm9 (Eb G Bb D)
-        {7, 0, false, "Ebmaj9 Dm7 Db9#11 Cm9 recorded over broken dusty, synth warm brass",
-         "played back: CRUSH up (fader 8)",
-         {{55, 58, 62, 65}, {53, 57, 60, 62}, {53, 55, 59, 63}, {51, 55, 58, 62}}},
+    struct Sec {
+        int style, synth, prog, key, changes, colour, voicing;  // key: -1 none, else a key below the split
+        const char *first, *second;
     };
+    static const Sec sec[4] = {
+        {8, 5, 1, -1, CH_BAR, CO_NINTHS, VO_CLOSE,
+         "PROGRESSION 1 (ii-V-I-VI) in C over broken ride, a chord a bar, ninths, close; synth dark keys",
+         "RHYTHM pushes, LENGTH short"},
+        {15, 2, 2, 41, CH_BAR, CO_SEVENTHS, VO_DROP2,
+         "PROGRESSION 2 (i-iv-VII-III) in F (low F) over broken swing, sevenths, drop 2; synth soft pad",
+         "a melody on the keys above the split"},
+        {6, 7, 3, 38, CH_PUSHED, CO_NINTHS, VO_FOURTHS,
+         "PROGRESSION 3 (IV-iii-ii-V) in D (low D) over broken triplet, pushed, fourths; synth reso sweep",
+         "RHYTHM eighths, LENGTH medium, VARIATION 0.7"},
+        {7, 0, PROG_WANDER_MIN, 36, CH_HALF, CO_THIRTEENTHS, VO_SPREAD,
+         "WANDER minor in C (low C) over broken dusty, 2 a bar, thirteenths, spread; synth warm brass",
+         "RHYTHM the 16th figure, LENGTH short, VARIATION 1, CRUSH up"},
+    };
+    const uint8_t P = 41;  // CC of the PROGRESSION page's knob 1
     int cur = preset;
     for (int k = 0; k < 4; k++) {
         const Sec &q = sec[k];
-        const double S = 32.0 * k, t = k == 0 ? 0.0 : S - 0.1;
-        if (k > 0) {  // the last loop's chords out (ERASE held + a key)
-            s.cc(t, 0xBF, 105, 127);
-            s.cc(t, 0x90, 60, 64);
-            s.cc(t, 0x80, 60, 0);
-            s.cc(t, 0xBF, 105, 0);
-        }
+        const double S = 32.0 * k;
+        // PROGRESSION, CHANGES and the key latch at the bar line, or 2 16ths
+        // before it when the changes playing are pushed: in by S - 0.75. The
+        // others act at the next 8th (or strike): after the last one before
+        // the latch they leave the last section's sound alone, and are in for
+        // the new section's first chord (S - 0.5 after pushed changes, else
+        // S). Section 1: in the pre-roll, before Play.
+        const double a0 = k == 0 ? -2.0 : S - 2.0, a1 = k == 0 ? -1.0 : S - 1.0;
+        const bool after_push = k > 0 && sec[k - 1].changes == CH_PUSHED;
+        const double b0 = k == 0 ? -2.0 : after_push ? S - 0.95 : S - 0.45;
+        const double b1 = k == 0 ? -1.0 : after_push ? S - 0.6 : S - 0.15;
+        s.knob(a0, a1, P + PK_PROG, zone_val(q.prog, NUM_PROG_ZONES));
+        s.knob(a0, a1, P + PK_CHANGES, zone_val(q.changes, NUM_CHANGES));
+        if (q.key >= 0) s.tap(k == 0 ? 0 : S - 0.9, 0x90, (uint8_t)q.key);
+        s.knob(b0, b1, P + PK_COLOUR, zone_val(q.colour, NUM_COLOURS));
+        s.knob(b0, b1, P + PK_VOICING, zone_val(q.voicing, NUM_VOICINGS));
+        s.knob(b0, b1, P + PK_RHYTHM, 0);
+        s.knob(b0, b1, P + PK_LENGTH, 127);
+        s.knob(b0, b1, P + PK_VARIATION, 0);
+        const double t = k == 0 ? 0.0 : S - 0.1;
         for (; cur != q.synth; cur = (cur + 1) % kNumSynthPresets) s.button(t, 9);  // NEXT PRESET
         style_msgs(s, t, q.style);
-        s.press(t, 117);  // Record (from stopped it starts the loop; running, it punches in)
-        TChord ch[4];
-        for (int i = 0; i < 4; i++) {
-            ch[i].at = q.pushed ? (i == 0 ? 0.0 : 4.0 * i - 0.5) : 4.0 * i;
-            const double next = i == 3 ? 16.0 : (q.pushed ? 4.0 * (i + 1) - 0.5 : 4.0 * (i + 1));
-            ch[i].len = next - ch[i].at - (q.pushed && i == 3 ? 0.5 : 0.25);
-            for (int j = 0; j < 4; j++) ch[i].n[j] = q.n[i][j];
-        }
-        s.chords(S, ch, 4);
-        s.press(S + 16, 117);  // Record off
-        s.at(S, q.rec);
-        s.at(S + 16, q.play);
+        if (k == 0) s.press(0, 115);  // Play
+        s.at(S, q.first);
+        s.at(S + 16, q.second);
         // The CHORDS fader (5) evens the presets out: dark keys decays and
-        // is dark (chords rms about 0.02 at 100), soft pad sustains bright
-        // (0.15 at 100); the others about 0.05 at 100 (measured on this render).
-        if (k == 0) s.knob(-1, 0, 75, 127);
-        if (k == 1) s.knob(S - 0.45, S - 0.15, 75, 50);    // in the gap before the section
-        if (k == 2) s.knob(S - 0.08, S, 75, 100);          // after the preset change
-        switch (k) {  // the second loop's setting, and back before the next section
+        // is dark, soft pad sustains bright; the others in between.
+        if (k == 0) s.knob(-2.0, -1.0, 75, 127);
+        if (k == 1) s.knob(S - 0.45, S - 0.15, 75, 50);
+        if (k == 2) s.knob(S - 0.08, S, 75, 100);
+        switch (k) {  // the second lap's setting
         case 0:
-            s.knob(S + 15.6, S + 15.9, 41 + CK_RHYTHM, 100);   // zone 6: pushes
-            s.knob(S + 15.6, S + 15.9, 41 + CK_LENGTH, 55);    // 364 ticks: about a dotted 1/8
-            s.knob(S + 31, S + 31.7, 41 + CK_RHYTHM, 0);
-            s.knob(S + 31, S + 31.7, 41 + CK_LENGTH, 127);
+            s.knob(S + 15.55, S + 15.85, P + PK_RHYTHM, zone_val(6, kNumRhythms + 1));  // pushes
+            s.knob(S + 16.4, S + 16.65, P + PK_LENGTH, 55);  // 364 ticks, after the tie on the bar line
             break;
-        case 1:
-            s.knob(S + 15.6, S + 15.9, 41 + CK_RHYTHM, 40);    // zone 2: eighths
-            s.knob(S + 15.6, S + 15.9, 41 + CK_ARP, 90);       // zone 3: up and down
-            s.knob(S + 31, S + 31.7, 41 + CK_RHYTHM, 0);
-            s.knob(S + 31, S + 31.7, 41 + CK_ARP, 0);
+        case 1: {  // F minor over Fm7 Bbm7 Eb7 Abmaj7: one note, at most two
+            static const TChord mel[] = {
+                {0.0, 0.9, {72}}, {1.5, 0.45, {75}}, {2.0, 1.4, {77}},
+                {4.5, 0.45, {73}}, {5.0, 0.9, {77}}, {6.0, 1.4, {80}},
+                {8.0, 0.9, {79}}, {9.0, 0.45, {77}}, {9.5, 0.45, {75}}, {10.0, 1.4, {73}},
+                {12.0, 1.9, {72}}, {12.0, 1.9, {75}}, {14.5, 1.0, {79}},
+            };
+            for (const TChord &m : mel) {
+                s.cc(S + 16 + m.at, 0x90, m.n[0], 96);
+                s.cc(S + 16 + m.at + m.len, 0x80, m.n[0], 0);
+            }
             break;
+        }
         case 2:
-            s.press(S + 16, 103); s.press(S + 16, 103);         // SHAPE 0 -> 2 (the next preset resets it)
+            s.knob(S + 15.55, S + 15.85, P + PK_RHYTHM, zone_val(2, kNumRhythms + 1));  // eighths
+            s.knob(S + 15.85, S + 15.97, P + PK_LENGTH, 75);
+            s.knob(S + 15.55, S + 15.85, P + PK_VARIATION, 89);
             break;
         case 3:
-            s.knob(S + 16, S + 20, 78, 64);                    // CRUSH over the first bar
+            s.knob(S + 15.55, S + 15.85, P + PK_RHYTHM, zone_val(7, kNumRhythms + 1));  // the 16th figure
+            s.knob(S + 15.85, S + 15.97, P + PK_LENGTH, 40);
+            s.knob(S + 15.55, S + 15.85, P + PK_VARIATION, 127);
+            s.knob(S + 16, S + 20, 78, 64);  // CRUSH over the first bar
             break;
         }
     }
@@ -426,12 +449,26 @@ int main(int argc, char **argv) {
         int missed = 0;
         const long tail = (long)(2.0f * kControlRate);
         long after_stop = -1;
+        // The pre-roll: a script's negative beats run before Play, at 120 BPM,
+        // with the clock stopped (silent: checked), and are cut from the file.
+        double pb = 0;
+        for (const TMsg &m : s.msg) pb = std::min(pb, m.beat);
+        for (const TTurn &t : s.turn) pb = std::min(pb, t.b0);
+        bool rolled = false;
         for (long blk = 0; after_stop < tail; blk++) {
             const bool run = c.g.clock.running;
             if (run) started = true;
-            const double nb = (double)c.g.now() / kPPQ;
-            // before the first Play only beat 0 is due; after Stop nothing is
-            auto due = [&](double b) { return run ? nb >= b : (!started && b <= 0.0); };
+            const double nb = run ? (double)c.g.now() / kPPQ : pb;
+            // before the first Play the pre-roll's beats are due; after Stop nothing is
+            auto due = [&](double b) { return run ? nb >= b : (!started && b <= nb); };
+            if (!started && !rolled && nb >= 0) {
+                float pre = 0;
+                for (size_t i = 0; i < L.size(); i++) pre = std::fmax(pre, std::fmax(std::fabs(L[i]), std::fabs(R[i])));
+                if (pre > 0) printf("  the pre-roll was not silent: peak %.3g\n", pre);
+                L.clear();
+                R.clear();
+                rolled = true;
+            }
             for (TTurn &t : s.turn) {  // where the last block's final value landed
                 if (t.state != 2) continue;
                 int pg, k;
@@ -447,18 +484,18 @@ int main(int argc, char **argv) {
                 next++;
             }
             for (TTurn &t : s.turn) {
-                const bool pre = !started && t.b1 <= 0.0;  // set before Play: at once, in silence
-                if (t.state >= 2 || (!run && !pre) || (run && nb < t.b0)) continue;
+                if (t.state >= 2 || !due(t.b0)) continue;
                 int pg, k;
                 bool fd;
                 groove_slot(t.cc, pg, k, fd);
                 if (t.state == 0) { plan_turn(c, pg, k, fd, t.target, t.from, t.end); t.state = 1; }
-                const double u = pre ? 1.0 : t.b1 > t.b0 ? std::min(1.0, (nb - t.b0) / (t.b1 - t.b0)) : 1.0;
+                const double u = t.b1 > t.b0 ? std::min(1.0, (nb - t.b0) / (t.b1 - t.b0)) : 1.0;
                 const int v = t.from + (int)std::lround((t.end - t.from) * u);
                 if (v != t.last) { c.midi(0xB0, t.cc, (uint8_t)v); t.last = v; }
                 if (u >= 1.0) t.state = 2;
             }
             block();
+            if (!started && !c.g.clock.running) pb += 2.0 / kControlRate;
             if (started && !c.g.clock.running) after_stop++;
             if (blk > 10 * 60 * (long)kControlRate) break;  // safety
         }
@@ -516,7 +553,6 @@ int main(int argc, char **argv) {
 
     // demo: the settings of each lap, as knob values (or a PERFORM pad)
     auto demo_lap = [&](uint32_t lap) {
-        for (int k = 0; k < 8; k++) c.knob[GV_CHORDS][k] = kChordsKnobInit[k];
         c.knob[GV_BEAT][BK_DENSITY] = 64;
         c.knob[GV_BEAT][BK_EVOLVE] = 0;
         const char *what = "";
@@ -526,14 +562,44 @@ int main(int argc, char **argv) {
         case 3: c.knob[GV_BEAT][BK_DENSITY] = 102; what = "DENSITY 0.8 (BUSY)"; break;
         case 4: c.knob[GV_BEAT][BK_EVOLVE] = 76; what = "EVOLVE 0.6"; break;
         case 5: c.midi(0x9B, 67, 100); c.midi(0x8B, 67, 0); what = "a VARIATION"; break;
-        case 6: c.knob[GV_CHORDS][CK_RHYTHM] = 85; c.knob[GV_CHORDS][CK_LENGTH] = 40; what = "CHORDS: RHYTHM broken, LENGTH short"; break;
-        case 7: c.knob[GV_CHORDS][CK_ARP] = 30; c.knob[GV_CHORDS][CK_RHYTHM] = 120; c.knob[GV_CHORDS][CK_LENGTH] = 40;
-                c.knob[GV_CHORDS][CK_OCTAVE] = 90; what = "CHORDS: ARP up on the 16th figure, OCTAVE +1"; break;
-        case 8: c.knob[GV_CHORDS][CK_TRANSPOSE] = 90; c.knob[GV_CHORDS][CK_VARIATION] = 100; c.knob[GV_CHORDS][CK_LAYBACK] = 64;
-                what = "CHORDS: TRANSPOSE +5, VARIATION 0.8, LAY BACK 1/32"; break;
+        case 6: what = "chords erased; PROGRESSION 1 (ii-V-I-VI) in E flat, a chord a bar, ninths, close"; break;
+        case 7: what = "PROGRESSION: pushed, drop 2, RHYTHM off-beats, LENGTH short"; break;
+        case 8: what = "PROGRESSION: WANDER major, 2 a bar, thirteenths, spread, RHYTHM eighths, VARIATION 0.8"; break;
         default: return;
         }
         printf("lap %u at %.1f s: %s\n", lap + 1, L.size() / kSampleRate, what);
+    };
+    // demo, laps 7-9: the PROGRESSION page, set just before the lap's bar
+    // line (PROGRESSION, CHANGES and the key latch there, or 2 16ths before
+    // it while the changes are pushed: lap 9 comes after pushed changes).
+    const uint32_t lead[3] = {kPPQ / 8, kPPQ / 8, 5 * kPPQ / 8};
+    uint32_t prog_done = 6;
+    auto demo_prog = [&](uint32_t lap) {
+        uint8_t *pk = c.knob[GV_PROG];
+        for (int k = 0; k < 8; k++) pk[k] = kProgKnobInit[k];
+        switch (lap) {
+        case 6:  // ERASE held + a key: the recorded chords out; then low E flat sets the key
+            c.midi(0xBF, 105, 127); c.midi(0x90, 60, 64); c.midi(0x80, 60, 0); c.midi(0xBF, 105, 0);
+            pk[PK_PROG] = (uint8_t)zone_val(1, NUM_PROG_ZONES);
+            c.midi(0x90, 39, 100); c.midi(0x80, 39, 0);
+            break;
+        case 7:
+            pk[PK_PROG] = (uint8_t)zone_val(1, NUM_PROG_ZONES);
+            pk[PK_CHANGES] = (uint8_t)zone_val(CH_PUSHED, NUM_CHANGES);
+            pk[PK_VOICING] = (uint8_t)zone_val(VO_DROP2, NUM_VOICINGS);
+            pk[PK_RHYTHM] = (uint8_t)zone_val(3, kNumRhythms + 1);  // off-beats: a strike on the pushed 16th
+            pk[PK_LENGTH] = 40;
+            break;
+        case 8:
+            pk[PK_PROG] = (uint8_t)zone_val(PROG_WANDER_MAJ, NUM_PROG_ZONES);
+            pk[PK_CHANGES] = (uint8_t)zone_val(CH_HALF, NUM_CHANGES);
+            pk[PK_COLOUR] = (uint8_t)zone_val(CO_THIRTEENTHS, NUM_COLOURS);
+            pk[PK_VOICING] = (uint8_t)zone_val(VO_SPREAD, NUM_VOICINGS);
+            pk[PK_RHYTHM] = (uint8_t)zone_val(2, kNumRhythms + 1);  // eighths
+            pk[PK_LENGTH] = 60;
+            pk[PK_VARIATION] = 102;
+            break;
+        }
     };
     uint32_t seen_laps = 0;
     size_t next = 0;
@@ -544,6 +610,8 @@ int main(int argc, char **argv) {
             c.midi(midi[next].s, midi[next].d1, midi[next].d2);
             next++;
         }
+        if (demo && c.g.clock.running && prog_done < 9 && c.g.now() + lead[prog_done - 6] >= prog_done * len)
+            demo_prog(prog_done++);
         if (demo && c.g.laps != seen_laps) { seen_laps = c.g.laps; demo_lap(seen_laps); }
         block();
         if (!c.g.clock.running && next >= midi.size()) after_stop++;

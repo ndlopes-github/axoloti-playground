@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="groove_ctl" uuid="fdc114e9-16c7-4954-a25d-c1d69ff65f2d">
-      <sDescription>Launchkey 49 MK3 hub of the groove patch: a real-time looper of drums (pads) and chords (keys), with drums generated in 16 styles (after apc-chord), transport, knob pages (pot mode 1 SYNTH, 2-3 GROOVE), faders and buttons. It publishes each block's drum hits, notes and settings on the groove bus that groove_drums, groove_synth and groove_mix read. The mapping lives in lib/groove_ctl.h; docs/cheatsheets.pdf (the groove pages) documents it. Use one per patch, above the other groove objects.</sDescription>
+      <sDescription>Launchkey 49 MK3 hub of the groove patch: a real-time looper of drums (pads) and chords (keys), with drums generated in 16 styles (after apc-chord), transport, knob pages (pot mode 1 SYNTH, 2 PROGRESSION: a chord progression on the loop's clock, 3 GROOVE, 4 BEAT), faders and buttons. It publishes each block's drum hits, notes and settings on the groove bus that groove_drums, groove_synth and groove_mix read. The mapping lives in lib/groove_ctl.h; docs/cheatsheets.pdf (the groove pages) documents it. Use one per patch, above the other groove objects.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>
@@ -14,12 +14,14 @@
                <string>beat</string>
                <string>beat + chord</string>
                <string>beat + chord, BEAT worst case</string>
+               <string>beat + progression, BEAT worst case</string>
             </MenuEntries>
             <CEntries>
                <string>0</string>
                <string>1</string>
                <string>2</string>
                <string>3</string>
+               <string>4</string>
             </CEntries>
          </combo>
       </attribs>
@@ -29,13 +31,18 @@
       <code.declaration><![CDATA[freak::GrooveCtl gc;]]></code.declaration>
       <code.init><![CDATA[gc.init();
 if (attr_autoplay) {  // test aids for -runTest probes: a broken-beat loop running,
-   gc.g.generate(attr_autoplay == 3 ? 0 : freak::kStyleBrokenBeat, false);
+   gc.g.generate(attr_autoplay >= 3 ? 0 : freak::kStyleBrokenBeat, false);
    gc.style_knobs();
    gc.g.play();
-   if (attr_autoplay >= 2) {  // and a held chord (Fm9)
+   if (attr_autoplay == 2 || attr_autoplay == 3) {  // and a held chord (Fm9)
       gc.midi(0x90, 56, 90); gc.midi(0x90, 60, 90); gc.midi(0x90, 63, 90); gc.midi(0x90, 67, 90);
    }
-   if (attr_autoplay == 3) {  // the BEAT page at its costliest: every stroke, all drums tuned or damped
+   if (attr_autoplay == 4) {  // and the busiest progression: wander minor, 2 chords a bar, the 16th figure,
+      uint8_t *pk = gc.knob[freak::GV_PROG];  // spread, thirteenths, VARIATION 1, short strikes
+      pk[freak::PK_PROG] = 127; pk[freak::PK_CHANGES] = 127; pk[freak::PK_COLOUR] = 127; pk[freak::PK_VOICING] = 80;
+      pk[freak::PK_RHYTHM] = 127; pk[freak::PK_VARIATION] = 127; pk[freak::PK_LENGTH] = 40;
+   }
+   if (attr_autoplay >= 3) {  // the BEAT page at its costliest: every stroke, all drums tuned or damped
       gc.knob[freak::GV_BEAT][freak::BK_DENSITY] = 127;
       gc.knob[freak::GV_BEAT][freak::BK_GHOSTS] = 127;
       gc.knob[freak::GV_BEAT][freak::BK_KICKTUNE] = 100;
@@ -50,7 +57,17 @@ if ((gc.ticks & 63) == 0) {
    freak::Event e;
    if (gc.pop_event(e)) {
       switch (e.type) {
-      case freak::EV_PAGE: LogTextMessage("groove: knob page %s", e.a == freak::GV_GROOVE ? "GROOVE" : e.a == freak::GV_BEAT ? "BEAT" : e.a == freak::GV_CHORDS ? "CHORDS" : "SYNTH"); break;
+      case freak::EV_PAGE: LogTextMessage("groove: knob page %s", e.a == freak::GV_GROOVE ? "GROOVE" : e.a == freak::GV_BEAT ? "BEAT" : e.a == freak::GV_PROG ? "PROGRESSION" : "SYNTH"); break;
+      case freak::GEV_PROG:
+         if (e.a == freak::PROG_OFF) LogTextMessage("groove: progression off (at the next bar)");
+         else if (e.a >= freak::PROG_WANDER_MAJ) LogTextMessage("groove: progression wander %s (at the next bar)", e.a == freak::PROG_WANDER_MAJ ? "major" : "minor");
+         else LogTextMessage("groove: progression %d (at the next bar)", e.a);
+         break;
+      case freak::GEV_KEY: {
+         static const char key_names[12][3] = {"C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"};
+         LogTextMessage("groove: key %s (at the next bar)", key_names[e.a % 12]);
+         break;
+      }
       case freak::GEV_SCENE: LogTextMessage("groove: scene %d %s", e.a + 1, e.b == 1 ? "stored" : e.b == 2 ? "is empty" : "at the next bar"); break;
       case freak::GEV_STYLE: LogTextMessage("groove: drums %s%s", freak::kStyles[e.a % freak::kNumStyles].name, e.b ? " (variation)" : ""); break;
       case freak::GEV_REC: LogTextMessage("groove: record %s", e.a ? "on" : "off"); break;

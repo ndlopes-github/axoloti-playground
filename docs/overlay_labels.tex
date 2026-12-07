@@ -16,7 +16,7 @@
 \definecolor{fltc}{RGB}{215,60,50}     % filter
 \definecolor{freec}{RGB}{160,160,160}  % unassigned
 \definecolor{engc}{RGB}{190,40,110}    % FM / engine parameters
-\definecolor{ckc}{RGB}{165,105,0}      % groove: the CHORDS page
+\definecolor{ckc}{RGB}{165,105,0}      % groove: the PROGRESSION page
 \definecolor{win}{RGB}{222,222,222}    % windows: cut out
 \newcommand{\FX}[1]{\textcolor{fxc}{#1}}
 \newcommand{\GR}[1]{\textcolor{grc}{#1}}
@@ -124,14 +124,14 @@
 %======================================================================== groove
 \newcommand{\Labgroove}{%
 \def\Pname{groove}
-\def\Ppots{KNOBS by pot mode (Shift + top pad 5--8): \quad black = SYNTH (1) \quad \CKo{gold = CHORDS (2)} \quad \FX{blue = GROOVE (3)} \quad \GR{green = BEAT (4)} \qquad PADS: \textcolor{engc}{pink = PERFORM (Shift + bottom pad 6)}}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5--8): \quad black = SYNTH (1) \quad \CKo{gold = PROGRESSION (2)} \quad \FX{blue = GROOVE (3)} \quad \GR{green = BEAT (4)} \qquad PADS: \textcolor{engc}{pink = PERFORM (Shift + bottom pad 6)}}
 \def\Ppotsy{1.875}
 \def\Pknobsup{\textcolor{lfoc}{LFO RATE}, \textcolor{lfoc}{LFO DEPTH}, DETUNE, \textcolor{fltc}{ENV AMT}, ATTACK, RELEASE, \textcolor{fltc}{CUTOFF}, \textcolor{fltc}{RESO}}
 \def\Pknobs{%
-  {\CKo{RHYTHM}\\\FX{TEMPO}\\\GR{DENSITY}}, {\CKo{ARP}\\\FX{DLY TIME}\\\GR{EVOLVE}},
-  {\CKo{LENGTH}\\\FX{DLY FDBK}\\\GR{GHOSTS}}, {\CKo{TRANSPOSE}\\\FX{DLY LEVEL}\\\GR{ACCENT}},
-  {\CKo{OCTAVE}\\\FX{REV LEVEL}\\\GR{HAT SWING}}, {\CKo{VARIATION}\\\FX{REV TIME}\\\GR{KICK TUNE}},
-  {\CKo{VELOCITY}\\\FX{SWING}\\\GR{SNARE TUNE}}, {\CKo{LAY BACK}\\\FX{DRUNK}\\\GR{HAT DECAY}}}
+  {\CKo{PROGRESSION}\\\FX{TEMPO}\\\GR{DENSITY}}, {\CKo{CHANGES}\\\FX{DLY TIME}\\\GR{EVOLVE}},
+  {\CKo{COLOUR}\\\FX{DLY FDBK}\\\GR{GHOSTS}}, {\CKo{VOICING}\\\FX{DLY LEVEL}\\\GR{ACCENT}},
+  {\CKo{REGISTER}\\\FX{REV LEVEL}\\\GR{HAT SWING}}, {\CKo{RHYTHM}\\\FX{REV TIME}\\\GR{KICK TUNE}},
+  {\CKo{VARIATION}\\\FX{SWING}\\\GR{SNARE TUNE}}, {\CKo{LENGTH}\\\FX{DRUNK}\\\GR{HAT DECAY}}}
 \def\Ptop{%
   {808 KICK\\\sm{broken ride}\\[-0.4mm]\PF{BUSY}}, {707 SNARE\\\sm{broken congas}\\[-0.4mm]\PF{SPARSE}}, {SNAP\\\sm{broken half time}\\[-0.4mm]\PF{REPEAT 1/4}},
   {808 RIM\\\sm{broken house}\\[-0.4mm]\PF{REPEAT 1/8}}, {909 HAT\\\sm{\textbf{broken beat}}\\[-0.4mm]\PF{REPEAT 1/16}}, {CONGA\\\sm{broken clap}\\[-0.4mm]\PF{FILL}},
@@ -157,7 +157,7 @@
   {mute\\\sm{kick}}, {mute\\\sm{snare}}, {mute\\\sm{hats}}, {mute\\\sm{perc}}, {mute\\\sm{chords}},
   {SUB}, {\textcolor{fltc}{VELO}\\\sm{\(\to\)cutoff}}, {CHORUS\\\sm{0/I/II/I+II}}, {NEXT\\\sm{preset}}}
 \def\Ptransport{{\GR{CAPTURE}}{\GR{QUANTISE}}{\GR{CLICK}}{\GR{UNDO}/redo}{\GR{PLAY}}{\GR{STOP}}{\GR{RECORD}}{\free}}
-\def\Ppotkey{\CKo{CHORDS \sm{(pot 2)}}\\\FX{GROOVE \sm{(pot 3)}}\\\GR{BEAT \sm{(pot 4)}}\\\PF{PERFORM pads}}
+\def\Ppotkey{\CKo{PROGRESSION}\\\CKo{\sm{(pot 2)}}\\\FX{GROOVE \sm{(pot 3)}}\\\GR{BEAT \sm{(pot 4)}}\\\PF{PERFORM pads}}
 \def\Ppotkeyup{SYNTH \sm{(pot 1)}}
 }
 

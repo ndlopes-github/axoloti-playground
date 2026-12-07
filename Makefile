@@ -35,7 +35,7 @@ tests/run_grains: tests/test_grains.cpp lib/grains.h lib/freak_dsp.h
 tests/run_grains_ctl: tests/test_grains_ctl.cpp lib/grains_voice.h lib/grains_ctl.h lib/grains_bank.h lib/wav.h lib/grains.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
-tests/run_groove: tests/test_groove.cpp lib/groove_ctl.h lib/groove_seq.h lib/groove_synth.h lib/groove_drums.h lib/grains.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h tests/click_metric.h
+tests/run_groove: tests/test_groove.cpp lib/groove_ctl.h lib/groove_seq.h lib/groove_prog.h lib/groove_synth.h lib/groove_drums.h lib/grains.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h tests/click_metric.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 SOLITON_DEPS = lib/soliton_voice.h lib/soliton_ctl.h lib/soliton_field.h lib/pde_fft.h third_party/cmsis_fft/cmsis_cfft.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
@@ -139,7 +139,7 @@ tests/render_grains: tests/render_grains.cpp lib/grains_voice.h lib/grains_ctl.h
 # reverb): make render_groove && ./tests/render_groove out.wav [kit dir] [preset]
 render_groove: tests/render_groove
 
-tests/render_groove: tests/render_groove.cpp lib/groove_mix.h lib/groove_ctl.h lib/groove_seq.h lib/groove_synth.h lib/groove_drums.h lib/grains_bank.h lib/grains.h lib/wav.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h tests/click_metric.h
+tests/render_groove: tests/render_groove.cpp lib/groove_mix.h lib/groove_ctl.h lib/groove_seq.h lib/groove_prog.h lib/groove_synth.h lib/groove_drums.h lib/grains_bank.h lib/grains.h lib/wav.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h tests/click_metric.h
 	$(CXX) -std=c++11 -O1 -g -fsanitize=address -w -DTEST -I$(FW) -I$(FW)/mutable_instruments -o $@ tests/render_groove.cpp
 
 .PHONY: render_groove

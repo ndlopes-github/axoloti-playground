@@ -379,10 +379,15 @@ undo, quantise, click (40-180 BPM). Drums can also be written in 16
 broken-beat styles with variations (bruk, swung, percussion, half time, four
 to the floor): a 4-bar loop, its last bar with a fill; a style sets tempo,
 swing and drunk too. The faders are the mix: drum groups, chords, effect
-sends (the drums start dry). Knob pages: SYNTH (pot mode 1), CHORDS (pot
-mode 2: how the recorded chords play: rhythm, arp, length, transpose,
-octave, variation, velocity, lay back; the recording stays as it is),
-GROOVE (pot mode 3). Two more Launchkey custom modes
+sends (the drums start dry). Knob pages: SYNTH (pot mode 1), PROGRESSION
+(pot mode 2: the patch plays chord progressions on the loop's clock: eight
+progressions of four chords, or WANDER, a new one each cycle drawn chord by
+chord from the harmonic functions; how often the chords change, their
+colour (triads to thirteenths), voicing (close, drop 2, spread, fourths;
+each chord moves as little as it can from the last), register, a rhythm of
+16ths, variation (substitutions, a ii before a dominant, chromatic chords)
+and length; the lowest octave of keys sets the key, the keys above play
+over the chords), GROOVE (pot mode 3). Two more Launchkey custom modes
 (`docs/launchkey_custom_modes.md`): the BEAT knob page (pot mode 4: density,
 evolve, ghosts, accent, hat swing, kick and snare tune, hat decay) and the
 PERFORM pads (pad mode 2: busy, sparse, beat repeat, fill, kills, four
@@ -394,15 +399,16 @@ chords):
 - [`docs/audio/groove_demo.mp3`](docs/audio/groove_demo.mp3) (1:14): chords
   recorded over "broken beat" in the first loop, then one 4-bar loop per
   setting: 0:08 as written, 0:16 SPARSE, 0:24 BUSY, 0:32 EVOLVE, 0:40 a
-  variation, 0:48 CHORDS rhythm with a short length, 0:56 arp up an octave,
-  1:04 transpose, chord variation and lay back.
+  variation, 0:48 the recorded chords erased and PROGRESSION 1 (ii–V–I–VI)
+  in E♭ played by the patch, 0:56 pushed changes in drop 2 on an off-beat
+  rhythm, 1:04 WANDER major: two chords a bar, thirteenths, spread, eighths.
   (`./tests/render_groove out.wav objects/kit_bb 0 demo`)
 - [`docs/audio/groove_tour.mp3`](docs/audio/groove_tour.mp3) (2:15): the 16
   styles in pad order, one loop each, drums only.
   (`./tests/render_groove out.wav objects/kit_bb 0 tour`)
 - [`docs/audio/groove_perform.mp3`](docs/audio/groove_perform.mp3) (1:06): chords recorded over broken beat in the first loop, then the synth and the performance controls: 0:08 WAVE triangle, 0:12 pulse with SHAPE 2 (the LFO moves its width), 0:16 sine with SHAPE 3 and LFO RATE rising, 0:24 saw with LFO DEPTH on the cutoff, 0:28 CRUSH; 0:32 BEAT page: KICK TUNE down, SNARE TUNE up, HAT DECAY short; 0:40 PERFORM pads: REPEAT 1/4, 1/8, 1/16, 0:44 KILL KICK and SNARE, then FILL; 0:48 SCENE 1 stored and broken congas written, 0:56 SCENE 1 back on the bar line, 1:00 SCENE 2.
   (`./tests/render_groove out.wav objects/kit_bb 0 perform`)
-- [`docs/audio/groove_jazz.mp3`](docs/audio/groove_jazz.mp3) (1:08): four progressions in four-note rootless or shell voicings, each recorded in the first loop of a broken-beat style and played back in the second: 0:00 ii–V–I–VI (Dm9 G13 Cmaj9 A7alt) over broken ride, synth dark keys, 0:08 back with CHORDS RHYTHM pushes and a short LENGTH; 0:16 Cm9 Fm9 B♭13 E♭maj9 over broken swing, soft pad, 0:24 back as an ARP up and down on eighths; 0:33 Fmaj9♯11 Em9 Dm9 G13sus over broken triplet, reso sweep, 0:41 back with SHAPE 2; 0:49 E♭maj9 Dm7 D♭9♯11 Cm9 over broken dusty, warm brass, 0:57 back with CRUSH rising.
+- [`docs/audio/groove_jazz.mp3`](docs/audio/groove_jazz.mp3) (1:08): the PROGRESSION page, nothing recorded: four broken-beat styles, each under a progression in four-note voicings that the patch plays itself, two loops each: 0:00 ii–V–I–VI in C (Dm9 G9 Cmaj9 A7alt, rootless, close) over broken ride, synth dark keys, 0:08 struck on the pushes with a short LENGTH; 0:16 i–iv–♭VII–♭III in F (a low F sets the key: Fm7 B♭m7 E♭7 A♭maj7 in drop 2) over broken swing, soft pad, 0:24 a melody on the keys above, the chords giving up their fifth and root to it; 0:33 IV–iii–ii–V in D, pushed, in fourths, over broken triplet, reso sweep, 0:41 on eighths with VARIATION; 0:49 WANDER minor in C, two chords a bar, thirteenths spread over the root, over broken dusty, warm brass, 0:57 on the 16th figure with VARIATION 1 and CRUSH.
   (`./tests/render_groove out.wav objects/kit_bb 0 jazz`)
 
 ### 5 freak
@@ -765,7 +771,8 @@ count CPU cycles with the DWT counter.
 | `lib/wav.h`, `lib/grains_bank.h`, `lib/grains_loader.h` | WAV parsing and conversion, the source bank with its built-in source, and the board-side loader thread (FatFs, sector-aligned reads). |
 | `objects/grains_*.axo`, `fx_delay_st.axo` | The grains objects (control hub, bank, voice) and a stereo delay. |
 | `tests/test_grains*.cpp`, `tests/render_grains.cpp`, `tests/render_bank.cpp` | Host tests for the engine, loader, controller and voice; a preset renderer; the starter-bank renderer (`make bank`). |
-| `lib/groove_seq.h` | The groove looper: 960-PPQ clock, the 4-bar loop (record, skip-once, undo/redo, capture), swing and drunk, and the 16 drum styles (funk, neo-soul, boom-bap, broken beat) with apc-chord's variation rules. |
+| `lib/groove_seq.h` | The groove looper: 960-PPQ clock, the 4-bar loop (record, skip-once, undo/redo, capture), swing and drunk, and the 16 broken-beat drum styles with apc-chord's variation rules. |
+| `lib/groove_prog.h` | The PROGRESSION page: eight progressions and WANDER (chords drawn by harmonic function), substitutions, four colours and four voicings with minimal voice leading, the keyboard split and the voice budget that lets a melody play over the chords; cold code in SRAM3. |
 | `lib/groove_synth.h`, `lib/groove_drums.h`, `lib/groove_mix.h`, `lib/groove_ctl.h` | The 4-voice synth (PolyBLEP oscillators, zero-delay-feedback ladder, a stereo chorus), the drum sampler and its kit, the mixer (delay, Elements reverb, click), and the Launchkey mapping. |
 | `lib/sd_files.h`, `lib/groove_kit_loader.h` | SD-card file helpers shared by the grains, groove and dexed loaders, and the kit loader (`/kit/NN_name.wav`). |
 | `objects/groove_*.axo`, `objects/kit_bb/` | The groove objects (hub, kit, drums, synth, mix) and the drum kit with its credits. |

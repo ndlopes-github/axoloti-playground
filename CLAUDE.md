@@ -73,7 +73,11 @@ papers) as they are.
   hand moves them, every move the MIDI the Launchkey sends (CC ramps
   through the controller's own pickup, fader buttons, pads with pressure);
   groove also `groove_perform` and `groove_jazz` (Nuno: "groove loops with
-  some jazzy chord progressions": four 4-note voicings over four styles).
+  some jazzy chord progressions": four 4-note voicings over four styles;
+  since 2026-12-07 the PROGRESSION page plays them, nothing recorded).
+  A script's negative beats are a silent pre-roll before Play, cut from
+  the file: a knob "turned" before Play in one message only anchors the
+  pickup and never moves the value.
   After changing a patch's sound or presets, `make demos`
   (tools/make_demos.sh; ffmpeg, bc) and commit the MP3s with it; it also
   runs tools/make_peaks.sh (the waveforms and durations of the listening
@@ -302,14 +306,34 @@ papers) as they are.
     a fill; a variation re-ranks +-40 and moves kicks. Per lap now: DENSITY
     0 -52..-110, BUSY (0.8) +42..+104, EVOLVE 1/2 8-20 changes, a variation
     14-31, bars 3-4 vs 1-2 4-15.
-  - CHORDS page (pot mode 2; GROOVE on mode 3 only; Nuno asked for "a synth
-    loop modifier or variation after a recording"): rhythm (7 patterns of
-    16ths), arp, length, transpose, octave, variation, velocity, lay back,
-    acting on playback only (the `c_*` per-note state in Groove). The
-    pending queue is ordered now (a release and the next strike at one
-    tick must not swap). Tempo 40-180 BPM (Nuno). Offline ARM build: SRAM1
-    41.0 KB (91 %), CCM 44.4 KB, atexit 0. DSP not yet measured (the
-    patcher held the board); not yet tried on the Launchkey.
+  - CHORDS page (2026-12-03, pot mode 2: rhythm, arp, length, transpose,
+    octave, variation, velocity, lay back on the recorded chords) is gone:
+    Nuno, 2026-12-07: "the chords modifiers with custom mode pots 2 are not
+    working properly. Instead use this pots to make auto chord
+    progressions", then chose a keyboard split, a WANDER mode and no arps.
+    PROGRESSION page (`lib/groove_prog.h`, CC 41-48): PROGRESSION (off, 8
+    progressions, WANDER major/minor by harmonic function), CHANGES (2 bars,
+    bar, pushed, half bar), COLOUR, VOICING (close, drop 2, spread,
+    fourths; least motion, the voicing's mean within +-6 of REGISTER),
+    REGISTER, RHYTHM (held or kRhythms), VARIATION, LENGTH. Keys below
+    MIDI 48 (the lowest octave at the default octave) set the key, silent;
+    keys above and the loop's notes are the melody: the progression keeps
+    clamp(4 - m, 2, 4) tones (3rd and 7th first), so with up to 2 melody
+    notes no gate-on voice is stolen (proved in the header, tested on a
+    400k-block stress). Harmony moves only on even 16ths, so swing never
+    moves it. The loop's notes now play as recorded (no modifier).
+    Engine and tables in SRAM3 (FREAK_COLD, `.sram3.prog`): groove_v1
+    offline SRAM1 43.8 KB (97.15 %, was 98.35 %), SRAM3 4.5 KB. Board
+    (2026-12-07, probe-free copies of the autoplay benches, 2 readings
+    each): HEAD held chord + BEAT worst 84.5-85.5 %, new 86-86.5 %; the
+    busiest progression (autoplay 4: WANDER minor, 2 a bar, the 16th
+    figure, BEAT worst) 88 %. The 4 probes add about 6.5 % (92.5 / 94 %),
+    and HEAD with them overflowed SRAM1 (100.28 %): compare benches
+    without probes. A pushed change is silent when nothing sounds and the
+    rhythm has no strike on the 14th 16th (by design: a change ties only
+    what sounds); the off-beats and pushes rhythms strike there.
+    The pending queue is ordered (a release and the next strike at one
+    tick must not swap). Tempo 40-180 BPM (Nuno).
   - The synth (Nuno, 2026-12-03): SYNTH knobs 1-2 are LFO rate and depth
     (the common ground; depth = +-3 octaves on the cutoff); Track < steps
     the wave (saw, triangle, pulse, sine), Track > the shape level 0-3 (how
@@ -870,6 +894,14 @@ papers) as they are.
     does not know that slot: adding one means re-uploading the others.
 
 ## Open items
+
+- groove's PROGRESSION page (2026-12-07, uncommitted): Nuno re-uploads
+  groove from a freshly started patcher (axo cache) and tries it on the
+  Launchkey: the split at MIDI 48, WANDER, the voicings by ear. My
+  choices to confirm: two WANDER zones (major, minor), the split at 48,
+  the progression keeping at least 2 tones under a melody, CHANGES and
+  the other 4-zone mappings, sus -> altered as its substitute, fourths
+  ignoring COLOUR, the loop's notes always as recorded.
 
 - After the tours' fixes (2026-12-05, evening): Nuno uploaded all 16 from
   a freshly started patcher (23:38-23:45, quartet also as Startup; groove

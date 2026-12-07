@@ -16,8 +16,9 @@
 //    and drunk; a 4-bar loop (bar 3 a little changed, bar 4 with a fill).
 //    Every stroke it writes has a rank (see loop_bar), so the BEAT page
 //    (density, evolve, ghosts, accent, hat swing) acts on the playing loop.
-//  - Chords: the loop's notes play through the CHORDS page (rhythm, arp,
-//    length, transpose, variation, velocity, lay back; see chords()).
+//  - Chords: the loop's notes play as recorded; the PROGRESSION page
+//    (groove_prog.h, 2026-12-07; the CHORDS page before) plays a chord
+//    progression on the loop's clock, under them.
 //  - Performance: beat repeat (a window of the lap over and over), four
 //    scenes (stored loops, recalled on the next bar line).
 //
@@ -527,8 +528,8 @@ static Scene g_scenes[kScenes];
 
 // ------------------------------------------------------------------ engine
 
-// The CHORDS page's RHYTHM: the 16ths of each bar on which the loop's held
-// notes are struck again (on the swung grid). Written for this patch.
+// The PROGRESSION page's RHYTHM: the 16ths of each bar on which the chords
+// are struck (on the swung grid). Written for this patch.
 static const char *const kRhythms[] = {
     "x...x...x...x...",  // quarters
     "x.x.x.x.x.x.x.x.",  // eighths
@@ -545,6 +546,10 @@ struct Pending { uint32_t at; uint8_t type, a, vel; };
 // 128 to 254 and candidates from 1 to 127 overlap by it).
 const float kEvolveSpan = 80.0f;
 struct HistEv { uint32_t at; uint8_t type, a, vel; };
+
+}  // namespace freak
+#include "groove_prog.h"  // the PROGRESSION page (it uses hash32, swing_delay, BlockOut and kRhythms above)
+namespace freak {
 
 struct Groove {
     Clock clock;
@@ -573,26 +578,13 @@ struct Groove {
     uint32_t rep_len;     // beat repeat: window length in ticks, 0 = off
     uint32_t rep_ws, rep_anchor;  // the window's start in the lap, and in absolute ticks
     int pending_scene;    // a scene to recall at the next bar line, -1 none
-    // The CHORDS page (pot mode 2): how the loop's notes play. At the
-    // power-on settings (all off or centred) they play as recorded.
-    int c_rhythm;         // 0 off, else kRhythms[c_rhythm - 1]: strike the held notes on its 16ths
-    int c_arp;            // 0 off, 1 up, 2 down, 3 up and down, 4 random: one held note per strike
-    uint32_t c_len;       // ticks a strike lasts (LENGTH), 0: as recorded
-    int c_transpose;      // semitones (TRANSPOSE and OCTAVE)
-    float c_var;          // 0..1: per lap, a note drops with p 0.3 c_var, moves an octave with p 0.3 c_var
-    float c_vel;          // -1..1: softer (x 1/4 at -1) .. louder (127 at 1); 0 as recorded
-    uint32_t c_lay;       // ticks late (LAY BACK), < 256
-    // its state: per loop note (the note as recorded)
-    uint8_t c_held[128];  // held in the loop: its velocity; 0 not held (or dropped this lap)
-    uint8_t c_out[128];   // the synth note its strike sounds, 0xFF none
-    int8_t c_sh[128];     // VARIATION's octave move for this hold
-    uint8_t c_dl[128];    // LAY BACK when struck (its release goes as late)
-    uint32_t c_t[128];    // when struck (absolute ticks)
-    uint8_t c_act[32];    // the notes held or sounding
-    int c_nact;
-    uint32_t c_step;      // the last lap 16th the rhythm took
-    int c_arp_last, c_arp_dir, c_arp_was;
-    uint32_t c_seed;      // VARIATION's draw, new each lap while VARIATION > 0
+    // The PROGRESSION page (pot mode 2, groove_prog.h), and the melody it
+    // makes room for: the keys held (live, as played through live()) and
+    // the loop's notes sounding (sounding[]); n_live, n_loop count the notes
+    // of each that sound.
+    Prog prog;
+    bool live_on[128];
+    int n_live, n_loop;
 
     void init() {
         clock.init();
@@ -620,23 +612,11 @@ struct Groove {
         laps = 0;
         rep_len = rep_ws = rep_anchor = 0;
         pending_scene = -1;
-        c_rhythm = c_arp = 0;
-        c_len = c_lay = 0;
-        c_transpose = 0;
-        c_var = c_vel = 0.0f;
-        c_seed = 0xC40D5EEDu;
-        chord_reset();
+        prog.init();
+        for (int i = 0; i < 128; i++) live_on[i] = false;
+        n_live = n_loop = 0;
     }
-    void chord_reset() {
-        memset(c_held, 0, sizeof c_held);
-        memset(c_out, 0xFF, sizeof c_out);
-        memset(c_sh, 0, sizeof c_sh);
-        c_nact = 0;
-        c_step = 0xFFFFFFFFu;
-        c_arp_last = -1;
-        c_arp_dir = 1;
-        c_arp_was = 0;
-    }
+    ProgMel melody() const { ProgMel m = {live_on, sounding, n_live + n_loop}; return m; }
 
     uint32_t now() const { return clock.now(); }
     uint32_t lap_pos() const { return clock.now() - lap_start; }  // < loop.len() between blocks
@@ -650,8 +630,8 @@ struct Groove {
     void release_loop_notes(BlockOut &out) {
         for (int k = 0; k < 128; k++)
             for (; sounding[k] > 0; sounding[k]--) out.note(EV_OFF, k, 0);
+        n_loop = 0;
         npend = 0;
-        chord_reset();
     }
 
     // ---- transport
@@ -662,12 +642,14 @@ struct Groove {
         done = 0;
         cursor = 0;
         for (int i = 0; i < loop.n; i++) loop.ev[i].flags &= (uint8_t)~EVF_SKIP;
+        prog.rewind();
         clock.running = true;
     }
     void stop(BlockOut &out) {
         clock.running = false;
         recording = false;
         release_loop_notes(out);
+        prog.off(out);
     }
     // Record: from stopped, starts the loop and records from its start; while
     // running, punches in at once. Pressed again: back to playing.
@@ -726,9 +708,19 @@ struct Groove {
         const int i = loop.insert(e);
         if (i >= 0 && e.tick < done) cursor++;
     }
+    // A key's note is melody: the progression makes room for it first.
     void live(uint8_t type, uint8_t a, uint8_t vel, BlockOut &out) {
         if (type == EV_DRUM) out.drum(a, vel);
-        else out.note(type, a, vel);
+        else {
+            if (type == EV_ON) {
+                if (!live_on[a]) { live_on[a] = true; n_live++; }
+                prog.melody_on(a, n_live + n_loop, out);
+            } else if (live_on[a]) {
+                live_on[a] = false;
+                n_live--;
+            }
+            out.note(type, a, vel);
+        }
         if (recording && clock.running) record_event(type, a, vel, lap_pos());
         else push_hist(type, a, vel);
     }
@@ -801,10 +793,21 @@ struct Groove {
     }
 
     // ---- one block
+    // The loop's notes play as recorded (since 2026-12-07; the CHORDS page
+    // reshaped them before), as melody: the progression makes room first.
     void emit(uint8_t type, uint8_t a, uint8_t vel, BlockOut &out) {
         if (type == EV_DRUM) { out.drum(a, vel); return; }
-        if (type == EV_ON) { out.note(EV_ON, a, vel); if (sounding[a] < 255) sounding[a]++; return; }
-        if (sounding[a] > 0) { sounding[a]--; out.note(EV_OFF, a, 0); }
+        if (type == EV_ON) {
+            if (!sounding[a]) n_loop++;
+            prog.melody_on(a, n_live + n_loop, out);
+            out.note(EV_ON, a, vel);
+            if (sounding[a] < 255) sounding[a]++;
+            return;
+        }
+        if (sounding[a] > 0) {
+            if (!--sounding[a]) n_loop--;
+            out.note(EV_OFF, a, 0);
+        }
     }
     // The pending events stay sorted by time, equal times in the order queued
     // (a note's release and its next strike at one time must not swap).
@@ -816,118 +819,6 @@ struct Groove {
         q.at = at; q.type = type; q.a = a; q.vel = vel;
     }
 
-    // ---- the loop's chords, through the CHORDS page
-    uint8_t c_velocity(int k) const {
-        const float v = (float)c_held[k];
-        const float w = c_vel < 0.0f ? v * (1.0f + 0.75f * c_vel) : v + (127.0f - v) * c_vel;
-        return (uint8_t)clampf(w + 0.5f, 1.0f, 127.0f);
-    }
-    void c_emit(uint32_t at, uint8_t type, uint8_t n, uint8_t v, uint32_t dl, BlockOut &out) {
-        if (dl == 0) emit(type, n, v, out);
-        else queue(at + dl, type, n, v, out);
-    }
-    void c_activate(int k) {
-        for (int i = 0; i < c_nact; i++) if (c_act[i] == k) return;
-        if (c_nact < 32) c_act[c_nact++] = (uint8_t)k;
-    }
-    void c_release(int k, uint32_t at, BlockOut &out) {
-        if (c_out[k] == 0xFF) return;
-        c_emit(at, EV_OFF, c_out[k], 0, c_dl[k], out);
-        c_out[k] = 0xFF;
-    }
-    void c_strike(int k, uint32_t at, BlockOut &out) {
-        c_release(k, at, out);
-        const int n = k + c_transpose + c_sh[k];
-        c_out[k] = (uint8_t)(n < 0 ? 0 : n > 127 ? 127 : n);
-        c_t[k] = at;
-        c_dl[k] = (uint8_t)(c_lay < 255u ? c_lay : 255u);
-        c_emit(at, EV_ON, c_out[k], c_velocity(k), c_dl[k], out);
-        c_activate(k);
-    }
-    // A loop note on or off at absolute tick at.
-    void chord_event(const Ev &e, uint32_t at, BlockOut &out) {
-        const int k = e.a;
-        if (e.type == EV_ON) {
-            const uint32_t h = hash32(c_seed, (uint32_t)e.tick * 128u + (uint32_t)k);
-            const float u = (float)(h >> 8) * (1.0f / 16777216.0f);
-            if (u < 0.3f * c_var) return;  // VARIATION: dropped in this lap
-            c_sh[k] = (int8_t)(u < 0.6f * c_var ? ((h & 1u) ? 12 : -12) : 0);
-            c_held[k] = e.vel ? e.vel : 1;
-            c_activate(k);
-            // a strike of the rhythm just before: this onset is already sounding
-            const bool fresh = c_out[k] != 0xFF && c_rhythm && at - c_t[k] < (uint32_t)kStepTicks / 2;
-            if (!c_arp && !fresh) c_strike(k, at, out);
-        } else if (c_held[k]) {
-            c_held[k] = 0;
-            c_release(k, at, out);
-        }
-    }
-    // ARP: the next held note (by pitch as recorded), released the last.
-    void c_arp_strike(uint32_t at, BlockOut &out) {
-        int n = 0, lo = 128, hi = -1, up = 128, dn = -1;
-        for (int i = 0; i < c_nact; i++) {
-            const int k = c_act[i];
-            if (!c_held[k]) continue;
-            n++;
-            if (k < lo) lo = k;
-            if (k > hi) hi = k;
-            if (k > c_arp_last && k < up) up = k;
-            if (k < c_arp_last && k > dn) dn = k;
-        }
-        if (!n) return;
-        int next;
-        if (c_arp == 1) next = up < 128 ? up : lo;
-        else if (c_arp == 2) next = dn >= 0 ? dn : hi;
-        else if (c_arp == 3) {
-            if (c_arp_dir > 0 && up >= 128) c_arp_dir = -1;
-            else if (c_arp_dir < 0 && dn < 0) c_arp_dir = 1;
-            next = c_arp_dir > 0 ? (up < 128 ? up : lo) : (dn >= 0 ? dn : hi);
-        } else {
-            int j = (int)(hash32(c_seed ^ 0x61727070u, at) % (uint32_t)n);
-            next = lo;
-            for (int i = 0; i < c_nact; i++)
-                if (c_held[c_act[i]] && j-- == 0) { next = c_act[i]; break; }
-        }
-        if (c_arp_last >= 0) c_release(c_arp_last, at, out);
-        c_strike(next, at, out);
-        c_arp_last = next;
-    }
-    // Once per block, after the loop's events: LENGTH ends strikes; RHYTHM
-    // and ARP strike on their swung 16ths.
-    void chords(uint32_t t1, BlockOut &out) {
-        if (c_len)
-            for (int i = 0; i < c_nact; i++) {
-                const int k = c_act[i];
-                if (c_out[k] != 0xFF && t1 - c_t[k] > c_len) c_release(k, c_t[k] + c_len, out);
-            }
-        if (c_arp != c_arp_was) {  // ARP on: the chord gives way to it; off: the held notes sound again
-            for (int i = 0; i < c_nact; i++) {
-                const int k = c_act[i];
-                if (c_arp) c_release(k, t1, out);
-                else if (c_held[k] && c_out[k] == 0xFF) c_strike(k, t1, out);
-            }
-            c_arp_was = c_arp;
-            c_arp_last = -1;
-        }
-        if (c_rhythm || c_arp) {
-            const uint32_t s = (t1 - lap_start) / kStepTicks, at = lap_start + s * kStepTicks + swing_delay(s, swing);
-            if (s != c_step && (int32_t)(t1 - at) > 0) {  // > : as play_until, which plays the ticks before t1
-                c_step = s;
-                if (!c_rhythm || kRhythms[c_rhythm - 1][s % kStepsPerBar] == 'x') {
-                    if (c_arp) c_arp_strike(at, out);
-                    else
-                        for (int i = 0; i < c_nact; i++) {
-                            const int k = c_act[i];
-                            if (c_held[k] && (c_out[k] == 0xFF || at - c_t[k] >= (uint32_t)kStepTicks / 2)) c_strike(k, at, out);
-                        }
-                }
-            }
-        }
-        int j = 0;  // keep the notes still held or sounding
-        for (int i = 0; i < c_nact; i++)
-            if (c_held[c_act[i]] || c_out[c_act[i]] != 0xFF) c_act[j++] = c_act[i];
-        c_nact = j;
-    }
     // DENSITY d's threshold on the ranks: 255 at d = 0 (the skeleton only),
     // 128 at 1/2 (the loop as written), 1 at 1 (every stroke); linear on
     // each half. BUSY and SPARSE hold d while held.
@@ -976,7 +867,7 @@ struct Groove {
         while (cursor < loop.n && loop.ev[cursor].tick < upto) {
             Ev &e = loop.ev[cursor++];
             if (e.flags & EVF_SKIP) { e.flags &= (uint8_t)~EVF_SKIP; continue; }
-            if (e.type != EV_DRUM) { chord_event(e, lap_start + e.tick, out); continue; }
+            if (e.type != EV_DRUM) { emit(e.type, e.a, e.vel, out); continue; }
             if (rep_len || !plays(e)) continue;
             const uint8_t vel = shaped_vel(e);
             if (!vel) continue;
@@ -1048,7 +939,7 @@ struct Groove {
     }
     void tick(BlockOut &out) {
         out.clear();
-        if (!clock.running) return;
+        if (!clock.running) { prog.idle(); return; }
         const uint32_t t0 = clock.now();
         clock.pos += clock.inc;
         const uint32_t t1 = clock.now();
@@ -1061,9 +952,8 @@ struct Groove {
             done = 0;
             cursor = 0;
             laps++;
-            // EVOLVE and the chords' VARIATION: a new draw for each lap
+            // EVOLVE: a new draw for each lap
             if (evolve > 0.0f) lap_seed = hash32(lap_seed, laps);
-            if (c_var > 0.0f) c_seed = hash32(c_seed, laps);
         }
         if (pending_scene >= 0) {  // a bar line in [done, now]: play up to it, then swap
             const uint32_t line = ((t1 - lap_start) / kBarTicks) * kBarTicks;
@@ -1073,7 +963,7 @@ struct Groove {
             }
         }
         play_until(t1 - lap_start, out);
-        chords(t1, out);
+        prog.block(t1, swing, melody(), out);  // after the loop's notes: it voices for the melody they leave
         if (rep_len) repeat_play(t0, t1, out);
         int k = 0;  // the pending events now due, in order
         for (; k < npend && (int32_t)(t1 - pend[k].at) >= 0; k++) emit(pend[k].type, pend[k].a, pend[k].vel, out);
