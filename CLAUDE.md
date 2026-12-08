@@ -93,7 +93,11 @@ papers) as they are.
   `docs/img/banner-{light,dark}.svg` (tools/make_banner.sh, names from
   patches/slots.txt). Edit these files with Edit or UTF-8-aware tools: a
   perl one-liner without -CSD double-encoded every non-ASCII character
-  once (repaired byte for byte).
+  once (repaired byte for byte). In perl `s|...|...|`, `\|` in the
+  pattern is an alternation, not a literal bar: an empty branch matched
+  at offset 0 and pasted the replacement before `<objdefs` (2026-12-07).
+  In a sed replacement, `&` is the whole match (not in perl): a LaTeX
+  table row `a & b` pasted the old line into the new one; write `\&`.
 
 ## Rules learned the hard way
 
@@ -173,8 +177,10 @@ papers) as they are.
   - Knob pages are the pot Custom Modes (Shift + top pad 5/6/7): CC 21-28
     SOUND, 41-48 MOD, 51-58 FX, ch 1 (`pot_cc`). A two-page patch puts its
     second page on modes 2 and 3. No button selects a page any more:
-    Device Select/Lock and the buttons right of the pads are free (groove keeps its
-    held buttons right of the pads), the two left of the pads only switch patches.
+    the buttons right of the pads are free (groove keeps its held buttons
+    there), the two left of the pads only switch patches, Device Select /
+    Lock held + a preset pad give a preset its built-in back / save it
+    (since 2026-12-07; see Open items, saved presets).
   - SOUND knobs 1-2 = LFO rate/depth, 7-8 = cutoff/resonance; FX knobs 1-6
     = glide, delay time/fb/mix, reverb, reverb time; faders 1-4 the amp
     envelope, 9 volume; buttons 3 LFO wave, 5 glide, 6 key track,
@@ -898,16 +904,61 @@ papers) as they are.
 
 ## Open items
 
-- Preset saving (Nuno, 2026-12-07: "just to replace some of the present
+- Saved presets (2026-12-07; Nuno: "just to replace some of the present
   presets by tweaked ones, if I like one that I want to keep for a song";
-  SD-card patches only). Design proposed, not started: hold Device Lock
-  (ch 16 CC 52, free everywhere) + a preset pad saves the panel into that
-  slot (groove: + NEXT PRESET, the current slot); `/presets/<patch>.bin`
-  outside the upload folders, with a layout version (a mismatch keeps
-  the built-ins); a low-priority writer thread; each controller gets
-  store(), the inverse of its load(). f_write, f_sync and f_mkdir are in
-  the firmware (axoloti.elf); no patch has written to the card yet: a
-  board test patch first.
+  SD-card patches only; "you can skip dexed"): built in the 15 switcher
+  patches other than dexed (not in prism, out of the switcher). Hold Device Lock
+  (ch 16 CC 52) + a top pad: the panel becomes that preset; Device Select
+  (CC 51) + the pad: its built-in back; groove: + NEXT PRESET on the
+  current synth preset (no step). Power-on, the pads, NEXT PRESET and
+  Undo recall saves. `lib/preset_store.h` (host-testable: format, records,
+  gesture, seqlock snapshot, the file protocol), `lib/preset_board.h`
+  (FatFs, the writer thread at NORMALPRIO-20, the log), each controller's
+  save_fields / recall_fields (tags documented there, never reused: a
+  changed meaning gets a new tag), each .axo's `presets` attribute
+  (built-in only / `_t<name>` test file). The file `/presets/<patch>.bin`:
+  8 slots x 256 B, tagged records [tag, len, bytes], checksum, save
+  count; a save writes `.new`, reads it back, unlinks `.bin`, renames; the
+  load takes the valid file with the higher count (a power cut at any
+  step leaves one whole: tested at every operation). Loading never
+  writes. Saves survive re-uploads (the patcher deletes on the card only a
+  failed upload's own target and what the File Manager deletes:
+  SCmdUploadFile, FileManagerFrame), so no patch may ever have a
+  file-depend into /presets. Not saved: volume, INPUT, taps, held keys;
+  saved beyond load(): colony's live grid, howl's three notes, dream's
+  harmony, aeolian's latched chord, the generative seeds (plate's and
+  howl's too, which no built-in sets). Controllers that take MIDI in the
+  MIDI threads (raw, aeolian, soliton, grains, freak) queue the op in
+  `ps_req` and run it at the top of tick(), before publishing, so the
+  built-in is never published in between. Tests: per controller,
+  coverage (preset i's records over slot j give preset i's bus, all 64
+  pairs), 300 random panels through the gesture, Select, power-on, Undo,
+  no store; each checked by a mutation that must fail.
+  Board (2026-12-07): all 15 compile, fit, atexit 0, log "presets: <name>:
+  no saved presets"; quartet and raw saved / loaded / restored through
+  `objects/dev/midi_script.axo` (writes 86-97 ms). SRAM1 +150-300 B per
+  patch, freak -2 KB (apply_preset was inlined into the MIDI handler
+  several times; now cold), groove 97.75 %. DSP: A/B against HEAD's
+  controller (pads, strings, grains) within the run spread; aeolian
+  76 -> 80 %, and HEAD's controller + 28 B of padding alone gave 80 %:
+  the controller grew 28 B, every later object's members moved, and GCC
+  chose other base registers and loop padding in the string loops. Lesson:
+  when a patch's DSP moves after a change outside its hot code, A/B with
+  padding before blaming the code; the layout lottery is a few %. Each
+  PS_COLD function still costs SRAM1: an 8 B veneer from SRAM1 plus its
+  .ARM.exidx / .extab entries. Template instantiations ignore a section
+  attribute (always_inline, called only from cold code); string literals
+  go to .rodata (PS_STR arrays); newlib memcmp / strncat link into SRAM1.
+  Earlier board test (`patches/dev/sd_write_test.axp`): the protocol 8 of
+  8 cycles, about 80 ms a save, no DSP effect beyond the spread; the
+  first f_mkdir("/presets") on a card took over 0.5 s. Under -runTest a
+  patch runs about 1.6 s, so a test can log until about 1.4 s. A save
+  holds the FatFs volume lock ~80 ms (the switcher's /slots.txt read
+  would wait; only at a switch). The card has `/presets/_sdtest.bin`,
+  `_tquartet.bin`, `_traw.bin` (ours, test files). To do: Nuno uploads the
+  15 patches again and tries the gesture with the Launchkey's own
+  buttons (their release value 0 is assumed, not logged; a 3 s cap
+  bounds the armed time).
 
 - groove's PROGRESSION page (2026-12-07, pushed 1bcbd2c): Nuno re-uploads
   groove from a freshly started patcher (axo cache) and tries it on the

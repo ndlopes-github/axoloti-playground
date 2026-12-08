@@ -11,6 +11,7 @@
 
 #include "../lib/groove_ctl.h"
 #include "click_metric.h"
+#include "preset_test.h"
 
 using namespace freak;
 
@@ -1594,6 +1595,136 @@ static void test_no_steps() {
           r_wv, r_cr);
 }
 
+// Saved synth presets (lib/preset_store.h): coverage (the records of synth
+// preset i laid over preset j give preset i's panel and synth bus, for every
+// pair: a field load_preset() sets but the records miss would show), Device
+// Lock / Select + NEXT PRESET with random panels, and what the gesture must
+// not do. The synth bus is read at one frozen moment: a copy of the
+// controller with its LFO at phase 0.3 (so knob 1, the LFO rate, shows in
+// the LFO's value), ticked once.
+struct GPanel { uint8_t b[sizeof(SynthParams) + sizeof(int)]; };
+static GPanel gpanel(const GrooveCtl &c) {
+    static GrooveCtl f;
+    f = c;
+    f.lfo.init();
+    f.lfo.phase = 0.3f;
+    f.tick();
+    GPanel p;
+    std::memcpy(p.b, &gbus_groove().synth, sizeof(SynthParams));
+    std::memcpy(p.b + sizeof(SynthParams), &gbus_groove().chorus, sizeof(int));
+    return p;
+}
+static bool same_gpanel(const GPanel &a, const GPanel &b) { return std::memcmp(a.b, b.b, sizeof a.b) == 0; }
+// The fields a synth preset sets, side by side.
+static bool same_synth_fields(const GrooveCtl &a, const GrooveCtl &b) {
+    bool s = a.decay == b.decay && a.osc == b.osc && a.mod == b.mod && a.amp_s == b.amp_s && a.flt_s == b.flt_s &&
+             a.sub == b.sub && a.velcut == b.velcut && a.chorus == b.chorus;
+    for (int k = 0; k < 8; k++) s = s && a.knob[GV_SYNTH][k] == b.knob[GV_SYNTH][k];
+    return s;
+}
+static void glock(GrooveCtl &c, int v) { c.midi(0xBF, 52, (uint8_t)v); }
+static void gselect(GrooveCtl &c, int v) { c.midi(0xBF, 51, (uint8_t)v); }
+static void next_preset(GrooveCtl &c) { c.midi(0xB0, 19, 127); c.tick(); }
+
+static void test_saved_presets() {
+    static GrooveCtl c, ref;
+    pstest::ready();
+    c.init();
+    const uint32_t nrec = pstest::record_bytes(c);
+    std::printf("saved presets: groove's records %u bytes (a slot holds %u)\n", nrec, kPsSlotBytes - 2);
+    CHECK(nrec <= kPsSlotBytes - 2, "groove records %u bytes, slot %u", nrec, kPsSlotBytes - 2);
+    uint8_t buf[kPsSlotBytes];
+    int bad = 0;
+    for (int i = 0; i < kNumSynthPresets; i++)
+        for (int j = 0; j < kNumSynthPresets; j++) {
+            ref.init();
+            ref.apply_preset(i);
+            const GPanel want = gpanel(ref);
+            const PsReader r = pstest::records(ref, buf, sizeof buf);
+            c.init();
+            c.apply_preset(j);
+            c.recall_fields(r);
+            if (!same_gpanel(want, gpanel(c)) || !same_synth_fields(c, ref)) bad++;
+        }
+    CHECK(bad == 0, "coverage: %d of %d pairs (synth preset i's records over j) differ from preset i", bad,
+          kNumSynthPresets * kNumSynthPresets);
+
+    // random panels: save with the gesture into the current slot, step round
+    // the 8 presets (some saved) back to it
+    uint32_t seed = 777;
+    auto rnd = [&seed]() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return seed; };
+    int bad_save = 0, bad_recall = 0;
+    pstest::ready();
+    c.init();
+    for (int it = 0; it < 300; it++) {
+        for (int m = 0; m < 12; m++) {
+            const uint32_t x = rnd() % 7, v = rnd() % 128;
+            if (x == 0) c.midi(0xB0, (uint8_t)(21 + rnd() % 8), (uint8_t)v);             // SYNTH
+            else if (x == 1) c.midi(0xB0, (uint8_t)(51 + rnd() % 8), (uint8_t)v);        // GROOVE (not saved)
+            else if (x == 2) c.midi(0xB0, (uint8_t)(kBeatCC0 + rnd() % 8), (uint8_t)v);  // BEAT (not saved)
+            else if (x == 3) c.midi(0xB0, (uint8_t)(71 + rnd() % 9), (uint8_t)v);        // faders (not saved)
+            else if (x == 4) c.midi(0xB0, (uint8_t)(11 + rnd() % 8), (uint8_t)(rnd() % 2 ? 127 : 0));  // buttons 1-8
+            else if (x == 5) c.midi(0xBF, (uint8_t)(102 + rnd() % 2), 127);              // Track < >: wave, shape
+            else c.midi(0xB0, 19, 127);                                                  // NEXT PRESET
+            c.tick();
+        }
+        const int s = c.preset;
+        const GPanel want = gpanel(c);
+        ref = c;
+        const uint32_t w0 = pstore().want;
+        glock(c, 127); c.midi(0xB0, 19, 127); glock(c, 0); c.tick();
+        if (!same_gpanel(want, gpanel(c)) || !same_synth_fields(c, ref) || c.preset != s || pstore().want != w0 + 1 ||
+            !ps_saved(s))
+            bad_save++;
+        for (int n = 0; n < kNumSynthPresets; n++) next_preset(c);  // round the eight, back to s
+        if (c.preset != s || !same_gpanel(want, gpanel(c)) || !same_synth_fields(c, ref)) bad_recall++;
+    }
+    CHECK(bad_save + bad_recall == 0, "random panels (300): %d saves, %d recalls wrong", bad_save, bad_recall);
+
+    // a released Lock, and one held over 3 s: NEXT PRESET steps on, saves nothing
+    const uint32_t w1 = pstore().want;
+    int p = c.preset;
+    glock(c, 127); glock(c, 0); next_preset(c);
+    CHECK(pstore().want == w1 && c.preset == (p + 1) % kNumSynthPresets, "a released Lock saved");
+    p = c.preset;
+    glock(c, 127);
+    for (uint32_t t = 0; t <= kPsArmTicks + 1; t++) c.tick();
+    next_preset(c);
+    CHECK(pstore().want == w1 && c.preset == (p + 1) % kNumSynthPresets, "Lock armed after 3 s");
+
+    // Select + NEXT PRESET: the current slot's built-in back, at once
+    pstest::absent();
+    ref.init();
+    ref.apply_preset(4);
+    const GPanel builtin = gpanel(ref);
+    pstest::ready();
+    c.init();
+    while (c.preset != 4) next_preset(c);
+    c.midi(0xB0, 27, 5); c.tick();  // SYNTH knob 7 (cutoff): the page jumps at power-on
+    glock(c, 127); c.midi(0xB0, 19, 127); glock(c, 0); c.tick();
+    CHECK(ps_saved(4) && c.preset == 4, "slot 5 not saved");
+    gselect(c, 127); c.midi(0xB0, 19, 127); gselect(c, 0); c.tick();
+    CHECK(!ps_saved(4) && same_gpanel(builtin, gpanel(c)) && same_synth_fields(c, ref) && c.preset == 4,
+          "Select + NEXT PRESET: not the built-in");
+
+    // power-on recalls a saved synth preset 1
+    c.init();
+    c.midi(0xB0, 28, 9); c.tick();
+    glock(c, 127); c.midi(0xB0, 19, 127); glock(c, 0); c.tick();
+    const GPanel saved1 = gpanel(c);
+    ref = c;
+    c.init();
+    CHECK(c.preset == 0 && same_gpanel(saved1, gpanel(c)) && same_synth_fields(c, ref), "power-on is not the saved synth preset 1");
+
+    // no store: the gesture does nothing
+    pstest::absent();
+    c.init();
+    const GPanel p0 = gpanel(c);
+    glock(c, 127); c.midi(0xB0, 19, 127); glock(c, 0); c.tick();
+    CHECK(same_gpanel(p0, gpanel(c)) && c.preset == 0 && !ps_saved(0), "without a store the gesture acted");
+    pstest::absent();
+}
+
 int main() {
     test_clock();
     test_swing_drunk();
@@ -1617,6 +1748,7 @@ int main() {
     test_prog_melody();
     test_prog_clicks();
     test_no_steps();
+    test_saved_presets();
     if (failures) {
         std::printf("%d check(s) failed\n", failures);
         return 1;

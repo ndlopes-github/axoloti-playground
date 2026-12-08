@@ -8,6 +8,7 @@
 
 #include "../lib/launchkey_ctl.h"
 #include "click_metric.h"
+#include "preset_test.h"
 #include <vector>
 
 using namespace freak;
@@ -532,6 +533,176 @@ static void test_svf_modes() {
     CHECK(mismatches == 0, "after the fade %d samples differ from the filter switched at once", mismatches);
 }
 
+// Saved presets (lib/preset_store.h): coverage (the records of preset i
+// laid over preset j give preset i's panel and bus, for every pair: a field
+// load() sets but the records miss would show), the gesture over MIDI with
+// random panels, the deferral to tick() (freak handles MIDI in the MIDI
+// threads: a saved preset must not show its built-in first), and what the
+// gesture must not do.
+//
+// A panel's bus is read at one frozen moment: a copy of the controller with
+// the LFO at phase 0.3 holding 0.7 (every wave away from 0), the mod wheel at
+// 1/2 (so the LFO reaches the bus at LFO AMOUNT 0 too), no pad or bend,
+// ticked once. The volume and a tapped LFO rate are not part of a preset;
+// these tests leave them alone.
+static void panel(const Launchkey &k) {
+    static Launchkey c;
+    c = k;
+    c.lfo.init();
+    c.lfo.phase = 0.3f;
+    c.lfo.held = 0.7f;
+    c.vib_phase = 0.0f;
+    for (int i = 0; i < NUM_PERF; i++) c.perf[i] = 0.0f;
+    c.bend = 0.0f;
+    c.modwheel = 0.5f;
+    c.ps_req = 0;
+    c.tick();
+}
+// The fields a preset sets, side by side.
+static bool same_panel(const Launchkey &a, const Launchkey &b) {
+    bool s = a.shape == b.shape && a.fmode == b.fmode && a.lfo_target == b.lfo_target && a.lfo_wave == b.lfo_wave &&
+             a.modtimbre == b.modtimbre && a.glide == b.glide && a.keytrack == b.keytrack && a.velcut == b.velcut &&
+             a.delay_on == b.delay_on && a.cycle == b.cycle && a.lfo_hz == b.lfo_hz;
+    for (int g = 0; g < NUM_PAGES; g++)
+        for (int i = 0; i < 8; i++) s = s && a.knob[g][i] == b.knob[g][i];
+    for (int f = 0; f < 8; f++) s = s && a.fader[f] == b.fader[f];
+    return s;
+}
+static const uint8_t kTopPad[8] = {40, 41, 42, 43, 48, 49, 50, 51};
+static void top_pad(Launchkey &k, int i) { k.midi(0x99, kTopPad[i], 100); k.midi(0x99, kTopPad[i], 0); }
+static void lock(Launchkey &k, int v) { cc(k, 16, 52, v); }
+static void select_(Launchkey &k, int v) { cc(k, 16, 51, v); }
+
+static void test_saved_presets() {
+    static Launchkey k, ref, before;
+    pstest::ready();
+    k.init();
+    const uint32_t nrec = pstest::record_bytes(k);
+    std::printf("saved presets: freak's records %u bytes (a slot holds %u)\n", nrec, kPsSlotBytes - 2);
+    CHECK(nrec <= kPsSlotBytes - 2, "freak records %u bytes, slot %u", nrec, kPsSlotBytes - 2);
+    pstest::Snap<Bus> want;
+    uint8_t buf[kPsSlotBytes];
+    int bad = 0;
+    for (int i = 0; i < kNumPresets; i++)
+        for (int j = 0; j < kNumPresets; j++) {
+            ref.init();
+            ref.apply_preset(i);
+            panel(ref);
+            want.take(bus());
+            const PsReader r = pstest::records(ref, buf, sizeof buf);
+            k.init();
+            k.apply_preset(j);
+            k.recall_fields(r);
+            panel(k);
+            if (!want.same(bus()) || !same_panel(k, ref)) bad++;
+        }
+    CHECK(bad == 0, "coverage: %d of %d pairs (preset i's records over preset j) differ from preset i", bad,
+          kNumPresets * kNumPresets);
+
+    // random panels: save with the gesture, play another preset, recall
+    uint32_t seed = 4321;
+    auto rnd = [&seed]() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return seed; };
+    static const uint8_t cc16s[] = {102, 103, 74, 118, 77};  // track < >, dice, cycle, Undo
+    int bad_save = 0, bad_wait = 0, bad_recall = 0;
+    pstest::ready();
+    k.init();
+    for (int it = 0; it < 300; it++) {
+        for (int m = 0; m < 12; m++) {
+            const uint32_t x = rnd() % 6, v = rnd() % 128;
+            if (x == 0) cc(k, 1, 21 + (int)(rnd() % 8), (int)v);         // SOUND
+            else if (x == 1) cc(k, 1, 51 + (int)(rnd() % 8), (int)v);    // FX (pot mode 3)
+            else if (x == 2) cc(k, 1, 71 + (int)(rnd() % 9), (int)v);    // faders 1-9 (9 the volume)
+            else if (x == 3) cc(k, 1, 11 + (int)(rnd() % 8), 127);       // buttons 1-8
+            else if (x == 4) cc(k, 16, cc16s[rnd() % 5], 127);
+            else top_pad(k, (int)(rnd() % 8));                           // presets, some of them saved
+            k.tick();
+        }
+        const int s = (int)(rnd() % 8), j = (int)((s + 1 + rnd() % 7) % 8);
+        panel(k);
+        want.take(bus());
+        ref = k;
+        const uint32_t w0 = pstore().want;
+        lock(k, 127); top_pad(k, s); lock(k, 0);
+        const bool waits = k.ps_req != 0 && pstore().want == w0;  // the store changes in tick() only
+        k.tick();
+        panel(k);
+        if (!waits || !want.same(bus()) || !same_panel(k, ref) || k.preset != s || pstore().want != w0 + 1 || !ps_saved(s))
+            bad_save++;
+        top_pad(k, j);
+        k.tick();
+        before = k;
+        top_pad(k, s);  // saved: nothing moves before tick() (its built-in is never published)
+        if (!same_panel(k, before) || k.ps_req == 0 || k.preset != s) bad_wait++;
+        k.tick();
+        panel(k);
+        if (!want.same(bus()) || !same_panel(k, ref)) bad_recall++;
+    }
+    CHECK(bad_save + bad_wait + bad_recall == 0, "random panels (300): %d saves, %d waits, %d recalls wrong", bad_save,
+          bad_wait, bad_recall);
+
+    // a released Lock, and one held over 3 s, recall instead
+    const uint32_t w1 = pstore().want;
+    lock(k, 127); lock(k, 0); top_pad(k, 2); k.tick();
+    CHECK(pstore().want == w1 && k.preset == 2, "a released Lock saved");
+    lock(k, 127);
+    for (uint32_t t = 0; t <= kPsArmTicks + 1; t++) k.tick();
+    top_pad(k, 3); k.tick();
+    CHECK(pstore().want == w1 && k.preset == 3, "Lock armed after 3 s");
+
+    // Select + pad: the built-in back
+    pstest::Snap<Bus> builtin;
+    pstest::absent();
+    ref.init();
+    ref.apply_preset(4);
+    panel(ref);
+    builtin.take(bus());
+    pstest::ready();
+    k.init();
+    cc(k, 1, 27, 5); k.tick();  // SOUND knob 7 (cutoff) jumps at power-on
+    lock(k, 127); top_pad(k, 4); lock(k, 0); k.tick();
+    CHECK(ps_saved(4), "slot 5 not saved");
+    top_pad(k, 0); k.tick();
+    select_(k, 127); top_pad(k, 4); select_(k, 0); k.tick();
+    panel(k);
+    CHECK(!ps_saved(4) && builtin.same(bus()) && same_panel(k, ref) && k.preset == 4, "Select + pad: not the built-in");
+
+    // power-on and Undo recall a saved preset 1
+    cc(k, 1, 27, 9); k.tick();
+    lock(k, 127); top_pad(k, 0); lock(k, 0); k.tick();
+    panel(k);
+    want.take(bus());
+    ref = k;
+    k.init();
+    panel(k);
+    CHECK(want.same(bus()) && same_panel(k, ref), "power-on is not the saved preset 1");
+    top_pad(k, 5); k.tick();
+    cc(k, 16, 77, 127);
+    CHECK(k.ps_req != 0, "Undo to a saved preset 1 did not wait for tick()");
+    k.tick();
+    panel(k);
+    CHECK(want.same(bus()) && same_panel(k, ref), "Undo is not the saved preset 1");
+
+    // two preset actions within one control tick: the second acts
+    pstest::ready();
+    k.init();
+    cc(k, 1, 27, 20); k.tick();
+    lock(k, 127); top_pad(k, 3); lock(k, 0); k.tick();
+    top_pad(k, 3); top_pad(k, 5); k.tick();  // saved 4, then built-in 6
+    ref.init();
+    ref.apply_preset(5);
+    CHECK(same_panel(k, ref) && k.preset == 5 && k.ps_req == 0, "a saved and a built-in preset in one tick: not the second");
+
+    // no store: the gesture does nothing
+    pstest::absent();
+    k.init();
+    panel(k);
+    want.take(bus());
+    lock(k, 127); top_pad(k, 6); lock(k, 0); k.tick();
+    panel(k);
+    CHECK(want.same(bus()) && k.preset == 0 && !ps_saved(6), "without a store the gesture acted");
+    pstest::absent();
+}
+
 int main() {
     test_fast_math();
     test_env();
@@ -547,6 +718,7 @@ int main() {
     test_presets();
     test_dice();
     test_pads();
+    test_saved_presets();
     if (failures) {
         std::printf("%d check(s) failed\n", failures);
         return 1;

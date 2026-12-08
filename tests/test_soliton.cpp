@@ -18,12 +18,14 @@
 //    filter state); the voices' random seeds follow their init order.
 #include <cmath>
 #include <complex>
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <type_traits>
 #include <vector>
 
 #include "../lib/soliton_voice.h"
+#include "preset_test.h"
 
 using namespace freak;
 
@@ -506,6 +508,150 @@ static void test_seed() {
     printf("seeds: by init order (%08x, %08x), not by address\n", a.rng, b[0].rng);
 }
 
+// Saved presets (lib/preset_store.h): the gesture over MIDI, the round trip
+// of random panels, and coverage: the records of preset i laid over preset j
+// give preset i's buses, for every pair (a field load() sets but the records
+// miss would show). The controller publishes in tick(), which also moves
+// the LFO and the vibrato: the buses are compared as a copy of the
+// controller would publish them from the same clock (LFO, vibrato, tick
+// count). soliton handles MIDI in the MIDI threads, so a saved preset, a
+// save and a restore wait for tick(): the MIDI handler then writes nothing
+// but the request.
+static SolitonCtl ssc;
+static void pub_at(const Lfo &lfo, float vib, uint32_t ticks) {
+    static SolitonCtl y;
+    memcpy(&y, &ssc, sizeof y);
+    y.lfo = lfo; y.vib_phase = vib; y.ticks = ticks;
+    y.ps_req = 0;
+    y.tick();
+}
+struct SolPub {
+    pstest::Snap<Bus> b;
+    pstest::Snap<SolBus> s;
+    Lfo lfo;
+    float vib;
+    uint32_t ticks;
+    void take() {
+        lfo = ssc.lfo; vib = ssc.vib_phase; ticks = ssc.ticks;
+        pub_at(lfo, vib, ticks);
+        b.take(bus()); s.take(sbus());
+    }
+    bool same() const { pub_at(lfo, vib, ticks); return b.same(bus()) && s.same(sbus()); }
+};
+static void lock(int v) { ssc.midi(0xBF, 52, (uint8_t)v); }
+static void select_(int v) { ssc.midi(0xBF, 51, (uint8_t)v); }
+static uint8_t top_pad_note(int k) { return (uint8_t)(k < 4 ? 40 + k : 44 + k); }
+static void top_pad(int k) { ssc.midi(0x99, top_pad_note(k), 100); ssc.midi(0x89, top_pad_note(k), 0); ssc.tick(); }
+static bool midi_writes_only_request(uint8_t s, uint8_t d1, uint8_t d2) {
+    static uint8_t before[sizeof(SolitonCtl)];
+    memcpy(before, &ssc, sizeof ssc);
+    ssc.midi(s, d1, d2);
+    const uint8_t req = ssc.ps_req;
+    const PsGesture g = ssc.psg;
+    memcpy(&ssc.psg, before + offsetof(SolitonCtl, psg), sizeof ssc.psg);
+    ssc.ps_req = before[offsetof(SolitonCtl, ps_req)];
+    const bool same = memcmp(before, &ssc, sizeof ssc) == 0;
+    ssc.ps_req = req;
+    ssc.psg = g;
+    return same;
+}
+static void test_saved_presets() {
+    pstest::ready();
+    ssc.init();
+    for (int t = 0; t < 500; t++) ssc.tick();  // the LFO somewhere other than its start
+    const uint32_t nrec = pstest::record_bytes(ssc);
+    CHECK(nrec <= kPsSlotBytes - 2, "soliton records %u bytes, slot %u", nrec, kPsSlotBytes - 2);
+    printf("soliton saved preset: %u bytes of records\n", nrec);
+    SolPub want;
+    uint8_t buf[kPsSlotBytes];
+    for (int i = 0; i < kNumSolPresets; i++)
+        for (int j = 0; j < kNumSolPresets; j++) {
+            ssc.apply_preset(i);
+            want.take();
+            const PsReader r = pstest::records(ssc, buf, sizeof buf);
+            ssc.apply_preset(j);
+            ssc.recall_fields(r);
+            CHECK(want.same(), "preset %d's records over preset %d: another bus", i + 1, j + 1);
+        }
+    // random panels: save with the gesture, play another preset, recall
+    uint32_t seed = 33;
+    auto rnd = [&seed]() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return seed; };
+    // engine, dice, Undo, Loop (not Click or Quantise: a tapped rate and the freeze latch are not saved)
+    static const uint8_t cc16s[] = {102, 103, 74, 77, 118};
+    int bad = 0, bad_midi = 0;
+    for (int it = 0; it < 300; it++) {
+        for (int m = 0; m < 12; m++) {
+            const uint32_t x = rnd() % 5, v = rnd() % 128;
+            if (x == 0) ssc.midi(0xB0, (uint8_t)(21 + rnd() % 8), (uint8_t)v);        // SOUND
+            else if (x == 1) ssc.midi(0xB0, (uint8_t)(41 + rnd() % 8), (uint8_t)v);   // FIELD
+            else if (x == 2) ssc.midi(0xB0, (uint8_t)(51 + rnd() % 8), (uint8_t)v);   // FX
+            else if (x == 3) ssc.midi(0xB0, (uint8_t)(rnd() % 2 ? 71 + rnd() % 8 : 11 + rnd() % 8), (uint8_t)v);  // faders, buttons 1-8
+            else { ssc.ticks += 977; ssc.midi(0xBF, cc16s[rnd() % 5], 127); }
+            ssc.tick();
+        }
+        const int k = (int)(rnd() % 8), j = (int)((k + 1 + rnd() % 7) % 8);
+        want.take();
+        const uint32_t w0 = pstore().want;
+        lock(127);
+        if (!midi_writes_only_request(0x99, top_pad_note(k), 100) || pstore().want != w0) bad_midi++;
+        ssc.midi(0x89, top_pad_note(k), 0);
+        ssc.tick();
+        lock(0);
+        if (!want.same() || ssc.preset != k || pstore().want != w0 + 1 || !ps_saved(k)) bad++;
+        top_pad(j);
+        if (!midi_writes_only_request(0x99, top_pad_note(k), 100)) bad_midi++;  // saved: deferred whole
+        ssc.midi(0x89, top_pad_note(k), 0);
+        ssc.tick();
+        if (!want.same() || ssc.preset != k) bad++;
+    }
+    CHECK(bad == 0, "random panels: %d of 300 saves or recalls differ", bad);
+    CHECK(bad_midi == 0, "random panels: the MIDI handler wrote the panel %d times", bad_midi);
+    // a released Lock, and one held over 3 s, recall instead
+    const uint32_t w0 = pstore().want;
+    lock(127); lock(0); top_pad(2);
+    CHECK(pstore().want == w0 && ssc.preset == 2, "a released Lock saved");
+    lock(127);
+    for (uint32_t t = 0; t <= kPsArmTicks + 1; t++) ssc.tick();
+    top_pad(3);
+    CHECK(pstore().want == w0 && ssc.preset == 3, "Lock armed after 3 s");
+    // Select + pad: the built-in back, and heard at once
+    SolPub builtin;
+    pstest::absent();
+    ssc.init();
+    ssc.apply_preset(4);
+    builtin.take();
+    pstest::ready();
+    ssc.init();
+    ssc.midi(0xB0, 27, 5); ssc.tick();     // SOUND knob 7 (cutoff) jumps at power-on
+    lock(127); top_pad(4); lock(0); ssc.tick();
+    CHECK(ps_saved(4), "slot 5 not saved");
+    top_pad(0);
+    select_(127);
+    CHECK(midi_writes_only_request(0x99, top_pad_note(4), 100), "Select + pad: the MIDI handler wrote the panel");
+    ssc.tick();
+    select_(0);
+    CHECK(!ps_saved(4) && builtin.same() && ssc.preset == 4, "Select + pad: not the built-in");
+    // power-on, Undo and NEXT PRESET recall a saved preset 1
+    ssc.midi(0xB0, 27, 9); ssc.tick();
+    lock(127); top_pad(0); lock(0); ssc.tick();
+    want.take();
+    ssc.init();
+    CHECK(want.same(), "power-on is not the saved preset 1");
+    top_pad(5);
+    cc16(ssc, 77); ssc.tick();
+    CHECK(want.same() && ssc.preset == 0, "Undo is not the saved preset 1");
+    top_pad(7);
+    ssc.midi(0xB0, 19, 127); ssc.tick();  // fader button 9: next preset, 8 -> 1
+    CHECK(want.same() && ssc.preset == 0, "NEXT PRESET is not the saved preset 1");
+    // no store: the gesture does nothing
+    pstest::absent();
+    ssc.init();
+    want.take();
+    lock(127); top_pad(6); lock(0); ssc.tick();
+    CHECK(want.same() && ssc.preset == 0 && !ps_saved(6), "without a store the gesture acted");
+    pstest::absent();
+}
+
 int main() {
     test_fft();
     test_kdv_energy();
@@ -517,6 +663,7 @@ int main() {
     test_sweep();
     test_rewind_rules();
     test_ctl();
+    test_saved_presets();
     test_voices();
     test_fresh_strike();
     test_seed();

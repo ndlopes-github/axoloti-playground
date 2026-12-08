@@ -141,6 +141,8 @@ struct AeolianCtl {
     Event events[kEventQueue];
     uint8_t ev_head, ev_count;
     uint32_t unmapped_seen[16][4];
+    PsGesture psg;              // Device Lock / Select + a preset pad (preset_store.h)
+    volatile uint8_t ps_req;    // a preset change for tick(): op << 4 | slot (PSR_*)
 
     void push_event(uint8_t type, uint8_t a, uint8_t b, uint8_t c) {
         if (ev_count == kEventQueue) return;
@@ -212,6 +214,9 @@ struct AeolianCtl {
         pluck_amt = 0.0f;
         preset = 0;
         load(kAeoPresets[0]);
+        recall_saved(0);
+        psg.init();
+        ps_req = 0;
         for (int g = 0; g < NUM_APAGES; g++)
             for (int k = 0; k < 8; k++) anchor_val[g][k] = knob[g][k];
         for (int f = 0; f < NUM_FADERS; f++) fanchor_val[f] = fader[f];
@@ -244,12 +249,79 @@ struct AeolianCtl {
         }
     }
 
-    void apply_preset(int i) {
+    // Saved presets (preset_store.h): what load() sets, as the panel has it,
+    // and the CHORD tuning's latched keys (the strings' tuning in that mode:
+    // a built-in preset keeps whatever chord was played last; a saved one
+    // brings back its own). Not saved: the volume (as in a preset), the
+    // wind freeze (Quantise, a performance latch).
+    // Tags: 1-2 knob pages SOUND, FX; 3 faders 1-8 (the diameters);
+    // 4 tuning, 5 weather, 6 root (a MIDI note), 7 strings on (a bit mask);
+    // 8 the chord (its length, then 8 notes).
+    PS_COLD(aeo_save_fields) void save_fields(PsWriter &w) const {
+        for (int g = 0; g < NUM_APAGES; g++) w.raw((uint8_t)(1 + g), knob[g], 8);
+        w.raw(3, fader, 8);
+        w.u8(4, tuning); w.u8(5, weather); w.u8(6, (int)root); w.u8(7, mask);
+        uint8_t c[1 + kHarpStrings];
+        c[0] = (uint8_t)nchord;
+        for (int i = 0; i < kHarpStrings; i++) c[1 + i] = chord[i];
+        w.raw(8, c, sizeof c);
+    }
+    PS_COLD(aeo_recall_fields) void recall_fields(const PsReader &r) {
+        for (int g = 0; g < NUM_APAGES; g++) r.bytes((uint8_t)(1 + g), knob[g], 8, 128);
+        r.bytes(3, fader, 8, 128);
+        r.u8(4, tuning, NUM_TUNINGS); r.u8(5, weather, NUM_WEATHER); r.raw(7, &mask, 1);
+        int n = 0;
+        if (r.u8(6, n, 128)) root = (float)n;  // a key's root is a whole note in [0, 127]
+        uint8_t c[1 + kHarpStrings];
+        if (r.bytes(8, c, sizeof c, 128) && c[0] <= kHarpStrings) {
+            nchord = c[0];
+            for (int i = 0; i < kHarpStrings; i++) chord[i] = c[1 + i];
+        }
+        retune(0.0f);  // as load()
+    }
+    PS_COLD(aeo_recall_saved) void recall_saved(int i) {
+        if (ps_saved(i)) recall_fields(ps_reader(i));
+    }
+    // A preset, now (the DSP thread, or init).
+    void apply_now(int i) {
         preset = i;
         load(kAeoPresets[i]);
+        recall_saved(i);
         reanchor_knobs(page);
         reanchor_faders();
         push_event(EV_PRESET, (uint8_t)i, 0, 0);
+    }
+    // From the MIDI handler, which the DSP thread can preempt at any point: a
+    // saved preset is applied whole by tick() before it publishes, so the
+    // built-in it lies over never reaches the bus. A built-in one is applied
+    // at once, as before. A request still pending defers this one too (it
+    // replaces it: two preset changes within one control tick, 0.33 ms, keep
+    // the second only).
+    void apply_preset(int i) {
+        if (ps_req || ps_saved(i)) { ps_req = (uint8_t)(PSR_APPLY << 4 | i); return; }
+        apply_now(i);
+    }
+    // A preset pad: recall, or with Device Lock held save the panel there,
+    // with Device Select give the slot its built-in back (both in tick()).
+    enum { PSR_SAVE = 1, PSR_RESTORE, PSR_APPLY };
+    PS_COLD(aeo_preset_pad) void preset_pad(int i) {
+        const int g = psg.take(ticks);
+        if (g == PSG_SAVE) ps_req = (uint8_t)(PSR_SAVE << 4 | i);
+        else if (g == PSG_RESTORE) ps_req = (uint8_t)(PSR_RESTORE << 4 | i);
+        else apply_preset(i);
+    }
+    // In tick(), before anything is published: the pending request.
+    PS_COLD(aeo_ps_run) void ps_run() {
+        const int r = ps_req, k = r & 15;
+        ps_req = 0;
+        if (r >> 4 == PSR_SAVE) {
+            if (ps_save(*this, k)) preset = k;
+        } else if (r >> 4 == PSR_RESTORE) {
+            ps_clear(k);
+            apply_now(k);
+        } else if (r >> 4 == PSR_APPLY) {
+            apply_now(k);
+        }
     }
     void reset_sound() {
         apply_preset(0);
@@ -353,7 +425,7 @@ struct AeolianCtl {
         const int i = pad_index(n);
         if (i < 0) return;
         if (i < 8) {
-            if (!pressure && v > 0) apply_preset(i);
+            if (!pressure && v > 0) preset_pad(i);
             return;
         }
         const int p = i - 8;
@@ -382,6 +454,8 @@ struct AeolianCtl {
             on_pad(d1, 0, false);
         } else if (type == 0xA0 && ch == 9) {
             on_pad(d1, d2, true);
+        } else if (type == 0xB0 && ch == 15 && psg.cc(d1, d2, ticks)) {
+            // Device Select / Lock, press and release: armed for a preset pad
         } else if (type == 0xB0 && ch == 15 && d2 > 0) {
             switch (d1) {
             case 102: set_tuning(tuning - 1); break;              // track <
@@ -397,7 +471,7 @@ struct AeolianCtl {
             case 76: pluck_all(0.8f); break;   // Click
             case 74: dice(); break;            // Capture MIDI
             case 77: reset_sound(); break;     // Undo
-            case 51: case 52: case 104: case 105: case 106: case 107:  // free (106 + 107: the patch switch)
+            case 104: case 105: case 106: case 107:  // free (106 + 107: the patch switch)
             case 118: break;
             default: unmapped(ch, d1, d2);
             }
@@ -407,6 +481,7 @@ struct AeolianCtl {
     // Every other control tick (1.5 kHz is plenty for knobs and keys, and
     // it saves ~2 % DSP): publish to both buses.
     void tick() {
+        if (ps_req) ps_run();  // a deferred preset change, whole, before anything is published
         ticks++;
         if ((ticks & 1) == 0) publish();
     }

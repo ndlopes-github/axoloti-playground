@@ -95,8 +95,8 @@
   \knob{108}{PERC}{REV TIME}
   \knob{121.2}{METAL}{SWING}
   \knob{134.4}{BASS}{GENERATION}
-  \btn{148}{65.5}{\FR{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
-  \btn{148}{58.5}{\FR{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
+  \btn{148}{65.5}{\textbf{BUILT-IN}\\[-0.4mm]\cc{Device Select}}{padc}{12}
+  \btn{148}{58.5}{\textbf{SAVE}\\[-0.4mm]\cc{Device Lock}}{padc}{12}
 
   % pads: top = presets, bottom = a glider into a track's row; harder = a roll
   \pad{0}{1}{\textbf{1} first\\colony} \pad{1}{1}{\textbf{2} high-\\life} \pad{2}{1}{\textbf{3} seeds}
@@ -232,6 +232,7 @@ BASS & the low-pass: 70 Hz -- 2.2 kHz, opened 2.5 octaves more at each hit and c
 7 sparse light & SPARSE, 104 BPM: kick, hats and a flickering metal line; bass B1. \\
 8 pulse colony & PULSE, 95 BPM: waves of perc and metal over a half-time kick; bass B\(\flat\)1 F2 B\(\flat\)2. \\
 \end{ctl}}
+\textbf{Your own:} \textbf{Device Lock} held + a top pad: the panel becomes that preset, on the card (\texttt{/presets/colony.bin}); \textbf{Device Select} held + the pad: the built-in again. A save keeps the grid as it is: the preset starts from that pattern.
 {\fontsize{7.8}{9.4}\selectfont\color{black!60}A preset sets the rule, the colony, the anchors, the four knob pages,
 faders 1--8, the mutes and the bass notes; the volume stays. Set from the parameter meanings, not yet tuned by ear.}
 \end{blk}\nextblk
@@ -332,6 +333,7 @@ pads (Drum mode) & ch 10: top 40--43, 48--51 (presets); bottom 36--39, 44--47 (s
 PATCH pads: top / bottom & ch 15 / ch 14 notes 60--72, white keys (the patch switcher) \\
 \(\blacktriangleleft\) \(\blacktriangleright\) RULE (Track) & ch 16 CC 102 / 103 \\
 transport & ch 16 CC 74 DICE, 75 FREEZE, 76 TAP, 77 RESET, 115 PLAY, 116 STOP; 117, 118 free \\
+Device Select / Lock & ch 16 CC 51 / 52 + a top pad: BUILT-IN / SAVE \\
 patch switch (both buttons left of the pads) & ch 16 CC 106 / 107 (107 held arms it) \\ \bottomrule
 \end{tabularx}}
 \end{blk}

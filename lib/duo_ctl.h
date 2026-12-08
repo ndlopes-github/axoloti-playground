@@ -246,6 +246,7 @@ struct DuoCtl {
     // directly calls publish() itself (the tests, the cycles bench).
     bool dirty;
     uint32_t unmapped_seen[16][4];
+    PsGesture psg;              // Device Lock / Select + a preset pad (preset_store.h)
 
     void push_event(uint8_t type, uint8_t a, uint8_t b = 0, uint8_t c = 0) {
         if (ev_count == kDEvents) return;
@@ -297,11 +298,54 @@ struct DuoCtl {
         for (int g = 0; g < NUM_DPAGES; g++) reanchor_knobs(g);
         reanchor_faders();
     }
+    // Saved presets (preset_store.h): what load() sets, as the panel has it.
+    // Not saved: the volume and MOD's INPUT knob (as in a preset: its byte
+    // is in the record, a recall leaves the knob where it is), a tapped LFO
+    // rate (load() clears it: the LFO follows its knob), the performance
+    // pads. Tags: 1-4 knob pages SOUND, VCO 1, VCO 2, MOD; 5 faders 1-8;
+    // 6 RING/WHITE/PINK; 7 REPEAT; 8 TRANSPOSE (octaves, -1..1); 9 VCO1
+    // KYBD/LF; 10 S/H trigger; 11 SYNC; 12 VCO1 square; 13 VCO2 square;
+    // 14 PORTAMENTO; 15 VCF TYPE.
+    PS_COLD(save_fields) void save_fields(PsWriter &w) const {
+        for (int g = 0; g < NUM_DPAGES; g++) w.raw((uint8_t)(1 + g), knob[g], 8);
+        w.raw(5, fader, 8);
+        w.u8(6, nr_src); w.u8(7, repeat); w.u8(8, transpose);
+        w.u8(9, lf1); w.u8(10, sh_kbd); w.u8(11, sync); w.u8(12, sq1); w.u8(13, sq2); w.u8(14, porta);
+        w.u8(15, vcf_type);
+    }
+    PS_COLD(recall_fields) void recall_fields(const PsReader &r) {
+        dirty = true;
+        const uint8_t input = knob[DPAGE_MOD][DM_INPUT];  // not part of a preset
+        for (int g = 0; g < NUM_DPAGES; g++) r.bytes((uint8_t)(1 + g), knob[g], 8, 128);
+        knob[DPAGE_MOD][DM_INPUT] = input;
+        uint8_t f[8];
+        if (r.bytes(5, f, 8, 128))
+            for (int i = 0; i < 8; i++) fader[i] = f[i];  // not the volume (fader 9)
+        r.u8(6, nr_src, NUM_DUO_NR); r.u8(7, repeat, NUM_DUO_REP); r.s8(8, transpose, -1, 1);
+        r.flag(9, lf1); r.flag(10, sh_kbd); r.flag(11, sync); r.flag(12, sq1); r.flag(13, sq2); r.flag(14, porta);
+        r.u8(15, vcf_type, NUM_DUO_TYPES);
+        tap_hz = 0.0f;  // as load()
+    }
+    PS_COLD(recall_saved) void recall_saved(int i) {
+        if (ps_saved(i)) recall_fields(ps_reader(i));
+    }
     void apply_preset(int i) {
         preset = i;
         load(kDPresets[i]);
+        recall_saved(i);
         reanchor_all();
         push_event(DEV_PRESET, (uint8_t)i);
+    }
+    // A preset pad: recall, or with Device Lock held save the panel there,
+    // with Device Select give the slot its built-in back.
+    PS_COLD(preset_pad) void preset_pad(int i) {
+        const int g = psg.take(ticks);
+        if (g == PSG_SAVE) {
+            if (ps_save(*this, i)) preset = i;
+            return;
+        }
+        if (g == PSG_RESTORE) ps_clear(i);
+        apply_preset(i);
     }
 
     void init() {
@@ -328,6 +372,8 @@ struct DuoCtl {
         preset = 0;
         knob[DPAGE_MOD][DM_INPUT] = 0;  // the input is off at power-on
         load(kDPresets[0]);
+        recall_saved(0);
+        psg.init();
         fader[DF_VOL] = kDVolumeInit;
         for (int g = 0; g < NUM_DPAGES; g++)
             for (int k = 0; k < 8; k++) {
@@ -468,7 +514,7 @@ struct DuoCtl {
         const int i = Launchkey::pad_index(n);
         if (i < 0) return;
         if (i < 8) {
-            if (!pressure && v > 0) apply_preset(i);
+            if (!pressure && v > 0) preset_pad(i);
             return;
         }
         perf[i - 8] = d_unit(v);  // strike sets the amount, pressure then follows
@@ -506,6 +552,8 @@ struct DuoCtl {
             on_pad(d1, 0, false);
         } else if (type == 0xA0 && ch == 9) {
             on_pad(d1, d2, true);
+        } else if (type == 0xB0 && ch == 15 && psg.cc(d1, d2, ticks)) {
+            // Device Select / Lock, press and release: armed for a preset pad
         } else if (type == 0xB0 && ch == 15 && d2 > 0) {
             switch (d1) {
             case 102: step_transpose(-1); break;  // track <
@@ -515,7 +563,7 @@ struct DuoCtl {
             case 74: dice(); break;               // Capture MIDI
             case 76: on_tap(); break;             // Click
             case 77: apply_preset(0); push_event(DEV_RESET, 0); break;  // Undo
-            case 51: case 52: case 104: case 105: case 106: case 107:  // free (106 + 107: the patch switch)
+            case 104: case 105: case 106: case 107:  // free (106 + 107: the patch switch)
             case 75: case 116: case 117: break;   // Quantise, Stop, Record
             default: unmapped(ch, d1, d2);
             }

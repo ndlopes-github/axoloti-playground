@@ -26,7 +26,7 @@ Channels are 1-based.
 | Track ◄ ► | ch 16 CC 102 / 103 | |
 | Buttons left of the pads (upper ▲, lower ▼) | ch 16 CC 106 / 107 | 107 observed. The Programmer's Reference figure (p. 5) puts 107 on the lower ▼ button, against the conjecture in CLAUDE.md that it is the upper one (not settled by a log). Since 2026-12-01 they only switch patches (hold both + top pad). |
 | Buttons right of the pads (upper, lower) | ch 16 CC 104 / 105 | not observed |
-| Device Select / Device Lock (right of the knobs) | ch 16 CC 51 / 52 | observed 2026-11-04 as the page buttons (freak log: "knob page ... (CC 51/52)"); the MK3 reference image shows 51/52 right of the pots. Free since 2026-12-01: the pot modes are the pages. |
+| Device Select / Device Lock (right of the knobs) | ch 16 CC 51 / 52 | observed 2026-11-04 as the page buttons (freak log: "knob page ... (CC 51/52)"); the MK3 reference image shows 51/52 right of the pots. Free 2026-12-01 to 2026-12-07 (the pot modes are the pages); since 2026-12-07 held + a preset pad: Lock saves the panel there, Select gives the preset its built-in back (`lib/preset_store.h`; groove: + NEXT PRESET; not dexed). Release value 0 assumed, not yet logged (a 3 s cap bounds the armed time). |
 | ? | ch 1 program change, incrementing 1 → 66 | some button, not yet identified |
 
 Button numbers come from Novation's *Launchkey [MK3] Programmer's Reference Guide* v1,

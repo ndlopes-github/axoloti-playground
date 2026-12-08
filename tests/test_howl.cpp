@@ -21,6 +21,7 @@
 #include "../lib/howl_ctl.h"
 #include "click_metric.h"
 #include "howl_ctl_ref.h"
+#include "preset_test.h"
 
 using namespace freak;
 
@@ -761,6 +762,156 @@ static void test_ctl_equivalence() {
     CHECK(diffs == 0, "the controller's buses differ from the frozen copy's in %ld ticks (first %ld)", diffs, first);
 }
 
+// Saved presets (lib/preset_store.h): the gesture over MIDI, the round trip
+// of random panels (key gestures, NEW SEED and DICE included), and
+// coverage: preset i's records saved in slot j make a pad on j publish what
+// preset i publishes, tick for tick over 0.2 s (DRONE, the motion wave and
+// the envelope move the buses; a field load() sets but the records miss
+// would show).
+static void h_lock(HowlCtl &c, int v) { c.midi(0xBF, 52, (uint8_t)v); }
+static void h_select(HowlCtl &c, int v) { c.midi(0xBF, 51, (uint8_t)v); }
+static void h_top_pad(HowlCtl &c, int k) {
+    const uint8_t n = (uint8_t)(k < 4 ? 40 + k : 44 + k);
+    c.midi(0x99, n, 100); c.midi(0x89, n, 0); c.tick();
+}
+static uint64_t h_fnv(uint64_t h, const void *p, size_t n) {
+    for (size_t i = 0; i < n; i++) h = (h ^ ((const uint8_t *)p)[i]) * 1099511628211ull;
+    return h;
+}
+static uint64_t h_run(HowlCtl &c, int ticks) {  // the buses, tick by tick
+    uint64_t h = 1469598103934665603ull;
+    for (int t = 0; t < ticks; t++) {
+        c.tick();
+        h = h_fnv(h, &hbus(), sizeof(HowlBus));
+        h = h_fnv(h, &bus(), sizeof(Bus));
+    }
+    return h;
+}
+static std::vector<uint8_t> h_panel(HowlCtl &c) {  // the records, then the tuning and level published
+    uint8_t buf[kPsSlotBytes];
+    const PsReader r = pstest::records(c, buf, sizeof buf);
+    std::vector<uint8_t> v(r.rec, r.rec + r.used);
+    c.publish();
+    const uint8_t *p = (const uint8_t *)hbus().P.hz;
+    v.insert(v.end(), p, p + sizeof(hbus().P.hz));
+    p = (const uint8_t *)&hbus().P.level;
+    v.insert(v.end(), p, p + sizeof(float));
+    return v;
+}
+static void test_saved_presets() {
+    HowlCtl &c = g_c;
+    pstest::ready();
+    c.init();
+    const uint32_t nrec = pstest::record_bytes(c);
+    CHECK(nrec <= kPsSlotBytes - 2, "howl records %u bytes, slot %u", nrec, kPsSlotBytes - 2);
+    const int T = 600;
+    uint64_t want[kNumHPresets];
+    for (int i = 0; i < kNumHPresets; i++) {
+        pstest::ready();
+        c.init();
+        c.apply_preset(i);
+        want[i] = h_run(c, T);
+    }
+    int bad = 0;
+    for (int i = 0; i < kNumHPresets; i++)
+        for (int j = 0; j < kNumHPresets; j++) {
+            pstest::ready();
+            c.init();
+            c.apply_preset(i);
+            ps_save(c, j);
+            c.init();
+            c.apply_preset(j);
+            if (h_run(c, T) != want[i]) bad++;
+        }
+    CHECK(bad == 0, "%d of 64 pairs: preset i's records in slot j do not publish preset i", bad);
+    // random panels: save with the gesture, play another preset, recall
+    pstest::ready();
+    c.init();
+    uint32_t seed = 53;
+    auto rnd = [&seed]() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return seed; };
+    static const uint8_t cc16s[] = {102, 103, 74, 77};
+    bad = 0;
+    int keyed = 0, seeded = 0;
+    for (int it = 0; it < 300; it++) {
+        for (int m = 0; m < 12; m++) {
+            const uint32_t x = rnd() % 7, v = rnd() % 128;
+            if (x == 0) c.midi(0xB0, (uint8_t)(21 + rnd() % 8), (uint8_t)v);        // SOUND
+            else if (x == 1) c.midi(0xB0, (uint8_t)(41 + rnd() % 8), (uint8_t)v);   // NET
+            else if (x == 2) c.midi(0xB0, (uint8_t)(51 + rnd() % 8), (uint8_t)v);   // FX
+            else if (x == 3) c.midi(0xB0, (uint8_t)(71 + rnd() % 8), (uint8_t)v);   // faders 1-8
+            else if (x == 4) c.midi(0xB0, (uint8_t)(11 + rnd() % 8), 127);          // buttons 1-8
+            else if (x == 5) c.midi(0xBF, cc16s[rnd() % 4], 127);
+            else {  // a key gesture of 1 to 4 keys
+                const int n = 1 + (int)(rnd() % 4);
+                int keys[4];
+                for (int k = 0; k < n; k++) { keys[k] = 30 + (int)(rnd() % 70); c.midi(0x90, (uint8_t)keys[k], 90); }
+                c.tick();
+                for (int k = 0; k < n; k++) c.midi(0x80, (uint8_t)keys[k], 0);
+            }
+            c.tick();
+        }
+        if (c.nchord > 0) keyed++;
+        if (c.seed != 0x5EED0001u) seeded++;
+        const int k = (int)(rnd() % 8), j = (int)((k + 1 + rnd() % 7) % 8);
+        const std::vector<uint8_t> w = h_panel(c);
+        const uint32_t w0 = pstore().want, s0 = c.seed;
+        float T0[NUM_HTOP][kHCh][kHCh];
+        std::memcpy(T0, c.T, sizeof T0);
+        h_lock(c, 127); h_top_pad(c, k); h_lock(c, 0); c.tick();
+        if (h_panel(c) != w || c.preset != k || pstore().want != w0 + 1 || !ps_saved(k)) bad++;
+        h_top_pad(c, j);
+        c.new_seed();  // a later NEW SEED must not reach the save
+        h_top_pad(c, k);
+        if (h_panel(c) != w || c.preset != k || c.seed != s0 || std::memcmp(T0, c.T, sizeof T0) != 0) bad++;
+    }
+    CHECK(bad == 0, "random panels: %d of 300 saves or recalls differ", bad);
+    CHECK(keyed > 100 && seeded > 100, "random panels: only %d tuned by keys, %d seeded", keyed, seeded);
+    // a released Lock, and one held over 3 s, recall instead
+    const uint32_t w0 = pstore().want;
+    h_lock(c, 127); h_lock(c, 0); h_top_pad(c, 2);
+    CHECK(pstore().want == w0 && c.preset == 2, "a released Lock saved");
+    h_lock(c, 127);
+    for (uint32_t t = 0; t <= kPsArmTicks + 1; t++) c.tick();
+    h_top_pad(c, 3);
+    CHECK(pstore().want == w0 && c.preset == 3, "Lock armed after 3 s");
+    // Select + pad: the built-in back, and heard at once
+    std::vector<uint8_t> builtin;
+    {
+        pstest::absent();
+        c.init();
+        c.apply_preset(4);
+        builtin = h_panel(c);
+        pstest::ready();
+        c.init();
+    }
+    cc(c, 0, 27, 5);                      // SOUND knob 7 (cutoff) jumps at power-on
+    h_lock(c, 127); h_top_pad(c, 4); h_lock(c, 0); c.tick();
+    CHECK(ps_saved(4), "slot 5 not saved");
+    h_top_pad(c, 0);
+    h_select(c, 127); h_top_pad(c, 4); h_select(c, 0); c.tick();
+    CHECK(!ps_saved(4) && h_panel(c) == builtin && c.preset == 4, "Select + pad: not the built-in");
+    // power-on and Undo (the hard reset) recall a saved preset 1, with its notes and seed
+    cc(c, 0, 27, 9);
+    c.midi(0x90, 41, 90); c.midi(0x90, 46, 90); c.tick(); c.midi(0x80, 41, 0); c.midi(0x80, 46, 0); c.tick();
+    cc(c, 0, 12, 127);                    // NEW SEED
+    h_lock(c, 127); h_top_pad(c, 0); h_lock(c, 0); c.tick();
+    const std::vector<uint8_t> w = h_panel(c);
+    c.init();
+    CHECK(h_panel(c) == w && c.note[0] == 41 && c.note[1] == 46 && c.seed != 0x5EED0001u, "power-on is not the saved preset 1");
+    h_top_pad(c, 5);
+    c.midi(0xBF, 77, 127); c.tick();
+    CHECK(h_panel(c) == w, "Undo is not the saved preset 1");
+    // no store: the gesture does nothing
+    pstest::absent();
+    c.init();
+    const std::vector<uint8_t> w2 = h_panel(c);
+    h_lock(c, 127); h_top_pad(c, 6); h_lock(c, 0); c.tick();
+    CHECK(h_panel(c) == w2 && c.preset == 0 && !ps_saved(6), "without a store the gesture acted");
+    pstest::absent();
+    std::printf("saved presets: records %u bytes; 64 preset pairs publish alike for 0.2 s; 300 random panels (%d keyed, %d seeded) kept\n",
+                nrec, keyed, seeded);
+}
+
 int main() {
     test_helpers();
     test_clicks();
@@ -778,6 +929,7 @@ int main() {
     test_presets();
     test_reset();
     test_ctl();
+    test_saved_presets();
     if (failures) {
         std::printf("%d failure(s)\n", failures);
         return 1;

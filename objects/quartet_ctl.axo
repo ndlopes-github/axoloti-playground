@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="quartet_ctl" uuid="ad093567-352c-4783-b4de-32e97602f929">
-      <sDescription>Launchkey 49 MK3 control hub for the quartet patch (a four-voice analog-style polysynth), on the common ground of every patch: keys with POLY and UNISON (bottom pads 6, 7), HOLD (Play), VCA GATE (Stop); knob pages are the Launchkey's pot modes, 1 SOUND (LFO RATE, VCF&lt;LFO, VCO&lt;LFO, VCA&lt;LFO, LFO DELAY, ENV-&gt;VCF, CUTOFF, RESONANCE) and 2-3 MOD, with pickup; faders ATTACK, DECAY, SUSTAIN, RELEASE, HPF, INPUT, DETUNE, PORTAMENTO, volume; fader buttons (each press acts) WAVE (triangle, square, pulse 1-4, PWM, saw, off), SUB, LFO WAVE, NOISE, ENSEMBLE, KYBD, ENV POLARITY, PORTAMENTO (under its time fader), next preset; Track &lt; &gt; VCO range; top pads presets; bottom pad 8 S&amp;H on/off. It publishes on the bus quartet_voices reads. The mapping lives in lib/quartet_ctl.h. Use one per patch.</sDescription>
+      <sDescription>Launchkey 49 MK3 control hub for the quartet patch (a four-voice analog-style polysynth), on the common ground of every patch: keys with POLY and UNISON (bottom pads 6, 7), HOLD (Play), VCA GATE (Stop); knob pages are the Launchkey's pot modes, 1 SOUND (LFO RATE, VCF&lt;LFO, VCO&lt;LFO, VCA&lt;LFO, LFO DELAY, ENV-&gt;VCF, CUTOFF, RESONANCE) and 2-3 MOD, with pickup; faders ATTACK, DECAY, SUSTAIN, RELEASE, HPF, INPUT, DETUNE, PORTAMENTO, volume; fader buttons (each press acts) WAVE (triangle, square, pulse 1-4, PWM, saw, off), SUB, LFO WAVE, NOISE, ENSEMBLE, KYBD, ENV POLARITY, PORTAMENTO (under its time fader), next preset; Track &lt; &gt; VCO range; top pads presets; bottom pad 8 S&amp;H on/off; saved presets: Device Lock + a top pad keeps the panel as that preset on the SD card (/presets/quartet.bin), Device Select + a top pad gives it its built-in back (lib/preset_store.h). It publishes on the bus quartet_voices reads. The mapping lives in lib/quartet_ctl.h. Use one per patch.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>
@@ -46,12 +46,27 @@
                <string>4</string>
             </CEntries>
          </combo>
+         <combo name="presets">
+            <MenuEntries>
+               <string>saved on the SD card (/presets/quartet.bin)</string>
+               <string>built-in only</string>
+               <string>test file (/presets/_tquartet.bin)</string>
+            </MenuEntries>
+            <CEntries>
+               <string>"quartet"</string>
+               <string>0</string>
+               <string>"_tquartet"</string>
+            </CEntries>
+         </combo>
       </attribs>
       <includes>
          <include>../lib/quartet_ctl.h</include>
+         <include>../lib/preset_board.h</include>
       </includes>
-      <code.declaration><![CDATA[freak::QuartetCtl qc;]]></code.declaration>
-      <code.init><![CDATA[qc.init();
+      <code.declaration><![CDATA[freak::QuartetCtl qc;
+freak::PsBoard psb;  // saved presets (lib/preset_board.h)]]></code.declaration>
+      <code.init><![CDATA[psb.start(attr_presets);  // before qc.init(): it recalls a saved preset 1
+qc.init();
 if (attr_startpreset) qc.apply_preset(attr_startpreset);
 // test aids for -runTest: held keys, and the costliest settings
 if (attr_test == 1) qc.key_on(48);
@@ -59,7 +74,9 @@ if (attr_test >= 2) { qc.key_on(48); qc.key_on(52); qc.key_on(55); qc.key_on(59)
 if (attr_test >= 3) { qc.knob[freak::QPAGE_SOUND][freak::QK_RES] = 127; qc.knob[freak::QPAGE_SOUND][freak::QK_LPF] = 110; }
 if (attr_test == 4) { qc.sub = 2; qc.noise = true; qc.wave = freak::QWS_PWM; qc.ensemble = true; }
 qc.publish();]]></code.init>
+      <code.dispose><![CDATA[psb.stop();  // writes a pending save first]]></code.dispose>
       <code.krate><![CDATA[qc.tick();
+psb.report(qc.ticks);
 // Events to the patcher log, at most one per 64 ticks (the log keeps one
 // message per burst). No-op when no patcher is connected.
 if ((qc.ticks & 63) == 0) {

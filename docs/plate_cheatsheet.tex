@@ -97,8 +97,8 @@
   \knob{108}{CRACK}{\EX{PRESSURE}}{REV TIME}
   \knob{121.2}{BRIGHT}{\EX{GRIT}}{DIFFUSION}
   \knob{134.4}{RING}{\EX{FEED TONE}}{LOWPASS}
-  \btn{148}{65.5}{\FR{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
-  \btn{148}{58.5}{\FR{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
+  \btn{148}{65.5}{\textbf{BUILT-IN}\\[-0.4mm]\cc{Device Select}}{padc}{12}
+  \btn{148}{58.5}{\textbf{SAVE}\\[-0.4mm]\cc{Device Lock}}{padc}{12}
 
   % pads: top = presets, bottom = performance (while held, by pressure)
   \pad{0}{1}{\textbf{1} glass\\plate} \pad{1}{1}{\textbf{2} temple\\bell} \pad{2}{1}{\textbf{3} wood\\bars}
@@ -245,6 +245,7 @@ RING & the lowest partial's decay to \(-60\) dB: 0.15 -- 40 s. \\
 7 scraped wire & a stretched string scraped while held; stepping breath. \\
 8 chaos sculpture & a random object, rolled while held (13 per second), breathing; the delay on. \\
 \end{ctl}
+\textbf{Your own:} \textbf{Device Lock} held + a top pad: the panel becomes that preset, on the card (\texttt{/presets/plate.bin}); \textbf{Device Select} held + the pad: the built-in again.
 {\fontsize{7.8}{9.4}\selectfont\color{black!60}A preset sets the switches, the geometry, the three knob pages and
 faders 1--8; the volume stays. Presets are set from the parameter meanings, not yet tuned by ear.}
 \end{blk}
@@ -362,6 +363,7 @@ pads (Drum mode) & ch 10: top 40--43, 48--51 (presets); bottom 36--39, 44--47 (p
 PATCH pads: top / bottom & ch 15 / ch 14 notes 60--72, white keys \\
 \(\blacktriangleleft\) \(\blacktriangleright\) GEOMETRY (Track) & ch 16 CC 102 / 103 \\
 transport & ch 16 CC 74 DICE, 75 FREEZE, 76 TAP, 77 RESET, 115 HOLD, 116 DAMP; 117, 118 free \\
+Device Select / Lock & ch 16 CC 51 / 52 + a top pad: BUILT-IN / SAVE \\
 patch switch (both buttons left of the pads) & ch 16 CC 106 / 107 (107 held arms it) \\ \bottomrule
 \end{tabularx}}
 \end{blk}

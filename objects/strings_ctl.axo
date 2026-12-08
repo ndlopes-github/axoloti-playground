@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="strings_ctl" uuid="3f76c1a8-6cce-492a-b685-1426dd88f56d">
-      <sDescription>Launchkey 49 MK3 control hub for the strings patch (a divide-down string ensemble), on the common ground of every patch: keys (every key sounds, 12 at once with releases; HOLD on Play, the sustain pedal), knobs SOUND (pot mode 1: LFO RATE, VIBRATO, ENS DEPTH, ENS SPEED, SPLIT, ENV&gt;CUTOFF, CUTOFF, RESONANCE) and FX (pot modes 2 and 3: WIDTH, delay time, feedback, mix, reverb, reverb time, diffusion, low-pass), faders (key envelope A D S R, the sections BASS, CELLO, VIOLA, VIOLIN, volume), fader buttons (3 LFO WAVE, 5 BASS split/all, 6 KEY TRACK, 7 VELOCITY, 8 ENSEMBLE, 9 next preset; each press acts), Track &lt; &gt; the ensemble mode (SLOW, FULL, FAST), Click tap tempo (delay), Undo preset 1, top pads presets, bottom pads SWELL, DARK, VIBRATO, WIDE, DIVE, OCTAVE, THROW, BLOOM (while held, by pressure). It publishes on the buses strings_voices, fx_delay_st and fx_reverb read. The mapping lives in lib/strings_ctl.h; docs/strings_cheatsheet.pdf documents it. Use one per patch.</sDescription>
+      <sDescription>Launchkey 49 MK3 control hub for the strings patch (a divide-down string ensemble), on the common ground of every patch: keys (every key sounds, 12 at once with releases; HOLD on Play, the sustain pedal), knobs SOUND (pot mode 1: LFO RATE, VIBRATO, ENS DEPTH, ENS SPEED, SPLIT, ENV&gt;CUTOFF, CUTOFF, RESONANCE) and FX (pot modes 2 and 3: WIDTH, delay time, feedback, mix, reverb, reverb time, diffusion, low-pass), faders (key envelope A D S R, the sections BASS, CELLO, VIOLA, VIOLIN, volume), fader buttons (3 LFO WAVE, 5 BASS split/all, 6 KEY TRACK, 7 VELOCITY, 8 ENSEMBLE, 9 next preset; each press acts), Track &lt; &gt; the ensemble mode (SLOW, FULL, FAST), Click tap tempo (delay), Undo preset 1, top pads presets, bottom pads SWELL, DARK, VIBRATO, WIDE, DIVE, OCTAVE, THROW, BLOOM (while held, by pressure); saved presets: Device Lock + a top pad keeps the panel as that preset on the SD card (/presets/strings.bin), Device Select + a top pad gives it its built-in back (lib/preset_store.h). It publishes on the buses strings_voices, fx_delay_st and fx_reverb read. The mapping lives in lib/strings_ctl.h; docs/strings_cheatsheet.pdf documents it. Use one per patch.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>
@@ -52,12 +52,27 @@
                <string>6</string>
             </CEntries>
          </combo>
+         <combo name="presets">
+            <MenuEntries>
+               <string>saved on the SD card (/presets/strings.bin)</string>
+               <string>built-in only</string>
+               <string>test file (/presets/_tstrings.bin)</string>
+            </MenuEntries>
+            <CEntries>
+               <string>"strings"</string>
+               <string>0</string>
+               <string>"_tstrings"</string>
+            </CEntries>
+         </combo>
       </attribs>
       <includes>
          <include>../lib/strings_ctl.h</include>
+         <include>../lib/preset_board.h</include>
       </includes>
-      <code.declaration><![CDATA[freak::StringsCtl sc;]]></code.declaration>
-      <code.init><![CDATA[sc.init();
+      <code.declaration><![CDATA[freak::StringsCtl sc;
+freak::PsBoard psb;  // saved presets (lib/preset_board.h)]]></code.declaration>
+      <code.init><![CDATA[psb.start(attr_presets);  // before sc.init(): it recalls a saved preset 1
+sc.init();
 if (attr_startpreset) sc.apply_preset(attr_startpreset);
 // test aids for -runTest: held keys, and the costliest settings
 if (attr_test == 1) { sc.key_on(48); sc.key_on(51); sc.key_on(55); sc.key_on(58); }
@@ -75,7 +90,9 @@ if (attr_test == 3 || attr_test == 6) {
 }
 if (attr_test == 3 || attr_test == 5) sc.delay_on = true;
 sc.publish();]]></code.init>
+      <code.dispose><![CDATA[psb.stop();  // writes a pending save first]]></code.dispose>
       <code.krate><![CDATA[sc.tick();
+psb.report(sc.ticks);
 // Events to the patcher log, at most one per 64 ticks (the log keeps one
 // message per burst). No-op when no patcher is connected.
 if ((sc.ticks & 63) == 0) {

@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "../lib/dream_ctl.h"
+#include "preset_test.h"
 
 using namespace freak;
 
@@ -448,6 +449,153 @@ static void render_ctl(double seconds, std::vector<float> &L, std::vector<float>
     }
 }
 
+// Saved presets (lib/preset_store.h): the gesture over MIDI, the round trip
+// of random panels, and coverage: preset i's records saved in slot j make a
+// pad on j play what preset i plays from its start, bus for bus over 2 s
+// (the generator restarts from the saved seed and harmony; a field load()
+// sets but the records miss would show).
+static void lock(int v) { dc.midi(0xBF, 52, (uint8_t)v); }
+static void select_(int v) { dc.midi(0xBF, 51, (uint8_t)v); }
+static int top_pad_note(int k) { return k < 4 ? 40 + k : 44 + k; }
+static void top_pad(int k) { pad(top_pad_note(k)); }
+static uint64_t fnv(uint64_t h, const void *p, size_t n) {
+    for (size_t i = 0; i < n; i++) h = (h ^ ((const uint8_t *)p)[i]) * 1099511628211ull;
+    return h;
+}
+static uint64_t dream_run(int ticks) {  // the buses, tick by tick
+    uint64_t h = 1469598103934665603ull;
+    for (int t = 0; t < ticks; t++) {
+        dc.tick();
+        h = fnv(h, &dbus(), sizeof(DreamBus));
+        h = fnv(h, &bus(), sizeof(Bus));
+    }
+    return h;
+}
+static std::vector<uint8_t> dream_panel() {  // the records, then the published parameters
+    uint8_t buf[kPsSlotBytes];
+    const PsReader r = pstest::records(dc, buf, sizeof buf);
+    std::vector<uint8_t> v(r.rec, r.rec + r.used);
+    dc.publish();
+    const uint8_t *p = (const uint8_t *)&dbus().P;
+    v.insert(v.end(), p, p + sizeof(DreamParams));
+    p = (const uint8_t *)&bus();
+    v.insert(v.end(), p, p + sizeof(Bus));
+    return v;
+}
+static void test_saved_presets() {
+    pstest::ready();
+    dc.init();
+    const uint32_t nrec = pstest::record_bytes(dc);
+    CHECK(nrec <= kPsSlotBytes - 2, "dream records %u bytes, slot %u", nrec, kPsSlotBytes - 2);
+    const int T = 6000;  // 2 s: the first note comes after about 0.4 s
+    uint64_t want[kNumDPresets];
+    for (int i = 0; i < kNumDPresets; i++) {
+        pstest::ready();
+        dc.init();
+        dc.apply_preset(i);
+        want[i] = dream_run(T);
+    }
+    int bad = 0, silent = 0;
+    for (int i = 0; i < kNumDPresets; i++)
+        for (int j = 0; j < kNumDPresets; j++) {
+            pstest::ready();
+            dc.init();
+            dc.apply_preset(i);
+            ps_save(dc, j);
+            dc.init();
+            dc.apply_preset(j);
+            if (dream_run(T) != want[i]) bad++;
+            bool any = false;
+            for (int v = 0; v < kDVoices; v++) any = any || dc.s_trig[v] != 0;
+            if (!any) silent++;
+        }
+    CHECK(bad == 0, "%d of 64 pairs: preset i's records in slot j do not play preset i", bad);
+    CHECK(silent == 0, "%d of 64 runs struck no note: the coverage saw no notes", silent);
+    // random panels: save with the gesture, play another preset, recall
+    pstest::ready();
+    dc.init();
+    uint32_t seed = 77;
+    auto rnd = [&seed]() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return seed; };
+    static const uint8_t cc16s[] = {102, 103, 74, 77};
+    bad = 0;
+    int chords = 0, diced = 0;
+    for (int it = 0; it < 300; it++) {
+        for (int m = 0; m < 12; m++) {
+            const uint32_t x = rnd() % 7, v = rnd() % 128;
+            if (x == 0) dc.midi(0xB0, (uint8_t)(21 + rnd() % 8), (uint8_t)v);        // SOUND
+            else if (x == 1) dc.midi(0xB0, (uint8_t)(41 + rnd() % 8), (uint8_t)v);   // GEN
+            else if (x == 2) dc.midi(0xB0, (uint8_t)(51 + rnd() % 8), (uint8_t)v);   // FX
+            else if (x == 3) dc.midi(0xB0, (uint8_t)(71 + rnd() % 8), (uint8_t)v);   // faders 1-8
+            else if (x == 4) dc.midi(0xB0, (uint8_t)(11 + rnd() % 8), 127);          // buttons 1-8
+            else if (x == 5) dc.midi(0xBF, cc16s[rnd() % 4], 127);
+            else {  // a key gesture: one key (a scale) or a chord
+                const int n = 1 + (int)(rnd() % 3), base = 48 + (int)(rnd() % 12);
+                for (int k = 0; k < n; k++) dc.midi(0x90, (uint8_t)(base + 4 * k), 90);
+                dc.tick();
+                for (int k = 0; k < n; k++) dc.midi(0x80, (uint8_t)(base + 4 * k), 0);
+            }
+            dc.tick();
+        }
+        if (!dc.harmony_is_scale) chords++;
+        if (dc.dice_count) diced++;
+        const int k = (int)(rnd() % 8), j = (int)((k + 1 + rnd() % 7) % 8);
+        const std::vector<uint8_t> w = dream_panel();
+        const uint16_t mask = dc.harmony_mask();
+        const uint32_t lseed = dc.loop_seed();
+        const uint32_t w0 = pstore().want;
+        lock(127); top_pad(k); lock(0); dc.tick();
+        if (dream_panel() != w || dc.preset != k || pstore().want != w0 + 1 || !ps_saved(k)) bad++;
+        top_pad(j);
+        top_pad(k);
+        if (dream_panel() != w || dc.gen.mask != mask || dc.loop_seed() != lseed || dc.preset != k) bad++;
+    }
+    CHECK(bad == 0, "random panels: %d of 300 saves or recalls differ", bad);
+    CHECK(chords > 30 && diced > 30, "random panels: only %d chords, %d diced", chords, diced);
+    // a released Lock, and one held over 3 s, recall instead
+    const uint32_t w0 = pstore().want;
+    lock(127); lock(0); top_pad(2);
+    CHECK(pstore().want == w0 && dc.preset == 2, "a released Lock saved");
+    lock(127);
+    for (uint32_t t = 0; t <= kPsArmTicks + 1; t++) dc.tick();
+    top_pad(3);
+    CHECK(pstore().want == w0 && dc.preset == 3, "Lock armed after 3 s");
+    // Select + pad: the built-in back, and heard at once
+    std::vector<uint8_t> builtin;
+    {
+        pstest::absent();
+        dc.init();
+        dc.apply_preset(4);
+        builtin = dream_panel();
+        pstest::ready();
+        dc.init();
+    }
+    cc1(27, 5);                           // SOUND knob 7 (cutoff) jumps at power-on
+    lock(127); top_pad(4); lock(0); dc.tick();
+    CHECK(ps_saved(4), "slot 5 not saved");
+    top_pad(0);
+    select_(127); top_pad(4); select_(0); dc.tick();
+    CHECK(!ps_saved(4) && dream_panel() == builtin && dc.preset == 4, "Select + pad: not the built-in");
+    // power-on and Undo recall a saved preset 1
+    cc1(27, 9);
+    kon(50); kon(53); koff(50); koff(53);  // a chord, saved with it
+    lock(127); top_pad(0); lock(0); dc.tick();
+    const std::vector<uint8_t> w = dream_panel();
+    dc.init();
+    CHECK(dream_panel() == w && !dc.harmony_is_scale, "power-on is not the saved preset 1");
+    top_pad(5);
+    cc16(77);
+    CHECK(dream_panel() == w, "Undo is not the saved preset 1");
+    // no store: the gesture does nothing
+    pstest::absent();
+    dc.init();
+    const std::vector<uint8_t> w2 = dream_panel();
+    lock(127); top_pad(6); lock(0); dc.tick();
+    CHECK(dream_panel() == w2 && dc.preset == 0 && !ps_saved(6), "without a store the gesture acted");
+    pstest::absent();
+    std::printf("saved presets: records %u bytes; 64 preset pairs played alike for 2 s; 300 random panels (%d chords, %d diced) kept\n",
+                nrec, chords, diced);
+}
+
 static void test_presets() {
     for (int p = 0; p < kNumDPresets; p++) {
         dc.init();
@@ -527,6 +675,7 @@ int main() {
     test_generator();
     test_keys();
     test_controls();
+    test_saved_presets();
     test_no_stuck();
     test_engine();
     test_presets();

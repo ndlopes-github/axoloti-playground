@@ -45,6 +45,10 @@
 //   fader buttons (each press acts) mute kick, snare, hats, percussion,
 //                 chords; sub oscillator; velocity -> cutoff; chorus (off,
 //                 I, II, I+II); next synth preset
+//   Device Lock / Select (ch 16 CC 52 / 51) + NEXT PRESET: the synth
+//                 preset as the panel has it saved into the current slot on
+//                 the SD card / the current slot's built-in back
+//                 (preset_store.h)
 //   track < >     <: the wave (saw, triangle, pulse, sine); >: how far the
 //                 LFO moves its shape (0-3). Synth presets: NEXT PRESET (the
 //                 PATCH pad mode's bottom row loads patches 9-16 now).
@@ -234,6 +238,7 @@ struct GrooveCtl {
     volatile uint8_t rhead, rtail;
     Event events[kEventQueue];
     uint8_t ev_head, ev_count;
+    PsGesture psg;               // Device Lock / Select + NEXT PRESET (preset_store.h)
 
     void push_event(uint8_t type, uint8_t a, uint8_t b, uint8_t c) {
         if (ev_count == kEventQueue) return;
@@ -273,10 +278,47 @@ struct GrooveCtl {
         fanchor_phys[f] = fphys_known[f] ? fphys[f] : -1;
         fanchor_val[f] = fader[f];
     }
-    void apply_preset(int i) {
+    // Saved synth presets (preset_store.h): what load_preset() sets, as the
+    // panel has it. decay and the sustain levels have no control: a save
+    // keeps the values the current preset gave them. Not saved: the other
+    // pages, the faders, the mutes (the loop's, not the synth's).
+    // Tags (never reused): 1 the SYNTH knob page, 2 decay, 3 wave, 4 shape
+    // level, 5-6 amp and filter sustain, 7 sub, 8 velocity > cutoff, 9 chorus.
+    PS_COLD(gv_save_fields) void save_fields(PsWriter &w) const {
+        w.raw(1, knob[GV_SYNTH], 8);
+        w.u8(2, decay); w.u8(3, osc); w.u8(4, mod); w.u8(5, amp_s); w.u8(6, flt_s);
+        w.u8(7, sub); w.u8(8, velcut); w.u8(9, chorus);
+    }
+    PS_COLD(gv_recall_fields) void recall_fields(const PsReader &r) {
+        r.bytes(1, knob[GV_SYNTH], 8, 128);
+        r.u8(2, decay, 128); r.u8(3, osc, NUM_OSC); r.u8(4, mod, 4); r.u8(5, amp_s, 128); r.u8(6, flt_s, 128);
+        r.flag(7, sub); r.flag(8, velcut); r.u8(9, chorus, 4);
+    }
+    PS_COLD(gv_recall_saved) void recall_saved(int i) {
+        if (ps_saved(i)) recall_fields(ps_reader(i));
+    }
+    // (handle() runs in tick(), on the DSP thread, where the store changes.)
+    PS_COLD(gv_apply_preset) void apply_preset(int i) {
         load_preset(i);
+        recall_saved(i);
         if (page == GV_SYNTH) reanchor_knobs(GV_SYNTH);
         push_event(GEV_SYNTHPRESET, (uint8_t)i, 0, 0);
+    }
+    // NEXT PRESET (fader button 9): the next synth preset; with Device Lock
+    // armed the panel's synth preset saved into the current slot, with Device
+    // Select the current slot's built-in back (neither steps on).
+    PS_COLD(gv_preset_button) void preset_button() {
+        const int g = psg.take(ticks);
+        if (g == PSG_SAVE) {
+            ps_save(*this, preset);
+            return;
+        }
+        if (g == PSG_RESTORE) {
+            ps_clear(preset);
+            apply_preset(preset);
+            return;
+        }
+        apply_preset((preset + 1) % kNumSynthPresets);
     }
 
     void init() {
@@ -298,6 +340,8 @@ struct GrooveCtl {
             fphys_known[f] = false;
         }
         load_preset(0);
+        recall_saved(0);  // power-on: synth preset 1 as saved
+        psg.init();
         for (int pg = 0; pg < NUM_GVPAGES; pg++)
             for (int k = 0; k < 8; k++) anchor_val[pg][k] = knob[pg][k];
         for (int f = 0; f < NUM_GFADERS; f++) fanchor_val[f] = fader[f];
@@ -363,7 +407,7 @@ struct GrooveCtl {
         case GB_SUB: sub = !sub; break;
         case GB_VELCUT: velcut = !velcut; break;
         case GB_CHORUS: chorus = (chorus + 1) % 4; push_event(GEV_CHORUS, (uint8_t)chorus, 0, 0); break;
-        case GB_PRESET: apply_preset((preset + 1) % kNumSynthPresets); break;
+        case GB_PRESET: preset_button(); break;
         }
     }
     void set_page(int p, uint8_t src) {
@@ -547,6 +591,7 @@ struct GrooveCtl {
         else if (ch == 15 && type == 0xB0) {
             if (d1 == 104) { mod_style = d2 > 0; return; }   // held: modifiers
             if (d1 == 105) { mod_erase = d2 > 0; return; }
+            if (psg.cc(d1, d2, ticks)) return;  // Device Select / Lock, press and release: armed for NEXT PRESET
             if (d2 == 0) return;
             switch (d1) {
             case 102: osc = (osc + 1) % NUM_OSC; push_event(GEV_OSC, (uint8_t)osc, (uint8_t)mod, 0); break;  // <: the wave

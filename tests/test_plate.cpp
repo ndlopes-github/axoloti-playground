@@ -20,6 +20,7 @@
 #include <vector>
 
 #include "../lib/plate_ctl.h"
+#include "preset_test.h"
 
 using namespace freak;
 
@@ -455,6 +456,141 @@ static void test_determinism() {
     CHECK(a == b && ra == rb, "two runs differ");
 }
 
+// Saved presets (lib/preset_store.h): the gesture over MIDI, the round trip
+// of random panels (DICE included: the object's seed is kept), and
+// coverage: preset i's records saved in slot j make a pad on j publish
+// preset i's buses (a field load() sets but the records miss would show).
+static void pl_lock(int v) { pc.midi(0xBF, 52, (uint8_t)v); }
+static void pl_select(int v) { pc.midi(0xBF, 51, (uint8_t)v); }
+static void pl_top_pad(int k) {
+    const uint8_t n = (uint8_t)(k < 4 ? 40 + k : 44 + k);
+    pc.midi(0x99, n, 100); pc.midi(0x89, n, 0); pc.tick();
+}
+static std::vector<uint8_t> pl_panel() {  // the records, then the buses
+    uint8_t buf[kPsSlotBytes];
+    const PsReader r = pstest::records(pc, buf, sizeof buf);
+    std::vector<uint8_t> v(r.rec, r.rec + r.used);
+    pc.publish();
+    const uint8_t *p = (const uint8_t *)&plbus();
+    v.insert(v.end(), p, p + sizeof(PlateBus));
+    p = (const uint8_t *)&bus();
+    v.insert(v.end(), p, p + sizeof(Bus));
+    return v;
+}
+static std::vector<uint8_t> pl_buses() {
+    std::vector<uint8_t> v;
+    const uint8_t *p = (const uint8_t *)&plbus();
+    v.insert(v.end(), p, p + sizeof(PlateBus));
+    p = (const uint8_t *)&bus();
+    v.insert(v.end(), p, p + sizeof(Bus));
+    return v;
+}
+static void test_saved_presets() {
+    pstest::ready();
+    pc.init();
+    const uint32_t nrec = pstest::record_bytes(pc);
+    CHECK(nrec <= kPsSlotBytes - 2, "plate records %u bytes, slot %u", nrec, kPsSlotBytes - 2);
+    std::vector<uint8_t> want[kNumPlPresets];
+    for (int i = 0; i < kNumPlPresets; i++) {
+        pstest::ready();
+        pc.init();
+        pc.apply_preset(i);
+        pc.tick();
+        want[i] = pl_buses();
+    }
+    int bad = 0;
+    for (int i = 0; i < kNumPlPresets; i++)
+        for (int j = 0; j < kNumPlPresets; j++) {
+            pstest::ready();
+            pc.init();
+            pc.apply_preset(i);
+            ps_save(pc, j);
+            pc.init();
+            pc.apply_preset(j);
+            pc.tick();
+            if (pl_buses() != want[i]) bad++;
+        }
+    CHECK(bad == 0, "%d of 64 pairs: preset i's records in slot j do not publish preset i", bad);
+    // random panels: save with the gesture, play another preset, recall
+    pstest::ready();
+    pc.init();
+    uint32_t seed = 31;
+    auto rnd = [&seed]() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return seed; };
+    static const uint8_t cc16s[] = {102, 103, 74, 77};
+    bad = 0;
+    int diced = 0;
+    for (int it = 0; it < 300; it++) {
+        for (int m = 0; m < 12; m++) {
+            const uint32_t x = rnd() % 6, v = rnd() % 128;
+            if (x == 0) pc.midi(0xB0, (uint8_t)(21 + rnd() % 8), (uint8_t)v);        // SOUND
+            else if (x == 1) pc.midi(0xB0, (uint8_t)(41 + rnd() % 8), (uint8_t)v);   // OBJECT
+            else if (x == 2) pc.midi(0xB0, (uint8_t)(51 + rnd() % 8), (uint8_t)v);   // FX
+            else if (x == 3) { static const uint8_t fs[7] = {71, 72, 73, 74, 75, 77, 78}; pc.midi(0xB0, fs[rnd() % 7], (uint8_t)v); }  // faders 1-8 but INPUT
+            else if (x == 4) pc.midi(0xB0, (uint8_t)(11 + rnd() % 8), 127);          // buttons 1-8
+            else pc.midi(0xBF, cc16s[rnd() % 4], 127);
+            pc.tick();
+        }
+        if (pc.seed != 1) diced++;
+        const int k = (int)(rnd() % 8), j = (int)((k + 1 + rnd() % 7) % 8);
+        const std::vector<uint8_t> w = pl_panel();
+        const uint32_t w0 = pstore().want;
+        pl_lock(127); pl_top_pad(k); pl_lock(0); pc.tick();
+        if (pl_panel() != w || pc.preset != k || pstore().want != w0 + 1 || !ps_saved(k)) bad++;
+        pl_top_pad(j);
+        pl_top_pad(k);
+        if (pl_panel() != w || pc.preset != k) bad++;
+    }
+    CHECK(bad == 0, "random panels: %d of 300 saves or recalls differ", bad);
+    CHECK(diced > 100, "random panels: only %d with a diced seed", diced);
+    // INPUT is not saved: a recall closes it, as every preset here does
+    pc.midi(0xB0, 76, 0); pc.midi(0xB0, 76, 127); pc.tick();  // through the pickup
+    CHECK(pc.fader[PF_INPUT] == 127, "the INPUT fader did not move");
+    pl_lock(127); pl_top_pad(1); pl_lock(0); pc.tick();
+    pl_top_pad(1);
+    CHECK(pc.fader[PF_INPUT] == kPlPresets[1].fader[PF_INPUT], "a saved preset kept the INPUT fader");
+    // a released Lock, and one held over 3 s, recall instead
+    const uint32_t w0 = pstore().want;
+    pl_lock(127); pl_lock(0); pl_top_pad(2);
+    CHECK(pstore().want == w0 && pc.preset == 2, "a released Lock saved");
+    pl_lock(127);
+    for (uint32_t t = 0; t <= kPsArmTicks + 1; t++) pc.tick();
+    pl_top_pad(3);
+    CHECK(pstore().want == w0 && pc.preset == 3, "Lock armed after 3 s");
+    // Select + pad: the built-in back, and heard at once
+    std::vector<uint8_t> builtin;
+    {
+        pstest::absent();
+        pc.init();
+        pc.apply_preset(4);
+        builtin = pl_panel();
+        pstest::ready();
+        pc.init();
+    }
+    pc.midi(0xB0, 27, 5); pc.tick();     // SOUND knob 7 (bright) jumps at power-on
+    pl_lock(127); pl_top_pad(4); pl_lock(0); pc.tick();
+    CHECK(ps_saved(4), "slot 5 not saved");
+    pl_top_pad(0);
+    pl_select(127); pl_top_pad(4); pl_select(0); pc.tick();
+    CHECK(!ps_saved(4) && pl_panel() == builtin && pc.preset == 4, "Select + pad: not the built-in");
+    // power-on and Undo recall a saved preset 1
+    pc.midi(0xB0, 27, 9); pc.midi(0xBF, 74, 127); pc.tick();  // and a diced object
+    pl_lock(127); pl_top_pad(0); pl_lock(0); pc.tick();
+    const std::vector<uint8_t> w = pl_panel();
+    pc.init();
+    CHECK(pl_panel() == w && pc.seed != 1, "power-on is not the saved preset 1");
+    pl_top_pad(5);
+    pc.midi(0xBF, 77, 127); pc.tick();
+    CHECK(pl_panel() == w, "Undo is not the saved preset 1");
+    // no store: the gesture does nothing
+    pstest::absent();
+    pc.init();
+    const std::vector<uint8_t> w2 = pl_panel();
+    pl_lock(127); pl_top_pad(6); pl_lock(0); pc.tick();
+    CHECK(pl_panel() == w2 && pc.preset == 0 && !ps_saved(6), "without a store the gesture acted");
+    pstest::absent();
+    std::printf("saved presets: records %u bytes; 64 preset pairs publish alike; 300 random panels (%d diced) kept\n", nrec, diced);
+}
+
 int main() {
     test_tables();
     test_tuning();
@@ -463,6 +599,7 @@ int main() {
     test_decay();
     test_bow_feed();
     test_ctl();
+    test_saved_presets();
     test_presets();
     test_bounds();
     test_determinism();

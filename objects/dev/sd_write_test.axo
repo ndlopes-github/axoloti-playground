@@ -1,0 +1,184 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="sd_write_test" uuid="835ac365-c890-4e3d-b0e6-da3ed44138d4">
+      <sDescription>Development aid for preset saving: the first patch code that writes to the SD card. 0.1 s after start a low-priority thread makes /presets (if missing), then 8 times writes /presets/_sdtest.new (4096 or 600 bytes, a pattern that changes every cycle), reads it back and compares, replaces /presets/_sdtest.bin by it (unlink, rename) and reads that back too: the save protocol preset saving will use. It touches no other file. Results and the DSP load before, during and after the writes go to the patcher log from 0.63 s on, for -runTest.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets/>
+      <displays/>
+      <params/>
+      <attribs/>
+      <code.declaration><![CDATA[static const uint32_t kN = 4096, kSmall = 600;  // 8 whole sectors; a partial sector
+static const int kCycles = 8;
+static const uint32_t kStart = 300;              // ticks (3 kHz): 0.1 s of baseline first
+static const uint32_t kUsPerTick = 1000000 / CH_CFG_ST_FREQUENCY;  // 100 us
+
+// Shared with the thread; written by it, read by krate once done (or partial).
+struct St {
+   uint8_t *buf;                       // 2 x 4096 bytes of SDRAM, 4-byte aligned
+   volatile bool go, done;
+   volatile int stage;                 // 0 not started, 1 started, 3 card ok and in f_stat, 4 in f_mkdir, 5 cycling, 6 done
+   volatile uint32_t stage_us;         // when the current stage began, from go
+   int stat_res, mkdir_res;            // f_stat of /presets (FR_OK 0: there; FR_NO_FILE 4); f_mkdir (8 FR_EXIST)
+   uint32_t stat_us, mkdir_us;
+   volatile int cycles;                // completed, ok or not
+   int ok, fail, fail_step, fail_res, fail_cycle;
+   uint32_t w_max[2], w_sum[2];        // open+write+close; [0] 4096 B, [1] 600 B
+   uint32_t v_max, sw_max, rb_max;     // read-back of .new, unlink+rename, read-back of .bin
+   int unlink_first;                   // FRESULT of the first unlink (FR_NO_FILE 4 if no old .bin)
+   uint32_t total_us;
+};
+St st;
+THD_WORKING_AREA(waWriter, 2048);      // FatFs with long names puts 512 bytes on the stack
+thread_t *thd;
+uint32_t ticks, base_max, busy_max, busy_sum, busy_n, post_max;
+int logged;
+
+static uint32_t us_since(systime_t t0) { return (uint32_t)(chVTGetSystemTimeX() - t0) * kUsPerTick; }
+
+static FRESULT read_check(const char *path, const uint8_t *want, uint8_t *got, uint32_t n) {
+   FIL f;
+   FRESULT r = f_open(&f, path, FA_READ | FA_OPEN_EXISTING);
+   if (r != FR_OK) return r;
+   UINT g = 0;
+   if (f_size(&f) != n) r = FR_INVALID_OBJECT;
+   else r = f_read(&f, got, n, &g);
+   const FRESULT rc = f_close(&f);
+   if (r == FR_OK) r = rc;
+   if (r == FR_OK && (g != n || memcmp(want, got, n) != 0)) r = FR_INT_ERR;  // 2: wrong bytes
+   return r;
+}
+
+static void writer(void *arg) {
+   St &s = *(St *)arg;
+   while (!s.go) {
+      if (chThdShouldTerminateX()) return;
+      chThdSleepMilliseconds(5);
+   }
+   const systime_t t_all = chVTGetSystemTimeX();
+#define SDW_STAGE(n) do { s.stage_us = us_since(t_all); s.stage = (n); } while (0)
+   SDW_STAGE(1);
+   if (!fs_ready) { s.mkdir_res = -1; s.done = true; return; }
+   SDW_STAGE(3);
+   systime_t t0 = chVTGetSystemTimeX();
+   FILINFO fi;
+   fi.lfname = 0;
+   fi.lfsize = 0;
+   s.stat_res = f_stat("/presets", &fi);
+   s.stat_us = us_since(t0);
+   if (s.stat_res == FR_OK) s.mkdir_res = FR_EXIST;
+   else {
+      SDW_STAGE(4);
+      t0 = chVTGetSystemTimeX();
+      s.mkdir_res = f_mkdir("/presets");
+      s.mkdir_us = us_since(t0);
+   }
+   if (s.mkdir_res != FR_OK && s.mkdir_res != FR_EXIST) { s.done = true; return; }
+   SDW_STAGE(5);
+   uint8_t *w = s.buf, *rd = s.buf + kN;
+   for (int c = 0; c < kCycles && !chThdShouldTerminateX(); c++) {
+      const int k = c & 1;
+      const uint32_t n = k ? kSmall : kN;
+      for (uint32_t i = 0; i < n; i++) w[i] = (uint8_t)(i * 7u + (i >> 8) + 13u * (uint32_t)c + 1u);
+      int step = 0;
+      FRESULT r;
+      // 1. write the new file whole (close syncs it)
+      t0 = chVTGetSystemTimeX();
+      FIL f;
+      r = f_open(&f, "/presets/_sdtest.new", FA_WRITE | FA_CREATE_ALWAYS);
+      if (r == FR_OK) {
+         UINT put = 0;
+         r = f_write(&f, w, n, &put);
+         const FRESULT rc = f_close(&f);
+         if (r == FR_OK) r = rc;
+         if (r == FR_OK && put != n) r = FR_DENIED;  // 7: card full
+      }
+      uint32_t us = us_since(t0);
+      if (us > s.w_max[k]) s.w_max[k] = us;
+      s.w_sum[k] += us;
+      // 2. read it back
+      if (r == FR_OK) {
+         step = 1;
+         t0 = chVTGetSystemTimeX();
+         r = read_check("/presets/_sdtest.new", w, rd, n);
+         us = us_since(t0);
+         if (us > s.v_max) s.v_max = us;
+      }
+      // 3. replace the old file by it
+      if (r == FR_OK) {
+         step = 2;
+         t0 = chVTGetSystemTimeX();
+         const FRESULT ru = f_unlink("/presets/_sdtest.bin");
+         if (c == 0) s.unlink_first = ru;
+         r = (ru == FR_OK || ru == FR_NO_FILE) ? f_rename("/presets/_sdtest.new", "/presets/_sdtest.bin") : ru;
+         us = us_since(t0);
+         if (us > s.sw_max) s.sw_max = us;
+      }
+      // 4. read the replaced file back
+      if (r == FR_OK) {
+         step = 3;
+         memset(rd, 0, n);
+         t0 = chVTGetSystemTimeX();
+         r = read_check("/presets/_sdtest.bin", w, rd, n);
+         us = us_since(t0);
+         if (us > s.rb_max) s.rb_max = us;
+      }
+      if (r == FR_OK) s.ok++;
+      else if (s.fail++ == 0) { s.fail_step = step; s.fail_res = r; s.fail_cycle = c; }
+      s.total_us = us_since(t_all);
+      __asm__ volatile("" ::: "memory");
+      s.cycles = c + 1;
+   }
+   SDW_STAGE(6);
+   __asm__ volatile("" ::: "memory");
+   s.done = true;
+#undef SDW_STAGE
+}]]></code.declaration>
+      <code.init><![CDATA[memset(&st, 0, sizeof(st));
+st.mkdir_res = st.stat_res = -2;
+uint8_t *mem = 0;
+if (sdram_get_free() > (int32_t)(2 * kN + 4) + 65536) mem = (uint8_t *)sdram_malloc(2 * kN + 4);
+st.buf = mem ? (uint8_t *)(((uintptr_t)mem + 3) & ~(uintptr_t)3) : 0;
+thd = mem ? chThdCreateStatic(waWriter, sizeof(waWriter), NORMALPRIO - 20, writer, &st) : 0;
+ticks = base_max = busy_max = busy_sum = busy_n = post_max = 0;
+logged = 0;]]></code.init>
+      <code.dispose><![CDATA[if (thd) {
+   chThdTerminate(thd);  // ends after the current cycle: never leaves a file open
+   chThdWait(thd);
+   thd = 0;
+}]]></code.dispose>
+      <code.krate><![CDATA[ticks++;
+const uint32_t d = dspLoad200;  // 0-200 = 0-100 %, the firmware's 2 ms average
+if (ticks == kStart) st.go = true;
+if (ticks >= 50) {
+   if (!st.go) { if (d > base_max) base_max = d; }
+   else if (!st.done) { if (d > busy_max) busy_max = d; busy_sum += d; busy_n++; }
+   else if (d > post_max) post_max = d;
+}
+if (ticks < 1200 || (ticks - 1200) % 300 != 0 || logged >= 10) return;  // 0.4 s, 0.5 s, ... 1.3 s
+if (!thd) { LogTextMessage("sdw: no SDRAM, no test"); logged = 10; return; }
+const int slot = logged++;
+switch (slot < 5 ? 0 : slot - 4) {  // status at 0.4-0.8 s, details at 0.9-1.1 s, status at 1.2, 1.3 s
+case 0:
+case 4:
+case 5:
+   LogTextMessage("sdw %u ms: stage %d since %u us; stat %d %u us, mkdir %d %u us; cycles %d ok %d failed %d (c%d s%d r%d)",
+                  ticks / 3, (int)st.stage, (unsigned)st.stage_us, st.stat_res, st.stat_us, st.mkdir_res, st.mkdir_us,
+                  (int)st.cycles, st.ok, st.fail, st.fail_cycle, st.fail_step, st.fail_res);
+   break;
+case 1: {
+   const uint32_t n0 = ((uint32_t)st.cycles + 1) / 2, n1 = (uint32_t)st.cycles / 2;  // even cycles 4096 B
+   LogTextMessage("sdw: write+close 4096 B max %u us mean %u (%u); 600 B max %u us mean %u (%u)",
+                  st.w_max[0], n0 ? st.w_sum[0] / n0 : 0, n0, st.w_max[1], n1 ? st.w_sum[1] / n1 : 0, n1);
+   break;
+}
+case 2:
+   LogTextMessage("sdw: read-back max %u us; unlink+rename max %u us (first unlink FRESULT %d); re-read max %u us; all %u us",
+                  st.v_max, st.sw_max, st.unlink_first, st.rb_max, st.total_us);
+   break;
+case 3:
+   LogTextMessage("sdw: dspLoad200 before max %u, while writing max %u mean %u over %u ticks, after max %u",
+                  base_max, busy_max, busy_n ? busy_sum / busy_n : 0, busy_n, post_max);
+}]]></code.krate>
+   </obj.normal>
+</objdefs>

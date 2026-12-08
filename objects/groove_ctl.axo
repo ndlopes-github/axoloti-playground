@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="groove_ctl" uuid="fdc114e9-16c7-4954-a25d-c1d69ff65f2d">
-      <sDescription>Launchkey 49 MK3 hub of the groove patch: a real-time looper of drums (pads) and chords (keys), with drums generated in 16 styles (after apc-chord), transport, knob pages (pot mode 1 SYNTH, 2 PROGRESSION: a chord progression on the loop's clock, 3 GROOVE, 4 BEAT), faders and buttons. It publishes each block's drum hits, notes and settings on the groove bus that groove_drums, groove_synth and groove_mix read. The mapping lives in lib/groove_ctl.h; docs/cheatsheets.pdf (the groove pages) documents it. Use one per patch, above the other groove objects.</sDescription>
+      <sDescription>Launchkey 49 MK3 hub of the groove patch: a real-time looper of drums (pads) and chords (keys), with drums generated in 16 styles (after apc-chord), transport, knob pages (pot mode 1 SYNTH, 2 PROGRESSION: a chord progression on the loop's clock, 3 GROOVE, 4 BEAT), faders and buttons. Saved synth presets: Device Lock + NEXT PRESET keeps the synth preset as the panel has it in the current slot on the SD card (/presets/groove.bin), Device Select + NEXT PRESET gives the slot its built-in back (lib/preset_store.h). It publishes each block's drum hits, notes and settings on the groove bus that groove_drums, groove_synth and groove_mix read. The mapping lives in lib/groove_ctl.h; docs/cheatsheets.pdf (the groove pages) documents it. Use one per patch, above the other groove objects.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>
@@ -24,12 +24,27 @@
                <string>4</string>
             </CEntries>
          </combo>
+         <combo name="presets">
+            <MenuEntries>
+               <string>saved on the SD card (/presets/groove.bin)</string>
+               <string>built-in only</string>
+               <string>test file (/presets/_tgroove.bin)</string>
+            </MenuEntries>
+            <CEntries>
+               <string>"groove"</string>
+               <string>0</string>
+               <string>"_tgroove"</string>
+            </CEntries>
+         </combo>
       </attribs>
       <includes>
          <include>../lib/groove_ctl.h</include>
+         <include>../lib/preset_board.h</include>
       </includes>
-      <code.declaration><![CDATA[freak::GrooveCtl gc;]]></code.declaration>
-      <code.init><![CDATA[gc.init();
+      <code.declaration><![CDATA[freak::GrooveCtl gc;
+freak::PsBoard psb;  // saved synth presets (lib/preset_board.h)]]></code.declaration>
+      <code.init><![CDATA[psb.start(attr_presets);  // before gc.init(): it recalls a saved synth preset 1
+gc.init();
 if (attr_autoplay) {  // test aids for -runTest probes: a broken-beat loop running,
    gc.g.generate(attr_autoplay >= 3 ? 0 : freak::kStyleBrokenBeat, false);
    gc.style_knobs();
@@ -50,7 +65,9 @@ if (attr_autoplay) {  // test aids for -runTest probes: a broken-beat loop runni
       gc.knob[freak::GV_BEAT][freak::BK_HATDECAY] = 40;
    }
 }]]></code.init>
+      <code.dispose><![CDATA[psb.stop();  // writes a pending save first]]></code.dispose>
       <code.krate><![CDATA[gc.tick();
+psb.report(gc.ticks);
 // Events to the patcher log, at most one per 64 ticks; groove_kit logs at
 // the other half of the cycle (the log keeps one message per burst).
 if ((gc.ticks & 63) == 0) {

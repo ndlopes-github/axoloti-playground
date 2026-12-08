@@ -97,8 +97,8 @@
   \knob{108}{WIDTH}{WARP}{\FR{--}}
   \knob{121.2}{CUTOFF}{TILT}{\FR{--}}
   \knob{134.4}{RES}{\FB{LINK}}{\FR{--}}
-  \btn{148}{65.5}{\FR{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
-  \btn{148}{58.5}{\FR{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
+  \btn{148}{65.5}{\textbf{BUILT-IN}\\[-0.4mm]\cc{Device Select}}{padc}{12}
+  \btn{148}{58.5}{\textbf{SAVE}\\[-0.4mm]\cc{Device Lock}}{padc}{12}
 
   % pads: top = presets, bottom = performance (while held, by pressure)
   \pad{0}{1}{\textbf{1} singing\\wire} \pad{1}{1}{\textbf{2} feedback\\choir} \pad{2}{1}{\textbf{3} ring\\of fire}
@@ -230,6 +230,7 @@ WIDTH, CUTOFF, RES & stereo spread; the output low-pass (20 Hz -- 20 kHz); the l
 7 warp storm & FOLD at drive 5.5, a RANDOM topology moving (0.4 Hz, random steps), WARP 0.87; DRONE. \\
 8 low hum & an octave down, dark loops (DAMP: 940 Hz), slow breathing; DRONE. \\
 \end{ctl}
+\textbf{Your own:} \textbf{Device Lock} held + a top pad: the panel becomes that preset, on the card (\texttt{/presets/howl.bin}); \textbf{Device Select} held + the pad: the built-in again.
 {\fontsize{7.8}{9.4}\selectfont\color{black!60}A preset sets the switches, the octave, all three knob pages and faders
 1--8 except INPUT; the volume stays. Until a key sets notes, a preset howls on its own root (and its octave and
 twelfth). Presets are set from the parameter meanings, not yet tuned by ear.}
@@ -337,6 +338,7 @@ pads (Drum mode) & ch 10: top 40--43, 48--51 (presets); bottom 36--39, 44--47 (p
 PATCH pads: top / bottom & ch 15 / ch 14 notes 60--72, white keys \\
 \(\blacktriangleleft\) \(\blacktriangleright\) OCTAVE (Track) & ch 16 CC 102 / 103 \\
 transport & ch 16 CC 74 DICE, 75 FREEZE, 76 TAP, 77 RESET, 115 HOLD, 116 SILENCE; 117, 118 free \\
+Device Select / Lock & ch 16 CC 51 / 52 + a top pad: BUILT-IN / SAVE \\
 patch switch (both buttons left of the pads) & ch 16 CC 106 / 107 (107 held arms it) \\ \bottomrule
 \end{tabularx}}
 \end{blk}

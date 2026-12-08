@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="west_ctl" uuid="742ab521-b135-47b2-bfa0-1eb62262d3dc">
-      <sDescription>Launchkey 49 MK3 control hub for the westcoast patch: four voices with velocity, HOLD (Play); faders MOD RATIO, FM INDEX, MOD SHAPE, TIMBRE, SYMMETRY, RISE, FALL, LPG DECAY, volume; knobs (one page, every pot mode) DRIFT RATE, DRIFT&gt;TIMBRE, FUNC&gt;TIMBRE, FUNC&gt;FM, UNCERTAINTY, GLIDE, LPG BIAS, BEND RANGE, with pickup; fader buttons (each press acts) 1 LPG MODE, 2 RATIO SNAP, 3 FUNC MODE, 4 FUNC RESPONSE, 6 MO TRACK, 7 PING, 9 next preset; Track &lt; &gt; range; Capture MIDI dice; top pads presets; bottom pads FOLD, FM (pressure), STRIKE, RANDOM. It publishes on the bus west_voices reads. The mapping lives in lib/west_ctl.h. Use one per patch.</sDescription>
+      <sDescription>Launchkey 49 MK3 control hub for the westcoast patch: four voices with velocity, HOLD (Play); faders MOD RATIO, FM INDEX, MOD SHAPE, TIMBRE, SYMMETRY, RISE, FALL, LPG DECAY, volume; knobs (one page, every pot mode) DRIFT RATE, DRIFT&gt;TIMBRE, FUNC&gt;TIMBRE, FUNC&gt;FM, UNCERTAINTY, GLIDE, LPG BIAS, BEND RANGE, with pickup; fader buttons (each press acts) 1 LPG MODE, 2 RATIO SNAP, 3 FUNC MODE, 4 FUNC RESPONSE, 6 MO TRACK, 7 PING, 9 next preset; Track &lt; &gt; range; Capture MIDI dice; top pads presets; bottom pads FOLD, FM (pressure), STRIKE, RANDOM; saved presets: Device Lock + a top pad keeps the panel as that preset on the SD card (/presets/westcoast.bin), Device Select + a top pad gives it its built-in back (lib/preset_store.h). It publishes on the bus west_voices reads. The mapping lives in lib/west_ctl.h. Use one per patch.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>
@@ -18,19 +18,36 @@
                <string>1</string>
             </CEntries>
          </combo>
+         <combo name="presets">
+            <MenuEntries>
+               <string>saved on the SD card (/presets/westcoast.bin)</string>
+               <string>built-in only</string>
+               <string>test file (/presets/_twestcoast.bin)</string>
+            </MenuEntries>
+            <CEntries>
+               <string>"westcoast"</string>
+               <string>0</string>
+               <string>"_twestcoast"</string>
+            </CEntries>
+         </combo>
       </attribs>
       <includes>
          <include>../lib/west_ctl.h</include>
+         <include>../lib/preset_board.h</include>
       </includes>
-      <code.declaration><![CDATA[freak::WestCtl wc;]]></code.declaration>
-      <code.init><![CDATA[wc.init();
+      <code.declaration><![CDATA[freak::WestCtl wc;
+freak::PsBoard psb;  // saved presets (lib/preset_board.h)]]></code.declaration>
+      <code.init><![CDATA[psb.start(attr_presets);  // before wc.init(): it recalls a saved preset 1
+wc.init();
 // test aid for -runTest: four voices held, the gate open (the costliest case)
 if (attr_test == 1) {
    wc.apply_preset(3);
    wc.key_on(48, 0.8f); wc.key_on(52, 0.8f); wc.key_on(55, 0.8f); wc.key_on(59, 0.8f);
 }
 wc.publish();]]></code.init>
+      <code.dispose><![CDATA[psb.stop();  // writes a pending save first]]></code.dispose>
       <code.krate><![CDATA[wc.tick();
+psb.report(wc.ticks);
 if ((wc.ticks & 63) == 0) {
    freak::WEvent e;
    if (wc.pop_event(e)) {

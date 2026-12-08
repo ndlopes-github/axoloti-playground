@@ -98,8 +98,8 @@
   \knob{108}{\FL{HPF PEAK}}{HPF<EG2}{REV TIME}
   \knob{121.2}{\FL{LPF CUT}}{PITCH<EG1}{DRIVE}
   \knob{134.4}{\FL{LPF PEAK}}{LPF<EG2}{NOISE}
-  \btn{148}{65.5}{\FR{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
-  \btn{148}{58.5}{\FR{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
+  \btn{148}{65.5}{\textbf{BUILT-IN}\\[-0.4mm]\cc{Device Select}}{padc}{12}
+  \btn{148}{58.5}{\textbf{SAVE}\\[-0.4mm]\cc{Device Lock}}{padc}{12}
 
   % pads: top = presets, bottom = performance (while held)
   \pad{0}{1}{\textbf{0} round\\lead} \pad{1}{1}{\textbf{1} soft\\triangle} \pad{2}{1}{\textbf{2} hollow\\square}
@@ -250,6 +250,7 @@ page 4 has the values in between.
 6 sub lead & saw over a 16' square, LPF 420 Hz, Q 1.4; EG2 opens it 2.3 octaves; DRIVE 1.2; velocity. \\
 7 s\&h sparkle & triangle + saw at 4'; fast S\&H (11 Hz) steps a resonant LPF (Q 3.2) \(\pm\)0.8 octave around 910 Hz. \\
 \end{ctl}
+\textbf{Your own:} \textbf{Device Lock} held + a top pad: the panel becomes that preset, on the card (\texttt{/presets/raw.bin}); \textbf{Device Select} held + the pad: the built-in again.
 {\fontsize{7.8}{9.4}\selectfont\color{black!60}All eight: KEY TRACK and LEGATO on, a short glide, no reverb, the delay off;
 cutoffs at middle C. A preset sets the waves, scales, switches, the three knob pages and the seven envelope faders;
 the volume and INPUT stay. Chosen from the parameter meanings, not yet tuned by ear.}
@@ -426,8 +427,9 @@ faders / fader buttons & ch 1 CC 71--79 / 11--19 \\
 pads (Drum mode) & ch 10 notes 36--51, velocity, poly pressure \\
 PATCH pads: top / bottom & ch 15 / ch 14 notes 60--72, white keys \\
 \(\blacktriangleleft\) \(\blacktriangleright\) VCO1 WAVE (Track) & ch 16 CC 102 / 103 \\
-transport & ch 16 CC 74 DICE, 76 TAP MG, 77 RESET, 115 HOLD; 75, 116--118 free \\
-free buttons & ch 16 CC 51 / 52 (Device Select / Lock), 104 / 105 (right of the pads) \\
+transport & ch 16 CC 74 DICE, 76 TAP MG, 77 RESET, 115 HOLD \\
+free & ch 16 CC 75, 116--118, 104 / 105 (right of the pads) \\
+Device Select / Lock & ch 16 CC 51 / 52 + a top pad: BUILT-IN / SAVE \\
 patch switch (both buttons left of the pads) & ch 16 CC 106 / 107 (107 held arms it) \\ \bottomrule
 \end{tabularx}}
 \end{blk}

@@ -54,3 +54,4 @@ tests/run_plate
 tests/render_plate
 tests/run_howl
 tests/render_howl
+tests/run_presets

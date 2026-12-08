@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="pads_ctl" uuid="71199560-517e-40a7-8d2f-2735597cda95">
-      <sDescription>Launchkey 49 MK3 control hub for the pads patch (five voices of spectral wavetables): keys (velocity, sustain pedal, HOLD on Play), knobs SOUND (pot mode 1: LFO RATE, LFO &gt; CUTOFF, VIBRATO, WIDTH, ENV &gt; CUTOFF, LOW CUT, CUTOFF, RESONANCE), BUILD (pot mode 2: BANDWIDTH, BW SCALE, STRETCH, BRIGHTNESS, ODD/EVEN, FORMANT, FORMANT DEPTH, HARMONICS; the tables are rebuilt once the knobs rest) and FX (pot mode 3), with pickup; faders amp A D S R, filter A D S R, volume; fader buttons (each press acts) 1 FILTER MODE, 2 NEW TAKE, 3 LFO WAVE, 5 GLIDE, 6 KEY TRACK, 7 VELOCITY, 8 DELAY, 9 next preset; Track &lt; &gt; the harmonic profile; Capture MIDI dice; Click tap delay time; Undo preset 1; top pads presets; bottom pads SWEEP, DIVE, VIBRATO, OCTAVE, THROW, SWELL, TREMOLO, DARK (pressure). It publishes on the buses pads_voices, pads_build, fx_delay_st and fx_reverb read. The mapping lives in lib/pads_ctl.h. Use one per patch.</sDescription>
+      <sDescription>Launchkey 49 MK3 control hub for the pads patch (five voices of spectral wavetables): keys (velocity, sustain pedal, HOLD on Play), knobs SOUND (pot mode 1: LFO RATE, LFO &gt; CUTOFF, VIBRATO, WIDTH, ENV &gt; CUTOFF, LOW CUT, CUTOFF, RESONANCE), BUILD (pot mode 2: BANDWIDTH, BW SCALE, STRETCH, BRIGHTNESS, ODD/EVEN, FORMANT, FORMANT DEPTH, HARMONICS; the tables are rebuilt once the knobs rest) and FX (pot mode 3), with pickup; faders amp A D S R, filter A D S R, volume; fader buttons (each press acts) 1 FILTER MODE, 2 NEW TAKE, 3 LFO WAVE, 5 GLIDE, 6 KEY TRACK, 7 VELOCITY, 8 DELAY, 9 next preset; Track &lt; &gt; the harmonic profile; Capture MIDI dice; Click tap delay time; Undo preset 1; top pads presets; bottom pads SWEEP, DIVE, VIBRATO, OCTAVE, THROW, SWELL, TREMOLO, DARK (pressure); saved presets: Device Lock + a top pad keeps the panel as that preset on the SD card (/presets/pads.bin), Device Select + a top pad gives it its built-in back (lib/preset_store.h). It publishes on the buses pads_voices, pads_build, fx_delay_st and fx_reverb read. The mapping lives in lib/pads_ctl.h. Use one per patch.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>
@@ -22,13 +22,28 @@
                <string>2</string>
             </CEntries>
          </combo>
+         <combo name="presets">
+            <MenuEntries>
+               <string>saved on the SD card (/presets/pads.bin)</string>
+               <string>built-in only</string>
+               <string>test file (/presets/_tpads.bin)</string>
+            </MenuEntries>
+            <CEntries>
+               <string>"pads"</string>
+               <string>0</string>
+               <string>"_tpads"</string>
+            </CEntries>
+         </combo>
       </attribs>
       <includes>
          <include>../lib/pads_ctl.h</include>
+         <include>../lib/preset_board.h</include>
       </includes>
       <code.declaration><![CDATA[freak::PadsCtl pc;
+freak::PsBoard psb;  // saved presets (lib/preset_board.h)
 uint8_t bench_keys[8];]]></code.declaration>
-      <code.init><![CDATA[pc.init();
+      <code.init><![CDATA[psb.start(attr_presets);  // before pc.init(): it recalls a saved preset 1
+pc.init();
 // test aids for -runTest: every voice held, all in table 2 (keys 48-59,
 // the octave the builder makes first, so it sounds within the 1 s run), the
 // delay on; test 2 also re-strikes them all together every 128 blocks (43
@@ -41,9 +56,11 @@ if (attr_test >= 1) {
    pc.dirty = true;
 }
 pc.publish();]]></code.init>
+      <code.dispose><![CDATA[psb.stop();  // writes a pending save first]]></code.dispose>
       <code.krate><![CDATA[if (attr_test == 2 && pc.ticks > 0 && (pc.ticks % 128) == 0)
    for (int i = 0; i < freak::kPadVoices && i < 8; i++) pc.key_on(bench_keys[i], 0.8f);
 pc.tick();
+psb.report(pc.ticks);
 if ((pc.ticks & 63) == 0) {
    freak::PdEvent e;
    if (pc.pop_event(e)) {

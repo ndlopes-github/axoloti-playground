@@ -195,6 +195,7 @@ struct QuartetCtl {
     QEvent events[kQEvents];
     uint8_t ev_head, ev_count;
     uint32_t unmapped_seen[16][4];
+    PsGesture psg;              // Device Lock / Select + a preset pad (preset_store.h)
 
     void push_event(uint8_t type, uint8_t a, uint8_t b = 0, uint8_t c = 0) {
         if (ev_count == kQEvents) return;
@@ -240,12 +241,50 @@ struct QuartetCtl {
             fanchor_val[f] = fader[f];
         }
     }
+    // Saved presets (preset_store.h): what load() sets, as the panel has it,
+    // with the sub at its four levels (a built-in has two). Not saved: the
+    // INPUT fader and the volume (as in a preset), a tapped trigger rate.
+    // Tags: 1-2 knob pages, 3 faders, 4 wave, 5 kybd, 6 lfo wave, 7 range,
+    // 8 mode, 9 sub, 10-15 noise, env inv, vca gate, porta, ensemble, s&h.
+    PS_COLD(save_fields) void save_fields(PsWriter &w) const {
+        for (int g = 0; g < NUM_QPAGES; g++) w.raw((uint8_t)(1 + g), knob[g], 8);
+        w.raw(3, fader, 8);
+        w.u8(4, wave); w.u8(5, kybd); w.u8(6, lfo_wave); w.u8(7, range); w.u8(8, mode); w.u8(9, sub);
+        w.u8(10, noise); w.u8(11, env_inv); w.u8(12, vca_gate); w.u8(13, porta); w.u8(14, ensemble); w.u8(15, sh_on);
+    }
+    PS_COLD(recall_fields) void recall_fields(const PsReader &r) {
+        for (int g = 0; g < NUM_QPAGES; g++) r.bytes((uint8_t)(1 + g), knob[g], 8, 128);
+        uint8_t f[8];
+        if (r.bytes(3, f, 8, 128))
+            for (int i = 0; i < 8; i++)
+                if (i != QF_INPUT) fader[i] = f[i];
+        r.u8(4, wave, NUM_QWS); r.u8(5, kybd, 4); r.u8(6, lfo_wave, NUM_QL); r.u8(7, range, 4); r.u8(9, sub, 4);
+        r.flag(10, noise); r.flag(11, env_inv); r.flag(12, vca_gate); r.flag(13, porta); r.flag(14, ensemble);
+        r.flag(15, sh_on);
+        int m = mode;
+        if (r.u8(8, m, NUM_QMODES)) set_mode(m);
+    }
+    PS_COLD(recall_saved) void recall_saved(int i) {
+        if (ps_saved(i)) recall_fields(ps_reader(i));
+    }
     void apply_preset(int i) {
         preset = i;
         load(kQPresets[i]);
+        recall_saved(i);
         for (int g = 0; g < NUM_QPAGES; g++) reanchor_knobs(g);
         reanchor_faders();
         push_event(QEV_PRESET, (uint8_t)i);
+    }
+    // A preset pad: recall, or with Device Lock held save the panel there,
+    // with Device Select give the slot its built-in back.
+    PS_COLD(preset_pad) void preset_pad(int i) {
+        const int g = psg.take(ticks);
+        if (g == PSG_SAVE) {
+            if (ps_save(*this, i)) preset = i;
+            return;
+        }
+        if (g == PSG_RESTORE) ps_clear(i);
+        apply_preset(i);
     }
 
     void init() {
@@ -274,6 +313,8 @@ struct QuartetCtl {
             for (int w = 0; w < 4; w++) unmapped_seen[c][w] = 0;
         preset = 0;
         load(kQPresets[0]);
+        recall_saved(0);
+        psg.init();
         fader[QF_VOL] = kQVolumeInit;
         fader[QF_INPUT] = 0;  // the external input starts closed
         for (int g = 0; g < NUM_QPAGES; g++)
@@ -497,13 +538,15 @@ struct QuartetCtl {
         } else if (type == 0xE0 && ch == 0) {
             bend = clampf(((float)(((int)d2 << 7) | d1) - 8192.0f) / 8191.0f, -1.0f, 1.0f);
         } else if (type == 0x90 && ch == 9 && d2 > 0) {
-            if (d1 >= 40 && d1 <= 43) apply_preset(d1 - 40);        // top pads 1-4
-            else if (d1 >= 48 && d1 <= 51) apply_preset(d1 - 44);   // top pads 5-8
+            if (d1 >= 40 && d1 <= 43) preset_pad(d1 - 40);          // top pads 1-4
+            else if (d1 >= 48 && d1 <= 51) preset_pad(d1 - 44);     // top pads 5-8
             else if (d1 == 39) set_mode(QMODE_POLY2);               // bottom pad 4
             else if (d1 == 44) set_mode(QMODE_UNISON2);             // bottom pad 5
             else if (d1 == 45) set_mode(QMODE_POLY);                // bottom pad 6
             else if (d1 == 46) set_mode(QMODE_UNISON);              // bottom pad 7
             else if (d1 == 47) { sh_on = !sh_on; push_event(QEV_SH, sh_on); }  // bottom pad 8
+        } else if (type == 0xB0 && ch == 15 && psg.cc(d1, d2, ticks)) {
+            // Device Select / Lock, press and release: armed for a preset pad
         } else if (type == 0xB0 && ch == 15 && d2 > 0) {
             switch (d1) {
             case 102: step_range(-1); break;   // track <
@@ -512,7 +555,7 @@ struct QuartetCtl {
             case 116: vca_gate = !vca_gate; push_event(QEV_VCAGATE, vca_gate); break;  // Stop
             case 76: on_tap(); break;          // Click
             case 77: apply_preset(0); push_event(QEV_RESET, 0); break;  // Undo
-            case 51: case 52: case 104: case 105: case 106: case 107:  // free (106 + 107: the patch switch)
+            case 104: case 105: case 106: case 107:  // free (106 + 107: the patch switch)
             case 74: case 75: case 117: case 118: break;
             default: unmapped(ch, d1, d2);
             }

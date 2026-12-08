@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "../lib/pads_ctl.h"
+#include "preset_test.h"
 
 using namespace freak;
 
@@ -734,6 +735,137 @@ static void test_ctl() {
     }
 }
 
+// Saved presets (lib/preset_store.h): the gesture over MIDI, the round trip
+// of random panels, and coverage: the records of preset i laid over preset j
+// give preset i's state, for every pair (a field load() sets but the records
+// miss would show). The state compared: both buses as publish() leaves them
+// from one LFO, vibrato and tremolo phase (publish advances them), and the
+// spec the controller would request (the bus's waits for the knobs to rest).
+struct PdView {
+    uint8_t pb[sizeof(PadBus)];
+    uint8_t fx[sizeof(Bus)];
+    PadSpec spec;
+    bool same(const PdView &o) const { return std::memcmp(this, &o, sizeof *this) == 0; }
+};
+static void pd_view(PadsCtl &c, PdView &v) {
+    std::memset(&v, 0, sizeof v);
+    c.lfo.init();
+    c.vib_phase = c.trem_phase = 0.0f;
+    c.publish();
+    PadBus &b = pbus();
+    const uint32_t g = b.spec_gen;
+    const PadSpec s = b.spec;
+    b.spec_gen = 0;
+    std::memset(&b.spec, 0, sizeof b.spec);
+    std::memcpy(v.pb, &b, sizeof b);
+    b.spec_gen = g;
+    b.spec = s;
+    std::memcpy(v.fx, &bus(), sizeof(Bus));
+    c.make_spec(v.spec);
+}
+static PadsCtl g_pc;
+static void pd_lock(int v) { g_pc.midi(0xBF, 52, (uint8_t)v); }
+static void pd_select(int v) { g_pc.midi(0xBF, 51, (uint8_t)v); }
+static void pd_top_pad(int k) {
+    const uint8_t n = (uint8_t)(k < 4 ? 40 + k : 44 + k);
+    g_pc.midi(0x99, n, 100); g_pc.midi(0x89, n, 0); g_pc.tick();
+}
+static void test_saved_presets() {
+    PadsCtl &c = g_pc;
+    pstest::ready();
+    c.init();
+    const uint32_t nrec = pstest::record_bytes(c);
+    CHECK(nrec <= kPsSlotBytes - 2, "pads records %u bytes, slot %u", nrec, kPsSlotBytes - 2);
+    std::printf("pads: saved preset records %u bytes\n", nrec);
+    PdView want, got;
+    uint8_t buf[kPsSlotBytes];
+    for (int i = 0; i < kNumPdPresets; i++)
+        for (int j = 0; j < kNumPdPresets; j++) {
+            c.apply_preset(i);
+            c.seed = 7 + (uint32_t)i;  // a take of its own
+            pd_view(c, want);
+            const PsReader r = pstest::records(c, buf, sizeof buf);
+            c.apply_preset(j);
+            c.seed = 1000 + (uint32_t)j;  // another take: the recall must set it
+            c.publish();  // clears dirty: the recall must set it
+            c.recall_fields(r);
+            pd_view(c, got);
+            CHECK(want.same(got), "preset %d's records over preset %d: another state", i + 1, j + 1);
+        }
+    // random panels: save with the gesture, play another preset, recall
+    uint32_t seed = 99;
+    auto rnd = [&seed]() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return seed; };
+    static const uint8_t pots[3] = {21, 41, 51};
+    static const uint8_t cc16s[] = {102, 103, 74, 77};  // profile, dice, Undo (not Click: a tap is not saved)
+    int bad = 0;
+    for (int it = 0; it < 300; it++) {
+        for (int m = 0; m < 12; m++) {
+            const uint32_t x = rnd() % 4, v = rnd() % 128;
+            if (x == 0) c.midi(0xB0, (uint8_t)(pots[rnd() % 3] + rnd() % 8), (uint8_t)v);  // the three pages
+            else if (x == 1) c.midi(0xB0, (uint8_t)(71 + rnd() % 8), (uint8_t)v);      // faders 1-8
+            else if (x == 2) c.midi(0xB0, (uint8_t)(11 + rnd() % 8), 127);             // buttons 1-8
+            else c.midi(0xBF, cc16s[rnd() % 4], 127);
+            c.tick();
+        }
+        const int k = (int)(rnd() % 8), j = (int)((k + 1 + rnd() % 7) % 8);
+        pd_view(c, want);
+        const uint32_t w0 = pstore().want;
+        pd_lock(127); pd_top_pad(k); pd_lock(0); c.tick();
+        pd_view(c, got);
+        if (!want.same(got) || c.preset != k || pstore().want != w0 + 1 || !ps_saved(k)) bad++;
+        pd_top_pad(j);
+        pd_top_pad(k);
+        pd_view(c, got);
+        if (!want.same(got)) bad++;
+    }
+    CHECK(bad == 0, "random panels: %d of 300 saves or recalls differ", bad);
+    // a released Lock, and one held over 3 s, recall instead
+    const uint32_t w0 = pstore().want;
+    pd_lock(127); pd_lock(0); pd_top_pad(2);
+    CHECK(pstore().want == w0 && c.preset == 2, "a released Lock saved");
+    pd_lock(127);
+    for (uint32_t t = 0; t <= kPsArmTicks + 1; t++) c.tick();
+    pd_top_pad(3);
+    CHECK(pstore().want == w0 && c.preset == 3, "Lock armed after 3 s");
+    // Select + pad: the built-in back, and heard at once
+    PdView builtin;
+    pstest::absent();
+    c.init();
+    c.apply_preset(4);
+    pd_view(c, builtin);
+    pstest::ready();
+    c.init();
+    cc1(c, 21 + PDK_CUTOFF, 5);  // SOUND jumps at power-on
+    pd_lock(127); pd_top_pad(4); pd_lock(0); c.tick();
+    CHECK(ps_saved(4), "slot 5 not saved");
+    pd_top_pad(0);
+    pd_select(127); pd_top_pad(4); pd_select(0); c.tick();
+    pd_view(c, got);
+    CHECK(!ps_saved(4) && builtin.same(got) && c.preset == 4, "Select + pad: not the built-in");
+    // power-on and Undo recall a saved preset 1, and its first build is the saved spec
+    cc1(c, 21 + PDK_CUTOFF, 9);
+    cc1(c, 12, 127);  // a new take
+    cc1(c, 16, 127);  // and button 6 (key track)
+    pd_lock(127); pd_top_pad(0); pd_lock(0); c.tick();
+    pd_view(c, want);
+    c.init();
+    pd_view(c, got);
+    CHECK(want.same(got), "power-on is not the saved preset 1");
+    CHECK(pad_spec_equal(pbus().spec, got.spec), "power-on's first build is not the saved preset 1's");
+    pd_top_pad(5);
+    cc16(c, 77);
+    pd_view(c, got);
+    CHECK(want.same(got), "Undo is not the saved preset 1");
+    // no store: the gesture does nothing
+    pstest::absent();
+    c.init();
+    pd_view(c, want);
+    pd_lock(127); pd_top_pad(6); pd_lock(0); c.tick();
+    pd_view(c, got);
+    CHECK(want.same(got) && c.preset == 0 && !ps_saved(6), "without a store the gesture acted");
+    pstest::absent();
+}
+
 // Every preset through the controller and the voices (C minor 7 for 2 s):
 // it must make sound (peak above -20 dBFS), as test_west asks of its presets.
 static void test_presets_sound() {
@@ -789,6 +921,7 @@ int main() {
     test_voice_ref();
     test_ctl();
     test_presets_sound();
+    test_saved_presets();
     if (failures) {
         std::printf("pads: %d FAILED\n", failures);
         return 1;

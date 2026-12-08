@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="launchkey_ctl" uuid="203ca70d-d6dd-45ef-a8d4-dd2e080b0d66">
-      <sDescription>Launchkey 49 MK3 control hub for the freak synth. It reads every knob (pot mode 1 SOUND, 2-3 FX), fader, button, pad and wheel (standalone mode) and publishes the sound settings on a control bus that freak_voice and fx_delay read. The mapping lives in lib/launchkey_ctl.h; docs/cheatsheets.pdf (the freak pages) documents it. Use one per patch.</sDescription>
+      <sDescription>Launchkey 49 MK3 control hub for the freak synth. It reads every knob (pot mode 1 SOUND, 2-3 FX), fader, button, pad and wheel (standalone mode) and publishes the sound settings on a control bus that freak_voice and fx_delay read. Saved presets: Device Lock + a top pad keeps the panel as that preset on the SD card (/presets/freak.bin), Device Select + a top pad gives it its built-in back (lib/preset_store.h; without a card, built-in only). The mapping lives in lib/launchkey_ctl.h; docs/cheatsheets.pdf (the freak pages) documents it. Use one per patch.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>
@@ -13,14 +13,32 @@
       </outlets>
       <displays/>
       <params/>
-      <attribs/>
+      <attribs>
+         <combo name="presets">
+            <MenuEntries>
+               <string>saved on the SD card (/presets/freak.bin)</string>
+               <string>built-in only</string>
+               <string>test file (/presets/_tfreak.bin)</string>
+            </MenuEntries>
+            <CEntries>
+               <string>"freak"</string>
+               <string>0</string>
+               <string>"_tfreak"</string>
+            </CEntries>
+         </combo>
+      </attribs>
       <includes>
          <include>../lib/launchkey_ctl.h</include>
+         <include>../lib/preset_board.h</include>
       </includes>
-      <code.declaration><![CDATA[freak::Launchkey lk;]]></code.declaration>
-      <code.init><![CDATA[lk.init();
+      <code.declaration><![CDATA[freak::Launchkey lk;
+freak::PsBoard psb;  // saved presets (lib/preset_board.h)]]></code.declaration>
+      <code.init><![CDATA[psb.start(attr_presets);  // before lk.init(): it recalls a saved preset 1
+lk.init();
 lk.tick();]]></code.init>
+      <code.dispose><![CDATA[psb.stop();  // writes a pending save first]]></code.dispose>
       <code.krate><![CDATA[lk.tick();
+psb.report(lk.ticks);
 // Mapping events to the patcher log, at most one per 64 ticks (21 ms): the
 // log keeps only one message per burst. No-op when no patcher is connected.
 if ((lk.ticks & 63) == 0) {

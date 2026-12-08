@@ -218,6 +218,8 @@ struct ColonyCtl {
     CEvent events[kCEvents];
     uint8_t ev_head, ev_count;
     uint32_t unmapped_seen[16][4];
+    uint32_t seed0;          // the preset's seed (grid, draws), or a saved preset's
+    PsGesture psg;           // Device Lock / Select + a preset pad (preset_store.h)
 
     void push_event(uint8_t type, uint8_t a, uint8_t b = 0, uint8_t c = 0) {
         if (ev_count == kCEvents) return;
@@ -255,6 +257,7 @@ struct ColonyCtl {
         for (int r = 0; r < kCTracks; r++) grid.g[r] = grid.born[r] = p.grid[r];
         if (grid.population() == 0) grid.reseed();
         draws.seed(p.seed ^ 0xA5A5A5A5u);
+        seed0 = p.seed;
     }
     void reanchor_knobs(int g) {
         for (int k = 0; k < 8; k++) {
@@ -272,9 +275,91 @@ struct ColonyCtl {
             fanchor_val[f] = fader[f];
         }
     }
+    // The seed now: the preset's, or after DICE the dice's.
+    uint32_t cur_seed() const { return seed0 ^ (dice_count * 0x9E3779B9u); }
+    // Saved presets (preset_store.h): what load() sets, as the panel has it:
+    // the grid as it lives at the save (its cells and which were just born),
+    // which a recall starts from, with the seed now (the guard's gliders and
+    // the LIFE draws, so a recall plays the same from its start every
+    // time); the bass notes the keys left. Not saved: the volume (as in a
+    // preset), FREEZE, a tapped tempo, the rolls, where the arpeggio is.
+    // Tags: 1-4 knob pages, 5 faders 1-8, 6 rule, 7 rotations (8 x 0..15),
+    // 8 mutes (bit t), 9 bass (count 1..8, then 8 notes), 10 grid (8 x u16),
+    // 11 born (8 x u16), 12 seed (u32).
+    PS_COLD(colony_save) void save_fields(PsWriter &w) const {
+        for (int g = 0; g < NUM_CPAGES; g++) w.raw((uint8_t)(1 + g), knob[g], 8);
+        w.raw(5, fader, 8);
+        w.u8(6, rule);
+        w.raw(7, rot, kCTracks);
+        int m = 0;
+        for (int t = 0; t < kCTracks; t++) m |= (mute[t] ? 1 : 0) << t;
+        w.u8(8, m);
+        uint8_t b[2 * kCTracks];
+        const int n = bass_n < 1 ? 1 : (bass_n > kCBassMax ? kCBassMax : bass_n);
+        b[0] = (uint8_t)n;
+        for (int i = 0; i < kCBassMax; i++) b[1 + i] = i < n ? bass_notes[i] : 0;
+        w.raw(9, b, 1 + kCBassMax);
+        for (int r = 0; r < kCTracks; r++) ps_put16(b + 2 * r, grid.g[r]);
+        w.raw(10, b, 2 * kCTracks);
+        for (int r = 0; r < kCTracks; r++) ps_put16(b + 2 * r, grid.born[r]);
+        w.raw(11, b, 2 * kCTracks);
+        ps_put32(b, cur_seed());
+        w.raw(12, b, 4);
+    }
+    PS_COLD(colony_recall) void recall_fields(const PsReader &r) {
+        for (int g = 0; g < NUM_CPAGES; g++) r.bytes((uint8_t)(1 + g), knob[g], 8, 128);
+        r.bytes(5, fader, 8, 128);
+        r.u8(6, rule, kCNumRules);
+        r.bytes(7, rot, kCTracks, 16);
+        uint8_t m;
+        if (r.u8(8, m, 256))
+            for (int t = 0; t < kCTracks; t++) mute[t] = (m >> t) & 1;
+        uint8_t b[2 * kCTracks];
+        if (r.raw(9, b, 1 + kCBassMax) && b[0] >= 1 && b[0] <= kCBassMax) {
+            bool ok = true;
+            for (int i = 0; i < b[0]; i++) ok = ok && b[1 + i] < 128;
+            if (ok) {
+                bass_n = b[0];
+                for (int i = 0; i < bass_n; i++) bass_notes[i] = b[1 + i];
+                arp = 0;
+            }
+        }
+        // the grid and the seed: as load() sets them, from the saved values
+        // (each missing one keeps the built-in's)
+        uint16_t gg[kCTracks], bb[kCTracks];
+        uint32_t s = seed0;
+        for (int t = 0; t < kCTracks; t++) { gg[t] = grid.g[t]; bb[t] = grid.born[t]; }
+        bool any = false;
+        if (r.raw(10, b, 2 * kCTracks)) { any = true; for (int t = 0; t < kCTracks; t++) gg[t] = (uint16_t)ps_get16(b + 2 * t); }
+        if (r.raw(11, b, 2 * kCTracks)) { any = true; for (int t = 0; t < kCTracks; t++) bb[t] = (uint16_t)ps_get16(b + 2 * t); }
+        if (r.raw(12, b, 4)) { any = true; s = ps_get32(b); }
+        if (!any) return;
+        seed0 = s;
+        grid.init(s);
+        for (int t = 0; t < kCTracks; t++) { grid.g[t] = gg[t]; grid.born[t] = (uint16_t)(bb[t] & gg[t]); }
+        if (grid.population() == 0) grid.reseed();
+        draws.seed(s ^ 0xA5A5A5A5u);
+    }
+    PS_COLD(colony_recall_saved) void recall_saved(int i) {
+        if (ps_saved(i)) recall_fields(ps_reader(i));
+    }
+    // A preset pad: recall (and start the music if it is stopped), or with
+    // Device Lock held save the panel there, with Device Select give the
+    // slot its built-in back.
+    PS_COLD(colony_preset_pad) void preset_pad(int i) {
+        const int g = psg.take(ticks);
+        if (g == PSG_SAVE) {
+            if (ps_save(*this, i)) preset = i;
+            return;
+        }
+        if (g == PSG_RESTORE) ps_clear(i);
+        apply_preset(i);
+        if (!running) { steps = 0; bars = 0; start(); }
+    }
     void apply_preset(int i) {
         preset = i;
         load(kCPresets[i]);
+        recall_saved(i);
         for (int g = 0; g < NUM_CPAGES; g++) reanchor_knobs(g);
         reanchor_faders();
         dice_count = 0;
@@ -282,7 +367,7 @@ struct ColonyCtl {
     }
     void dice() {
         dice_count++;
-        grid.rng.seed(kCPresets[preset].seed ^ (dice_count * 0x9E3779B9u));
+        grid.rng.seed(cur_seed());
         grid.randomize(0.25f);
         push_event(CEV_DICE, (uint8_t)dice_count);
     }
@@ -310,7 +395,8 @@ struct ColonyCtl {
         for (int c = 0; c < 16; c++)
             for (int w = 0; w < 4; w++) unmapped_seen[c][w] = 0;
         fader[kCFaderVol] = kCVolumeInit;
-        apply_preset(0);
+        psg.init();
+        apply_preset(0);  // a saved preset 1 if there is one
         ev_head = ev_count = 0;  // no log line for the power-on preset
         for (int g = 0; g < NUM_CPAGES; g++)
             for (int k = 0; k < 8; k++) {
@@ -427,10 +513,7 @@ struct ColonyCtl {
         const int i = Launchkey::pad_index(n);
         if (i < 0) return;
         if (i < 8) {
-            if (!pressure && v > 0) {
-                apply_preset(i);
-                if (!running) { steps = 0; bars = 0; start(); }
-            }
+            if (!pressure && v > 0) preset_pad(i);
             return;
         }
         const int t = i - 8;
@@ -478,6 +561,8 @@ struct ColonyCtl {
             on_pad(d1, 0, false);
         } else if (type == 0xA0 && ch == 9) {
             on_pad(d1, d2, true);
+        } else if (type == 0xB0 && ch == 15 && psg.cc(d1, d2, ticks)) {
+            // Device Select / Lock, press and release: armed for a preset pad
         } else if (type == 0xB0 && ch == 15 && d2 > 0) {
             switch (d1) {
             case 102: step_rule(-1); break;   // track <
@@ -488,7 +573,7 @@ struct ColonyCtl {
             case 77: apply_preset(preset); push_event(CEV_RESET, (uint8_t)preset); break;  // Undo
             case 115: if (running) pause(); else start(); break;  // Play
             case 116: stop(); break;          // Stop
-            case 51: case 52: case 104: case 105: case 106: case 107:  // free (106 + 107: the patch switch)
+            case 104: case 105: case 106: case 107:  // free (106 + 107: the patch switch)
             case 117: case 118: break;
             default: unmapped(ch, d1, d2);
             }

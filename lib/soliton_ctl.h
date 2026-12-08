@@ -142,6 +142,8 @@ struct SolitonCtl {
     Event events[kEventQueue];
     uint8_t ev_head, ev_count;
     uint32_t unmapped_seen[16][4];
+    PsGesture psg;              // Device Lock / Select + a preset pad (preset_store.h)
+    volatile uint8_t ps_req;    // a preset change for tick(): op << 4 | slot (PSR_*)
 
     void push_event(uint8_t type, uint8_t a, uint8_t b, uint8_t c) {
         if (ev_count == kEventQueue) return;
@@ -191,6 +193,9 @@ struct SolitonCtl {
         fader[F_MASTER] = kFaderInit[F_MASTER];
         preset = 0;
         load(kSolPresets[0]);
+        recall_saved(0);
+        psg.init();
+        ps_req = 0;
         for (int g = 0; g < NUM_SPAGES; g++)
             for (int k = 0; k < 8; k++) anchor_val[g][k] = knob[g][k];
         for (int f = 0; f < NUM_FADERS; f++) fanchor_val[f] = fader[f];
@@ -227,12 +232,69 @@ struct SolitonCtl {
         }
     }
 
-    void apply_preset(int i) {
+    // Saved presets (preset_store.h): what load() sets, as the panel has it.
+    // Not saved: the volume (as in a preset), a tapped LFO rate (the LFO
+    // RATE knob's value is), the freeze latch (Quantise, a performance latch).
+    // Tags: 1-3 knob pages SOUND, FIELD, FX; 4 faders 1-8; 5 engine,
+    // 6 filter mode, 7 LFO target, 8 LFO wave; 9-14 MOD > TIMBRE, glide, key
+    // track, velocity > cutoff, delay, cycling mod envelope.
+    PS_COLD(sol_save_fields) void save_fields(PsWriter &w) const {
+        for (int g = 0; g < NUM_SPAGES; g++) w.raw((uint8_t)(1 + g), knob[g], 8);
+        w.raw(4, fader, 8);
+        w.u8(5, engine); w.u8(6, fmode); w.u8(7, lfo_target); w.u8(8, lfo_wave);
+        w.u8(9, modtimbre); w.u8(10, glide); w.u8(11, keytrack); w.u8(12, velcut); w.u8(13, delay_on); w.u8(14, cycle);
+    }
+    PS_COLD(sol_recall_fields) void recall_fields(const PsReader &r) {
+        for (int g = 0; g < NUM_SPAGES; g++) r.bytes((uint8_t)(1 + g), knob[g], 8, 128);
+        r.bytes(4, fader, 8, 128);
+        r.u8(5, engine, NUM_ENGINES); r.u8(6, fmode, 3); r.u8(7, lfo_target, NUM_SLFO_TARGETS); r.u8(8, lfo_wave, kNumLfoWaves);
+        r.flag(9, modtimbre); r.flag(10, glide); r.flag(11, keytrack); r.flag(12, velcut); r.flag(13, delay_on);
+        r.flag(14, cycle);
+        lfo_hz = Launchkey::lfo_rate(knob[SPAGE_SOUND][K_LFORATE]);  // as load()
+    }
+    PS_COLD(sol_recall_saved) void recall_saved(int i) {
+        if (ps_saved(i)) recall_fields(ps_reader(i));
+    }
+    // A preset, now (the DSP thread, or init).
+    void apply_now(int i) {
         preset = i;
         load(kSolPresets[i]);
+        recall_saved(i);
         reanchor_knobs(page);
         reanchor_faders();
         push_event(EV_PRESET, (uint8_t)i, 0, 0);
+    }
+    // From the MIDI handler, which the DSP thread can preempt at any point: a
+    // saved preset is applied whole by tick() before it publishes, so the
+    // built-in it lies over never reaches the bus. A built-in one is applied
+    // at once, as before. A request still pending defers this one too (it
+    // replaces it: two preset changes within one control tick, 0.33 ms, keep
+    // the second only).
+    void apply_preset(int i) {
+        if (ps_req || ps_saved(i)) { ps_req = (uint8_t)(PSR_APPLY << 4 | i); return; }
+        apply_now(i);
+    }
+    // A preset pad: recall, or with Device Lock held save the panel there,
+    // with Device Select give the slot its built-in back (both in tick()).
+    enum { PSR_SAVE = 1, PSR_RESTORE, PSR_APPLY };
+    PS_COLD(sol_preset_pad) void preset_pad(int i) {
+        const int g = psg.take(ticks);
+        if (g == PSG_SAVE) ps_req = (uint8_t)(PSR_SAVE << 4 | i);
+        else if (g == PSG_RESTORE) ps_req = (uint8_t)(PSR_RESTORE << 4 | i);
+        else apply_preset(i);
+    }
+    // In tick(), before anything is published: the pending request.
+    PS_COLD(sol_ps_run) void ps_run() {
+        const int r = ps_req, k = r & 15;
+        ps_req = 0;
+        if (r >> 4 == PSR_SAVE) {
+            if (ps_save(*this, k)) preset = k;
+        } else if (r >> 4 == PSR_RESTORE) {
+            ps_clear(k);
+            apply_now(k);
+        } else if (r >> 4 == PSR_APPLY) {
+            apply_now(k);
+        }
     }
     void reset_sound() {
         apply_preset(0);
@@ -341,7 +403,7 @@ struct SolitonCtl {
         const int i = pad_index(note);
         if (i < 0) return;
         if (i < 8) {
-            if (!pressure && v > 0) apply_preset(i);
+            if (!pressure && v > 0) preset_pad(i);
             return;
         }
         const int p = i - 8;
@@ -373,6 +435,8 @@ struct SolitonCtl {
             on_pad(d1, 0, false);
         } else if (type == 0xA0 && ch == 9) {
             on_pad(d1, d2, true);
+        } else if (type == 0xB0 && ch == 15 && psg.cc(d1, d2, ticks)) {
+            // Device Select / Lock, press and release: armed for a preset pad
         } else if (type == 0xB0 && ch == 15 && d2 > 0) {
             switch (d1) {
             case 102: step_engine(-1); break;                     // track <
@@ -385,7 +449,7 @@ struct SolitonCtl {
             case 76: on_tap(); break;          // Click
             case 77: reset_sound(); break;     // Undo
             case 118: cycle = !cycle; break;   // Loop
-            case 51: case 52: case 104: case 105: case 106: case 107:  // free (106 + 107: the patch switch)
+            case 104: case 105: case 106: case 107:  // free (106 + 107: the patch switch)
             case 115: case 116: case 117: break;
             default: unmapped(ch, d1, d2);
             }
@@ -394,6 +458,7 @@ struct SolitonCtl {
 
     // Once per control tick: advance the LFO, then publish to both buses.
     void tick() {
+        if (ps_req) ps_run();  // a deferred preset change, whole, before anything is published
         ticks++;
         Bus &b = bus();
         SolBus &g = sbus();

@@ -2,12 +2,14 @@
 // (lib/wav.h, lib/grains_bank.h), the controller (lib/grains_ctl.h) and the
 // voice (lib/grains_voice.h). make test
 #include <cmath>
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <vector>
 
 #include "../lib/grains_voice.h"
+#include "preset_test.h"
 
 using namespace freak;
 
@@ -320,11 +322,171 @@ static void test_voice() {
     }
 }
 
+// Saved presets (lib/preset_store.h): the gesture over MIDI, the round trip
+// of random panels, and coverage: the records of preset i laid over preset j
+// give preset i's buses, for every pair (a field load() sets but the records
+// miss would show). The controller publishes in tick(), which also moves
+// the LFO: the buses are compared as a copy of the controller would publish
+// them from the same clock (LFO, tick count). grains handles MIDI in the
+// MIDI threads, so a saved preset, a save and a restore wait for tick():
+// the MIDI handler then writes nothing but the request.
+static GrainsCtl sgc;
+static const int kCount = 9;  // the built-in source and the starter bank
+static void pub_at(const Lfo &lfo, uint32_t ticks) {
+    static GrainsCtl y;
+    memcpy(&y, &sgc, sizeof y);
+    y.lfo = lfo; y.ticks = ticks;
+    y.ps_req = 0;
+    y.tick();
+}
+struct GrainPub {
+    pstest::Snap<Bus> b;
+    pstest::Snap<GrainBus> g;
+    Lfo lfo;
+    uint32_t ticks;
+    void take() {
+        lfo = sgc.lfo; ticks = sgc.ticks;
+        pub_at(lfo, ticks);
+        b.take(bus()); g.take(gbus());
+    }
+    bool same() const { pub_at(lfo, ticks); return b.same(bus()) && g.same(gbus()); }
+};
+static void midi(uint8_t s, uint8_t d1, uint8_t d2) { sgc.midi(s, d1, d2, kCount); }
+static void lock(int v) { midi(0xBF, 52, (uint8_t)v); }
+static void select_(int v) { midi(0xBF, 51, (uint8_t)v); }
+static uint8_t top_pad_note(int k) { return (uint8_t)(k < 4 ? 40 + k : 44 + k); }
+static void top_pad(int k) { midi(0x99, top_pad_note(k), 100); midi(0x89, top_pad_note(k), 0); sgc.tick(); }
+static bool midi_writes_only_request(uint8_t s, uint8_t d1, uint8_t d2) {
+    static uint8_t before[sizeof(GrainsCtl)];
+    memcpy(before, &sgc, sizeof sgc);
+    midi(s, d1, d2);
+    const uint8_t req = sgc.ps_req;
+    const PsGesture gs = sgc.psg;
+    memcpy(&sgc.psg, before + offsetof(GrainsCtl, psg), sizeof sgc.psg);
+    sgc.ps_req = before[offsetof(GrainsCtl, ps_req)];
+    const bool same = memcmp(before, &sgc, sizeof sgc) == 0;
+    sgc.ps_req = req;
+    sgc.psg = gs;
+    return same;
+}
+static void test_saved_presets() {
+    pstest::ready();
+    sgc.init();
+    for (int t = 0; t < 500; t++) sgc.tick();  // the LFO somewhere other than its start
+    const uint32_t nrec = pstest::record_bytes(sgc);
+    CHECK(nrec <= kPsSlotBytes - 2, "grains records %u bytes, slot %u", nrec, kPsSlotBytes - 2);
+    std::printf("grains saved preset: %u bytes of records\n", nrec);
+    GrainPub want;
+    uint8_t buf[kPsSlotBytes];
+    for (int i = 0; i < kNumGrainPresets; i++)
+        for (int j = 0; j < kNumGrainPresets; j++) {
+            sgc.apply_preset(i);
+            want.take();
+            const PsReader r = pstest::records(sgc, buf, sizeof buf);
+            sgc.apply_preset(j);
+            sgc.recall_fields(r);
+            CHECK(want.same(), "preset %d's records over preset %d: another bus", i + 1, j + 1);
+        }
+    // the source is checked against the bank's size, not the sources loaded
+    {
+        sgc.apply_preset(0);
+        sgc.source = kMaxSources - 1;
+        const PsReader r = pstest::records(sgc, buf, sizeof buf);
+        sgc.apply_preset(1);
+        sgc.recall_fields(r);
+        CHECK(sgc.source == kMaxSources - 1, "source %d not recalled", kMaxSources - 1);
+        uint8_t *v = const_cast<uint8_t *>(r.find(6, 1));
+        CHECK(v != 0, "no source record");
+        if (v) *v = (uint8_t)kMaxSources;
+        sgc.apply_preset(1);
+        sgc.recall_fields(r);
+        CHECK(sgc.source == kGrainPresets[1].source, "source %d out of range recalled: %d", kMaxSources, sgc.source);
+    }
+    // random panels: save with the gesture, play another preset, recall
+    uint32_t seed = 11;
+    auto rnd = [&seed]() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return seed; };
+    // source, mode, dice, Undo, Loop (not Play, Quantise or Click: HOLD, the freeze latch and a tapped rate are not saved)
+    static const uint8_t cc16s[] = {102, 103, 116, 74, 77, 118};
+    int bad = 0, bad_midi = 0;
+    for (int it = 0; it < 300; it++) {
+        for (int m = 0; m < 12; m++) {
+            const uint32_t x = rnd() % 5, v = rnd() % 128;
+            if (x == 0) midi(0xB0, (uint8_t)(21 + rnd() % 8), (uint8_t)v);        // SOUND
+            else if (x == 1) midi(0xB0, (uint8_t)(41 + rnd() % 8), (uint8_t)v);   // GRAIN
+            else if (x == 2) midi(0xB0, (uint8_t)(51 + rnd() % 8), (uint8_t)v);   // FX
+            else if (x == 3) midi(0xB0, (uint8_t)(rnd() % 2 ? 71 + rnd() % 8 : 11 + rnd() % 8), (uint8_t)v);  // faders, buttons 1-8
+            else { sgc.ticks += 977; midi(0xBF, cc16s[rnd() % 6], 127); }
+            sgc.tick();
+        }
+        const int k = (int)(rnd() % 8), j = (int)((k + 1 + rnd() % 7) % 8);
+        want.take();
+        const uint32_t w0 = pstore().want;
+        lock(127);
+        if (!midi_writes_only_request(0x99, top_pad_note(k), 100) || pstore().want != w0) bad_midi++;
+        midi(0x89, top_pad_note(k), 0);
+        sgc.tick();
+        lock(0);
+        if (!want.same() || sgc.preset != k || pstore().want != w0 + 1 || !ps_saved(k)) bad++;
+        top_pad(j);
+        if (!midi_writes_only_request(0x99, top_pad_note(k), 100)) bad_midi++;  // saved: deferred whole
+        midi(0x89, top_pad_note(k), 0);
+        sgc.tick();
+        if (!want.same() || sgc.preset != k) bad++;
+    }
+    CHECK(bad == 0, "random panels: %d of 300 saves or recalls differ", bad);
+    CHECK(bad_midi == 0, "random panels: the MIDI handler wrote the panel %d times", bad_midi);
+    // a released Lock, and one held over 3 s, recall instead
+    const uint32_t w0 = pstore().want;
+    lock(127); lock(0); top_pad(2);
+    CHECK(pstore().want == w0 && sgc.preset == 2, "a released Lock saved");
+    lock(127);
+    for (uint32_t t = 0; t <= kPsArmTicks + 1; t++) sgc.tick();
+    top_pad(3);
+    CHECK(pstore().want == w0 && sgc.preset == 3, "Lock armed after 3 s");
+    // Select + pad: the built-in back, and heard at once
+    GrainPub builtin;
+    pstest::absent();
+    sgc.init();
+    sgc.apply_preset(4);
+    builtin.take();
+    pstest::ready();
+    sgc.init();
+    midi(0xB0, 27, 5); sgc.tick();     // SOUND knob 7 (cutoff) jumps at power-on
+    lock(127); top_pad(4); lock(0); sgc.tick();
+    CHECK(ps_saved(4), "slot 5 not saved");
+    top_pad(0);
+    select_(127);
+    CHECK(midi_writes_only_request(0x99, top_pad_note(4), 100), "Select + pad: the MIDI handler wrote the panel");
+    sgc.tick();
+    select_(0);
+    CHECK(!ps_saved(4) && builtin.same() && sgc.preset == 4, "Select + pad: not the built-in");
+    // power-on, Undo and NEXT PRESET recall a saved preset 1
+    midi(0xB0, 27, 9); sgc.tick();
+    lock(127); top_pad(0); lock(0); sgc.tick();
+    want.take();
+    sgc.init();
+    CHECK(want.same(), "power-on is not the saved preset 1");
+    top_pad(5);
+    cc16(sgc, 77, kCount); sgc.tick();
+    CHECK(want.same() && sgc.preset == 0, "Undo is not the saved preset 1");
+    top_pad(7);
+    midi(0xB0, 19, 127); sgc.tick();  // fader button 9: next preset, 8 -> 1
+    CHECK(want.same() && sgc.preset == 0, "NEXT PRESET is not the saved preset 1");
+    // no store: the gesture does nothing
+    pstest::absent();
+    sgc.init();
+    want.take();
+    lock(127); top_pad(6); lock(0); sgc.tick();
+    CHECK(want.same() && sgc.preset == 0 && !ps_saved(6), "without a store the gesture acted");
+    pstest::absent();
+}
+
 int main() {
     test_wav();
     test_fallback();
     test_keys();
     test_controls();
+    test_saved_presets();
     test_maps();
     test_voice();
     if (failures) {

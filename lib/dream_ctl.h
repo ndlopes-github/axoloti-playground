@@ -200,6 +200,8 @@ struct DreamCtl {
     DEvent events[kDEvents];
     uint8_t ev_head, ev_count;
     uint32_t unmapped_seen[16][4];
+    uint32_t seed0;             // the loops' seed: the preset's, or a saved preset's
+    PsGesture psg;              // Device Lock / Select + a preset pad (preset_store.h)
 
     void push_event(uint8_t type, uint8_t a, uint8_t b = 0, uint8_t c = 0) {
         if (ev_count == kDEvents) return;
@@ -239,6 +241,7 @@ struct DreamCtl {
         for (int L = 0; L < kDLayers; L++) layer_on[L] = (p.layers >> L) & 1;
         harmony_is_scale = true;
         tap_s = 0.0f;
+        seed0 = p.seed;
     }
     void reanchor_knobs(int g) {
         for (int k = 0; k < 8; k++) {
@@ -256,23 +259,77 @@ struct DreamCtl {
             fanchor_val[f] = fader[f];
         }
     }
+    // The loops' seed now: the preset's, or after DICE the dice's.
+    uint32_t loop_seed() const { return seed0 ^ (dice_count * 0x9E3779B9u); }
+    // Saved presets (preset_store.h): what load() sets, as the panel has it:
+    // the harmony as the keys left it (a scale on its root, or a chord), the
+    // loops' seed after any DICE (a recall starts those loops from their
+    // start). Not saved: the volume (as in a preset), KEYS, HOLD, FREEZE,
+    // PAUSE, a tapped delay time.
+    // Tags: 1-3 knob pages, 4 faders 1-8, 5 root, 6 scale, 7 drift shape,
+    // 8 glide, 9 delay, 10 layers on (bit L), 11 chord (u16 pitch-class
+    // mask, 0 = the scale), 12 seed (u32).
+    PS_COLD(dream_save) void save_fields(PsWriter &w) const {
+        for (int g = 0; g < NUM_DPAGES; g++) w.raw((uint8_t)(1 + g), knob[g], 8);
+        w.raw(4, fader, 8);
+        w.u8(5, root); w.u8(6, scale); w.u8(7, drift_shape); w.u8(8, glide); w.u8(9, delay_on);
+        int layers = 0;
+        for (int L = 0; L < kDLayers; L++) layers |= (layer_on[L] ? 1 : 0) << L;
+        w.u8(10, layers);
+        uint8_t b[4];
+        ps_put16(b, harmony_is_scale ? 0u : (uint32_t)chord_mask);
+        w.raw(11, b, 2);
+        ps_put32(b, loop_seed());
+        w.raw(12, b, 4);
+    }
+    PS_COLD(dream_recall) void recall_fields(const PsReader &r) {
+        for (int g = 0; g < NUM_DPAGES; g++) r.bytes((uint8_t)(1 + g), knob[g], 8, 128);
+        r.bytes(4, fader, 8, 128);
+        r.u8(5, root, 12); r.u8(6, scale, NUM_DSC); r.u8(7, drift_shape, NUM_DRIFT);
+        r.flag(8, glide); r.flag(9, delay_on);
+        uint8_t layers;
+        if (r.u8(10, layers, 1 << kDLayers))
+            for (int L = 0; L < kDLayers; L++) layer_on[L] = (layers >> L) & 1;
+        uint8_t b[4];
+        if (r.raw(11, b, 2)) {  // a chord has two pitch classes or more (one is a scale)
+            const uint32_t m = ps_get16(b);
+            if (m == 0) harmony_is_scale = true;
+            else if (m < 0x1000 && (m & (m - 1)) != 0) { harmony_is_scale = false; chord_mask = (uint16_t)m; }
+        }
+        if (r.raw(12, b, 4)) seed0 = ps_get32(b);
+    }
+    PS_COLD(dream_recall_saved) void recall_saved(int i) {
+        if (ps_saved(i)) recall_fields(ps_reader(i));
+    }
+    // A preset pad: recall, or with Device Lock held save the panel there,
+    // with Device Select give the slot its built-in back.
+    PS_COLD(dream_preset_pad) void preset_pad(int i) {
+        const int g = psg.take(ticks);
+        if (g == PSG_SAVE) {
+            if (ps_save(*this, i)) preset = i;
+            return;
+        }
+        if (g == PSG_RESTORE) ps_clear(i);
+        apply_preset(i);
+    }
     // A preset starts its own music: the loops from its seed, the old struck
     // notes released (they ring out), the first note after about 0.4 s.
     void apply_preset(int i) {
         preset = i;
         load(kDPresets[i]);
+        recall_saved(i);
         for (int g = 0; g < NUM_DPAGES; g++) reanchor_knobs(g);
         reanchor_faders();
         release_struck();
         dice_count = 0;
-        gen.init(kDPresets[i].seed, harmony_mask());
+        gen.init(seed0, harmony_mask());
         update_gen_params();
         gen.start_soon(gp, 0.4f);
         push_event(DEV_PRESET, (uint8_t)i);
     }
     void dice() {
         dice_count++;
-        gen.seed(kDPresets[preset].seed ^ (dice_count * 0x9E3779B9u));
+        gen.seed(loop_seed());
         update_gen_params();
         gen.start_soon(gp, 0.3f);
         push_event(DEV_DICE, (uint8_t)dice_count);
@@ -305,7 +362,8 @@ struct DreamCtl {
         for (int c = 0; c < 16; c++)
             for (int w = 0; w < 4; w++) unmapped_seen[c][w] = 0;
         fader[DF_VOL] = kDVolumeInit;
-        apply_preset(0);
+        psg.init();
+        apply_preset(0);  // a saved preset 1 if there is one
         ev_head = ev_count = 0;  // no log line for the power-on preset
         for (int g = 0; g < NUM_DPAGES; g++)
             for (int k = 0; k < 8; k++) {
@@ -477,7 +535,7 @@ struct DreamCtl {
         const int i = Launchkey::pad_index(n);
         if (i < 0) return;
         if (i < 8) {
-            if (!pressure && v > 0) apply_preset(i);
+            if (!pressure && v > 0) preset_pad(i);
             return;
         }
         perf[i - 8] = d_unit(v);  // strike sets the amount, pressure then follows
@@ -513,6 +571,8 @@ struct DreamCtl {
             on_pad(d1, 0, false);
         } else if (type == 0xA0 && ch == 9) {
             on_pad(d1, d2, true);
+        } else if (type == 0xB0 && ch == 15 && psg.cc(d1, d2, ticks)) {
+            // Device Select / Lock, press and release: armed for a preset pad
         } else if (type == 0xB0 && ch == 15 && d2 > 0) {
             switch (d1) {
             case 102: step_scale(-1); break;   // track <
@@ -523,7 +583,7 @@ struct DreamCtl {
             case 77: apply_preset(0); push_event(DEV_RESET, 0); break;  // Undo
             case 115: set_hold(!hold); break;  // Play
             case 116: paused = !paused; push_event(DEV_PAUSE, paused); break;  // Stop
-            case 51: case 52: case 104: case 105: case 106: case 107:  // free (106 + 107: the patch switch)
+            case 104: case 105: case 106: case 107:  // free (106 + 107: the patch switch)
             case 117: case 118: break;
             default: unmapped(ch, d1, d2);
             }

@@ -6,7 +6,7 @@
 #   make plate_sheet        docs/plate_cheatsheet.pdf and docs/plate_cheatsheet_ipad.pdf
 #   make demo_plate         docs/audio/plate.mp3 (ffmpeg, bc)
 
-PLATE_DEPS = lib/plate_ctl.h lib/plate_voice.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
+PLATE_DEPS = lib/plate_ctl.h lib/plate_voice.h lib/launchkey_ctl.h lib/preset_store.h tests/preset_test.h lib/patch_pads.h lib/freak_dsp.h
 
 NEW_TESTS += test_plate
 

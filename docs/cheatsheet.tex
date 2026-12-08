@@ -93,8 +93,8 @@
   \knob{108}{\MOD{ENV AMT}}{\FX{REV TIME}}
   \knob{121.2}{\FLT{CUTOFF}}{\FX{REV DIFF}}
   \knob{134.4}{\FLT{RESO}}{\FX{REV LP}}
-  \btn{148}{65.5}{\textcolor{freec}{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
-  \btn{148}{58.5}{\textcolor{freec}{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
+  \btn{148}{65.5}{\textbf{BUILT-IN}\\[-0.4mm]\cc{Device Select}}{padc}{12}
+  \btn{148}{58.5}{\textbf{SAVE}\\[-0.4mm]\cc{Device Lock}}{padc}{12}
 
   % pads, Drum mode: top row presets, bottom row performance
   \pad{0}{1}{0\\init} \pad{1}{1}{1\\vowel pad} \pad{2}{1}{2\\FM bass} \pad{3}{1}{3\\glass mallets}
@@ -323,6 +323,7 @@ the speed they were designed for.
 7 chaotic drone & chaotic FM; attack 0.7 s, release 1.4 s; band-pass, a slow triangle LFO (0.13 Hz) on the cutoff;
   CYCLE on; a long delay and reverb. Hold a chord. \\
 \end{tabularx}}
+\textbf{Your own:} \textbf{Device Lock} held + a top pad: the panel becomes that preset, on the card (\texttt{/presets/freak.bin}); \textbf{Device Select} held + the pad: the built-in again.
 A preset sets both knob pages, faders 1--8, the shape and the buttons' states; the volume stays.
 {\color{black!60}Chosen from the parameter meanings, not yet tuned by ear.}
 
@@ -409,9 +410,10 @@ faders / fader buttons & ch 1 CC 71--79 / 11--19 (127, then 0: each acts) \\
 pads (Drum mode) & ch 10 notes 36--51, velocity, poly pressure \\
 PATCH pads: top / bottom & ch 15 / ch 14 notes 60--72, white keys \\
 Track \(\blacktriangleleft\) / \(\blacktriangleright\) & ch 16 CC 102 / 103 \\
+Device Select / Lock & ch 16 CC 51 / 52 + a top pad: BUILT-IN / SAVE \\
 left of the pads & ch 16 CC 106 / 107: the patch switch \\
 transport & ch 16 CC 74 Capture, 76 Click, 77 Undo, 118 Loop \\
-free & ch 16 CC 51 / 52 (Device Select / Lock), 104 / 105 (right of the pads), 75, 115--117 \\ \bottomrule
+free & ch 16 CC 104 / 105 (right of the pads), 75, 115--117 \\ \bottomrule
 \end{tabularx}}
 {\fontsize{8}{9.6}\selectfont\color{black!60}Recorded from this unit (\texttt{docs/launchkey49mk3\_map.md}; the transport
 names from memory). Pot modes 2, 3 and the PATCH pads are a custom set-up (\texttt{docs/launchkey\_custom\_modes.md},

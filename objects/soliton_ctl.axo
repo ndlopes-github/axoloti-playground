@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="soliton_ctl" uuid="f2083721-ae16-40ea-bee3-ca5e599293e1">
-      <sDescription>Launchkey 49 MK3 control hub for the soliton synth: knobs on three pages (the Launchkey pot modes 1-3: SOUND, FIELD, FX), faders, buttons, pads and wheels (standalone mode). It publishes the settings on the control buses that soliton_voice, fx_delay and fx_reverb read. The keys go to the voices (midi/in/keyb in a polyphonic subpatch). The mapping lives in lib/soliton_ctl.h; docs/cheatsheets.pdf (the soliton pages) documents it. Use one per patch.</sDescription>
+      <sDescription>Launchkey 49 MK3 control hub for the soliton synth: knobs on three pages (the Launchkey pot modes 1-3: SOUND, FIELD, FX), faders, buttons, pads and wheels (standalone mode). Saved presets: Device Lock + a top pad keeps the panel as that preset on the SD card (/presets/soliton.bin), Device Select + a top pad gives it its built-in back (lib/preset_store.h). It publishes the settings on the control buses that soliton_voice, fx_delay and fx_reverb read. The keys go to the voices (midi/in/keyb in a polyphonic subpatch). The mapping lives in lib/soliton_ctl.h; docs/cheatsheets.pdf (the soliton pages) documents it. Use one per patch.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>
@@ -33,15 +33,32 @@
                <string>7</string>
             </CEntries>
          </combo>
+         <combo name="presets">
+            <MenuEntries>
+               <string>saved on the SD card (/presets/soliton.bin)</string>
+               <string>built-in only</string>
+               <string>test file (/presets/_tsoliton.bin)</string>
+            </MenuEntries>
+            <CEntries>
+               <string>"soliton"</string>
+               <string>0</string>
+               <string>"_tsoliton"</string>
+            </CEntries>
+         </combo>
       </attribs>
       <includes>
          <include>../lib/soliton_ctl.h</include>
+         <include>../lib/preset_board.h</include>
       </includes>
-      <code.declaration><![CDATA[freak::SolitonCtl sc;]]></code.declaration>
-      <code.init><![CDATA[sc.init();
+      <code.declaration><![CDATA[freak::SolitonCtl sc;
+freak::PsBoard psb;  // saved presets (lib/preset_board.h)]]></code.declaration>
+      <code.init><![CDATA[psb.start(attr_presets);  // before sc.init(): it recalls a saved preset 1
+sc.init();
 if (attr_startpreset) sc.apply_preset(attr_startpreset);  // test aid for -runTest
 sc.tick();]]></code.init>
+      <code.dispose><![CDATA[psb.stop();  // writes a pending save first]]></code.dispose>
       <code.krate><![CDATA[sc.tick();
+psb.report(sc.ticks);
 // Events to the patcher log, at most one per 64 ticks (the log keeps one
 // message per burst). No-op when no patcher is connected.
 if ((sc.ticks & 63) == 0) {

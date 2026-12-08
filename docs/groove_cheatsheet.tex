@@ -100,8 +100,8 @@
   \knob{108}{\CH{RELEASE}}{RHYTHM}{\GV{REV TIME}}{KICK TUNE}
   \knob{121.2}{\textcolor{fltc}{CUTOFF}}{VARIATION}{\GV{SWING}}{SNARE TUNE}
   \knob{134.4}{\textcolor{fltc}{RESO}}{LENGTH}{\GV{DRUNK}}{HAT DECAY}
-  \btn{148}{65.5}{\textcolor{freec}{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
-  \btn{148}{58.5}{\textcolor{freec}{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
+  \btn{148}{65.5}{\textbf{BUILT-IN}\\[-0.4mm]\cc{Device Select}}{padc}{12}
+  \btn{148}{58.5}{\textbf{SAVE}\\[-0.4mm]\cc{Device Lock}}{padc}{12}
 
   % pads: kit pad (the style while STYLE is held)
   \pad{0}{1}{\DR{808 KICK}\st{broken ride}}  \pad{1}{1}{\DR{707 SNARE}\st{broken congas}}  \pad{2}{1}{\DR{SNAP}\st{broken half time}}
@@ -352,6 +352,9 @@ Chords & kept exactly as played, held notes and all; the sustain pedal holds the
 6 bright brass & more detune, open \\
 7 reso sweep & a slow LFO on a resonant cutoff \\
 \end{ctl}
+\textbf{Your own:} hold \textbf{Device Lock} and press NEXT PRESET: the synth as it is replaces the current preset
+(no step), kept on the SD card (\texttt{/presets/groove.bin}) through power-off and new uploads. Hold \textbf{Device
+Select} and press it: the current preset's built-in comes back.\par
 {\fontsize{7.8}{9.4}\selectfont\color{black!60}Set from the parameter meanings, not yet tuned by ear.}
 \end{blk}\nextblk
 \begin{blk}{88mm}
@@ -395,6 +398,7 @@ PATCH pads: top / bottom & ch 15 / ch 14 notes 60--72, white keys \\
 PERFORM pads: top / bottom & ch 13 / ch 12 notes 60--72, white keys \\
 \(\blacktriangleleft\) WAVE / SHAPE \(\blacktriangleright\) (Track) & ch 16 CC 102 / 103 \\
 STYLE / ERASE (right of the pads, held) & ch 16 CC 104 / 105 \\
+Device Select / Lock & ch 16 CC 51 / 52 + NEXT PRESET: BUILT-IN / SAVE \\
 patch switch (both buttons left of the pads) & ch 16 CC 106 / 107 (107 held arms it) \\
 transport & ch 16 CC 74--77 (Capture, Quantise, Click, Undo), 115--117 (Play, Stop, Record) \\ \bottomrule
 \end{tabularx}}

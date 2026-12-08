@@ -21,6 +21,7 @@
 #include "click_metric.h"
 #include "duo_ctl_ref.h"
 #include "duo_osc_ref.h"
+#include "preset_test.h"
 
 using namespace freak;
 
@@ -750,6 +751,120 @@ static void test_ctl_frozen() {
     CHECK(differ == 0 && quiet > 0, "the controller's bus differs from the frozen copy's after %ld of %ld ticks", differ, ticks);
 }
 
+// Saved presets (lib/preset_store.h): the gesture over MIDI, the round trip
+// of random panels, and coverage: the records of preset i laid over preset j
+// give preset i's bus, for every pair (a field load() sets but the records
+// miss would show). Published by tick(), which publishes only when dirty, so
+// a recall that left the flag down would show too.
+struct DView {
+    uint8_t b[sizeof(DuoBus)];
+    float master;
+    void take() { std::memcpy(b, &duobus(), sizeof b); master = bus().master; }
+    bool same() const { return std::memcmp(b, &duobus(), sizeof b) == 0 && master == bus().master; }
+};
+static DuoCtl g_dc;
+static void d_lock(int v) { g_dc.midi(0xBF, 52, (uint8_t)v); }
+static void d_select(int v) { g_dc.midi(0xBF, 51, (uint8_t)v); }
+static void d_top_pad(int k) {
+    const uint8_t n = (uint8_t)(k < 4 ? 40 + k : 44 + k);
+    g_dc.midi(0x99, n, 100); g_dc.midi(0x89, n, 0); g_dc.tick();
+}
+static void test_saved_presets() {
+    DuoCtl &c = g_dc;
+    pstest::ready();
+    c.init();
+    const uint32_t nrec = pstest::record_bytes(c);
+    CHECK(nrec <= kPsSlotBytes - 2, "duo records %u bytes, slot %u", nrec, kPsSlotBytes - 2);
+    std::printf("duo: saved preset records %u bytes\n", nrec);
+    DView want;
+    uint8_t buf[kPsSlotBytes];
+    for (int i = 0; i < kNumDPresets; i++)
+        for (int j = 0; j < kNumDPresets; j++) {
+            c.apply_preset(i);
+            c.tick();
+            want.take();
+            const PsReader r = pstest::records(c, buf, sizeof buf);
+            c.apply_preset(j);
+            c.tick();  // published: the recall must raise dirty again
+            c.recall_fields(r);
+            c.tick();
+            CHECK(want.same(), "preset %d's records over preset %d: another bus", i + 1, j + 1);
+        }
+    // MOD's INPUT is not part of a saved preset either
+    c.knob[DPAGE_MOD][DM_INPUT] = 50;
+    {
+        const PsReader r = pstest::records(c, buf, sizeof buf);
+        c.knob[DPAGE_MOD][DM_INPUT] = 0;
+        c.recall_fields(r);
+        CHECK(c.knob[DPAGE_MOD][DM_INPUT] == 0, "a recall moved the INPUT");
+    }
+    // random panels: save with the gesture, play another preset, recall
+    uint32_t seed = 99;
+    auto rnd = [&seed]() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return seed; };
+    static const uint8_t pots[4] = {21, 41, 51, 81};
+    static const uint8_t cc16s[] = {102, 103, 118, 74, 77};  // transpose, REPEAT, dice, Undo (not Click: a tap is not saved)
+    int bad = 0;
+    for (int it = 0; it < 300; it++) {
+        for (int m = 0; m < 12; m++) {
+            const uint32_t x = rnd() % 4, v = rnd() % 128;
+            if (x == 0) c.midi(0xB0, (uint8_t)(pots[rnd() % 4] + rnd() % 8), (uint8_t)v);  // the four pages
+            else if (x == 1) c.midi(0xB0, (uint8_t)(71 + rnd() % 8), (uint8_t)v);      // faders 1-8
+            else if (x == 2) c.midi(0xB0, (uint8_t)(11 + rnd() % 8), 127);             // buttons 1-8
+            else c.midi(0xBF, cc16s[rnd() % 5], 127);
+            c.tick();
+        }
+        const int k = (int)(rnd() % 8), j = (int)((k + 1 + rnd() % 7) % 8);
+        want.take();
+        const uint32_t w0 = pstore().want;
+        d_lock(127); d_top_pad(k); d_lock(0); c.tick();
+        if (!want.same() || c.preset != k || pstore().want != w0 + 1 || !ps_saved(k)) bad++;
+        d_top_pad(j);
+        d_top_pad(k);
+        if (!want.same()) bad++;
+    }
+    CHECK(bad == 0, "random panels: %d of 300 saves or recalls differ", bad);
+    // a released Lock, and one held over 3 s, recall instead
+    const uint32_t w0 = pstore().want;
+    d_lock(127); d_lock(0); d_top_pad(2);
+    CHECK(pstore().want == w0 && c.preset == 2, "a released Lock saved");
+    d_lock(127);
+    for (uint32_t t = 0; t <= kPsArmTicks + 1; t++) c.tick();
+    d_top_pad(3);
+    CHECK(pstore().want == w0 && c.preset == 3, "Lock armed after 3 s");
+    // Select + pad: the built-in back, and heard at once
+    DView builtin;
+    pstest::absent();
+    c.init();
+    c.apply_preset(4);
+    c.tick();
+    builtin.take();
+    pstest::ready();
+    c.init();
+    c.midi(0xB0, 27, 5); c.tick();  // SOUND knob 7 (VCF FREQ) jumps at power-on
+    d_lock(127); d_top_pad(4); d_lock(0); c.tick();
+    CHECK(ps_saved(4), "slot 5 not saved");
+    d_top_pad(0);
+    d_select(127); d_top_pad(4); d_select(0); c.tick();
+    CHECK(!ps_saved(4) && builtin.same() && c.preset == 4, "Select + pad: not the built-in");
+    // power-on and Undo recall a saved preset 1
+    c.midi(0xB0, 27, 9); c.tick();
+    c.midi(0xB0, 13, 127); c.tick();  // and button 3 (SYNC)
+    d_lock(127); d_top_pad(0); d_lock(0); c.tick();
+    want.take();
+    c.init();
+    CHECK(want.same(), "power-on is not the saved preset 1");
+    d_top_pad(5);
+    c.midi(0xBF, 77, 127); c.midi(0xBF, 77, 0); c.tick();
+    CHECK(want.same(), "Undo is not the saved preset 1");
+    // no store: the gesture does nothing
+    pstest::absent();
+    c.init();
+    want.take();
+    d_lock(127); d_top_pad(6); d_lock(0); c.tick();
+    CHECK(want.same() && c.preset == 0 && !ps_saved(6), "without a store the gesture acted");
+    pstest::absent();
+}
+
 // DuoOsc's compares on the bits (duo_ge, duo_lt) against the frozen float
 // version (tests/duo_osc_ref.h): every output bit equal over 2 M samples of
 // random pitches (to the top, 0.45 per sample), widths (PWM sweeping past
@@ -1017,6 +1132,7 @@ int main() {
     test_filters();
     test_ctl();
     test_ctl_frozen();
+    test_saved_presets();
     test_osc_frozen();
     test_presets();
     test_bounds();

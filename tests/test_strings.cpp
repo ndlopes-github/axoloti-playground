@@ -21,6 +21,7 @@
 #include "../lib/strings_ctl.h"
 #include "strings_ref.h"     // the engine before the 2026-12-05 speed-ups
 #include "click_metric.h"
+#include "preset_test.h"
 
 using namespace freak;
 
@@ -445,6 +446,109 @@ static void test_controls() {
     }
 }
 
+// Saved presets (lib/preset_store.h): the gesture over MIDI, the round trip
+// of random panels, and coverage: the records of preset i laid over preset j
+// give preset i's buses, for every pair (a field load() sets but the records
+// miss would show). The state compared: both buses (strings_voices', and
+// freak's for the delay, reverb and volume).
+struct SView {
+    uint8_t sb[sizeof(StringsBus)];
+    uint8_t fx[sizeof(Bus)];
+    void take() { std::memcpy(sb, &sbus(), sizeof sb); std::memcpy(fx, &bus(), sizeof fx); }
+    bool same() const { return std::memcmp(sb, &sbus(), sizeof sb) == 0 && std::memcmp(fx, &bus(), sizeof fx) == 0; }
+};
+static void s_lock(int v) { sc.midi(0xBF, 52, (uint8_t)v); }
+static void s_select(int v) { sc.midi(0xBF, 51, (uint8_t)v); }
+static void s_top_pad(int k) { pad(k < 4 ? 40 + k : 44 + k); }
+static void test_saved_presets() {
+    pstest::ready();
+    sc.init();
+    const uint32_t nrec = pstest::record_bytes(sc);
+    CHECK(nrec <= kPsSlotBytes - 2, "strings records %u bytes, slot %u", nrec, kPsSlotBytes - 2);
+    std::printf("strings: saved preset records %u bytes\n", nrec);
+    SView want;
+    uint8_t buf[kPsSlotBytes];
+    for (int i = 0; i < kNumSPresets; i++)
+        for (int j = 0; j < kNumSPresets; j++) {
+            sc.apply_preset(i);
+            sc.publish();
+            want.take();
+            const PsReader r = pstest::records(sc, buf, sizeof buf);
+            sc.apply_preset(j);
+            sc.recall_fields(r);
+            sc.publish();
+            CHECK(want.same(), "preset %d's records over preset %d: other buses", i + 1, j + 1);
+        }
+    // random panels: save with the gesture, play another preset, recall
+    uint32_t seed = 99;
+    auto rnd = [&seed]() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return seed; };
+    static const uint8_t pots[3] = {21, 41, 51};
+    static const uint8_t cc16s[] = {102, 103, 77};  // ensemble mode, Undo (not Click: a tap is not saved)
+    int bad = 0;
+    for (int it = 0; it < 300; it++) {
+        for (int m = 0; m < 12; m++) {
+            const uint32_t x = rnd() % 4, v = rnd() % 128;
+            if (x == 0) sc.midi(0xB0, (uint8_t)(pots[rnd() % 3] + rnd() % 8), (uint8_t)v);  // both pages
+            else if (x == 1) sc.midi(0xB0, (uint8_t)(71 + rnd() % 8), (uint8_t)v);       // faders 1-8
+            else if (x == 2) sc.midi(0xB0, (uint8_t)(11 + rnd() % 8), 127);              // buttons 1-8
+            else sc.midi(0xBF, cc16s[rnd() % 3], 127);
+            sc.tick();
+        }
+        if (rnd() % 4 == 0) sc.delay_on = !sc.delay_on;  // no button: a preset's own
+        const int k = (int)(rnd() % 8), j = (int)((k + 1 + rnd() % 7) % 8);
+        sc.publish();
+        want.take();
+        const uint32_t w0 = pstore().want;
+        s_lock(127); s_top_pad(k); s_lock(0); sc.tick();
+        if (!want.same() || sc.preset != k || pstore().want != w0 + 1 || !ps_saved(k)) bad++;
+        s_top_pad(j);
+        s_top_pad(k);
+        if (!want.same()) bad++;
+    }
+    CHECK(bad == 0, "random panels: %d of 300 saves or recalls differ", bad);
+    // a released Lock, and one held over 3 s, recall instead
+    const uint32_t w0 = pstore().want;
+    s_lock(127); s_lock(0); s_top_pad(2);
+    CHECK(pstore().want == w0 && sc.preset == 2, "a released Lock saved");
+    s_lock(127);
+    for (uint32_t t = 0; t <= kPsArmTicks + 1; t++) sc.tick();
+    s_top_pad(3);
+    CHECK(pstore().want == w0 && sc.preset == 3, "Lock armed after 3 s");
+    // Select + pad: the built-in back, and heard at once
+    SView builtin;
+    pstest::absent();
+    sc.init();
+    sc.apply_preset(4);
+    sc.publish();
+    builtin.take();
+    pstest::ready();
+    sc.init();
+    cc1(27, 5);  // SOUND knob 7 (cutoff) jumps at power-on
+    s_lock(127); s_top_pad(4); s_lock(0); sc.tick();
+    CHECK(ps_saved(4), "slot 5 not saved");
+    s_top_pad(0);
+    s_select(127); s_top_pad(4); s_select(0); sc.tick();
+    CHECK(!ps_saved(4) && builtin.same() && sc.preset == 4, "Select + pad: not the built-in");
+    // power-on and Undo recall a saved preset 1
+    cc1(27, 9);
+    s_lock(127); s_top_pad(0); s_lock(0); sc.tick();
+    sc.publish();
+    want.take();
+    sc.init();
+    CHECK(want.same(), "power-on is not the saved preset 1");
+    s_top_pad(5);
+    cc16(77);
+    CHECK(want.same(), "Undo is not the saved preset 1");
+    // no store: the gesture does nothing
+    pstest::absent();
+    sc.init();
+    sc.publish();
+    want.take();
+    s_lock(127); s_top_pad(6); s_lock(0); sc.tick();
+    CHECK(want.same() && sc.preset == 0 && !ps_saved(6), "without a store the gesture acted");
+    pstest::absent();
+}
+
 // The demo phrase through controller + engine; returns peak, rms over the preset.
 static void play_preset(int p, std::vector<float> &L, std::vector<float> &R) {
     static StringsCtl c;
@@ -681,6 +785,7 @@ int main() {
     test_controls();
     test_presets();
     test_bounds();
+    test_saved_presets();
     if (failures) { std::printf("strings: %d FAILED\n", failures); return 1; }
     std::printf("strings: all tests passed\n");
     return 0;

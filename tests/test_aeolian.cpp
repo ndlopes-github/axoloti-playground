@@ -18,6 +18,7 @@
 //  - String buttons: no click at off or on, in every preset under wind; a
 //    string switched off rings out, then idles once silent.
 #include <cmath>
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <type_traits>
@@ -25,6 +26,7 @@
 
 #include "../lib/aeolian_ctl.h"
 #include "click_metric.h"
+#include "preset_test.h"
 
 using namespace freak;
 
@@ -471,6 +473,145 @@ static void test_string_ringout() {
     CHECK(cr_off < 4.0 && cr_on < 4.0, "a click: %.1f off, %.1f on from idle", cr_off, cr_on);
 }
 
+// Saved presets (lib/preset_store.h): the gesture over MIDI, the round trip
+// of random panels (keys too: they set the root and the CHORD tuning's
+// chord), and coverage: the records of preset i laid over preset j give
+// preset i's buses, for every pair (a field load() sets but the records miss
+// would show). aeolian handles MIDI in the MIDI threads, so a saved preset,
+// a save and a restore wait for tick(): the MIDI handler then writes nothing
+// but the request.
+static AeolianCtl sac;
+// The buses, but for the pluck counters and amount (a key plucks: not saved).
+struct AeoPub {
+    pstest::Snap<AeoBus> a;
+    pstest::Snap<Bus> b;
+    void take() { sac.publish(); a.take(aeobus()); b.take(bus()); }
+    bool same() const {
+        sac.publish();
+        AeoBus x, s;
+        memcpy(&x, &aeobus(), sizeof x);
+        memcpy(&s, a.b, sizeof s);
+        for (int i = 0; i < kHarpStrings; i++) x.plucks[i] = s.plucks[i];
+        x.pluck_amt = s.pluck_amt;
+        return memcmp(&x, a.b, sizeof x) == 0 && b.same(bus());
+    }
+};
+static void lock(int v) { sac.midi(0xBF, 52, (uint8_t)v); }
+static void select_(int v) { sac.midi(0xBF, 51, (uint8_t)v); }
+static uint8_t top_pad_note(int k) { return (uint8_t)(k < 4 ? 40 + k : 44 + k); }
+static void top_pad(int k) { sac.midi(0x99, top_pad_note(k), 100); sac.midi(0x89, top_pad_note(k), 0); sac.tick(); }
+static bool midi_writes_only_request(uint8_t s, uint8_t d1, uint8_t d2) {
+    static uint8_t before[sizeof(AeolianCtl)];
+    memcpy(before, &sac, sizeof sac);
+    sac.midi(s, d1, d2);
+    const uint8_t req = sac.ps_req;
+    const PsGesture g = sac.psg;
+    memcpy(&sac.psg, before + offsetof(AeolianCtl, psg), sizeof sac.psg);
+    sac.ps_req = before[offsetof(AeolianCtl, ps_req)];
+    const bool same = memcmp(before, &sac, sizeof sac) == 0;
+    sac.ps_req = req;
+    sac.psg = g;
+    return same;
+}
+static void test_saved_presets() {
+    pstest::ready();
+    sac.init();
+    const uint32_t nrec = pstest::record_bytes(sac);
+    CHECK(nrec <= kPsSlotBytes - 2, "aeolian records %u bytes, slot %u", nrec, kPsSlotBytes - 2);
+    printf("aeolian saved preset: %u bytes of records\n", nrec);
+    AeoPub want;
+    uint8_t buf[kPsSlotBytes];
+    sac.midi(0x90, 60, 100); sac.midi(0x90, 64, 100); sac.midi(0x90, 67, 100);  // a chord for CHORD
+    for (int i = 0; i < kNumAeoPresets; i++)
+        for (int j = 0; j < kNumAeoPresets; j++) {
+            sac.apply_preset(i);
+            want.take();
+            const PsReader r = pstest::records(sac, buf, sizeof buf);
+            sac.apply_preset(j);
+            sac.recall_fields(r);
+            CHECK(want.same(), "preset %d's records over preset %d: another bus", i + 1, j + 1);
+        }
+    // random panels: save with the gesture, play another preset and keys, recall
+    uint32_t seed = 55;
+    auto rnd = [&seed]() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return seed; };
+    // tuning, weather, dice, Undo (not Quantise or Click: the wind freeze and plucks are not saved)
+    static const uint8_t cc16s[] = {102, 103, 115, 116, 117, 74, 77};
+    int bad = 0, bad_midi = 0;
+    for (int it = 0; it < 300; it++) {
+        for (int m = 0; m < 12; m++) {
+            const uint32_t x = rnd() % 6, v = rnd() % 128;
+            if (x == 0) sac.midi(0xB0, (uint8_t)(21 + rnd() % 8), (uint8_t)v);       // SOUND
+            else if (x == 1) sac.midi(0xB0, (uint8_t)(41 + rnd() % 8), (uint8_t)v);  // FX (pot mode 2)
+            else if (x == 2) sac.midi(0xB0, (uint8_t)(71 + rnd() % 8), (uint8_t)v);  // diameters
+            else if (x == 3) sac.midi(0xB0, (uint8_t)(11 + rnd() % 8), 127);         // strings on/off
+            else if (x == 4) sac.midi(0x90, (uint8_t)(24 + rnd() % 80), (uint8_t)(1 + v % 127));  // keys
+            else { sac.ticks += 977; sac.midi(0xBF, cc16s[rnd() % 7], 127); }
+            sac.tick();
+        }
+        const int k = (int)(rnd() % 8), j = (int)((k + 1 + rnd() % 7) % 8);
+        want.take();
+        const uint32_t w0 = pstore().want;
+        lock(127);
+        if (!midi_writes_only_request(0x99, top_pad_note(k), 100) || pstore().want != w0) bad_midi++;
+        sac.midi(0x89, top_pad_note(k), 0);
+        sac.tick();
+        lock(0);
+        if (!want.same() || sac.preset != k || pstore().want != w0 + 1 || !ps_saved(k)) bad++;
+        top_pad(j);
+        for (int n = 0; n < 3; n++) sac.midi(0x90, (uint8_t)(36 + rnd() % 48), 90);  // new keys: root and chord move
+        if (!midi_writes_only_request(0x99, top_pad_note(k), 100)) bad_midi++;  // saved: deferred whole
+        sac.midi(0x89, top_pad_note(k), 0);
+        sac.tick();
+        if (!want.same() || sac.preset != k) bad++;
+    }
+    CHECK(bad == 0, "random panels: %d of 300 saves or recalls differ", bad);
+    CHECK(bad_midi == 0, "random panels: the MIDI handler wrote the panel %d times", bad_midi);
+    // a released Lock, and one held over 3 s, recall instead
+    const uint32_t w0 = pstore().want;
+    lock(127); lock(0); top_pad(2);
+    CHECK(pstore().want == w0 && sac.preset == 2, "a released Lock saved");
+    lock(127);
+    for (uint32_t t = 0; t <= kPsArmTicks + 1; t++) sac.tick();
+    top_pad(3);
+    CHECK(pstore().want == w0 && sac.preset == 3, "Lock armed after 3 s");
+    // Select + pad: the built-in back, and heard at once
+    AeoPub builtin;
+    pstest::absent();
+    sac.init();
+    sac.apply_preset(4);
+    builtin.take();
+    pstest::ready();
+    sac.init();
+    sac.midi(0xB0, 27, 5); sac.tick();     // SOUND knob 7 (BRIGHT) jumps at power-on
+    lock(127); top_pad(4); lock(0); sac.tick();
+    CHECK(ps_saved(4), "slot 5 not saved");
+    top_pad(0);
+    select_(127);
+    CHECK(midi_writes_only_request(0x99, top_pad_note(4), 100), "Select + pad: the MIDI handler wrote the panel");
+    sac.tick();
+    select_(0);
+    CHECK(!ps_saved(4) && builtin.same() && sac.preset == 4, "Select + pad: not the built-in");
+    // power-on, Undo and NEXT PRESET recall a saved preset 1
+    sac.midi(0xB0, 27, 9); sac.midi(0x90, 50, 100); sac.tick();
+    lock(127); top_pad(0); lock(0); sac.tick();
+    want.take();
+    sac.init();
+    CHECK(want.same(), "power-on is not the saved preset 1");
+    top_pad(5);
+    cc16(sac, 77); sac.tick();
+    CHECK(want.same() && sac.preset == 0, "Undo is not the saved preset 1");
+    top_pad(7);
+    sac.midi(0xB0, 19, 127); sac.tick();  // fader button 9: next preset, 8 -> 1
+    CHECK(want.same() && sac.preset == 0, "NEXT PRESET is not the saved preset 1");
+    // no store: the gesture does nothing
+    pstest::absent();
+    sac.init();
+    want.take();
+    lock(127); top_pad(6); lock(0); sac.tick();
+    CHECK(want.same() && sac.preset == 0 && !ps_saved(6), "without a store the gesture acted");
+    pstest::absent();
+}
+
 int main() {
     test_tuning();
     test_ring_time();
@@ -479,6 +620,7 @@ int main() {
     test_wind();
     test_presets();
     test_ctl();
+    test_saved_presets();
     test_string_buttons();
     test_string_ringout();
     if (failures) {

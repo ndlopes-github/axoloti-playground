@@ -96,8 +96,8 @@
   \knob{108}{BODY}{REV TIME}
   \knob{121.2}{\ST{BRIGHT}}{REV DIFF}
   \knob{134.4}{\ST{RING}}{REV LP}
-  \btn{148}{65.5}{\FR{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
-  \btn{148}{58.5}{\FR{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
+  \btn{148}{65.5}{\textbf{BUILT-IN}\\[-0.4mm]\cc{Device Select}}{padc}{12}
+  \btn{148}{58.5}{\textbf{SAVE}\\[-0.4mm]\cc{Device Lock}}{padc}{12}
 
   % pads: top row presets, bottom row the wind and hands (while held)
   \pad{0}{1}{0 breeze} \pad{1}{1}{1 still\\air} \pad{2}{1}{2 gale} \pad{3}{1}{3 weather}
@@ -296,6 +296,7 @@ stereo delay \(\to\) reverb \(\to\) VOL.
 6 low cables & \ST{HARMONIC} on A1, thick strings (1.5 -- 3 mm), 6.4 m/s, dark, long ring, slow glide. \\
 7 chord field & \ST{CHORD}: play a few keys, the last eight stay strung; \WX{LORENZ}. \\
 \end{ctl}
+\textbf{Your own:} \textbf{Device Lock} held + a top pad: the panel becomes that preset, on the card (\texttt{/presets/aeolian.bin}); \textbf{Device Select} held + the pad: the built-in again.
 A preset sets the tuning, the weather, the root, both knob pages and the eight diameters, and turns every string
 on; the volume stays.
 {\fontsize{7.8}{9.4}\selectfont\color{black!60}Chosen from the parameter meanings, not yet tuned by ear.}
@@ -382,7 +383,8 @@ faders / fader buttons & ch 1 CC 71--79 / 11--19 \\
 pads (Drum mode) & ch 10 notes 36--51, velocity, poly pressure \\
 PATCH pads: top / bottom & ch 15 / ch 14 notes 60--72, white keys \\
 \(\blacktriangleleft\) \(\blacktriangleright\) TUNING (Track) & ch 16 CC 102 / 103 \\
-free & ch 16 CC 104 / 105 (right of the pads), 51 / 52 (Device Select / Lock), 118 (Loop) \\
+free & ch 16 CC 104 / 105 (right of the pads), 118 (Loop) \\
+Device Select / Lock & ch 16 CC 51 / 52 + a top pad: BUILT-IN / SAVE \\
 patch switch (both buttons left of the pads) & ch 16 CC 106 / 107 (107 held arms it) \\
 transport & ch 16 CC 74--77 (Capture, Quantise, Click, Undo), 115--117 (Play, Stop, Record); the button
   names are from memory, the CCs are checked \\ \bottomrule

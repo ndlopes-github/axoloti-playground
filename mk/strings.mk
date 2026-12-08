@@ -5,7 +5,7 @@
 #   make strings_sheet      docs/strings_cheatsheet.pdf and docs/strings_cheatsheet_ipad.pdf
 #   make demo_strings       docs/audio/strings.mp3 (ffmpeg, bc)
 
-STRINGS_DEPS = lib/strings_ctl.h lib/strings_voice.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
+STRINGS_DEPS = lib/strings_ctl.h lib/strings_voice.h lib/launchkey_ctl.h lib/preset_store.h tests/preset_test.h lib/patch_pads.h lib/freak_dsp.h
 
 NEW_TESTS += test_strings
 

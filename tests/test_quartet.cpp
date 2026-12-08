@@ -15,6 +15,7 @@
 
 #include "../lib/quartet_ctl.h"
 #include "click_metric.h"
+#include "preset_test.h"
 
 using namespace freak;
 
@@ -1285,6 +1286,105 @@ static void test_input() {
     }
 }
 
+// Saved presets (lib/preset_store.h): the gesture over MIDI, the round trip
+// of random panels, and coverage: the records of preset i laid over preset j
+// give preset i's bus, for every pair (a field load() sets but the records
+// miss would show).
+static void lock(int v) { qc.midi(0xBF, 52, (uint8_t)v); }
+static void select_(int v) { qc.midi(0xBF, 51, (uint8_t)v); }
+static int top_pad_note(int k) { return k < 4 ? 40 + k : 44 + k; }
+static void top_pad(int k) { pad(top_pad_note(k)); }
+static void test_saved_presets() {
+    pstest::ready();
+    qc.init();
+    const uint32_t nrec = pstest::record_bytes(qc);
+    CHECK(nrec <= kPsSlotBytes - 2, "quartet records %u bytes, slot %u", nrec, kPsSlotBytes - 2);
+    pstest::Snap<QuartetBus> want;
+    uint8_t buf[kPsSlotBytes];
+    for (int i = 0; i < kNumQPresets; i++)
+        for (int j = 0; j < kNumQPresets; j++) {
+            qc.apply_preset(i);
+            qc.publish();
+            want.take(qbus());
+            const PsReader r = pstest::records(qc, buf, sizeof buf);
+            qc.apply_preset(j);
+            qc.recall_fields(r);
+            qc.publish();
+            CHECK(want.same(qbus()), "preset %d's records over preset %d: another bus", i + 1, j + 1);
+        }
+    // random panels: save with the gesture, play another preset, recall
+    uint32_t seed = 99;
+    auto rnd = [&seed]() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return seed; };
+    static const uint8_t cc16s[] = {102, 103, 116, 77};
+    static const uint8_t bottom[] = {39, 44, 45, 46, 47};
+    int bad = 0;
+    for (int it = 0; it < 300; it++) {
+        for (int m = 0; m < 12; m++) {
+            const uint32_t x = rnd() % 6, v = rnd() % 128;
+            if (x == 0) qc.midi(0xB0, (uint8_t)(21 + rnd() % 8), (uint8_t)v);        // SOUND
+            else if (x == 1) qc.midi(0xB0, (uint8_t)(41 + rnd() % 8), (uint8_t)v);   // MOD
+            else if (x == 2) qc.midi(0xB0, (uint8_t)(71 + rnd() % 8), (uint8_t)v);   // faders 1-8
+            else if (x == 3) qc.midi(0xB0, (uint8_t)(11 + rnd() % 8), 127);          // buttons 1-8
+            else if (x == 4) qc.midi(0xBF, cc16s[rnd() % 4], 127);
+            else qc.midi(0x99, bottom[rnd() % 5], 100);
+            qc.tick();
+        }
+        const int k = (int)(rnd() % 8), j = (int)((k + 1 + rnd() % 7) % 8);
+        qc.publish();
+        want.take(qbus());
+        const uint32_t w0 = pstore().want;
+        lock(127); top_pad(k); lock(0); qc.tick();
+        if (!want.same(qbus()) || qc.preset != k || pstore().want != w0 + 1 || !ps_saved(k)) bad++;
+        top_pad(j);
+        top_pad(k);
+        if (!want.same(qbus())) bad++;
+    }
+    CHECK(bad == 0, "random panels: %d of 300 saves or recalls differ", bad);
+    // a released Lock, and one held over 3 s, recall instead
+    const uint32_t w0 = pstore().want;
+    lock(127); lock(0); top_pad(2);
+    CHECK(pstore().want == w0 && qc.preset == 2, "a released Lock saved");
+    lock(127);
+    for (uint32_t t = 0; t <= kPsArmTicks + 1; t++) qc.tick();
+    top_pad(3);
+    CHECK(pstore().want == w0 && qc.preset == 3, "Lock armed after 3 s");
+    // Select + pad: the built-in back, and heard at once
+    pstest::Snap<QuartetBus> builtin;
+    {
+        pstest::absent();
+        qc.init();
+        qc.apply_preset(4);
+        qc.publish();
+        builtin.take(qbus());
+        pstest::ready();
+        qc.init();
+    }
+    qc.midi(0xB0, 27, 5); qc.tick();     // SOUND knob 7 (cutoff) jumps at power-on
+    lock(127); top_pad(4); lock(0); qc.tick();
+    CHECK(ps_saved(4), "slot 5 not saved");
+    top_pad(0);
+    select_(127); top_pad(4); select_(0); qc.tick();
+    CHECK(!ps_saved(4) && builtin.same(qbus()) && qc.preset == 4, "Select + pad: not the built-in");
+    // power-on and Undo recall a saved preset 1
+    qc.midi(0xB0, 27, 9); qc.tick();
+    lock(127); top_pad(0); lock(0); qc.tick();
+    qc.publish();
+    want.take(qbus());
+    qc.init();
+    CHECK(want.same(qbus()), "power-on is not the saved preset 1");
+    top_pad(5);
+    cc16(77);
+    CHECK(want.same(qbus()), "Undo is not the saved preset 1");
+    // no store: the gesture does nothing
+    pstest::absent();
+    qc.init();
+    qc.publish();
+    want.take(qbus());
+    lock(127); top_pad(6); lock(0); qc.tick();
+    CHECK(want.same(qbus()) && qc.preset == 0 && !ps_saved(6), "without a store the gesture acted");
+    pstest::absent();
+}
+
 // Every preset sounds: a C minor 7 chord (velocity 96) through the
 // controller, the four voices and the Ensemble reaches -20 dBFS within 2 s.
 static void test_presets_audible() {
@@ -1395,6 +1495,7 @@ int main() {
     test_assign_cards();
     test_keys();
     test_controls();
+    test_saved_presets();
     test_presets_audible();
     if (failures) {
         std::printf("%d failure(s)\n", failures);

@@ -180,6 +180,7 @@ struct PlateCtl {
     PlEvent events[kPlEvents];
     uint8_t ev_head, ev_count;
     uint32_t unmapped_seen[16][4];
+    PsGesture psg;              // Device Lock / Select + a preset pad (preset_store.h)
 
     void push_event(uint8_t type, uint8_t a, uint8_t b = 0, uint8_t c = 0) {
         if (ev_count == kPlEvents) return;
@@ -221,9 +222,52 @@ struct PlateCtl {
             fanchor_val[f] = fader[f];
         }
     }
+    // Saved presets (preset_store.h): what load() sets, as the panel has it,
+    // and the object's seed (a DICE's CHAOS ratios: no preset sets it, but
+    // it is part of the object a save keeps). Not saved: the INPUT fader and
+    // the volume (as in a preset), HOLD, FREEZE, a tapped delay time.
+    // Tags: 1-3 knob pages, 4 faders 1-8, 5 geometry, 6 mallet, 7 breath
+    // wave, 8 PLACE, 9 release DAMP, 10 input OPEN, 11 SCRAPE, 12 feedback -,
+    // 13 delay, 14 seed (u32).
+    PS_COLD(plate_save) void save_fields(PsWriter &w) const {
+        for (int g = 0; g < NUM_PLPAGES; g++) w.raw((uint8_t)(1 + g), knob[g], 8);
+        w.raw(4, fader, 8);
+        w.u8(5, geo); w.u8(6, mallet_mode); w.u8(7, breath_wave);
+        w.u8(8, place); w.u8(9, damp_rel); w.u8(10, in_open); w.u8(11, scrape); w.u8(12, feed_neg); w.u8(13, delay_on);
+        uint8_t b[4];
+        ps_put32(b, seed);
+        w.raw(14, b, 4);
+    }
+    PS_COLD(plate_recall) void recall_fields(const PsReader &r) {
+        for (int g = 0; g < NUM_PLPAGES; g++) r.bytes((uint8_t)(1 + g), knob[g], 8, 128);
+        uint8_t f[8];
+        if (r.bytes(4, f, 8, 128))
+            for (int i = 0; i < 8; i++)
+                if (i != PF_INPUT) fader[i] = f[i];
+        r.u8(5, geo, NUM_PG); r.u8(6, mallet_mode, NUM_PM); r.u8(7, breath_wave, NUM_PB);
+        r.flag(8, place); r.flag(9, damp_rel); r.flag(10, in_open); r.flag(11, scrape); r.flag(12, feed_neg);
+        r.flag(13, delay_on);
+        uint8_t b[4];
+        if (r.raw(14, b, 4)) seed = ps_get32(b);
+    }
+    PS_COLD(plate_recall_saved) void recall_saved(int i) {
+        if (ps_saved(i)) recall_fields(ps_reader(i));
+    }
+    // A preset pad: recall, or with Device Lock held save the panel there,
+    // with Device Select give the slot its built-in back.
+    PS_COLD(plate_preset_pad) void preset_pad(int i) {
+        const int g = psg.take(ticks);
+        if (g == PSG_SAVE) {
+            if (ps_save(*this, i)) preset = i;
+            return;
+        }
+        if (g == PSG_RESTORE) ps_clear(i);
+        apply_preset(i);
+    }
     void apply_preset(int i) {
         preset = i;
         load(kPlPresets[i]);
+        recall_saved(i);
         for (int g = 0; g < NUM_PLPAGES; g++) reanchor_knobs(g);
         reanchor_faders();
         push_event(PLEV_PRESET, (uint8_t)i);
@@ -255,6 +299,8 @@ struct PlateCtl {
             for (int w = 0; w < 4; w++) unmapped_seen[c][w] = 0;
         preset = 0;
         load(kPlPresets[0]);
+        recall_saved(0);
+        psg.init();
         fader[PF_VOL] = kPlVolumeInit;
         for (int g = 0; g < NUM_PLPAGES; g++)
             for (int k = 0; k < 8; k++) {
@@ -420,7 +466,7 @@ struct PlateCtl {
         const int i = Launchkey::pad_index(n);
         if (i < 0) return;
         if (i < 8) {
-            if (!pressure && v > 0) apply_preset(i);
+            if (!pressure && v > 0) preset_pad(i);
             return;
         }
         perf[i - 8] = pl_unit(v);  // strike sets the amount, pressure then follows
@@ -456,6 +502,8 @@ struct PlateCtl {
             on_pad(d1, 0, false);
         } else if (type == 0xA0 && ch == 9) {
             on_pad(d1, d2, true);
+        } else if (type == 0xB0 && ch == 15 && psg.cc(d1, d2, ticks)) {
+            // Device Select / Lock, press and release: armed for a preset pad
         } else if (type == 0xB0 && ch == 15 && d2 > 0) {
             switch (d1) {
             case 102: step_geo(-1); break;     // track <
@@ -466,7 +514,7 @@ struct PlateCtl {
             case 77: apply_preset(0); push_event(PLEV_RESET, 0); break;  // Undo
             case 115: set_hold(!hold); break;  // Play
             case 116: stop_until = ticks + (uint32_t)(0.25f * kControlRate); break;  // Stop: damp everything
-            case 51: case 52: case 104: case 105: case 106: case 107:  // free (106 + 107: the patch switch)
+            case 104: case 105: case 106: case 107:  // free (106 + 107: the patch switch)
             case 117: case 118: break;
             default: unmapped(ch, d1, d2);
             }

@@ -6,7 +6,7 @@
 #   make dream_sheet      docs/dream_cheatsheet.pdf and docs/dream_cheatsheet_ipad.pdf
 #   make demo_dream       docs/audio/dream.mp3 (ffmpeg, bc)
 
-DREAM_DEPS = lib/dream_ctl.h lib/dream_gen.h lib/dream_voice.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
+DREAM_DEPS = lib/dream_ctl.h lib/dream_gen.h lib/dream_voice.h lib/launchkey_ctl.h lib/preset_store.h tests/preset_test.h lib/patch_pads.h lib/freak_dsp.h
 
 NEW_TESTS += test_dream
 

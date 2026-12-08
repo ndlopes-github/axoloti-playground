@@ -6,7 +6,7 @@
 #   make pads_sheet      docs/pads_cheatsheet.pdf and docs/pads_cheatsheet_ipad.pdf
 #   make demo_pads       docs/audio/pads.mp3 (ffmpeg, bc)
 
-PADS_DEPS = lib/pads_ctl.h lib/pads_voice.h lib/pads_build.h lib/pad_fft.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
+PADS_DEPS = lib/pads_ctl.h lib/pads_voice.h lib/pads_build.h lib/pad_fft.h lib/launchkey_ctl.h lib/preset_store.h tests/preset_test.h lib/patch_pads.h lib/freak_dsp.h
 
 NEW_TESTS += test_pads
 

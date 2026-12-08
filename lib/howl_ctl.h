@@ -289,6 +289,7 @@ struct HowlCtl {
     HEvent events[kHEvents];
     uint8_t ev_head, ev_count;
     uint32_t unmapped_seen[16][4];
+    PsGesture psg;              // Device Lock / Select + a preset pad (preset_store.h)
 
     void push_event(uint8_t type, uint8_t a, uint8_t b = 0, uint8_t c = 0) {
         if (ev_count == kHEvents) return;
@@ -335,10 +336,62 @@ struct HowlCtl {
             fanchor_val[f] = fader[f];
         }
     }
+    // Saved presets (preset_store.h): what load() sets, as the panel has it:
+    // the three notes the network is tuned to (a preset's root and its
+    // octave and twelfth, or the last gesture's notes), the preset's level
+    // trim (a save sounds as loud as the preset it came from), and the
+    // RANDOM topology's seed (NEW SEED, DICE: no preset sets it, but it is
+    // part of the network a save keeps). Not saved: the INPUT fader and the
+    // volume (as in a preset), HOLD, FREEZE, a tapped delay time.
+    // Tags: 1-3 knob pages, 4 faders 1-8, 5 saturator, 6 motion wave,
+    // 7 octave (s8), 8 trim (s8, dB), 9 DRONE, 10 BREATHE fast, 11 FLIP,
+    // 12 delay, 13 INPUT THRU, 14 notes (3 MIDI notes, the third up to
+    // 127 + 19), 15 seed (u32).
+    PS_COLD(howl_save) void save_fields(PsWriter &w) const {
+        for (int g = 0; g < NUM_HPAGES; g++) w.raw((uint8_t)(1 + g), knob[g], 8);
+        w.raw(4, fader, 8);
+        w.u8(5, sat); w.u8(6, lfo_wave); w.u8(7, octave); w.u8(8, trim);
+        w.u8(9, drone); w.u8(10, bfast); w.u8(11, flip); w.u8(12, delay_on); w.u8(13, thru);
+        uint8_t b[4];
+        for (int i = 0; i < kHNotes; i++) b[i] = (uint8_t)note[i];  // whole MIDI notes, 0 .. 146
+        w.raw(14, b, kHNotes);
+        ps_put32(b, seed);
+        w.raw(15, b, 4);
+    }
+    PS_COLD(howl_recall) void recall_fields(const PsReader &r) {
+        for (int g = 0; g < NUM_HPAGES; g++) r.bytes((uint8_t)(1 + g), knob[g], 8, 128);
+        uint8_t b[4], f[8];
+        if (r.bytes(4, f, 8, 128))
+            for (int i = 0; i < 8; i++)
+                if (i != HF_INPUT) fader[i] = f[i];
+        r.u8(5, sat, NUM_HSAT); r.u8(6, lfo_wave, 5); r.s8(7, octave, -2, 2); r.s8(8, trim, -24, 24);
+        r.flag(9, drone); r.flag(10, bfast); r.flag(11, flip); r.flag(12, delay_on); r.flag(13, thru);
+        if (r.bytes(14, b, kHNotes, 128 + 19))
+            for (int i = 0; i < kHNotes; i++) note[i] = (float)b[i];
+        if (r.raw(15, b, 4) && ps_get32(b) != seed) {
+            seed = ps_get32(b);
+            h_topologies(T, seed);
+        }
+    }
+    PS_COLD(howl_recall_saved) void recall_saved(int i) {
+        if (ps_saved(i)) recall_fields(ps_reader(i));
+    }
+    // A preset pad: recall, or with Device Lock held save the panel there,
+    // with Device Select give the slot its built-in back.
+    PS_COLD(howl_preset_pad) void preset_pad(int i) {
+        const int g = psg.take(ticks);
+        if (g == PSG_SAVE) {
+            if (ps_save(*this, i)) preset = i;
+            return;
+        }
+        if (g == PSG_RESTORE) ps_clear(i);
+        apply_preset(i);
+    }
     void apply_preset(int i) {
         preset = i;
         nchord = 0;  // a preset tunes to its own root until the next gesture
         load(kHPresets[i]);
+        recall_saved(i);
         for (int g = 0; g < NUM_HPAGES; g++) reanchor_knobs(g);
         reanchor_faders();
         push_event(HEV_PRESET, (uint8_t)i);
@@ -386,6 +439,8 @@ struct HowlCtl {
         preset = 0;
         fader[HF_INPUT] = 0;
         load(kHPresets[0]);
+        recall_saved(0);
+        psg.init();
         fader[HF_VOL] = kHVolumeInit;
         for (int g = 0; g < NUM_HPAGES; g++)
             for (int k = 0; k < 8; k++) {
@@ -560,7 +615,7 @@ struct HowlCtl {
         const int i = Launchkey::pad_index(n);
         if (i < 0) return;
         if (i < 8) {
-            if (!pressure && v > 0) apply_preset(i);
+            if (!pressure && v > 0) preset_pad(i);
             return;
         }
         perf[i - 8] = h_unit(v);  // strike sets the amount, pressure then follows
@@ -596,6 +651,8 @@ struct HowlCtl {
             on_pad(d1, 0, false);
         } else if (type == 0xA0 && ch == 9) {
             on_pad(d1, d2, true);
+        } else if (type == 0xB0 && ch == 15 && psg.cc(d1, d2, ticks)) {
+            // Device Select / Lock, press and release: armed for a preset pad
         } else if (type == 0xB0 && ch == 15 && d2 > 0) {
             switch (d1) {
             case 102: step_octave(-1); break;  // track <
@@ -606,7 +663,7 @@ struct HowlCtl {
             case 77: hard_reset(); break;      // Undo
             case 115: set_hold(!hold); break;  // Play
             case 116: silence(); break;        // Stop
-            case 51: case 52: case 104: case 105: case 106: case 107:  // free (106 + 107: the patch switch)
+            case 104: case 105: case 106: case 107:  // free (106 + 107: the patch switch)
             case 117: case 118: break;
             default: unmapped(ch, d1, d2);
             }

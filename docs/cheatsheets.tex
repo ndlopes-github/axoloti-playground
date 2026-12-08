@@ -85,8 +85,21 @@ card, is ignored. With no card in, freak starts from flash.\\[0.6mm]
 (\texttt{patches/slots.txt}; every patch's \emph{Upload to SD Card} or Live writes it). A new patch later: add its
 line, upload that patch alone. Without the file, the list built into each patch decides.
 \end{card}}
+\newcommand{\cardpresets}{%
+\begin{card}{Saving a preset}
+Hold \textbf{Device Lock} (right of the knobs) and tap a preset pad (top row, Drum mode): the panel as it is
+becomes that preset. Hold \textbf{Device Select} and tap the pad: its built-in comes back. groove: NEXT PRESET
+instead of a pad (the current synth preset). dexed saves nothing, nor freak started from flash.\\[0.6mm]
+A save holds what a preset sets: knobs, faders, switches (colony its grid as it is, howl its three notes, dream its
+harmony, the seed where there is one); not the volume, the INPUT fader or held keys. It is
+\texttt{/presets/<patch>.bin} on the card; power-on and the pad recall it. Uploading the patch again keeps it, and a
+later version of the patch still reads it (a new control at its built-in value). Writing takes about 0.1 s, in
+the background.
+\end{card}}
 \newcommand{\cardnotyet}{%
-\begin{card}{Not yet tried on the Launchkey (2026-12-05)}
+\begin{card}{Not yet tried on the Launchkey (2026-12-07)}
+Saving a preset (tried on the board over USB, not with the Launchkey's own Device Lock and Select). groove's
+PROGRESSION page: the key split at C2, WANDER, the voicings.
 All 16 patches and \texttt{/slots.txt} are on the card (2026-12-05): try the PATCH pads' bottom row and the
 hold gesture with a bottom pad. pads, strings, duo, dream, plate, howl and colony: measured on the board, not yet played. By ear, the fixes of 2026-12-05: howl's FLIP (an octave down), aeolian's string buttons (a string rings out), duo's VOL and TYPE I (loud, not clipped), dexed's RESONANCE on a held chord, groove's retriggered drums. groove's BEAT page and PERFORM pads, quartet's POLY 2, UNISON 2 and voice cards, raw's new filters.
 \end{card}}
@@ -239,6 +252,7 @@ the Launchkey and its panel opens. \(\blacktriangleleft\) patches, bottom left o
 \newpage
 \begin{multicols*}{2}% unbalanced: the cards flow, the last page's columns stay as they fall
 \cardsetup
+\cardpresets
 \cardnotyet
 \cardcommon
 \newcommand{\patchrow}[5]{%
@@ -267,6 +281,7 @@ the Launchkey and its panel opens. \(\blacktriangleleft\) patches, bottom left o
 \end{minipage}\hfill
 \begin{minipage}[t]{90mm}\vspace{0pt}
 \cardswitching
+\cardpresets
 \cardnotyet
 \end{minipage}\hfill
 \begin{minipage}[t]{92mm}\vspace{0pt}

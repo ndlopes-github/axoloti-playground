@@ -7,7 +7,7 @@
 #   make prism_sheet      docs/prism_cheatsheet.pdf and docs/prism_cheatsheet_ipad.pdf
 #   make demo_prism       docs/audio/prism.mp3 (ffmpeg, bc)
 
-PRISM_DEPS = lib/prism_ctl.h lib/prism_engine.h lib/prism_fft.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
+PRISM_DEPS = lib/prism_ctl.h lib/prism_engine.h lib/prism_fft.h lib/launchkey_ctl.h lib/preset_store.h tests/preset_test.h lib/patch_pads.h lib/freak_dsp.h
 
 NEW_TESTS += test_prism
 

@@ -1,0 +1,36 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="midi_script" uuid="33232117-ce7c-43c0-89c8-c1654c0cbeb3">
+      <sDescription>Development aid: plays a short script of Launchkey MIDI into the patch (through the firmware's MidiInMsgHandler, as if it came from the USB host port), for -runTest. Scripts: the saved-preset gestures, Device Lock (ch 16 CC 52) or Device Select (CC 51) held while top pad 3 (ch 10 note 42) is struck, after SOUND knob 7 (CC 27) is turned to 5.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets/>
+      <displays/>
+      <params/>
+      <attribs>
+         <combo name="script">
+            <MenuEntries>
+               <string>none</string>
+               <string>knob 7 to 5, save top pad 3</string>
+               <string>restore top pad 3</string>
+            </MenuEntries>
+            <CEntries>
+               <string>0</string>
+               <string>1</string>
+               <string>2</string>
+            </CEntries>
+         </combo>
+      </attribs>
+      <code.declaration><![CDATA[uint32_t ticks;
+struct Step { uint16_t tick; uint8_t s, d1, d2; };]]></code.declaration>
+      <code.init><![CDATA[ticks = 0;]]></code.init>
+      <code.krate><![CDATA[static const Step save3[] = {
+   {600, 0xB0, 27, 5}, {660, 0xBF, 52, 127}, {720, 0x99, 42, 100}, {760, 0x99, 42, 0}, {800, 0xBF, 52, 0}};
+static const Step restore3[] = {{660, 0xBF, 51, 127}, {720, 0x99, 42, 100}, {760, 0x99, 42, 0}, {800, 0xBF, 51, 0}};
+const Step *sc = attr_script == 1 ? save3 : (attr_script == 2 ? restore3 : 0);
+const int n = attr_script == 1 ? 5 : (attr_script == 2 ? 4 : 0);
+ticks++;
+for (int i = 0; i < n; i++)
+   if (sc[i].tick == ticks) MidiInMsgHandler(MIDI_DEVICE_USB_HOST, 1, sc[i].s, sc[i].d1, sc[i].d2);]]></code.krate>
+   </obj.normal>
+</objdefs>

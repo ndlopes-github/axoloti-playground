@@ -6,7 +6,7 @@
 #   make colony_sheet     docs/colony_cheatsheet.pdf and docs/colony_cheatsheet_ipad.pdf
 #   make demo_colony      docs/audio/colony.mp3 (ffmpeg, bc)
 
-COLONY_DEPS = lib/colony_ctl.h lib/colony_seq.h lib/colony_voice.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
+COLONY_DEPS = lib/colony_ctl.h lib/colony_seq.h lib/colony_voice.h lib/launchkey_ctl.h lib/preset_store.h tests/preset_test.h lib/patch_pads.h lib/freak_dsp.h
 
 NEW_TESTS += test_colony
 

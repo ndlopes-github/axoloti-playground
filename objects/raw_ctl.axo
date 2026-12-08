@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="raw_ctl" uuid="8b3da88e-5d9f-4102-9d6d-3a2b13008ac9">
-      <sDescription>Launchkey 49 MK3 control hub for the raw monosynth: mono keys with last-note priority, legato and hold; three knob pages (SOUND: MG rate and LPF depth, VCO2, the two filters; MOD: MG shape, levels, PW and the envelope amounts; FX: glide, delay, reverb, drive, noise); faders are EG2 (attack, decay, sustain, release, hold: the VCA), INPUT (the audio input through the filters) and EG1 (attack, release); fader buttons (each press acts) pick waves, scales and toggles; the knob pages are the Launchkey pot modes 1-3; pads are presets and performance gestures. It publishes the settings on the buses that raw_voice, fx_delay_st and fx_reverb read. The mapping lives in lib/raw_ctl.h; docs/cheatsheets.pdf (the raw pages) documents it. Use one per patch.</sDescription>
+      <sDescription>Launchkey 49 MK3 control hub for the raw monosynth: mono keys with last-note priority, legato and hold; three knob pages (SOUND: MG rate and LPF depth, VCO2, the two filters; MOD: MG shape, levels, PW and the envelope amounts; FX: glide, delay, reverb, drive, noise); faders are EG2 (attack, decay, sustain, release, hold: the VCA), INPUT (the audio input through the filters) and EG1 (attack, release); fader buttons (each press acts) pick waves, scales and toggles; the knob pages are the Launchkey pot modes 1-3; pads are presets and performance gestures. Saved presets: Device Lock + a top pad keeps the panel as that preset on the SD card (/presets/raw.bin), Device Select + a top pad gives it its built-in back (lib/preset_store.h). It publishes the settings on the buses that raw_voice, fx_delay_st and fx_reverb read. The mapping lives in lib/raw_ctl.h; docs/cheatsheets.pdf (the raw pages) documents it. Use one per patch.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>
@@ -42,16 +42,33 @@
                <string>1</string>
             </CEntries>
          </combo>
+         <combo name="presets">
+            <MenuEntries>
+               <string>saved on the SD card (/presets/raw.bin)</string>
+               <string>built-in only</string>
+               <string>test file (/presets/_traw.bin)</string>
+            </MenuEntries>
+            <CEntries>
+               <string>"raw"</string>
+               <string>0</string>
+               <string>"_traw"</string>
+            </CEntries>
+         </combo>
       </attribs>
       <includes>
          <include>../lib/raw_ctl.h</include>
+         <include>../lib/preset_board.h</include>
       </includes>
-      <code.declaration><![CDATA[freak::RawCtl rc;]]></code.declaration>
-      <code.init><![CDATA[rc.init();
+      <code.declaration><![CDATA[freak::RawCtl rc;
+freak::PsBoard psb;  // saved presets (lib/preset_board.h)]]></code.declaration>
+      <code.init><![CDATA[psb.start(attr_presets);  // before rc.init(): it recalls a saved preset 1
+rc.init();
 if (attr_startpreset) rc.apply_preset(attr_startpreset);  // test aids for -runTest
 if (attr_testnote) rc.key_on(48, 100);
 rc.tick();]]></code.init>
+      <code.dispose><![CDATA[psb.stop();  // writes a pending save first]]></code.dispose>
       <code.krate><![CDATA[rc.tick();
+psb.report(rc.ticks);
 // Events to the patcher log, at most one per 64 ticks (the log keeps one
 // message per burst). No-op when no patcher is connected.
 if ((rc.ticks & 63) == 0) {

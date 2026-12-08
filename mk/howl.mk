@@ -5,7 +5,7 @@
 #   make howl_sheet      docs/howl_cheatsheet.pdf and docs/howl_cheatsheet_ipad.pdf
 #   make demo_howl       docs/audio/howl.mp3 (ffmpeg, bc)
 
-HOWL_DEPS = lib/howl_ctl.h lib/howl_net.h lib/launchkey_ctl.h lib/patch_pads.h lib/freak_dsp.h
+HOWL_DEPS = lib/howl_ctl.h lib/howl_net.h lib/launchkey_ctl.h lib/preset_store.h tests/preset_test.h lib/patch_pads.h lib/freak_dsp.h
 
 NEW_TESTS += test_howl
 

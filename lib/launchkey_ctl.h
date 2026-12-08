@@ -10,7 +10,8 @@
 //   ch 10 notes 36-51 pads, Drum mode (top row 40-43 48-51, bottom row 36-39 44-47)
 //   ch 14 notes 60 62 64 65 67 69 71 72 pads, PATCH mode bottom row: patches 9-16
 //   ch 15 the same notes, PATCH mode top row: patches 1-8 (patch_switch.h, patch_pads.h)
-//   ch 16 CC 51/52 Device Select / Device Lock (right of the knobs; observed),
+//   ch 16 CC 51/52 Device Select / Device Lock (right of the knobs; observed): saved
+//         presets, held + a preset pad (preset_store.h),
 //         102/103 track < >, 104/105 buttons right of the pads, 106/107 left of the pads,
 //         74-77 and 115-118 the two transport rows
 //
@@ -23,6 +24,8 @@
 //     5 GLIDE, 6 KEY TRACK, 7 VELOCITY > CUTOFF, 8 DELAY, 9 next preset.
 //   Track < >: shape. Capture MIDI: dice. Click: tap tempo. Undo: preset 1.
 //   Loop: cycling mod envelope. Pads: top presets, bottom performance.
+//   Device Lock + a top pad: the panel saved as that preset (on the SD card);
+//   Device Select + a top pad: its built-in back.
 //
 // The result goes on a control bus (freak::bus()) read by the voices and the
 // effects. Header-only, C++11, no allocation; every type is a POD.
@@ -33,6 +36,7 @@
 
 #include "freak_dsp.h"
 #include "patch_pads.h"
+#include "preset_store.h"
 
 namespace freak {
 
@@ -193,6 +197,8 @@ struct Launchkey {
     Event events[kEventQueue];
     uint8_t ev_head, ev_count;
     uint32_t unmapped_seen[16][4];  // bit (ch, cc): already reported
+    PsGesture psg;              // Device Lock / Select + a top pad (preset_store.h)
+    volatile uint8_t ps_req;    // a preset step for tick(): op << 4 | slot (PSR_*), 0 none
 
     void push_event(uint8_t type, uint8_t a, uint8_t b, uint8_t c) {
         if (ev_count == kEventQueue) return;  // full: drop
@@ -243,6 +249,9 @@ struct Launchkey {
         fader[F_MASTER] = kFaderInit[F_MASTER];
         preset = 0;
         load(kPresets[0]);
+        recall_saved(0);  // power-on: preset 1 as saved
+        psg.init();
+        ps_req = 0;
         for (int g = 0; g < NUM_PAGES; g++)
             for (int k = 0; k < 8; k++) anchor_val[g][k] = knob[g][k];
         for (int f = 0; f < NUM_FADERS; f++) fanchor_val[f] = fader[f];
@@ -278,11 +287,74 @@ struct Launchkey {
         }
     }
 
-    void apply_preset(int i) {
+    // Saved presets (preset_store.h): what load() sets, as the panel has it.
+    // Not saved: the volume (as in a preset), a tapped LFO rate (a recall
+    // sets the rate from knob 1, as a preset does), dice and pad state.
+    // Tags (never reused): 1-2 the SOUND and FX knob pages, 3 the faders 1-8,
+    // 4 shape, 5 filter mode, 6 LFO target, 7 LFO wave, 8-13 MOD > TIMBRE,
+    // GLIDE, KEY TRACK, VELOCITY > CUTOFF, DELAY, cycling mod envelope.
+    PS_COLD(lk_save_fields) void save_fields(PsWriter &w) const {
+        for (int g = 0; g < NUM_PAGES; g++) w.raw((uint8_t)(1 + g), knob[g], 8);
+        w.raw(3, fader, 8);
+        w.u8(4, shape); w.u8(5, fmode); w.u8(6, lfo_target); w.u8(7, lfo_wave);
+        w.u8(8, modtimbre); w.u8(9, glide); w.u8(10, keytrack); w.u8(11, velcut); w.u8(12, delay_on); w.u8(13, cycle);
+    }
+    PS_COLD(lk_recall_fields) void recall_fields(const PsReader &r) {
+        for (int g = 0; g < NUM_PAGES; g++) r.bytes((uint8_t)(1 + g), knob[g], 8, 128);
+        r.bytes(3, fader, 8, 128);  // fader[8], the volume, is not in the record
+        r.u8(4, shape, kNumShapes); r.u8(5, fmode, 3); r.u8(6, lfo_target, NUM_LFO_TARGETS); r.u8(7, lfo_wave, kNumLfoWaves);
+        r.flag(8, modtimbre); r.flag(9, glide); r.flag(10, keytrack); r.flag(11, velcut); r.flag(12, delay_on);
+        r.flag(13, cycle);
+        lfo_hz = lfo_rate(knob[PAGE_SOUND][K_LFORATE]);
+    }
+    PS_COLD(lk_recall_saved) void recall_saved(int i) {
+        if (ps_saved(i)) recall_fields(ps_reader(i));
+    }
+    // A preset, now: the built-in, the saved values over it, the pickup
+    // anchors. On the DSP thread (tick, init), where alone the store changes;
+    // or for a built-in with nothing pending.
+    PS_COLD(lk_apply_now) void apply_now(int i) {
         preset = i;
         load(kPresets[i]);
+        recall_saved(i);
         reanchor_knobs(page);  // the other page is re-anchored when it comes up
         reanchor_faders();
+    }
+    // From the MIDI threads (pads, button 9, Undo), which the DSP thread
+    // preempts at any point: a saved preset is applied whole by tick() before
+    // it publishes, so the built-in it lies over never reaches the bus; a
+    // built-in one at once, as before. A request still pending defers this one
+    // too, and this one replaces it: of two preset actions within one control
+    // tick (0.33 ms) only the second acts. preset is set at once, so button 9
+    // steps on from it and the log names it.
+    enum { PSR_SAVE = 1, PSR_RESTORE, PSR_APPLY };
+    PS_COLD(lk_apply_preset) void apply_preset(int i) {
+        if (ps_req || ps_saved(i)) { preset = i; ps_req = (uint8_t)(PSR_APPLY << 4 | i); return; }
+        apply_now(i);
+    }
+    // A top pad: recall; with Device Lock armed save the panel into that slot,
+    // with Device Select give the slot its built-in back (both in tick()).
+    PS_COLD(lk_preset_pad) void preset_pad(int i) {
+        const int g = psg.take(ticks);
+        if (g == PSG_SAVE) { ps_req = (uint8_t)(PSR_SAVE << 4 | i); return; }
+        if (g == PSG_RESTORE) { preset = i; ps_req = (uint8_t)(PSR_RESTORE << 4 | i); }
+        else apply_preset(i);
+        push_event(EV_PRESET, (uint8_t)i, 0, 0);
+    }
+    // In tick(), before the bus is published: the pending request. The MIDI
+    // threads run below the DSP thread, so none can change ps_req between
+    // this read and the clear.
+    PS_COLD(lk_ps_run) void ps_run() {
+        const int r = ps_req, k = r & 15;
+        ps_req = 0;
+        if (r >> 4 == PSR_SAVE) {
+            if (ps_save(*this, k)) preset = k;
+        } else if (r >> 4 == PSR_RESTORE) {
+            ps_clear(k);
+            apply_now(k);
+        } else if (r >> 4 == PSR_APPLY) {
+            apply_now(k);
+        }
     }
 
     // Undo: back to the power-on sound (preset 0), keeping page and volume.
@@ -428,11 +500,8 @@ struct Launchkey {
     void on_pad(uint8_t note, uint8_t v, bool pressure) {
         const int i = pad_index(note);
         if (i < 0) return;
-        if (i < 8) {  // top row: preset recall, on the strike only
-            if (!pressure && v > 0) {
-                apply_preset(i);
-                push_event(EV_PRESET, (uint8_t)i, 0, 0);
-            }
+        if (i < 8) {  // top row: preset recall (or the saved-preset gesture), on the strike only
+            if (!pressure && v > 0) preset_pad(i);
             return;
         }
         perf[i - 8] = unit(v);  // strike sets the amount, pressure then follows
@@ -459,6 +528,8 @@ struct Launchkey {
             on_pad(d1, 0, false);
         } else if (type == 0xA0 && ch == 9) {
             on_pad(d1, d2, true);    // pad pressure
+        } else if (type == 0xB0 && ch == 15 && psg.cc(d1, d2, ticks)) {
+            // Device Select / Lock, press and release: armed for a top pad
         } else if (type == 0xB0 && ch == 15 && d2 > 0) {
             switch (d1) {
             case 102: shape = shape > 0 ? shape - 1 : kNumShapes - 1; break;  // track <
@@ -467,16 +538,18 @@ struct Launchkey {
             case 76: on_tap(); break;               // Click: tap tempo
             case 77: reset_sound(); break;          // Undo: back to the power-on sound
             case 118: cycle = !cycle; break;        // Loop: cycling mod envelope
-            case 51: case 52: case 104: case 105: case 106: case 107:  // free (106 + 107: the patch switch)
+            case 104: case 105: case 106: case 107:  // free (106 + 107: the patch switch)
             case 75: case 115: case 116: case 117: break;
             default: unmapped(ch, d1, d2);
             }
         }
     }
 
-    // Once per control tick: advance the LFOs, then publish to the bus.
+    // Once per control tick: a pending preset step, advance the LFOs, then
+    // publish to the bus.
     void tick() {
         ticks++;
+        if (ps_req) ps_run();
         Bus &b = bus();
         const uint8_t *s = knob[PAGE_SOUND], *x = knob[PAGE_FX];
         const float amt = clampf(unit(s[K_LFOAMT]) + modwheel, 0.0f, 1.0f);

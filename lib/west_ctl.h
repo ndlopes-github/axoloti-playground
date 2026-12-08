@@ -157,6 +157,7 @@ struct WestCtl {
     WEvent events[kWEvents];
     uint8_t ev_head, ev_count;
     uint32_t unmapped_seen[16][4];
+    PsGesture psg;              // Device Lock / Select + a preset pad (preset_store.h)
 
     void push_event(uint8_t type, uint8_t a, uint8_t b = 0, uint8_t c = 0) {
         if (ev_count == kWEvents) return;
@@ -193,11 +194,44 @@ struct WestCtl {
             fanchor_val[f] = fader[f];
         }
     }
+    // Saved presets (preset_store.h): what load() sets, as the panel has it.
+    // Not saved: the volume (as in a preset), the performance pads.
+    // Tags: 1 faders 1-8, 2 knobs, 3 MO TRACK, 4 RATIO SNAP, 5 PING,
+    // 6 FUNC MODE, 7 FUNC RESPONSE, 8 LPG MODE, 9 range.
+    PS_COLD(save_fields) void save_fields(PsWriter &w) const {
+        w.raw(1, fader, 8);
+        w.raw(2, knob, 8);
+        w.u8(3, track); w.u8(4, snap); w.u8(5, ping);
+        w.u8(6, fmode); w.u8(7, fresp); w.u8(8, lpg); w.u8(9, range);
+    }
+    PS_COLD(recall_fields) void recall_fields(const PsReader &r) {
+        uint8_t f[8];
+        if (r.bytes(1, f, 8, 128))
+            for (int i = 0; i < 8; i++) fader[i] = f[i];  // not the volume (fader 9)
+        r.bytes(2, knob, 8, 128);
+        r.flag(3, track); r.flag(4, snap); r.flag(5, ping);
+        r.u8(6, fmode, NUM_WF); r.u8(7, fresp, NUM_WR); r.u8(8, lpg, NUM_WL); r.u8(9, range, 4);
+    }
+    PS_COLD(recall_saved) void recall_saved(int i) {
+        if (ps_saved(i)) recall_fields(ps_reader(i));
+    }
     void apply_preset(int i) {
         preset = i;
         load(kWPresets[i]);
+        recall_saved(i);
         reanchor();
         push_event(WEV_PRESET, (uint8_t)i);
+    }
+    // A preset pad: recall, or with Device Lock held save the panel there,
+    // with Device Select give the slot its built-in back.
+    PS_COLD(preset_pad) void preset_pad(int i) {
+        const int g = psg.take(ticks);
+        if (g == PSG_SAVE) {
+            if (ps_save(*this, i)) preset = i;
+            return;
+        }
+        if (g == PSG_RESTORE) ps_clear(i);
+        apply_preset(i);
     }
 
     void init() {
@@ -217,6 +251,8 @@ struct WestCtl {
             for (int w = 0; w < 4; w++) unmapped_seen[c][w] = 0;
         preset = 0;
         load(kWPresets[0]);
+        recall_saved(0);
+        psg.init();
         fader[WFD_VOL] = kWVolumeInit;
         for (int k = 0; k < 8; k++) anchor_val[k] = knob[k];
         for (int f = 0; f < NUM_WFD; f++) fanchor_val[f] = fader[f];
@@ -354,8 +390,8 @@ struct WestCtl {
             bend = clampf(((float)(((int)d2 << 7) | d1) - 8192.0f) / 8191.0f, -1.0f, 1.0f);
         } else if ((type == 0x90 || type == 0x80) && ch == 9) {
             const bool on = type == 0x90 && d2 > 0;
-            if (on && d1 >= 40 && d1 <= 43) apply_preset(d1 - 40);       // top pads 1-4
-            else if (on && d1 >= 48 && d1 <= 51) apply_preset(d1 - 44);  // top pads 5-8
+            if (on && d1 >= 40 && d1 <= 43) preset_pad(d1 - 40);         // top pads 1-4
+            else if (on && d1 >= 48 && d1 <= 51) preset_pad(d1 - 44);    // top pads 5-8
             else if (d1 == 36) fold_pad = on ? w_unit(d2) : 0.0f;         // bottom 1, then pressure
             else if (d1 == 37) fm_pad = on ? w_unit(d2) : 0.0f;           // bottom 2
             else if (on && d1 == 38) { strike_vel = w_unit(d2); restrike++; }  // bottom 3
@@ -363,6 +399,8 @@ struct WestCtl {
         } else if (type == 0xA0 && ch == 9) {  // pad pressure
             if (d1 == 36 && fold_pad > 0.0f) fold_pad = w_unit(d2);
             else if (d1 == 37 && fm_pad > 0.0f) fm_pad = w_unit(d2);
+        } else if (type == 0xB0 && ch == 15 && psg.cc(d1, d2, ticks)) {
+            // Device Select / Lock, press and release: armed for a preset pad
         } else if (type == 0xB0 && ch == 15 && d2 > 0) {
             switch (d1) {
             case 102: step_range(-1); break;
@@ -370,7 +408,7 @@ struct WestCtl {
             case 74: dice(); break;
             case 115: set_hold(!hold); break;
             case 77: apply_preset(0); push_event(WEV_RESET, 0); break;
-            case 51: case 52: case 104: case 105: case 106: case 107:
+            case 104: case 105: case 106: case 107:
             case 75: case 76: case 116: case 117: case 118: break;  // free (106 + 107: the patch switch)
             default: unmapped(ch, d1, d2);
             }

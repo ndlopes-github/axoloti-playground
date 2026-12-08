@@ -193,6 +193,13 @@ every patch: upload all of them once more, quartet both ways.
 Without a card, the board starts the patch stored in its own flash (freak).
 To reach the card from the computer, use *Board → Enter Card Reader Mode*.
 
+Saved presets (3.2) go in `/presets/<patch>.bin`, a folder no upload
+writes or deletes: re-uploading a patch keeps them. To go back to the
+built-in presets, delete that patch's file (or use Device Select + the pad,
+one preset at a time). A save writes `<patch>.new`, reads it back, then
+renames it over `<patch>.bin`; a power cut at any point leaves one of the
+two whole, and the patch loads the newer good one.
+
 ---
 
 ## 3. Playing
@@ -229,6 +236,7 @@ nearest one stands in (see its cheat sheet).
 | Capture MIDI, Click, Undo | dice (random sound), tap tempo, back to preset 1 |
 | Play, Quantise, Loop | HOLD, freeze, cycling envelope |
 | Pads (Drum mode) | top row: presets 1–8; bottom row: performance pads, while held, harder = more |
+| Device Lock / Device Select, held + a top pad | save the panel as that preset / give the preset its built-in back |
 | Mod wheel, pitch bend | more LFO (or vibrato), bend ±2 semitones |
 
 The exceptions: groove is a looper (its transport runs the loop); aeolian's
@@ -238,6 +246,19 @@ under its time fader (button 8; the Ensemble on 5).
 
 **Pickup.** After a preset or page change, a knob or fader keeps the stored
 value until you move it past that value; then it follows. Nothing jumps.
+
+**Your own presets.** Hold **Device Lock** (right of the knobs) and tap a
+top pad: the panel as it is becomes that preset. Hold **Device Select** and
+tap it: the built-in preset comes back. groove saves its synth preset with
+NEXT PRESET instead of a pad (the current one); dexed saves nothing. A save
+holds what a preset sets (knobs, faders, switches; colony also its grid as
+it is, howl its three notes, dream its harmony, and the generative patches
+their seed), not the volume, the INPUT fader or held keys. Saves live on the card in `/presets/<patch>.bin`, written in
+the background (about 0.1 s); power-on and the pad recall them. Uploading
+a patch again keeps them, and a later version of a patch still reads them:
+each value is stored under a tag naming its control, so a new control
+starts at its built-in value and only a removed one is lost. freak started
+from flash (no card) has no saves.
 
 **Power-on.** The pads come up in Drum mode. The knobs come up in the pot
 mode last used, so leave the Launchkey on pot mode 1 (Shift + top pad 5)

@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="duo_ctl" uuid="9c60f80b-5c69-41cc-baf5-cae97eafcf61">
-      <sDescription>Launchkey 49 MK3 control hub for the duo patch (a duophonic two-oscillator synth): keys (lowest key on VCO1, highest on VCO2, every key retriggers the ADSR; HOLD on Play, the sustain pedal), knobs on four pages (pot mode 1 SOUND: LFO FREQ, VCF S/H &lt; &gt; LFO, VCF AR &lt; &gt; ADSR, VCF S/H MIX &lt; &gt; KYBD, VCA AR &lt; &gt; ADSR, VCA GAIN, VCF FREQ, RESONANCE; 2 VCO 1 and 3 VCO 2: COARSE, FINE, FM SINE &lt; &gt; SQUARE, FM S/H &lt; &gt; ADSR, PULSE WIDTH, PWM LFO &lt; &gt; ADSR, VCO2 FM S/H MIXER; 4 MOD, CC 81-88: S/H MIX A, S/H MIX B, LAG, AR ATTACK, AR RELEASE, HPF, INPUT; two-sided knobs: the centre is 0, one source per side), faders (ADSR, the mixer RING/NOISE, VCO1, VCO2, PORTAMENTO, volume), fader buttons (1 VCO1 KYBD/LF, 2 S/H trigger KYBD/LFO, 3 SYNC, 4 VCF TYPE, 5 RING/WHITE/PINK, 6 VCO1 SAW/SQUARE, 7 VCO2 SAW/SQUARE, 8 PORTAMENTO on/off, 9 next preset; each press acts), Track &lt; &gt; TRANSPOSE, Loop REPEAT, Capture MIDI dice, Click tap (the LFO), Undo preset 1, top pads presets, bottom pads BEND DOWN, VIBRATO, BEND UP, PEDAL, PORTA, DRONE, REPEAT, S/H (while held, by pressure). It publishes on the bus duo_voice reads and the master gain. The mapping lives in lib/duo_ctl.h; docs/duo_cheatsheet.pdf documents it. Use one per patch.</sDescription>
+      <sDescription>Launchkey 49 MK3 control hub for the duo patch (a duophonic two-oscillator synth): keys (lowest key on VCO1, highest on VCO2, every key retriggers the ADSR; HOLD on Play, the sustain pedal), knobs on four pages (pot mode 1 SOUND: LFO FREQ, VCF S/H &lt; &gt; LFO, VCF AR &lt; &gt; ADSR, VCF S/H MIX &lt; &gt; KYBD, VCA AR &lt; &gt; ADSR, VCA GAIN, VCF FREQ, RESONANCE; 2 VCO 1 and 3 VCO 2: COARSE, FINE, FM SINE &lt; &gt; SQUARE, FM S/H &lt; &gt; ADSR, PULSE WIDTH, PWM LFO &lt; &gt; ADSR, VCO2 FM S/H MIXER; 4 MOD, CC 81-88: S/H MIX A, S/H MIX B, LAG, AR ATTACK, AR RELEASE, HPF, INPUT; two-sided knobs: the centre is 0, one source per side), faders (ADSR, the mixer RING/NOISE, VCO1, VCO2, PORTAMENTO, volume), fader buttons (1 VCO1 KYBD/LF, 2 S/H trigger KYBD/LFO, 3 SYNC, 4 VCF TYPE, 5 RING/WHITE/PINK, 6 VCO1 SAW/SQUARE, 7 VCO2 SAW/SQUARE, 8 PORTAMENTO on/off, 9 next preset; each press acts), Track &lt; &gt; TRANSPOSE, Loop REPEAT, Capture MIDI dice, Click tap (the LFO), Undo preset 1, top pads presets, bottom pads BEND DOWN, VIBRATO, BEND UP, PEDAL, PORTA, DRONE, REPEAT, S/H (while held, by pressure); saved presets: Device Lock + a top pad keeps the panel as that preset on the SD card (/presets/duo.bin), Device Select + a top pad gives it its built-in back (lib/preset_store.h). It publishes on the bus duo_voice reads and the master gain. The mapping lives in lib/duo_ctl.h; docs/duo_cheatsheet.pdf documents it. Use one per patch.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>
@@ -46,12 +46,27 @@
                <string>3</string>
             </CEntries>
          </combo>
+         <combo name="presets">
+            <MenuEntries>
+               <string>saved on the SD card (/presets/duo.bin)</string>
+               <string>built-in only</string>
+               <string>test file (/presets/_tduo.bin)</string>
+            </MenuEntries>
+            <CEntries>
+               <string>"duo"</string>
+               <string>0</string>
+               <string>"_tduo"</string>
+            </CEntries>
+         </combo>
       </attribs>
       <includes>
          <include>../lib/duo_ctl.h</include>
+         <include>../lib/preset_board.h</include>
       </includes>
-      <code.declaration><![CDATA[freak::DuoCtl dc;]]></code.declaration>
-      <code.init><![CDATA[dc.init();
+      <code.declaration><![CDATA[freak::DuoCtl dc;
+freak::PsBoard psb;  // saved presets (lib/preset_board.h)]]></code.declaration>
+      <code.init><![CDATA[psb.start(attr_presets);  // before dc.init(): it recalls a saved preset 1
+dc.init();
 if (attr_startpreset) dc.apply_preset(attr_startpreset);
 // test aids for -runTest: held keys, and the costliest settings
 if (attr_test >= 1) { dc.key_on(48); dc.key_on(64); }
@@ -65,7 +80,9 @@ if (attr_test >= 2) {
    dc.vcf_type = attr_test == 2 ? freak::DUO_TYPE1 : freak::DUO_TYPE2;
 }
 dc.publish();]]></code.init>
+      <code.dispose><![CDATA[psb.stop();  // writes a pending save first]]></code.dispose>
       <code.krate><![CDATA[dc.tick();
+psb.report(dc.ticks);
 // Events to the patcher log, at most one per 64 ticks (the log keeps one
 // message per burst). No-op when no patcher is connected.
 if ((dc.ticks & 63) == 0) {

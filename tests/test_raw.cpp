@@ -9,11 +9,13 @@
 // NaN, bounded output) over random settings. Measured numbers (aliasing,
 // solver error, distortion against level) are printed.
 #include <cmath>
+#include <cstddef>
 #include <cstdio>
 #include <vector>
 #include <initializer_list>
 
 #include "../lib/raw_ctl.h"
+#include "preset_test.h"
 
 using namespace freak;
 
@@ -735,9 +737,143 @@ static void test_mapping() {
     CHECK(rawbus().lp_k == raw_peak(kRawPresets[0].knob[RPAGE_SOUND][RK_LPPEAK]), "SCREAM released");
 }
 
+// Saved presets (lib/preset_store.h): the gesture over MIDI, the round trip
+// of random panels, and coverage: the records of preset i laid over preset j
+// give preset i's buses, for every pair (a field load() sets but the records
+// miss would show; LEGATO is not on a bus and is compared itself). raw
+// handles MIDI in the MIDI threads, so a saved preset, a save and a restore
+// wait for tick(): the MIDI handler then writes nothing but the request.
+struct RawPub {
+    pstest::Snap<RawBus> r;
+    pstest::Snap<Bus> b;
+    bool legato;
+    void take(const RawCtl &x) { r.take(rawbus()); b.take(bus()); legato = x.legato; }
+    bool same(const RawCtl &x) const { return r.same(rawbus()) && b.same(bus()) && legato == x.legato; }
+};
+static void lock(int v) { c.midi(0xBF, 52, (uint8_t)v); }
+static void select_(int v) { c.midi(0xBF, 51, (uint8_t)v); }
+static uint8_t top_pad_note(int k) { return (uint8_t)(k < 4 ? 40 + k : 44 + k); }
+static void top_pad(int k) { c.midi(0x99, top_pad_note(k), 100); c.midi(0x89, top_pad_note(k), 0); c.tick(); c.publish(); }
+// The MIDI handler on message (s, d1, d2) changes nothing but the request
+// and the gesture: what a preempting tick() could publish stays as it was.
+static bool midi_writes_only_request(uint8_t s, uint8_t d1, uint8_t d2) {
+    static uint8_t before[sizeof(RawCtl)];
+    memcpy(before, &c, sizeof c);
+    c.midi(s, d1, d2);
+    const uint8_t req = c.ps_req;
+    const PsGesture g = c.psg;
+    memcpy(&c.psg, before + offsetof(RawCtl, psg), sizeof c.psg);
+    c.ps_req = before[offsetof(RawCtl, ps_req)];
+    const bool same = memcmp(before, &c, sizeof c) == 0;
+    c.ps_req = req;
+    c.psg = g;
+    return same;
+}
+static void test_saved_presets() {
+    pstest::ready();
+    c.init();
+    const uint32_t nrec = pstest::record_bytes(c);
+    CHECK(nrec <= kPsSlotBytes - 2, "raw records %u bytes, slot %u", nrec, kPsSlotBytes - 2);
+    std::printf("raw saved preset: %u bytes of records\n", nrec);
+    RawPub want;
+    uint8_t buf[kPsSlotBytes];
+    for (int i = 0; i < kNumRawPresets; i++)
+        for (int j = 0; j < kNumRawPresets; j++) {
+            c.apply_preset(i);
+            c.publish();
+            want.take(c);
+            const PsReader r = pstest::records(c, buf, sizeof buf);
+            c.apply_preset(j);
+            c.recall_fields(r);
+            c.publish();
+            CHECK(want.same(c), "preset %d's records over preset %d: another bus", i + 1, j + 1);
+        }
+    // random panels: save with the gesture, play another preset, recall
+    uint32_t seed = 77;
+    auto rnd = [&seed]() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return seed; };
+    static const uint8_t cc16s[] = {102, 103, 74, 77};  // VCO1 wave, dice, Undo (not Click: a tapped rate is not saved)
+    int bad = 0, bad_midi = 0;
+    for (int it = 0; it < 300; it++) {
+        for (int m = 0; m < 12; m++) {
+            const uint32_t x = rnd() % 5, v = rnd() % 128;
+            if (x == 0) c.midi(0xB0, (uint8_t)(21 + rnd() % 8), (uint8_t)v);        // SOUND
+            else if (x == 1) c.midi(0xB0, (uint8_t)(41 + rnd() % 8), (uint8_t)v);   // MOD
+            else if (x == 2) c.midi(0xB0, (uint8_t)(51 + rnd() % 8), (uint8_t)v);   // FX
+            else if (x == 3) c.midi(0xB0, (uint8_t)(rnd() % 2 ? 71 + rnd() % 8 : 11 + rnd() % 8), (uint8_t)v);  // faders, buttons 1-8
+            else { c.ticks += 977; c.midi(0xBF, cc16s[rnd() % 4], 127); }
+            c.tick();
+        }
+        const int k = (int)(rnd() % 8), j = (int)((k + 1 + rnd() % 7) % 8);
+        c.publish();
+        want.take(c);
+        const uint32_t w0 = pstore().want;
+        lock(127);
+        if (!midi_writes_only_request(0x99, top_pad_note(k), 100) || pstore().want != w0) bad_midi++;
+        c.midi(0x89, top_pad_note(k), 0);
+        c.tick(); c.publish();
+        lock(0);
+        if (!want.same(c) || c.preset != k || pstore().want != w0 + 1 || !ps_saved(k)) bad++;
+        top_pad(j);
+        if (!midi_writes_only_request(0x99, top_pad_note(k), 100)) bad_midi++;  // saved: deferred whole
+        c.midi(0x89, top_pad_note(k), 0);
+        c.tick(); c.publish();
+        if (!want.same(c) || c.preset != k) bad++;
+    }
+    CHECK(bad == 0, "random panels: %d of 300 saves or recalls differ", bad);
+    CHECK(bad_midi == 0, "random panels: the MIDI handler wrote the panel %d times", bad_midi);
+    // a released Lock, and one held over 3 s, recall instead
+    const uint32_t w0 = pstore().want;
+    lock(127); lock(0); top_pad(2);
+    CHECK(pstore().want == w0 && c.preset == 2, "a released Lock saved");
+    lock(127);
+    for (uint32_t t = 0; t <= kPsArmTicks + 1; t++) c.tick();
+    top_pad(3);
+    CHECK(pstore().want == w0 && c.preset == 3, "Lock armed after 3 s");
+    // Select + pad: the built-in back, and heard at once
+    RawPub builtin;
+    pstest::absent();
+    c.init();
+    c.apply_preset(4);
+    c.publish();
+    builtin.take(c);
+    pstest::ready();
+    c.init();
+    c.midi(0xB0, 27, 5); c.tick();     // SOUND knob 7 (LPF cutoff) jumps at power-on
+    lock(127); top_pad(4); lock(0); c.tick();
+    CHECK(ps_saved(4), "slot 5 not saved");
+    top_pad(0);
+    select_(127);
+    CHECK(midi_writes_only_request(0x99, top_pad_note(4), 100), "Select + pad: the MIDI handler wrote the panel");
+    c.tick(); c.publish();
+    select_(0);
+    CHECK(!ps_saved(4) && builtin.same(c) && c.preset == 4, "Select + pad: not the built-in");
+    // power-on, Undo and NEXT PRESET recall a saved preset 1
+    c.midi(0xB0, 27, 9); c.tick();
+    lock(127); top_pad(0); lock(0); c.tick();
+    c.publish();
+    want.take(c);
+    c.init();
+    CHECK(want.same(c), "power-on is not the saved preset 1");
+    top_pad(5);
+    cc16(77); c.tick(); c.publish();
+    CHECK(want.same(c) && c.preset == 0, "Undo is not the saved preset 1");
+    top_pad(7);
+    c.midi(0xB0, 19, 127); c.tick(); c.publish();  // fader button 9: next preset, 8 -> 1
+    CHECK(want.same(c) && c.preset == 0, "NEXT PRESET is not the saved preset 1");
+    // no store: the gesture does nothing
+    pstest::absent();
+    c.init();
+    c.publish();
+    want.take(c);
+    lock(127); top_pad(6); lock(0); c.tick(); c.publish();
+    CHECK(want.same(c) && c.preset == 0 && !ps_saved(6), "without a store the gesture acted");
+    pstest::absent();
+}
+
 int main() {
     test_keys();
     test_mapping();
+    test_saved_presets();
     test_diode_table();
     test_raw_G();
     test_filter_linear();

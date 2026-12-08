@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="grains_ctl" uuid="8c15f4b7-356b-479a-a6ce-b162be3d5d42">
-      <sDescription>Launchkey 49 MK3 control hub for the grains synth: keys (mono, legato, hold), knobs on three pages (the Launchkey pot modes 1-3: SOUND, GRAIN, FX), faders, buttons, pads and wheels. It publishes the settings on the control buses that grains_voice, fx_delay_st and fx_reverb read. The mapping lives in lib/grains_ctl.h; docs/cheatsheets.pdf (the grains pages) documents it. Use one per patch, next to one grains_bank.</sDescription>
+      <sDescription>Launchkey 49 MK3 control hub for the grains synth: keys (mono, legato, hold), knobs on three pages (the Launchkey pot modes 1-3: SOUND, GRAIN, FX), faders, buttons, pads and wheels. Saved presets: Device Lock + a top pad keeps the panel as that preset on the SD card (/presets/grains.bin), Device Select + a top pad gives it its built-in back (lib/preset_store.h). It publishes the settings on the control buses that grains_voice, fx_delay_st and fx_reverb read. The mapping lives in lib/grains_ctl.h; docs/cheatsheets.pdf (the grains pages) documents it. Use one per patch, next to one grains_bank.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>
@@ -22,19 +22,36 @@
                <string>2</string>
             </CEntries>
          </combo>
+         <combo name="presets">
+            <MenuEntries>
+               <string>saved on the SD card (/presets/grains.bin)</string>
+               <string>built-in only</string>
+               <string>test file (/presets/_tgrains.bin)</string>
+            </MenuEntries>
+            <CEntries>
+               <string>"grains"</string>
+               <string>0</string>
+               <string>"_tgrains"</string>
+            </CEntries>
+         </combo>
       </attribs>
       <includes>
          <include>../lib/grains_ctl.h</include>
+         <include>../lib/preset_board.h</include>
       </includes>
-      <code.declaration><![CDATA[freak::GrainsCtl gc;]]></code.declaration>
-      <code.init><![CDATA[gc.init();
+      <code.declaration><![CDATA[freak::GrainsCtl gc;
+freak::PsBoard psb;  // saved presets (lib/preset_board.h)]]></code.declaration>
+      <code.init><![CDATA[psb.start(attr_presets);  // before gc.init(): it recalls a saved preset 1
+gc.init();
 if (attr_autoplay) gc.key_on(60, 100);  // test aids for -runTest probes: hold C4,
 if (attr_autoplay == 2) {                // and fill the grain pool (worst-case DSP load)
    gc.knob[freak::GPAGE_GRAIN][freak::GK_DENSITY] = 127;
    gc.knob[freak::GPAGE_SOUND][freak::GK_SIZE] = 100;
 }
 gc.tick();]]></code.init>
+      <code.dispose><![CDATA[psb.stop();  // writes a pending save first]]></code.dispose>
       <code.krate><![CDATA[gc.tick();
+psb.report(gc.ticks);
 // Events to the patcher log, at most one per 64 ticks; grains_bank logs at
 // the other half of the cycle (the log keeps one message per burst).
 if ((gc.ticks & 63) == 0) {

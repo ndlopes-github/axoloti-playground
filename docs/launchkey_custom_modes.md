@@ -88,6 +88,7 @@ What a control means, as far as the patch has it.
 | Quantise | freeze |
 | Loop | cycling envelope |
 | Pads, Drum mode | top row presets 1-8, bottom row performance pads |
+| Device Lock / Select (ch 16 CC 52 / 51), held + a top pad | save the panel as that preset / give the preset its built-in back (`/presets/<patch>.bin` on the card; groove: + NEXT PRESET; not dexed) |
 
 Per patch (pot mode 1 = SOUND knobs 1-8; "same" = the common ground):
 

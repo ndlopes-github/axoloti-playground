@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="aeolian_ctl" uuid="3ee1028d-66d7-409b-81b3-5a652da3b404">
-      <sDescription>Launchkey 49 MK3 control hub for the aeolian wind harp: keys tune the eight strings, faders set their diameters, knobs set the wind, its gusts, the coupling and the strings' ring (SOUND page, pot mode 1) and delay and reverb (FX page, pot modes 2-3); pads are presets and wind gestures; transport picks the weather. It publishes the settings on the buses that aeolian_harp, fx_delay_st and fx_reverb read. The mapping lives in lib/aeolian_ctl.h; docs/cheatsheets.pdf (the aeolian pages) documents it. Use one per patch.</sDescription>
+      <sDescription>Launchkey 49 MK3 control hub for the aeolian wind harp: keys tune the eight strings, faders set their diameters, knobs set the wind, its gusts, the coupling and the strings' ring (SOUND page, pot mode 1) and delay and reverb (FX page, pot modes 2-3); pads are presets and wind gestures; transport picks the weather. Saved presets: Device Lock + a top pad keeps the panel as that preset on the SD card (/presets/aeolian.bin), Device Select + a top pad gives it its built-in back (lib/preset_store.h). It publishes the settings on the buses that aeolian_harp, fx_delay_st and fx_reverb read. The mapping lives in lib/aeolian_ctl.h; docs/cheatsheets.pdf (the aeolian pages) documents it. Use one per patch.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>
@@ -32,15 +32,32 @@
                <string>7</string>
             </CEntries>
          </combo>
+         <combo name="presets">
+            <MenuEntries>
+               <string>saved on the SD card (/presets/aeolian.bin)</string>
+               <string>built-in only</string>
+               <string>test file (/presets/_taeolian.bin)</string>
+            </MenuEntries>
+            <CEntries>
+               <string>"aeolian"</string>
+               <string>0</string>
+               <string>"_taeolian"</string>
+            </CEntries>
+         </combo>
       </attribs>
       <includes>
          <include>../lib/aeolian_ctl.h</include>
+         <include>../lib/preset_board.h</include>
       </includes>
-      <code.declaration><![CDATA[freak::AeolianCtl ac;]]></code.declaration>
-      <code.init><![CDATA[ac.init();
+      <code.declaration><![CDATA[freak::AeolianCtl ac;
+freak::PsBoard psb;  // saved presets (lib/preset_board.h)]]></code.declaration>
+      <code.init><![CDATA[psb.start(attr_presets);  // before ac.init(): it recalls a saved preset 1
+ac.init();
 if (attr_startpreset) ac.apply_preset(attr_startpreset);  // test aid for -runTest
 ac.tick();]]></code.init>
+      <code.dispose><![CDATA[psb.stop();  // writes a pending save first]]></code.dispose>
       <code.krate><![CDATA[ac.tick();
+psb.report(ac.ticks);
 // Events to the patcher log, at most one per 64 ticks (the log keeps one
 // message per burst). No-op when no patcher is connected.
 if ((ac.ticks & 63) == 0) {

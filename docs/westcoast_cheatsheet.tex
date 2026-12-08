@@ -96,8 +96,8 @@
   \knob{108}{GLIDE}
   \knob{121.2}{\LG{LPG}\\\LG{BIAS}}
   \knob{134.4}{BEND\\RANGE}
-  \btn{148}{65.5}{\FR{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
-  \btn{148}{58.5}{\FR{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
+  \btn{148}{65.5}{\textbf{BUILT-IN}\\[-0.4mm]\cc{Device Select}}{padc}{12}
+  \btn{148}{58.5}{\textbf{SAVE}\\[-0.4mm]\cc{Device Lock}}{padc}{12}
 
   % pads: top row presets, bottom row gestures
   \pad{0}{1}{1 bongo} \pad{1}{1}{2 marimba} \pad{2}{1}{3 bell} \pad{3}{1}{4 folded\\lead}
@@ -293,6 +293,7 @@ summed and leave in mono, on both outputs. No delay, no reverb.
 7 uncertain plonk & uncertainty 0.87: every strike differs in fold and FM; ratio 1.43; a faster drift. \\
 8 low thump & 16', the modulator at half the pitch, FM 1.5, fold 0.28, a pinged gate with a 0.47 s tail. \\
 \end{ctl}
+\textbf{Your own:} \textbf{Device Lock} held + a top pad: the panel becomes that preset, on the card (\texttt{/presets/westcoast.bin}); \textbf{Device Select} held + the pad: the built-in again.
 A preset sets the switches, the range, faders 1--8 and the knobs; the volume stays.
 {\fontsize{7.8}{9.4}\selectfont\color{black!60}Set from the parameter meanings, not yet tuned by ear.}
 
@@ -381,7 +382,8 @@ pads (Drum mode) & ch 10 notes 36--51, velocity, poly pressure \\
 PATCH pads: top / bottom & ch 15 / ch 14 notes 60--72, white keys \\
 \(\blacktriangleleft\) \(\blacktriangleright\) RANGE (Track) & ch 16 CC 102 / 103 \\
 transport & ch 16 CC 74 \RN{DICE} (Capture), 77 RESET (Undo), 115 HOLD (Play) \\
-free & ch 16 CC 75, 76, 116, 117, 118 (transport), 104 / 105 (right of the pads), 51 / 52 (Device Select / Lock) \\
+free & ch 16 CC 75, 76, 116, 117, 118 (transport), 104 / 105 (right of the pads) \\
+Device Select / Lock & ch 16 CC 51 / 52 + a top pad: BUILT-IN / SAVE \\
 patch switch (both buttons left of the pads) & ch 16 CC 106 / 107 (107 held arms it) \\ \bottomrule
 \end{tabularx}}
 \end{col}

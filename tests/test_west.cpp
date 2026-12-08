@@ -14,6 +14,7 @@
 
 #include "click_metric.h"
 #include "../lib/west_ctl.h"
+#include "preset_test.h"
 
 using namespace freak;
 
@@ -392,6 +393,104 @@ static void test_ctl() {
     }
 }
 
+// Saved presets (lib/preset_store.h): the gesture over MIDI, the round trip
+// of random panels, and coverage: the records of preset i laid over preset j
+// give preset i's bus, for every pair (a field load() sets but the records
+// miss would show).
+static void w_lock(int v) { wc.midi(0xBF, 52, (uint8_t)v); }
+static void w_select(int v) { wc.midi(0xBF, 51, (uint8_t)v); }
+static void w_top_pad(int k) {
+    const uint8_t n = (uint8_t)(k < 4 ? 40 + k : 44 + k);
+    wc.midi(0x99, n, 100); wc.midi(0x89, n, 0); wc.tick();
+}
+static void test_saved_presets() {
+    pstest::ready();
+    wc.init();
+    const uint32_t nrec = pstest::record_bytes(wc);
+    CHECK(nrec <= kPsSlotBytes - 2, "westcoast records %u bytes, slot %u", nrec, kPsSlotBytes - 2);
+    std::printf("westcoast: saved preset records %u bytes\n", nrec);
+    pstest::Snap<WestBus> want;
+    uint8_t buf[kPsSlotBytes];
+    for (int i = 0; i < kNumWPresets; i++)
+        for (int j = 0; j < kNumWPresets; j++) {
+            wc.apply_preset(i);
+            wc.publish();
+            want.take(wbus());
+            const PsReader r = pstest::records(wc, buf, sizeof buf);
+            wc.apply_preset(j);
+            wc.recall_fields(r);
+            wc.publish();
+            CHECK(want.same(wbus()), "preset %d's records over preset %d: another bus", i + 1, j + 1);
+        }
+    // random panels: save with the gesture, play another preset, recall
+    uint32_t seed = 99;
+    auto rnd = [&seed]() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return seed; };
+    static const uint8_t cc16s[] = {102, 103, 74, 77};  // range, dice, Undo
+    int bad = 0;
+    for (int it = 0; it < 300; it++) {
+        for (int m = 0; m < 12; m++) {
+            const uint32_t x = rnd() % 4, v = rnd() % 128;
+            if (x == 0) wc.midi(0xB0, (uint8_t)(21 + rnd() % 8), (uint8_t)v);        // knobs
+            else if (x == 1) wc.midi(0xB0, (uint8_t)(71 + rnd() % 8), (uint8_t)v);   // faders 1-8
+            else if (x == 2) wc.midi(0xB0, (uint8_t)(11 + rnd() % 8), 127);          // buttons 1-8
+            else wc.midi(0xBF, cc16s[rnd() % 4], 127);
+            wc.tick();
+        }
+        const int k = (int)(rnd() % 8), j = (int)((k + 1 + rnd() % 7) % 8);
+        wc.publish();
+        want.take(wbus());
+        const uint32_t w0 = pstore().want;
+        w_lock(127); w_top_pad(k); w_lock(0); wc.tick();
+        if (!want.same(wbus()) || wc.preset != k || pstore().want != w0 + 1 || !ps_saved(k)) bad++;
+        w_top_pad(j);
+        w_top_pad(k);
+        if (!want.same(wbus())) bad++;
+    }
+    CHECK(bad == 0, "random panels: %d of 300 saves or recalls differ", bad);
+    // a released Lock, and one held over 3 s, recall instead
+    const uint32_t w0 = pstore().want;
+    w_lock(127); w_lock(0); w_top_pad(2);
+    CHECK(pstore().want == w0 && wc.preset == 2, "a released Lock saved");
+    w_lock(127);
+    for (uint32_t t = 0; t <= kPsArmTicks + 1; t++) wc.tick();
+    w_top_pad(3);
+    CHECK(pstore().want == w0 && wc.preset == 3, "Lock armed after 3 s");
+    // Select + pad: the built-in back, and heard at once
+    pstest::Snap<WestBus> builtin;
+    {
+        pstest::absent();
+        wc.init();
+        wc.apply_preset(4);
+        wc.publish();
+        builtin.take(wbus());
+        pstest::ready();
+        wc.init();
+    }
+    ev(0xB0, 27, 5);  // knob 7 (LPG BIAS) jumps at power-on
+    w_lock(127); w_top_pad(4); w_lock(0); wc.tick();
+    CHECK(ps_saved(4), "slot 5 not saved");
+    w_top_pad(0);
+    w_select(127); w_top_pad(4); w_select(0); wc.tick();
+    CHECK(!ps_saved(4) && builtin.same(wbus()) && wc.preset == 4, "Select + pad: not the built-in");
+    // power-on and Undo recall a saved preset 1
+    ev(0xB0, 27, 9);
+    w_lock(127); w_top_pad(0); w_lock(0); wc.tick();
+    wc.publish();
+    want.take(wbus());
+    wc.init();
+    CHECK(want.same(wbus()), "power-on is not the saved preset 1");
+    w_top_pad(5);
+    ev(0xBF, 77, 127); ev(0xBF, 77, 0);
+    CHECK(want.same(wbus()), "Undo is not the saved preset 1");
+    // no store: the gesture does nothing
+    pstest::absent();
+    wc.init();
+    wc.publish();
+    want.take(wbus());
+    w_lock(127); w_top_pad(6); w_lock(0); wc.tick();
+    CHECK(want.same(wbus()) && wc.preset == 0 && !ps_saved(6), "without a store the gesture acted");
+    pstest::absent();
+}
 
 // Every preset sounds, at a firm and at a soft key: one key through the
 // controller, the voices and the mixer reaches min_peak (the first presets
@@ -528,6 +627,7 @@ int main() {
     test_presets_audible(0.5f, 0.0);
     test_presets_audible(0.3f, 0.05);  // a soft key: -26 dBFS at least
     test_lpg_mode_switch();
+    test_saved_presets();
     if (failures) {
         std::printf("%d failure(s)\n", failures);
         return 1;

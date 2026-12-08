@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "../lib/colony_ctl.h"
+#include "preset_test.h"
 
 using namespace freak;
 
@@ -550,6 +551,202 @@ static void test_determinism_bounds() {
     std::printf("determinism: two runs identical; bounds: every track every step at 180 BPM, peak %.3f < 1\n", pk);
 }
 
+// Saved presets (lib/preset_store.h): the gesture over MIDI, the round trip
+// of random panels (the grid lived through bars, dice, gliders, bass keys),
+// and coverage: preset i's records saved in slot j make a pad on j play what
+// preset i plays from its start, hit for hit over 16 s (five bars at the
+// slowest preset: the grid steps, the anchors, the draws; a field load()
+// sets but the records miss would show).
+static ColonyCtl g_sc;
+static void c_lock(int v) { g_sc.midi(0xBF, 52, (uint8_t)v); }
+static void c_select(int v) { g_sc.midi(0xBF, 51, (uint8_t)v); }
+static void c_top_pad(int k) {
+    const uint8_t n = (uint8_t)(k < 4 ? 40 + k : 44 + k);
+    g_sc.midi(0x99, n, 100); g_sc.midi(0x89, n, 0); g_sc.tick();
+}
+static void c_cc16(int n) { g_sc.midi(0xBF, (uint8_t)n, 127); g_sc.midi(0xBF, (uint8_t)n, 0); g_sc.tick(); }
+static uint64_t c_fnv(uint64_t h, const void *p, size_t n) {
+    for (size_t i = 0; i < n; i++) h = (h ^ ((const uint8_t *)p)[i]) * 1099511628211ull;
+    return h;
+}
+static uint64_t c_run(long ticks, long *hits) {  // the hits and the parameters, tick by tick
+    uint64_t h = 1469598103934665603ull;
+    for (long t = 0; t < ticks; t++) {
+        g_sc.tick();
+        const ColonyBus &B = cbus();
+        h = c_fnv(h, &B.P, sizeof B.P);
+        h = c_fnv(h, &B.nhits, sizeof B.nhits);
+        h = c_fnv(h, B.hit, sizeof(CHit) * (size_t)B.nhits);
+        h = c_fnv(h, &bus(), sizeof(Bus));
+        *hits += B.nhits;
+    }
+    return h;
+}
+static std::vector<uint8_t> c_panel() {  // the records, then the published parameters
+    uint8_t buf[kPsSlotBytes];
+    const PsReader r = pstest::records(g_sc, buf, sizeof buf);
+    std::vector<uint8_t> v(r.rec, r.rec + r.used);
+    g_sc.publish();
+    const uint8_t *p = (const uint8_t *)&cbus().P;
+    v.insert(v.end(), p, p + sizeof(ColonyParams));
+    p = (const uint8_t *)&bus();
+    v.insert(v.end(), p, p + sizeof(Bus));
+    return v;
+}
+static void test_saved_presets() {
+    ColonyCtl &c = g_sc;
+    pstest::ready();
+    c.init();
+    const uint32_t nrec = pstest::record_bytes(c);
+    CHECK(nrec <= kPsSlotBytes - 2, "colony records %u bytes, slot %u", nrec, kPsSlotBytes - 2);
+    const long T = 16 * 3000;
+    uint64_t want[kNumCPresets];
+    long hits = 0;
+    uint32_t gens = 0;
+    for (int i = 0; i < kNumCPresets; i++) {
+        pstest::ready();
+        c.init();
+        c.apply_preset(i);
+        c.start();
+        want[i] = c_run(T, &hits);
+        gens += c.grid.gens;
+    }
+    int bad = 0;
+    for (int i = 0; i < kNumCPresets; i++)
+        for (int j = 0; j < kNumCPresets; j++) {
+            pstest::ready();
+            c.init();
+            c.apply_preset(i);
+            ps_save(c, j);
+            c.init();
+            c.apply_preset(j);
+            c.start();
+            long h2 = 0;
+            if (c_run(T, &h2) != want[i]) bad++;
+        }
+    CHECK(bad == 0, "%d of 64 pairs: preset i's records in slot j do not play preset i", bad);
+    CHECK(hits > 1000 && gens >= 2 * kNumCPresets, "the coverage heard %ld hits, %u generations", hits, gens);
+    // random panels: save with the gesture, play another preset, recall
+    pstest::ready();
+    c.init();
+    uint32_t seed = 19;
+    auto rnd = [&seed]() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return seed; };
+    static const uint8_t cc16s[] = {102, 103, 74, 75, 77};
+    static const uint8_t bottom[] = {36, 37, 38, 39, 44, 45, 46, 47};
+    bad = 0;
+    int lived = 0, keyed = 0, diced = 0;
+    for (int it = 0; it < 300; it++) {
+        for (int m = 0; m < 12; m++) {
+            const uint32_t x = rnd() % 9, v = rnd() % 128;
+            if (x <= 3) c.midi(0xB0, (uint8_t)((x == 3 ? 81 : 21 + 10 * x) + rnd() % 8), (uint8_t)v);  // the four knob pages
+            else if (x == 4) c.midi(0xB0, (uint8_t)(71 + rnd() % 8), (uint8_t)v);  // faders 1-8
+            else if (x == 5) c.midi(0xB0, (uint8_t)(11 + rnd() % 8), 127);         // mutes
+            else if (x == 6) c.midi(0xBF, cc16s[rnd() % 5], 127);
+            else if (x == 7) { const uint8_t n = bottom[rnd() % 8]; c.midi(0x99, n, (uint8_t)(1 + v)); c.tick(); c.midi(0x89, n, 0); }
+            else {  // a bass gesture of 1 to 9 keys
+                const int n = 1 + (int)(rnd() % 9);
+                int keys[9];
+                for (int k = 0; k < n; k++) { keys[k] = 24 + (int)(rnd() % 48); c.midi(0x90, (uint8_t)keys[k], 90); }
+                c.tick();
+                for (int k = 0; k < n; k++) c.midi(0x80, (uint8_t)keys[k], 0);
+            }
+            c.tick();
+        }
+        // let the grid live for up to 8 bars at 120 BPM, then stop (a recall starts it again)
+        if (!c.running) c_cc16(115);
+        const uint32_t g0 = c.grid.gens;
+        for (uint32_t t = rnd() % 48000; t > 0; t--) c.tick();
+        c_cc16(116);
+        if (c.grid.gens != g0) lived++;
+        {  // the bass notes differ from the preset's
+            int bn = 0;
+            bool same = true;
+            for (int i = 0; i < 4; i++)
+                if (kCPresets[c.preset].bass[i]) { same = same && bn < c.bass_n && c.bass_notes[bn] == kCPresets[c.preset].bass[i]; bn++; }
+            if (!same || bn != c.bass_n) keyed++;
+        }
+        if (c.dice_count) diced++;
+        const int k = (int)(rnd() % 8), j = (int)((k + 1 + rnd() % 7) % 8);
+        const std::vector<uint8_t> w = c_panel();
+        uint16_t g[kCTracks];
+        std::memcpy(g, c.grid.g, sizeof g);
+        const int bn = c.bass_n;
+        uint8_t bnotes[kCBassMax];
+        std::memcpy(bnotes, c.bass_notes, sizeof bnotes);
+        const uint32_t w0 = pstore().want;
+        c_lock(127); c_top_pad(k); c_lock(0); c.tick();
+        if (c_panel() != w || c.preset != k || pstore().want != w0 + 1 || !ps_saved(k) || c.running) bad++;
+        c_top_pad(j);
+        c_top_pad(k);
+        if (c_panel() != w || c.preset != k || std::memcmp(g, c.grid.g, sizeof g) != 0 || !c.running ||
+            c.bass_n != bn || std::memcmp(bnotes, c.bass_notes, (size_t)bn) != 0) bad++;
+        c_cc16(116);
+    }
+    CHECK(bad == 0, "random panels: %d of 300 saves or recalls differ", bad);
+    CHECK(lived > 100 && keyed > 100 && diced > 30, "random panels: only %d lived, %d keyed, %d diced", lived, keyed, diced);
+    // a recall plays the same from its start every time
+    {
+        c_cc16(116);
+        c_top_pad(6);
+        long h1n = 0, h2n = 0;
+        const uint64_t h1 = c_run(T / 2, &h1n);
+        c_cc16(116);
+        c.init();
+        c_top_pad(6);
+        const uint64_t h2 = c_run(T / 2, &h2n);
+        CHECK(ps_saved(6) && h1 == h2 && h1n > 0, "a saved preset does not play the same from its start");
+    }
+    // a released Lock, and one held over 3 s, recall instead
+    c_cc16(116);
+    const uint32_t w0 = pstore().want;
+    c_lock(127); c_lock(0); c_top_pad(2);
+    CHECK(pstore().want == w0 && c.preset == 2, "a released Lock saved");
+    c_lock(127);
+    for (uint32_t t = 0; t <= kPsArmTicks + 1; t++) c.tick();
+    c_top_pad(3);
+    CHECK(pstore().want == w0 && c.preset == 3, "Lock armed after 3 s");
+    // Select + pad: the built-in back, and heard at once
+    std::vector<uint8_t> builtin;
+    {
+        pstest::absent();
+        c.init();
+        c.apply_preset(4);
+        builtin = c_panel();
+        pstest::ready();
+        c.init();
+    }
+    c.midi(0xB0, 21, 5); c.tick();       // TONE knob 1 jumps at power-on
+    c_lock(127); c_top_pad(4); c_lock(0); c.tick();
+    CHECK(ps_saved(4), "slot 5 not saved");
+    c_top_pad(0);
+    c_cc16(116);
+    c_select(127); c_top_pad(4); c_select(0);
+    CHECK(!ps_saved(4) && c_panel() == builtin && c.preset == 4 && c.running, "Select + pad: not the built-in");
+    // power-on recalls a saved preset 1; Undo the current preset's save
+    c_cc16(116);
+    c.midi(0xB0, 21, 9); c.midi(0x90, 30, 90); c.midi(0x90, 37, 90); c.tick();
+    c.midi(0x80, 30, 0); c.midi(0x80, 37, 0); c.tick();
+    c_cc16(74);                           // dice: a new grid
+    c_lock(127); c_top_pad(0); c_lock(0); c.tick();
+    const std::vector<uint8_t> w = c_panel();
+    c.init();
+    CHECK(c_panel() == w && c.bass_n == 2 && c.bass_notes[1] == 37, "power-on is not the saved preset 1");
+    c_top_pad(0);
+    for (int t = 0; t < 48000; t++) c.tick();  // the grid lives on
+    c_cc16(116);
+    c_cc16(77);
+    CHECK(c_panel() == w, "Undo is not the saved preset");
+    // no store: the gesture does nothing
+    pstest::absent();
+    c.init();
+    const std::vector<uint8_t> w2 = c_panel();
+    c_lock(127); c_top_pad(6); c_lock(0); c.tick();
+    CHECK(c_panel() == w2 && c.preset == 0 && !ps_saved(6) && !c.running, "without a store the gesture acted");
+    pstest::absent();
+    std::printf("saved presets: records %u bytes; 64 preset pairs played alike for 16 s (%ld hits, %u generations); "
+                "300 random panels (%d lived, %d keyed, %d diced) kept\n", nrec, hits, gens, lived, keyed, diced);
+}
+
 int main() {
     test_rules();
     test_euclid();
@@ -557,6 +754,7 @@ int main() {
     test_clock();
     test_anchors_swing();
     test_controls();
+    test_saved_presets();
     test_presets_sound();
     std::printf("clicks:\n");
     test_clicks();
