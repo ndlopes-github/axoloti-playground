@@ -164,7 +164,7 @@ BANK \(-\) / + & the buttons right of the pads: the same pad in the previous / n
   built-ins; then the banks on the card (\texttt{/quartet}, in name order), SET1 first. \\
 Bottom row & 1 the input BYPASS; 2 FEEDBACK; 3 free; 4--7 the assign mode; 8 the S\&H switch: \\
 \quad 1 \VC{BYPASS} & on/off: the audio input straight out, in stereo, at the \VC{INPUT} fader alone; it skips the voices (no filter, no keys, no Ensemble). Not part of a preset; off at power-on. \\
-\quad 2 FEEDBACK & on/off: each voice's output back into its own filter, by \MD{FEEDBACK} (MOD knob 3): fatter, then the voice overloads; it tames RES. Part of a preset. \\
+\quad 2 FEEDBACK & on/off: each voice's output back into its own filter, by \MD{FEEDBACK} (MOD knob 3, two-way): right fatter, then the voice overloads, and it tames RES; left thinner, and it feeds RES. Part of a preset. \\
 \quad 4 POLY 2 & voices fill from the first; a key played again keeps its voice. \\
 \quad 5 UNISON 2 & the keys share the voices: one key four, two keys two each, three or four one each. \\
 \quad 6 POLY 1 & a new key takes the voice released longest ago (power-on). \\
@@ -218,7 +218,7 @@ LFO DELAY & 0 -- 10 s: after a fresh key (all keys were up) the LFO fades in ove
 \begin{ctl}
 \MD{TRIG RATE} & how often the S\&H steps: 1 -- 25 Hz (or TAP S\&H). \\
 \MD{S\&H DEPTH} & how far the cutoff jumps: up to \(\pm\)3 octaves; only with S\&H on (bottom pad 8). \\
-\MD{FEEDBACK} & how much of each voice goes back into its filter: up to a loop gain of 1; only with FEEDBACK on (bottom pad 2). \\
+\MD{FEEDBACK} & two-way, the centre off: right adds each voice back into its filter (fatter; it tames RES), left subtracts (thinner; it feeds RES); a loop gain of 1 at either end; only with FEEDBACK on (bottom pad 2). \\
 \FR{knob 4} & free. \\
 \MD{BEND>VCO} & the bend's range on the pitch: 0 -- 12 semitones (2 in every preset). \\
 \MD{BEND>VCF} & the bend on the cutoff: 0 -- 2 octaves. \\
@@ -388,7 +388,7 @@ up to +12 dB.
 \textbf{PORTA} (s) & 0 & 0.13 & 0.51 & 1.1 & 2 \\
 \MD{\textbf{TRIG RATE}} (Hz) & 1 & 2.3 & 5.1 & 11 & 25 \\
 \MD{\textbf{S\&H DEPTH}} (oct) & 0 & 0.76 & 1.5 & 2.2 & 3 \\
-\MD{\textbf{FEEDBACK}} (loop gain) & 0 & 0.25 & 0.5 & 0.75 & 1 \\
+\MD{\textbf{FEEDBACK}} (loop gain) & $-1$ & $-0.5$ & 0 & 0.5 & 1 \\
 \MD{\textbf{BEND>VCO}} (st) & 0 & 3 & 6 & 9 & 12 \\
 \MD{\textbf{BEND>VCF}} (oct) & 0 & 0.5 & 1 & 1.5 & 2 \\
 \MD{\textbf{BEND>VCA}} (dB) & 0 & 3 & 6 & 9 & 12 \\

@@ -15,7 +15,7 @@
 //   the cutoff), VCO<LFO, VCA<LFO, LFO DELAY, ENV->VCF, LPF CUTOFF,
 //   RESONANCE.
 // Knobs, MOD page (pot modes 2 and 3): TRIG RATE, S&H DEPTH, FEEDBACK (the
-//   loop gain, with bottom pad 2 on), -, BEND->VCO, BEND->VCF, BEND->VCA,
+//   loop gain, with bottom pad 2 on; two-way, q_fb), -, BEND->VCO, BEND->VCF, BEND->VCA,
 //   VIBRATO (the mod wheel's depth).
 // Faders 1-8: ATTACK, DECAY, SUSTAIN, RELEASE, HPF, INPUT (the audio input
 // through every sounding voice's filters; not part of a preset), DETUNE
@@ -50,7 +50,10 @@
 // preset, off at power-on. 2 FEEDBACK on/off (2026-12-11, Nuno: "a feedback
 // loop ... sending the output to the input (old trick on the block,
 // activated with another pad)"): each voice's output back into its own
-// filter input at MOD knob 3 (QuartetVoice); part of a preset. 3 free.
+// filter input at MOD knob 3 (QuartetVoice); part of a preset. The knob is
+// two-way (2026-12-11, Nuno: "make the feedback a two-way knob"): the centre
+// is off, right the loop adds (fatter, then the voice overloads; it tames
+// RES), left it subtracts (thinner; it feeds RES). 3 free.
 //
 // MIDI arrives in another thread: midi() only queues it (one producer),
 // tick() handles it in the DSP thread (one consumer), as groove_ctl.h.
@@ -103,6 +106,11 @@ inline float q_lfohz(uint8_t v) { return 0.1f * fast_exp2(9.6438562f * q_unit(v)
 inline float q_trighz(uint8_t v) { return fast_exp2(4.6438562f * q_unit(v)); }        // 1 .. 25 Hz
 inline float q_shdepth(uint8_t v) { return 3.0f * q_unit(v); }        // octaves at S&H +-1
 inline float q_input(uint8_t v) { return kQLvlInputMax * q_halfgain(v, 2.0f); }  // external input level; top: +12 dB (kQInGainMax)
+// FEEDBACK, two-way: 64 (the centre) is 0, the right end +kQFbMax (the loop
+// adds), the left end -kQFbMax (it subtracts); linear on each side
+inline float q_fb(uint8_t v) {
+    return v >= 64 ? kQFbMax * (float)(v - 64) * (1.0f / 63.0f) : -kQFbMax * (float)(64 - v) * (1.0f / 64.0f);
+}
 
 enum { QPAGE_SOUND, QPAGE_MOD, NUM_QPAGES };
 // The common ground (lib/launchkey_ctl.h): SOUND knobs 1-2 the LFO's rate
@@ -155,32 +163,32 @@ struct QuartetPreset {
 };
 // wave: a wave step (QWS_*)
 // knob[SOUND]: lfo rate, vcf<lfo, vco<lfo, vca<lfo, lfo delay, env->vcf, lpf cutoff, resonance
-// knob[MOD]:   trig rate, s&h depth, -, -, bend->vco, bend->vcf, bend->vca, vibrato
+// knob[MOD]:   trig rate, s&h depth, feedback (64: off), -, bend->vco, bend->vcf, bend->vca, vibrato
 // fader:       attack, decay, sustain, release, hpf, (input: not part of a preset), detune, portamento time
 static const QuartetPreset kQPresets[] = {
     {"power-on chord", QWS_TRI, 1, QL_SINE, 2, QMODE_POLY, QP_PORTA,
-     {{50, 30, 0, 0, 0, 50, 80, 26}, {60, 64, 0, 0, 21, 0, 0, 60}},
+     {{50, 30, 0, 0, 0, 50, 80, 26}, {60, 64, 64, 0, 21, 0, 0, 60}},
      {10, 70, 90, 60, 0, 0, 40, 30}},
     {"sweep pad", QWS_SAW, 1, QL_SINE, 2, QMODE_POLY, QP_PORTA | QP_SUB | QP_ENSEMBLE,
-     {{21, 45, 0, 0, 0, 73, 46, 65}, {60, 64, 0, 0, 21, 0, 0, 60}},
+     {{21, 45, 0, 0, 0, 73, 46, 65}, {60, 64, 64, 0, 21, 0, 0, 60}},
      {117, 96, 76, 90, 0, 0, 40, 30}},
     {"pwm strings", QWS_PWM, 1, QL_SINE, 2, QMODE_POLY, QP_PORTA | QP_ENSEMBLE,
-     {{37, 0, 0, 0, 0, 20, 95, 13}, {60, 64, 0, 0, 21, 0, 0, 60}},
+     {{37, 0, 0, 0, 0, 20, 95, 13}, {60, 64, 64, 0, 21, 0, 0, 60}},
      {103, 83, 114, 86, 20, 0, 40, 20}},
     {"unison lead", QWS_SAW, 2, QL_SINE, 2, QMODE_UNISON, QP_PORTA,
-     {{76, 0, 18, 0, 31, 45, 70, 49}, {60, 64, 0, 0, 21, 0, 0, 60}},
+     {{76, 0, 18, 0, 31, 45, 70, 49}, {60, 64, 64, 0, 21, 0, 0, 60}},
      {10, 75, 75, 60, 0, 0, 60, 40}},
     {"s&h burble", QWS_SAW, 1, QL_SINE, 2, QMODE_POLY, QP_PORTA | QP_SUB | QP_SH,
-     {{70, 0, 0, 0, 0, 30, 70, 86}, {82, 80, 0, 0, 21, 0, 0, 60}},
+     {{70, 0, 0, 0, 0, 30, 70, 86}, {82, 80, 64, 0, 21, 0, 0, 60}},
      {10, 70, 110, 50, 0, 0, 40, 30}},
     {"pluck bass", QWS_SAW, 1, QL_SINE, 1, QMODE_POLY, QP_SUB,
-     {{70, 0, 0, 0, 0, 90, 45, 66}, {60, 64, 0, 0, 21, 0, 0, 60}},
+     {{70, 0, 0, 0, 0, 90, 45, 66}, {60, 64, 64, 0, 21, 0, 0, 60}},
      {0, 56, 0, 51, 0, 0, 40, 30}},
     {"resonance keys", QWS_OFF, 3, QL_SINE, 2, QMODE_POLY, QP_PORTA,
-     {{70, 0, 0, 0, 0, 0, 47, 110}, {60, 64, 0, 0, 21, 0, 0, 60}},
+     {{70, 0, 0, 0, 0, 0, 47, 110}, {60, 64, 64, 0, 21, 0, 0, 60}},
      {5, 70, 127, 60, 0, 0, 40, 30}},
     {"gate stabs", QWS_SAW, 1, QL_SINE, 2, QMODE_POLY, QP_VCAGATE | QP_ENVINV,
-     {{70, 0, 0, 0, 0, 54, 85, 55}, {60, 64, 0, 0, 21, 0, 0, 60}},
+     {{70, 0, 0, 0, 0, 54, 85, 55}, {60, 64, 64, 0, 21, 0, 0, 60}},
      {18, 62, 0, 38, 0, 0, 40, 30}},
 };
 const int kNumQPresets = sizeof(kQPresets) / sizeof(kQPresets[0]);
@@ -302,7 +310,10 @@ struct QuartetCtl {
         r.u8(4, wave, NUM_QWS); r.u8(5, kybd, 4); r.u8(6, lfo_wave, NUM_QL); r.u8(7, range, 4); r.u8(9, sub, 4);
         r.flag(10, noise); r.flag(11, env_inv); r.flag(12, vca_gate); r.flag(13, porta); r.flag(14, ensemble);
         r.flag(15, sh_on);
-        r.flag(17, fb_on);  // a save without tag 17 (before 2026-12-11) keeps the built-in's: off
+        // a save without tag 17 (before 2026-12-11) keeps the built-in's
+        // FEEDBACK (off), and its MOD knob 3, then free (0), is centred: 0
+        // would be the two-way knob's full subtracting loop at the pad
+        if (!r.flag(17, fb_on)) knob[QPAGE_MOD][QM_FB] = 64;
         int m = mode;
         if (r.u8(8, m, NUM_QMODES)) set_mode(m);
         char nm[kQName];  // printable ASCII, NUL-padded, else ignored
@@ -702,7 +713,7 @@ struct QuartetCtl {
         P.lfo_delay = 10.0f * q_sq(s[QK_LFODELAY]);
         P.trig_hz = tap_hz > 0.0f ? tap_hz : q_trighz(m[QM_TRIG]);
         P.level = q_level(fader[QF_VOL]);
-        P.fb = fb_on ? kQFbMax * q_unit(m[QM_FB]) : 0.0f;
+        P.fb = fb_on ? q_fb(m[QM_FB]) : 0.0f;
         P.input = bypass ? 0.0f : q_input(fader[QF_INPUT]);  // bypassed: the voices get no input
         b.bypass_gain = bypass ? q_input(fader[QF_INPUT]) : 0.0f;
         b.ensemble = ensemble;

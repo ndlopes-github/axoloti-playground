@@ -1021,17 +1021,21 @@ papers) as they are.
   resonance keys; knee -3.1). The board's filter is Ladder4 (linear
   stages; the saturating OtaCascade is off for DSP), so the overdrive is
   this stage, not the filter. FEEDBACK (bottom pad 2 = note 37, amount MOD
-  knob 3 = QM_FB, loop gain 0..1, tag 17 in saves, QP_FEEDBACK for
+  knob 3 = QM_FB, loop gain -1..1 (two-way, below), tag 17 in saves, QP_FEEDBACK for
   built-ins, all off): per voice, the output after the VCA's envelope
   (not the level), DC-blocked at 5 Hz, back into the filter input one
   sample later, through a mixer knee (1.0 -> 2.0) that bounds the loop;
   the loop gain ramps over a block (without the ramp, toggling clicked:
-  ratio 17.6). Measured (one voice, A2 saw, cutoff 80): +10.7 dB rms at
-  the top without resonance; with resonance it tames the ring (the
-  4-pole's 180 degrees at the cutoff turn the loop negative there); the
-  inverted loop would thin the sound and feed the ring instead: polarity
-  put to Nuno. Feedback off: bit-identical renders to HEAD's voice (four
-  scenes). Board (-runTest 22:51): compiles, SRAM1 24,196 B (53.70 %,
+  ratio 17.6). Two-way knob (Nuno, after the polarity was put to him:
+  "make the feedback a two-way knob"): q_fb, 64 = off, the ends -1 / +1;
+  built-ins and SET1 have knob 3 at 64; a save without tag 17 (older) gets
+  it centred (it was free, 0, which would now be the full - loop).
+  Measured (test_feedback, one voice, A2 saw, cutoff 80, rms from off):
+  RESONANCE 0: +1 +12.7 dB, -1 -5.2 dB; RESONANCE 0.8: +1 -10.7 dB (it
+  tames the ring: the 4-pole's 180 degrees at the cutoff turn the loop
+  negative there), -1 +6.6 dB (it feeds the ring). Feedback off:
+  bit-identical renders to the voice before it (four scenes); make demos
+  byte-identical after the knob change. Board (-runTest 22:51): compiles, SRAM1 24,196 B (53.70 %,
   +1,452 B), CCM 6,056 B, idle DSP 15.5 % (14.5 before; one reading
   each). DSP with feedback on four held voices not measured (estimate a
   few %).

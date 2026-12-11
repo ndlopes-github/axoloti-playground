@@ -1521,64 +1521,101 @@ static void test_drive() {
     CHECK(over && pk <= kQOutCeil && pk > 0.9, "sweep pad at the top of VOLUME: stage %d, peak %.3f", over, pk);
 }
 
+// The rms of a voice's render over its second half, the peak over all of
+// it, and whether every sample is finite.
+struct RenderStats { double rms, peak; bool finite; };
+static RenderStats render_stats(const std::vector<float> &y) {
+    RenderStats s = {0.0, 0.0, true};
+    const size_t n = y.size();
+    for (size_t i = 0; i < n; i++) {
+        s.finite = s.finite && std::isfinite(y[i]);
+        s.peak = std::max(s.peak, (double)std::fabs(y[i]));
+        if (i >= n / 2) s.rms += (double)y[i] * y[i];
+    }
+    s.rms = std::sqrt(s.rms / (double)(n - n / 2));
+    return s;
+}
+
 // FEEDBACK (2026-12-11): bottom pad 2 switches it, MOD knob 3 sets the loop
-// gain; it is saved with a preset (tag 17), a save without it (older) and
-// every built-in leave it off. In the voice: on with the loop gain at the
-// top, RESONANCE 1 and a held note for 4 s, the output stays finite and
-// bounded; without resonance the loop raises the level (positive feedback
-// in the pass band) and stays bounded; toggled on and off mid-note, no
-// sample steps more than the steady sound does.
+// gain, two-way (q_fb: the centre off, the ends -1 and +1); it is saved with
+// a preset (tag 17); every built-in has it off with the knob centred, and a
+// save without tag 17 (older) leaves it off and centres the knob, which was
+// free. In the voice, either sign at its end, RESONANCE 0 and 1, a held note
+// for 4 s: the output stays finite and bounded; without resonance + raises
+// the level (it adds in the pass band) and - lowers it; at RESONANCE 0.8 +
+// tames the ring and - feeds it; the mixer overloads; toggled mid-note,
+// either sign, no click.
 static void test_feedback() {
     pstest::absent();
     pb_init(pbanks());
     qc.init();
     QuartetBus &b = qbus();
-    bool any = false;
-    for (int p = 0; p < kNumQPresets; p++) any = any || (kQPresets[p].flags & QP_FEEDBACK);
+    bool any = false, centred = true;
+    for (int p = 0; p < kNumQPresets; p++) {
+        any = any || (kQPresets[p].flags & QP_FEEDBACK);
+        centred = centred && kQPresets[p].knob[QPAGE_MOD][QM_FB] == 64;
+    }
     CHECK(!qc.fb_on && b.P.fb == 0.0f && !any, "feedback on at power-on or in a built-in");
+    CHECK(centred, "a built-in's FEEDBACK knob is off centre");
+    CHECK(q_fb(64) == 0.0f && q_fb(127) == kQFbMax && q_fb(0) == -kQFbMax, "q_fb: centre %g, right %g, left %g", q_fb(64),
+          q_fb(127), q_fb(0));
+    bool mono = true;
+    for (int v = 1; v < 128; v++) mono = mono && q_fb((uint8_t)v) > q_fb((uint8_t)(v - 1));
+    CHECK(mono, "q_fb not increasing");
     qc.knob[QPAGE_MOD][QM_FB] = 100;
     qc.publish();
     CHECK(b.P.fb == 0.0f, "MOD knob 3 acts with feedback off");
     pad(37);
-    CHECK(qc.fb_on && std::fabs(b.P.fb - kQFbMax * 100.0f / 127.0f) < 1e-6f, "pad 2: feedback %d, loop gain %g",
-          qc.fb_on, b.P.fb);
+    CHECK(qc.fb_on && b.P.fb == q_fb(100) && b.P.fb > 0.0f, "pad 2: feedback %d, loop gain %g", qc.fb_on, b.P.fb);
+    qc.knob[QPAGE_MOD][QM_FB] = 20;
+    qc.publish();
+    CHECK(b.P.fb == q_fb(20) && b.P.fb < 0.0f, "knob left of centre: loop gain %g", b.P.fb);
     uint8_t rec[kPsSlotBytes];
     const PsReader r = pstest::records(qc, rec, sizeof rec);
     pad(37);
     CHECK(!qc.fb_on && b.P.fb == 0.0f, "pad 2 again: still on");
+    qc.knob[QPAGE_MOD][QM_FB] = 64;
     qc.recall_fields(r);
-    CHECK(qc.fb_on, "a save does not keep the feedback");
-    {   // a save from before: no tag 17
+    CHECK(qc.fb_on && qc.knob[QPAGE_MOD][QM_FB] == 20, "a save does not keep the feedback (%d, knob %d)", qc.fb_on,
+          qc.knob[QPAGE_MOD][QM_FB]);
+    {   // a save from before: no tag 17, MOD knob 3 (then free) at 0
         uint8_t buf[kPsSlotBytes];
         PsWriter w = {buf, (uint32_t)sizeof buf, true};
+        const uint8_t mod[8] = {60, 64, 0, 0, 21, 0, 0, 60};
+        w.raw(1 + QPAGE_MOD, mod, 8);
         w.u8(15, 0);
         const PsReader old = {buf, (uint32_t)(sizeof buf - w.room)};
         qc.apply_preset(1);
         qc.recall_fields(old);
-        CHECK(!qc.fb_on, "an old save turned the feedback on");
+        CHECK(!qc.fb_on && qc.knob[QPAGE_MOD][QM_FB] == 64, "an old save: feedback %d, knob 3 at %d (want off, 64)",
+              qc.fb_on, qc.knob[QPAGE_MOD][QM_FB]);
     }
-    // the voice
+    // the voice: both signs, without and with resonance
     QuartetParams P = base_params();
     P.level = 0.35f;
     P.lp_oct = q_lpf(80);
     const int n = 4 * 48000;
-    const std::vector<float> off = render(P, 45, n, 1 << 30);
-    P.fb = kQFbMax;
-    const std::vector<float> on = render(P, 45, n, 1 << 30);
-    double r_off = 0, r_on = 0, pk_on = 0;
-    bool finite = true;
-    for (int i = n / 2; i < n; i++) { r_off += (double)off[i] * off[i]; r_on += (double)on[i] * on[i]; }
-    for (int i = 0; i < n; i++) { finite = finite && std::isfinite(on[i]); pk_on = std::max(pk_on, (double)std::fabs(on[i])); }
-    const double gain_db = 10 * std::log10(r_on / r_off);
-    std::printf("feedback at the top, RESONANCE 0, A2 saw: %+.1f dB rms, peak %.2f\n", gain_db, pk_on);
-    CHECK(finite && gain_db > 3 && pk_on < 0.35 * 4, "feedback without resonance: %+.1f dB, peak %.2f", gain_db, pk_on);
+    RenderStats st[2][3];  // [RESONANCE 0, 0.8][-1, 0, +1]
+    for (int k = 0; k < 2; k++)
+        for (int j = 0; j < 3; j++) {
+            P.res = k ? 0.8f : 0.0f;
+            P.fb = (float)(j - 1) * kQFbMax;
+            st[k][j] = render_stats(render(P, 45, n, 1 << 30));
+            CHECK(st[k][j].finite && st[k][j].peak < 0.35 * 4, "feedback %+g, RESONANCE %g: peak %.2f (finite %d)", P.fb,
+                  P.res, st[k][j].peak, st[k][j].finite);
+        }
+    const double up0 = 20 * std::log10(st[0][2].rms / st[0][1].rms), dn0 = 20 * std::log10(st[0][0].rms / st[0][1].rms);
+    const double up8 = 20 * std::log10(st[1][2].rms / st[1][1].rms), dn8 = 20 * std::log10(st[1][0].rms / st[1][1].rms);
+    std::printf("feedback, A2 saw, rms from off: RESONANCE 0: +1 %+.1f dB, -1 %+.1f dB; RESONANCE 0.8: +1 %+.1f dB, -1 %+.1f dB\n",
+                up0, dn0, up8, dn8);
+    CHECK(up0 > 3 && dn0 < -2, "without resonance: +1 %+.1f dB (want louder), -1 %+.1f dB (want thinner)", up0, dn0);
+    CHECK(up8 < -2 && dn8 > 2, "RESONANCE 0.8: +1 %+.1f dB (want the ring tamed), -1 %+.1f dB (want it fed)", up8, dn8);
     P.res = 1.0f;
-    const std::vector<float> howl = render(P, 45, n, 1 << 30);
-    double pk_h = 0;
-    finite = true;
-    for (int i = 0; i < n; i++) { finite = finite && std::isfinite(howl[i]); pk_h = std::max(pk_h, (double)std::fabs(howl[i])); }
-    std::printf("feedback at the top, RESONANCE 1: peak %.2f\n", pk_h);
-    CHECK(finite && pk_h < 0.35 * 4, "feedback with resonance: peak %.2f (finite %d)", pk_h, finite);
+    for (float s : {-1.0f, 1.0f}) {
+        P.fb = s * kQFbMax;
+        const RenderStats h = render_stats(render(P, 45, n, 1 << 30));
+        CHECK(h.finite && h.peak < 0.35 * 4, "feedback %+g at RESONANCE 1: peak %.2f (finite %d)", P.fb, h.peak, h.finite);
+    }
     {   // the mixer overloads: a full-scale 110 Hz input at the top of INPUT
         // (x4) with the loop at the top. Linear, the input alone would peak
         // at 4 x the level; the mixer's ceiling (2) holds the filter input,
@@ -1609,31 +1646,33 @@ static void test_feedback() {
         CHECK(pk_in < 0.35 * 3, "the mixer did not overload: peak %.2f, linear would pass 1.4", pk_in);
     }
     // toggled mid-note (on at 1 s, off at 2 s), a triangle through the open
-    // filter with the loop at the top: no click (the loop gain ramps over a
-    // block; without the ramp, switching off steps the filter input)
-    P.res = 0.0f;
-    P.wave = QW_TRI;
-    P.lp_oct = 10.0f;
-    P.fb = 0.0f;
-    QuartetMod m;
-    m.init();
-    m.restart();
-    QuartetVoice v;
-    v.init(1);
-    v.note = 45;
-    v.gate = true;
-    v.trig++;
-    std::vector<float> y(n, 0.0f);
-    for (int k = 0; k * kBlock < n; k++) {
-        const int b0 = k * kBlock;
-        if (b0 == n / 4 || b0 == n / 2) P.fb = P.fb > 0.0f ? 0.0f : kQFbMax;
-        m.block(P);
-        v.render(P, m, &y[b0]);
+    // filter with the loop at either end: no click (the loop gain ramps over
+    // a block; without the ramp, switching off steps the filter input)
+    for (float s : {1.0f, -1.0f}) {
+        P.res = 0.0f;
+        P.wave = QW_TRI;
+        P.lp_oct = 10.0f;
+        P.fb = 0.0f;
+        QuartetMod m;
+        m.init();
+        m.restart();
+        QuartetVoice v;
+        v.init(1);
+        v.note = 45;
+        v.gate = true;
+        v.trig++;
+        std::vector<float> y(n, 0.0f);
+        for (int k = 0; k * kBlock < n; k++) {
+            const int b0 = k * kBlock;
+            if (b0 == n / 4 || b0 == n / 2) P.fb = P.fb != 0.0f ? 0.0f : s * kQFbMax;
+            m.block(P);
+            v.render(P, m, &y[b0]);
+        }
+        const double c_on = click_ratio(y.data(), y.size(), n / 4 - 480, n / 4 + 480);
+        const double c_off = click_ratio(y.data(), y.size(), n / 2 - 480, n / 2 + 480);
+        std::printf("feedback %+g toggled on a triangle, open filter: click ratio on %.1f, off %.1f\n", s, c_on, c_off);
+        CHECK(c_on < 4.0 && c_off < 4.0, "feedback %+g toggled: a click (on %.1f, off %.1f)", s, c_on, c_off);
     }
-    const double c_on = click_ratio(y.data(), y.size(), n / 4 - 480, n / 4 + 480);
-    const double c_off = click_ratio(y.data(), y.size(), n / 2 - 480, n / 2 + 480);
-    std::printf("feedback toggled on a triangle, open filter: click ratio on %.1f, off %.1f\n", c_on, c_off);
-    CHECK(c_on < 4.0 && c_off < 4.0, "feedback toggled: a click (on %.1f, off %.1f)", c_on, c_off);
 }
 
 // Banks (lib/preset_banks.h): the bank file set1.bin is what its table gives,

@@ -236,18 +236,20 @@ const float kQOutKnee = 0.7f, kQOutCeil = 1.0f;
 // the loop on, the mixer overloads: the filter input passes q_knee(kQMixKnee,
 // kQMixCeil), so the loop stays bounded at any amount (Ladder4's stages are
 // linear). kQMixKnee 1.0: a saw + MID sub (0.9) passes linearly; a HIGH sub
-// or the noise touches the knee once the loop is on. kQFbMax: the loop gain
-// at the knob's top, in the pass band with RESONANCE 0 and the envelope at
-// 1, where the filters' gain is at most 1; below the top the linear loop
-// gain is then < 1 (no self-oscillation without resonance, by the small-gain
-// theorem). The loop adds in the pass band (fatter, then the mixer
-// overloads) and subtracts at the cutoff, where the 4-pole low-pass turns the
-// phase by 180 degrees, so it tames the resonance (measured, one voice, A2
-// saw, cutoff 80, 2026-12-11: at RESONANCE 0 the top adds +10.7 dB rms; the
-// ring of RESONANCE 0.8 at 1.1 kHz is gone at loop gain 0.5; the inverted
-// loop would instead thin the sound and feed the ring). kQFbDc: the DC
-// blocker's one-pole, 1 - exp(-2 pi 5 Hz / 48 kHz), below every note's
-// fundamental.
+// or the noise touches the knee once the loop is on. The loop gain is
+// two-way, -kQFbMax .. kQFbMax (Nuno, 2026-12-11: "make the feedback a
+// two-way knob"). kQFbMax: the loop gain at either end of the knob, in the
+// pass band with RESONANCE 0 and the envelope at 1, where the filters' gain
+// is at most 1; inside the ends the linear loop gain is then < 1 in size
+// (no self-oscillation without resonance, by the small-gain theorem, either
+// sign). A positive loop adds in the pass band (fatter, then the mixer
+// overloads) and subtracts at the cutoff, where the 4-pole low-pass turns
+// the phase by 180 degrees, so it tames the resonance; a negative loop does
+// the opposite: thinner, and it feeds the ring (measured, one voice, A2 saw,
+// cutoff 80, 2026-12-11: at RESONANCE 0, +1 adds +10.7 dB rms, -1 takes
+// 5.3 dB off; at RESONANCE 0.8 the ring at 1.1 kHz is gone at +0.5, and -1
+// doubles the rms). kQFbDc: the DC blocker's one-pole,
+// 1 - exp(-2 pi 5 Hz / 48 kHz), below every note's fundamental.
 const float kQMixKnee = 1.0f, kQMixCeil = 2.0f;
 const float kQFbMax = 1.0f;
 const float kQFbDc = 6.5428e-4f;
@@ -290,7 +292,7 @@ struct QuartetParams {
     float trig_hz;       // trigger generator (S&H; the arpeggiator)
     float level;         // output gain
     float input;         // external audio input into each voice's high-pass, 0 = off
-    float fb;            // FEEDBACK: the loop gain (0 = off: the voice as without it)
+    float fb;            // FEEDBACK: the loop gain, -kQFbMax .. kQFbMax (0 = off: the voice as without it; < 0 subtracts)
 };
 
 // A silent block, for voices rendered without the external input.
@@ -851,7 +853,7 @@ struct QuartetVoice {
             stage = ATTACK;
             env_gate = true;
         }
-        const float fbk1 = clampf(P.fb, 0.0f, kQFbMax);
+        const float fbk1 = clampf(P.fb, -kQFbMax, kQFbMax);  // two-way: < 0 subtracts
         if (idle()) {
             amp_prev = 0.0f;
             vgm = P.vca_gate ? 1.0f : 0.0f;
@@ -884,7 +886,7 @@ struct QuartetVoice {
         // skipped and the voice computes exactly what it did without it
         float fbk = fb_prev;
         const float dfb = (fbk1 - fbk) * (1.0f / kBlock);
-        const bool fbon = fbk1 > 0.0f || fbk > 0.0f;
+        const bool fbon = fbk1 != 0.0f || fbk != 0.0f;
         float fh = fb_h, fl = fb_l;
         lpf.set_k(kQResMax * clampf(P.res, 0.0f, 1.0f));
         lpf4.set_k(kQResMax * clampf(P.res, 0.0f, 1.0f));
@@ -973,8 +975,8 @@ struct QuartetVoice {
             }
         }
         // the loop off at both ends: its state cleared, for a clean start
-        fb_h = fbk1 > 0.0f ? fh : 0.0f;
-        fb_l = fbk1 > 0.0f ? fl : 0.0f;
+        fb_h = fbk1 != 0.0f ? fh : 0.0f;
+        fb_l = fbk1 != 0.0f ? fl : 0.0f;
         fb_prev = fbk1;
         p = ph; sub_sign = sgn; hs = h; env = e; gate_x = gx; amp_prev = amp; vgm = vm;
         dt = cdt; idt = cidt; g = cgv; G = cG;

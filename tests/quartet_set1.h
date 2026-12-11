@@ -29,31 +29,31 @@ struct QSetPreset {
 };
 
 // knob[SOUND]: lfo rate, vcf<lfo, vco<lfo, vca<lfo, lfo delay, env->vcf, lpf, res
-// knob[MOD]:   trig rate, s&h depth, -, -, bend->vco, bend->vcf, bend->vca, vibrato
+// knob[MOD]:   trig rate, s&h depth, feedback (64: off), -, bend->vco, bend->vcf, bend->vca, vibrato
 // fader:       attack, decay, sustain, release, hpf, (input), detune, portamento time
 static const QSetPreset kQSet1[] = {
     {{"unison thin", QWS_SAW, 1, QL_SINE, 2, QMODE_UNISON, 0,
-      {{50, 0, 0, 0, 0, 0, 102, 31}, {60, 64, 0, 0, 21, 0, 0, 60}},
+      {{50, 0, 0, 0, 0, 0, 102, 31}, {60, 64, 64, 0, 21, 0, 0, 60}},
       {30, 70, 127, 60, 70, 0, 30, 30}},
      0, "Nuno's choice by ear (HPF 570 Hz, LPF 5 kHz at B3, sub off)"},
     {{"poly saw", QWS_SAW, 0, QL_SINE, 2, QMODE_POLY, 0,
-      {{50, 0, 0, 0, 0, 0, 86, 48}, {60, 64, 0, 0, 21, 0, 0, 60}},
+      {{50, 0, 0, 0, 0, 0, 86, 48}, {60, 64, 64, 0, 21, 0, 0, 60}},
       {30, 70, 127, 60, 0, 0, 30, 30}},
      0, "a starting point: POLY, saw, sub off, LPF 2.15 kHz at C4, RES 0.38, KYBD 10 %; envelope pad 1's"},
     {{"unison 3", QWS_SAW, 1, QL_SINE, 2, QMODE_UNISON, 0,
-      {{50, 0, 0, 0, 0, 0, 102, 31}, {60, 64, 0, 0, 21, 0, 0, 60}},
+      {{50, 0, 0, 0, 0, 0, 102, 31}, {60, 64, 64, 0, 21, 0, 0, 60}},
       {30, 70, 127, 60, 70, 0, 30, 30}},
      0, "a starting point, tuned by ear: UNISON, else pad 1"},
     {{"unison 4", QWS_SAW, 1, QL_SINE, 2, QMODE_UNISON, 0,
-      {{50, 0, 0, 0, 0, 0, 102, 31}, {60, 64, 0, 0, 21, 0, 0, 60}},
+      {{50, 0, 0, 0, 0, 0, 102, 31}, {60, 64, 64, 0, 21, 0, 0, 60}},
       {30, 70, 127, 60, 70, 0, 30, 30}},
      0, "a starting point, tuned by ear: UNISON, else pad 1"},
     {{"unison sq LFO", QWS_SAW, 1, QL_SQUARE, 2, QMODE_UNISON, 0,
-      {{50, 0, 0, 0, 0, 0, 102, 31}, {60, 64, 0, 0, 21, 0, 0, 60}},
+      {{50, 0, 0, 0, 0, 0, 102, 31}, {60, 64, 64, 0, 21, 0, 0, 60}},
       {30, 70, 127, 60, 70, 0, 30, 30}},
      0, "a starting point, tuned by ear: UNISON, LFO square (depths 0), else pad 1"},
     {{"unison 6", QWS_SAW, 1, QL_SINE, 2, QMODE_UNISON, 0,
-      {{50, 0, 0, 0, 0, 0, 102, 31}, {60, 64, 0, 0, 21, 0, 0, 60}},
+      {{50, 0, 0, 0, 0, 0, 102, 31}, {60, 64, 64, 0, 21, 0, 0, 60}},
       {30, 70, 127, 60, 70, 0, 30, 30}},
      0, "a starting point, tuned by ear: UNISON, else pad 1"},
 };
