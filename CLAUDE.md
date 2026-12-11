@@ -13,6 +13,13 @@ Do not frame it with
 musical styles or genres in docs or the cheat sheet (groove's broken beat
 is Nuno's own brief). The README has the setup and measurements.
 
+**Nuno's own music stays out of this repo** (2026-12-11: "I don't want the
+songs or its names to go public"; the repo is public): no titles, no
+recordings or stems, nothing taken from them (notes, chords, analyses,
+listening pages), not even that a preset comes from a song. Presets made
+for his music carry names that say only the sound; which song each serves
+is kept outside the repo.
+
 **Inspirations, by name, only in the README and the listening page**
 (docs/index.html), always as inspiration with no exact replica intended
 (Nuno, 2026-12-05: "state the inspirations for each patch but not exact
@@ -959,6 +966,75 @@ papers) as they are.
   15 patches again and tries the gesture with the Launchkey's own
   buttons (their release value 0 is assumed, not logged; a 3 s cap
   bounds the armed time).
+
+- quartet's preset banks (2026-12-11; Nuno: "Could we have banks of presets
+  in the sd-card and load them as with the Dexed Patch?", then "build it",
+  quartet only): `lib/preset_banks.h` (host-testable), its board side
+  `lib/preset_banks_board.h` (a loader thread, as dexed's cartridges). Bank
+  0 = the built-ins + /presets/quartet.bin, as before; banks 1..8 =
+  /quartet/*.BIN in name order, each an image in the saved-preset format
+  (8 slots of records), shipped as file-depends of quartet_ctl.axo and never
+  written on the board; saves over bank B go to /presets/quartet_<B>.bin
+  (outside every file-depend, so uploads keep them). Recall in a bank:
+  built-in k, then the shipped slot, then the save; Select + pad gives the
+  shipped slot back. The buttons right of the pads (CC 104/105) step banks
+  on the same pad, round (as dexed's groups); Undo = bank 0 preset 1. The
+  store serves the current bank (image, name, count, state swapped); a
+  switch waits until the writer has written every change (want == written)
+  and lands on the pad struck meanwhile. quartet's records gained tag 16,
+  the name (16 bytes), for the log. The bank SET1: `tests/quartet_set1.h`
+  -> `make quartet_banks` -> objects/quartet_banks/set1.bin (the test
+  checks the file is the table's, byte for byte); `./tests/make_quartet_banks
+  dump <file>` prints a bank or its saves. Pad 1 is Nuno's by ear; pads
+  2-6 are starting points he tunes by ear (pad 2: POLY, saw, sub off, LPF
+  86, RES 48, KYBD 10 %). The names say only the sound (see "Nuno's own
+  music" above). Board (2026-12-11, -runTest, no /quartet on the card
+  yet): compiles, SRAM1 22,680 B (50.34 %, +588 B), log "no bank folder";
+  idle DSP A/B against HEAD 14.0/14.0 vs 14.0/14.5 %. Nuno uploaded it
+  (22:07); at 22:51 the board logged "1 bank(s) from /quartet in 37 ms".
+  To do: Nuno tries BANK + and a save in SET1.
+
+- quartet's INPUT BYPASS (2026-12-11; Nuno: "a bypass button in order to
+  have the input only controlled by the volume"; then his choices: bottom
+  pad 1, the INPUT fader alone, dry stereo): the audio input skips the
+  voices and goes straight out, left to left, at q_input(INPUT) (unity at
+  half travel, +12 dB at the top since the drive entry below), added after
+  the Ensemble, so VOLUME (the voices' VCA) does not touch it; the voices
+  get no input meanwhile. Not in a preset, off at power-on. The gain follows
+  its target at kQSusSlew a sample (3 ms), so switching or moving INPUT does
+  not click (QBypass in quartet_voice.h, test_bypass). Board (-runTest):
+  compiles, SRAM1 22,744 B (50.48 %), CCM 6,000 B (+136 B: the two input
+  copies), idle DSP 14.5 %. Nuno uploaded it (22:07); not heard yet.
+
+- quartet's drive and FEEDBACK (2026-12-11; Nuno: "slider at half would be
+  current full volume, from half to top it could work as gain for input,
+  and for synth a gain with overdrive", after the JP-4's "VCA Out Level
+  with an Overload Indicator"; no indicator: "skip the led blinking"; and
+  "a feedback loop ... sending the output to the input (old trick on the
+  block, activated with another pad)"). VOLUME and INPUT: q_halfgain, the
+  old square law over the lower half (64 = the old 127), then even in dB
+  to +18 dB (VOLUME, kQDriveMax) / +12 dB (INPUT, kQInGainMax);
+  kQVolumeInit 100 -> 50 (same level, -0.14 dB). The output stage
+  (q_out_stage, after the Ensemble and the bypass, per channel): q_knee,
+  linear to 0.7, soft (q_tanh) to 1.0, so nothing clips hard; every
+  built-in's C minor 7 at VOLUME half peaks below the knee (worst -3.6 dB,
+  resonance keys; knee -3.1). The board's filter is Ladder4 (linear
+  stages; the saturating OtaCascade is off for DSP), so the overdrive is
+  this stage, not the filter. FEEDBACK (bottom pad 2 = note 37, amount MOD
+  knob 3 = QM_FB, loop gain 0..1, tag 17 in saves, QP_FEEDBACK for
+  built-ins, all off): per voice, the output after the VCA's envelope
+  (not the level), DC-blocked at 5 Hz, back into the filter input one
+  sample later, through a mixer knee (1.0 -> 2.0) that bounds the loop;
+  the loop gain ramps over a block (without the ramp, toggling clicked:
+  ratio 17.6). Measured (one voice, A2 saw, cutoff 80): +10.7 dB rms at
+  the top without resonance; with resonance it tames the ring (the
+  4-pole's 180 degrees at the cutoff turn the loop negative there); the
+  inverted loop would thin the sound and feed the ring instead: polarity
+  put to Nuno. Feedback off: bit-identical renders to HEAD's voice (four
+  scenes). Board (-runTest 22:51): compiles, SRAM1 24,196 B (53.70 %,
+  +1,452 B), CCM 6,056 B, idle DSP 15.5 % (14.5 before; one reading
+  each). DSP with feedback on four held voices not measured (estimate a
+  few %).
 
 - groove's PROGRESSION page (2026-12-07, pushed 1bcbd2c): Nuno re-uploads
   groove from a freshly started patcher (axo cache) and tries it on the

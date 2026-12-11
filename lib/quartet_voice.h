@@ -214,6 +214,43 @@ static const float kQSubLevels[4] = {0.0f, 0.2f, kQLvlSub, 0.6f};  // OFF, LOW, 
 // twice the oscillator's level, so a quiet source can still drive the
 // filter; each voice filters its own copy, so four held keys sum four.
 const float kQLvlInputMax = 1.0f;
+// Above half travel the INPUT fader is gain, up to kQInGainMax (+12 dB) at
+// the top (Nuno, 2026-12-11: "from half to top it could work as gain for
+// input"); half is the old full level, kQLvlInputMax.
+const float kQInGainMax = 4.0f;
+// Above half travel the VOLUME fader drives the output stage, up to
+// kQDriveMax (+18 dB) over the old full level (Nuno, 2026-12-11, after the
+// Jupiter-4's "VCA Out Level with an Overload Indicator"; no indicator here,
+// he asked for none). +18 dB takes a chord that peaks at the knee (below)
+// to 5.6 times the knee: deep in the clipping region.
+const float kQDriveMax = 8.0f;
+// The output stage (QOutStage): linear up to kQOutKnee, then a soft knee to
+// the ceiling kQOutCeil, the codec's full scale, so the output never clips
+// hard. 0.7 (-3.1 dB): the built-in presets' four-note chords at VOLUME
+// half peak below it (tests/test_quartet.cpp test_drive), so up to half
+// the stage leaves what they play alone.
+const float kQOutKnee = 0.7f, kQOutCeil = 1.0f;
+// FEEDBACK (QuartetVoice): each voice's output after its VCA envelope (not
+// its level), DC-blocked, back into its own filter input one sample later:
+// the old output-to-input trick, inside each voice (Nuno, 2026-12-11). With
+// the loop on, the mixer overloads: the filter input passes q_knee(kQMixKnee,
+// kQMixCeil), so the loop stays bounded at any amount (Ladder4's stages are
+// linear). kQMixKnee 1.0: a saw + MID sub (0.9) passes linearly; a HIGH sub
+// or the noise touches the knee once the loop is on. kQFbMax: the loop gain
+// at the knob's top, in the pass band with RESONANCE 0 and the envelope at
+// 1, where the filters' gain is at most 1; below the top the linear loop
+// gain is then < 1 (no self-oscillation without resonance, by the small-gain
+// theorem). The loop adds in the pass band (fatter, then the mixer
+// overloads) and subtracts at the cutoff, where the 4-pole low-pass turns the
+// phase by 180 degrees, so it tames the resonance (measured, one voice, A2
+// saw, cutoff 80, 2026-12-11: at RESONANCE 0 the top adds +10.7 dB rms; the
+// ring of RESONANCE 0.8 at 1.1 kHz is gone at loop gain 0.5; the inverted
+// loop would instead thin the sound and feed the ring). kQFbDc: the DC
+// blocker's one-pole, 1 - exp(-2 pi 5 Hz / 48 kHz), below every note's
+// fundamental.
+const float kQMixKnee = 1.0f, kQMixCeil = 2.0f;
+const float kQFbMax = 1.0f;
+const float kQFbDc = 6.5428e-4f;
 // A noise floor at -80 dB re 1 at the filter input, always on: as circuit
 // noise does, it lets the low-pass start self-oscillating with every
 // source switched off.
@@ -253,6 +290,7 @@ struct QuartetParams {
     float trig_hz;       // trigger generator (S&H; the arpeggiator)
     float level;         // output gain
     float input;         // external audio input into each voice's high-pass, 0 = off
+    float fb;            // FEEDBACK: the loop gain (0 = off: the voice as without it)
 };
 
 // A silent block, for voices rendered without the external input.
@@ -309,6 +347,19 @@ inline float q_tanh(float z) {
     if (z <= -3.0f) return -1.0f;
     const float z2 = z * z;
     return z * (27.0f + z2) / (27.0f + 9.0f * z2);
+}
+// A soft knee: x for |x| <= T, else sign(x) (T + W q_tanh((|x| - T) / W)),
+// so |q_knee| <= T + W, reached for |x| >= T + 3 W. q_tanh is monotone (its
+// derivative is 9 (z^2 - 9)^2 / (27 + 9 z^2)^2 >= 0) with q_tanh'(0) = 1,
+// q_tanh''(0) = 0 and q_tanh'(3) = q_tanh''(3) = 0, so q_knee is monotone
+// and twice continuously differentiable. In float, within rounding: where
+// q_tanh flattens (near 3) it wobbles by an ulp (6e-8, measured), so
+// q_knee may step back or pass T + W by that much. iW = 1 / W.
+inline float q_knee(float x, float T, float W, float iW) {
+    const float a = x < 0.0f ? -x : x;
+    if (a <= T) return x;
+    const float y = T + W * q_tanh((a - T) * iW);
+    return x < 0.0f ? -y : y;
 }
 inline void q_sigma(float z, float &N, float &D) {
     const float a = z < 0.0f ? -z : z;
@@ -735,6 +786,7 @@ struct QuartetVoice {
     float drift, drift_target;
     uint32_t drift_n;
     float amp_prev;
+    float fb_h, fb_l, fb_prev;  // FEEDBACK: the DC-blocked tap of the last sample, the blocker's low-pass, the last block's loop gain
     // set by the allocator
     uint8_t note;
     bool gate;
@@ -764,6 +816,7 @@ struct QuartetVoice {
         drift = drift_target = 0.0f;
         drift_n = 0;
         amp_prev = 0.0f;
+        fb_h = fb_l = fb_prev = 0.0f;
         note = 60;
         gate = false;
         trig = trig_seen = 0;
@@ -798,7 +851,14 @@ struct QuartetVoice {
             stage = ATTACK;
             env_gate = true;
         }
-        if (idle()) { amp_prev = 0.0f; vgm = P.vca_gate ? 1.0f : 0.0f; return; }
+        const float fbk1 = clampf(P.fb, 0.0f, kQFbMax);
+        if (idle()) {
+            amp_prev = 0.0f;
+            vgm = P.vca_gate ? 1.0f : 0.0f;
+            fb_h = fb_l = 0.0f;  // silent: the loop holds nothing
+            fb_prev = fbk1;
+            return;
+        }
         // the gate is constant over the block
         if (!gate && env_gate && stage != IDLE) stage = RELEASE;
         env_gate = gate;
@@ -818,7 +878,14 @@ struct QuartetVoice {
         const int wave = P.wave;
         const float lw = wave == QW_OFF ? 0.0f : kQLvlWave;
         const float ls = clampf(P.sub, 0.0f, 1.0f), ln = (P.noise ? kQLvlNoise : 0.0f) + kQFloor;
-        const float lin = clampf(P.input, 0.0f, kQLvlInputMax);
+        const float lin = clampf(P.input, 0.0f, kQLvlInputMax * kQInGainMax);
+        // FEEDBACK: the loop gain moves linearly across the block (no step
+        // when the pad or the knob moves); off at both ends, the loop is
+        // skipped and the voice computes exactly what it did without it
+        float fbk = fb_prev;
+        const float dfb = (fbk1 - fbk) * (1.0f / kBlock);
+        const bool fbon = fbk1 > 0.0f || fbk > 0.0f;
+        float fh = fb_h, fl = fb_l;
         lpf.set_k(kQResMax * clampf(P.res, 0.0f, 1.0f));
         lpf4.set_k(kQResMax * clampf(P.res, 0.0f, 1.0f));
         const float poff = 12.0f * (float)P.range + P.bend_st + drift + detune;
@@ -885,6 +952,10 @@ struct QuartetVoice {
                     x += ls * sq;
                 }
                 x += ln * r.uni();  // noise, or the circuit's own floor
+                if (fbon) {  // the loop, into the mixer, which overloads
+                    fbk += dfb;
+                    x = q_knee(x + fbk * fh, kQMixKnee, kQMixCeil - kQMixKnee, 1.0f / (kQMixCeil - kQMixKnee));
+                }
                 ph += cdt;
                 if (ph >= 1.0f) { ph -= 1.0f; sgn = -sgn; }
                 // high-pass: x minus the TPT one-pole low-pass
@@ -892,9 +963,19 @@ struct QuartetVoice {
                 h = 2.0f * lp1 - h;
                 const float y = kQOtaFilter ? L.process(x - lp1, cgv, cG) : L4.process(x - lp1, cG);
                 vm += kQSusSlew * (vmt - vm);
-                out[i] += y * amp * (e + vm * (gx - e));
+                const float vca = e + vm * (gx - e);
+                out[i] += y * amp * vca;
+                if (fbon) {  // the tap: after the VCA's envelope, before the level; DC-blocked
+                    const float t = y * vca;
+                    fl += kQFbDc * (t - fl);
+                    fh = t - fl;
+                }
             }
         }
+        // the loop off at both ends: its state cleared, for a clean start
+        fb_h = fbk1 > 0.0f ? fh : 0.0f;
+        fb_l = fbk1 > 0.0f ? fl : 0.0f;
+        fb_prev = fbk1;
         p = ph; sub_sign = sgn; hs = h; env = e; gate_x = gx; amp_prev = amp; vgm = vm;
         dt = cdt; idt = cidt; g = cgv; G = cG;
         stage = st;
@@ -903,6 +984,44 @@ struct QuartetVoice {
         rng = r;
     }
 };
+
+// INPUT BYPASS (quartet_ctl.h): the external input, left and right apart,
+// added to the output at a gain that follows its target in 3 ms, as the
+// sustain level does (kQSusSlew, per sample): neither the switch nor the
+// INPUT fader steps the output; with a full-scale input no sample moves more
+// than kQSusSlew (0.7 %) of full scale because of the gain.
+struct QBypass {
+    float g;  // the gain now
+    void init() { g = 0.0f; }
+    // target: the bus's bypass_gain (0 = off); in*: the input in units of the
+    // codec's full scale (+-1).
+    void add(float target, const float *inl, const float *inr, float *outl, float *outr, int n) {
+        if (g == 0.0f && target == 0.0f) return;
+        float x = g;
+        for (int i = 0; i < n; i++) {
+            x += (target - x) * kQSusSlew;
+            outl[i] += x * inl[i];
+            outr[i] += x * inr[i];
+        }
+        g = (target == 0.0f && x < 1e-6f) ? 0.0f : x;  // off: settles to exactly 0 (below -120 dB), then costs nothing
+    }
+};
+
+// The output stage, after the Ensemble and the bypass, per channel: the
+// soft knee kQOutKnee -> kQOutCeil (q_knee), so whatever VOLUME (above half:
+// drive) and INPUT (above half: gain) push into it, the output stays within
+// the codec's full scale and never clips hard. The Ensemble can raise a peak
+// 1.4 times (QEnsemble), so the stage comes after it. Below the knee it
+// passes every sample unchanged; it returns whether one went over.
+inline bool q_out_stage(float *l, float *r, int n) {
+    const float W = kQOutCeil - kQOutKnee, iW = 1.0f / (kQOutCeil - kQOutKnee);
+    bool over = false;
+    for (int i = 0; i < n; i++) {
+        if (l[i] > kQOutKnee || l[i] < -kQOutKnee) { l[i] = q_knee(l[i], kQOutKnee, W, iW); over = true; }
+        if (r[i] > kQOutKnee || r[i] < -kQOutKnee) { r[i] = q_knee(r[i], kQOutKnee, W, iW); over = true; }
+    }
+    return over;
+}
 
 }  // namespace freak
 

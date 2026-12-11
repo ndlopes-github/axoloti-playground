@@ -88,10 +88,11 @@ static int tour(const char *path) {
     // 2. LPF, RES and ENV>VCF on a bass line: pluck bass (preset 6), 120 BPM
     // in eighths; LPF closes, opens with RES past self-oscillation, then
     // ENV>VCF less and more, DECAY longer. Volume (fader 9) moves between
-    // scenes to match the sounds' levels, as a player would.
+    // scenes to match the sounds' levels, as a player would, below half
+    // travel (half is full; above it the output stage overdrives, 2026-12-11).
     T = 10.0;
     S.pad(T - 0.3, 49);
-    S.fader_to(T - 0.6, T - 0.35, 9, 100, 127);  // volume: the plucks up to the chords' level
+    S.fader_to(T - 0.6, T - 0.35, 9, 50, 64);  // volume: the plucks up to the chords' level
     scenes.push_back({T, "LPF, RES, ENV>VCF, DECAY: pluck bass"});
     {
         static const int A[8] = {48, 48, 60, 48, 51, 48, 46, 48}, B[8] = {44, 44, 56, 44, 46, 46, 58, 46},
@@ -114,7 +115,7 @@ static int tour(const char *path) {
     T = 23.0;
     S.pad(T - 0.4, 42);
     S.button(T - 0.25, 5);  // ENSEMBLE off
-    S.fader_to(T - 0.7, T - 0.5, 9, 100, 85);  // volume
+    S.fader_to(T - 0.7, T - 0.5, 9, 50, 43);  // volume
     scenes.push_back({T, "ENSEMBLE off, then on; VCF<LFO, LFO RATE: pwm strings"});
     for (int k = 0; k < 4; k++) S.chord(T + 2.5 * k, prog[k], 2.2, 100);
     S.button(T + 4.9, 5);   // ENSEMBLE on
@@ -124,7 +125,7 @@ static int tour(const char *path) {
     // DEPTH deeper (MOD page); the last chord with S&H off (bottom pad 8).
     T = 34.0;
     S.pad(T - 0.3, 48);
-    S.fader_to(T - 0.6, T - 0.4, 9, 100, 100);  // volume
+    S.fader_to(T - 0.6, T - 0.4, 9, 50, 50);  // volume
     scenes.push_back({T, "S&H: TRIG RATE, S&H DEPTH, S&H off: s&h burble"});
     for (int k = 0; k < 4; k++) S.chord(T + 2.5 * k, prog[k], 2.2, 100);
     S.knob_to(T + 0.5, T + 3.0, 41, 82, 40);   // TRIG RATE
@@ -135,7 +136,7 @@ static int tour(const char *path) {
     // DETUNE wider, then a longer PORTA for the last four notes.
     T = 45.0;
     S.pad(T - 0.3, 43);
-    S.fader_to(T - 0.6, T - 0.4, 9, 100, 127);  // volume
+    S.fader_to(T - 0.6, T - 0.4, 9, 50, 64);  // volume
     scenes.push_back({T, "UNISON 1: DETUNE wider, PORTA longer: unison lead"});
     {
         struct N { double b, d; int n; };

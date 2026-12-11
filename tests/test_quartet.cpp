@@ -16,6 +16,7 @@
 #include "../lib/quartet_ctl.h"
 #include "click_metric.h"
 #include "preset_test.h"
+#include "quartet_set1.h"
 
 using namespace freak;
 
@@ -1385,39 +1386,429 @@ static void test_saved_presets() {
     pstest::absent();
 }
 
+// INPUT BYPASS (bottom pad 1): off at power-on; on, the voices get no input
+// and the bus carries q_input(INPUT) as the bypass gain; presets leave it
+// alone and saves do not hold it. QBypass: left and right kept apart, the
+// gain follows its target by kQSusSlew a sample (never a bigger step), unity
+// at the top of the fader, and off it settles to exactly 0.
+static void test_bypass() {
+    pstest::absent();
+    pb_init(pbanks());
+    qc.init();
+    QuartetBus &b = qbus();
+    CHECK(!qc.bypass && b.bypass_gain == 0.0f, "bypass on at power-on");
+    cc1(76, 100);  // INPUT fader (fader 6)
+    CHECK(b.P.input == q_input(100) && b.bypass_gain == 0.0f, "INPUT without bypass: not into the voices");
+    uint8_t rec0[kPsSlotBytes], rec1[kPsSlotBytes];
+    const PsReader r0 = pstest::records(qc, rec0, sizeof rec0);
+    pad(36);
+    CHECK(qc.bypass && b.P.input == 0.0f && b.bypass_gain == q_input(100), "bypass on: input %g, gain %g", b.P.input,
+          b.bypass_gain);
+    const PsReader r1 = pstest::records(qc, rec1, sizeof rec1);
+    CHECK(r0.used == r1.used && std::memcmp(rec0, rec1, r0.used) == 0, "a save holds the bypass");
+    top_pad(3);
+    CHECK(qc.bypass && b.bypass_gain == q_input(100), "a preset turned the bypass off");
+    cc1(76, 64);
+    CHECK(b.bypass_gain == 1.0f, "bypass at INPUT half: gain %g, want 1", b.bypass_gain);
+    cc1(76, 127);
+    CHECK(b.bypass_gain == kQInGainMax, "bypass at the top of INPUT: gain %g, want %g", b.bypass_gain, kQInGainMax);
+    pad(36);
+    CHECK(!qc.bypass && b.bypass_gain == 0.0f && b.P.input == q_input(127), "bypass off: not back to the voices");
+    // QBypass
+    QBypass y;
+    y.init();
+    const int n = 16, blocks = 300;
+    float il[n], ir[n], ol[n], orr[n];
+    for (int i = 0; i < n; i++) { il[i] = 0.5f; ir[i] = -0.25f; }
+    float prev = 0.0f, maxstep = 0.0f;
+    bool apart = true, mono = true;
+    int settle = -1;
+    for (int k = 0; k < blocks; k++) {
+        for (int i = 0; i < n; i++) ol[i] = orr[i] = 0.0f;
+        y.add(1.0f, il, ir, ol, orr, n);
+        for (int i = 0; i < n; i++) {
+            const float g = ol[i] / 0.5f;
+            apart = apart && std::fabs(orr[i] + 0.5f * ol[i]) < 1e-6f;
+            maxstep = std::max(maxstep, g - prev);
+            mono = mono && g >= prev;
+            prev = g;
+            if (settle < 0 && g > 0.999f) settle = k * n + i;
+        }
+    }
+    CHECK(apart, "the bypass mixed left and right");
+    CHECK(mono && maxstep <= kQSusSlew * 1.0001f, "the gain stepped: %g a sample (want <= %g)", maxstep, kQSusSlew);
+    const int want = (int)std::ceil(std::log(1000.0) / -std::log(1.0 - kQSusSlew));  // 1 - (1-a)^N >= 0.999
+    CHECK(settle == want - 1 || settle == want, "the gain within 0.1 %% after %d samples, want %d (3 ms time constant)", settle + 1, want);
+    CHECK(std::fabs(prev - 1.0f) < 1e-5f, "unity at the top: %g", prev);
+    for (int k = 0; k < 2000 && y.g != 0.0f; k++) {
+        for (int i = 0; i < n; i++) ol[i] = orr[i] = 0.0f;
+        y.add(0.0f, il, ir, ol, orr, n);
+    }
+    CHECK(y.g == 0.0f, "off: the gain did not settle to 0");
+    for (int i = 0; i < n; i++) ol[i] = orr[i] = 0.0f;
+    y.add(0.0f, il, ir, ol, orr, n);
+    CHECK(ol[0] == 0.0f && orr[n - 1] == 0.0f, "off: the bypass still adds");
+}
+
+static double chord_peak(int p, int vol, bool stage, bool *over = nullptr);
+
+// VOLUME and INPUT above half (2026-12-11): the lower half is the old law
+// (half = the old full), the upper half gain, even in dB, to kQDriveMax /
+// kQInGainMax; the power-on volume sounds as the old one. The output stage:
+// q_knee is the identity up to the knee, odd, monotone, bounded by the
+// ceiling and smooth at the knee; the stage leaves samples below the knee
+// exactly alone. Every built-in's chord at VOLUME half stays below the knee
+// (the stage does nothing); at the top the stage works and the output stays
+// within full scale.
+static void test_drive() {
+    // the laws
+    CHECK(std::fabs(q_level(64) - 0.35f) < 1e-6f && std::fabs(q_level(127) - 0.35f * kQDriveMax) < 1e-4f,
+          "VOLUME: half %g (want 0.35), top %g (want %g)", q_level(64), q_level(127), 0.35f * kQDriveMax);
+    CHECK(q_input(64) == kQLvlInputMax && std::fabs(q_input(127) - kQLvlInputMax * kQInGainMax) < 1e-5f,
+          "INPUT: half %g, top %g", q_input(64), q_input(127));
+    bool mono = true;
+    double jump = 0;
+    for (int v = 1; v < 128; v++) {
+        mono = mono && q_level((uint8_t)v) > q_level((uint8_t)(v - 1)) && q_input((uint8_t)v) > q_input((uint8_t)(v - 1));
+        if (v > 64) jump = std::max(jump, (double)(20 * std::log10(q_level((uint8_t)v) / q_level((uint8_t)(v - 1)))));
+    }
+    CHECK(mono, "VOLUME or INPUT not increasing");
+    CHECK(jump < 0.30, "a VOLUME step above half: %.2f dB (want 18/63 = 0.29)", jump);
+    const double old100 = 0.35 * (100.0 / 127) * (100.0 / 127);
+    CHECK(std::fabs(20 * std::log10(q_level(kQVolumeInit) / old100)) < 0.2, "power-on volume: %.2f dB from the old",
+          20 * std::log10(q_level(kQVolumeInit) / old100));
+    // q_knee
+    const float T = kQOutKnee, W = kQOutCeil - kQOutKnee, iW = 1.0f / W;
+    bool ident = true, odd = true, mono2 = true, bounded = true;
+    float prev = -10.0f, dmax = 0.0f;
+    for (int k = -100000; k <= 100000; k++) {
+        const float x = 1e-4f * (float)k;  // -10 .. 10
+        const float y = q_knee(x, T, W, iW);
+        ident = ident && (std::fabs(x) > T || y == x);
+        odd = odd && q_knee(-x, T, W, iW) == -y;
+        mono2 = mono2 && y >= prev - 1e-6f;  // float rounding: q_tanh wobbles by an ulp where it flattens, near 3
+        bounded = bounded && std::fabs(y) <= kQOutCeil + 1e-6f;
+        if (k > -100000) dmax = std::max(dmax, (y - prev) / 1e-4f);
+        prev = y;
+    }
+    CHECK(ident && odd && mono2 && bounded, "q_knee: identity %d, odd %d, monotone %d, bounded %d", ident, odd, mono2, bounded);
+    CHECK(dmax <= 1.001f, "q_knee steeper than 1: %g", dmax);
+    // the slope is continuous at the knee: just above it, 1 - O(h^2) (q_tanh''(0) = 0)
+    const float h = 1e-3f, s_above = (q_knee(T + 2 * h, T, W, iW) - q_knee(T + h, T, W, iW)) / h;
+    CHECK(std::fabs(s_above - 1.0f) < 1e-3f, "q_knee's slope just above the knee: %g", s_above);
+    CHECK(q_knee(T + 3 * W, T, W, iW) == kQOutCeil && q_knee(100.0f, T, W, iW) == kQOutCeil, "q_knee does not reach the ceiling");
+    // the stage leaves samples below the knee alone
+    float l[kBlock], r[kBlock], l0[kBlock], r0[kBlock];
+    for (int i = 0; i < kBlock; i++) { l[i] = l0[i] = 0.69f * std::sin(0.7f * i); r[i] = r0[i] = -0.5f * std::cos(1.3f * i); }
+    CHECK(!q_out_stage(l, r, kBlock) && std::memcmp(l, l0, sizeof l) == 0 && std::memcmp(r, r0, sizeof r) == 0,
+          "the output stage changed a block below its knee");
+    for (int i = 0; i < kBlock; i++) { l[i] = 3.0f * std::sin(0.7f * i); r[i] = -0.71f; }
+    CHECK(q_out_stage(l, r, kBlock), "the output stage missed a block over its knee");
+    bool within = true;
+    for (int i = 0; i < kBlock; i++) within = within && std::fabs(l[i]) <= kQOutCeil && std::fabs(r[i]) <= kQOutCeil;
+    CHECK(within, "the output stage let a sample past full scale");
+    // the built-ins at VOLUME half: below the knee; at the top: driven, within full scale
+    std::printf("presets, C minor 7 at VOLUME half, peak (knee %.1f dB):", 20 * std::log10(kQOutKnee));
+    for (int p = 0; p < kNumQPresets; p++) {
+        bool over = true;
+        const double pk = chord_peak(p, 64, true, &over);
+        std::printf(" %d %.1f dB;", p + 1, 20 * std::log10(pk));
+        CHECK(!over && pk < kQOutKnee, "preset %d (%s) at VOLUME half reaches the knee: %.3f", p + 1, kQPresets[p].name, pk);
+    }
+    std::printf("\n");
+    bool over = false;
+    const double pk = chord_peak(1, 127, true, &over);
+    CHECK(over && pk <= kQOutCeil && pk > 0.9, "sweep pad at the top of VOLUME: stage %d, peak %.3f", over, pk);
+}
+
+// FEEDBACK (2026-12-11): bottom pad 2 switches it, MOD knob 3 sets the loop
+// gain; it is saved with a preset (tag 17), a save without it (older) and
+// every built-in leave it off. In the voice: on with the loop gain at the
+// top, RESONANCE 1 and a held note for 4 s, the output stays finite and
+// bounded; without resonance the loop raises the level (positive feedback
+// in the pass band) and stays bounded; toggled on and off mid-note, no
+// sample steps more than the steady sound does.
+static void test_feedback() {
+    pstest::absent();
+    pb_init(pbanks());
+    qc.init();
+    QuartetBus &b = qbus();
+    bool any = false;
+    for (int p = 0; p < kNumQPresets; p++) any = any || (kQPresets[p].flags & QP_FEEDBACK);
+    CHECK(!qc.fb_on && b.P.fb == 0.0f && !any, "feedback on at power-on or in a built-in");
+    qc.knob[QPAGE_MOD][QM_FB] = 100;
+    qc.publish();
+    CHECK(b.P.fb == 0.0f, "MOD knob 3 acts with feedback off");
+    pad(37);
+    CHECK(qc.fb_on && std::fabs(b.P.fb - kQFbMax * 100.0f / 127.0f) < 1e-6f, "pad 2: feedback %d, loop gain %g",
+          qc.fb_on, b.P.fb);
+    uint8_t rec[kPsSlotBytes];
+    const PsReader r = pstest::records(qc, rec, sizeof rec);
+    pad(37);
+    CHECK(!qc.fb_on && b.P.fb == 0.0f, "pad 2 again: still on");
+    qc.recall_fields(r);
+    CHECK(qc.fb_on, "a save does not keep the feedback");
+    {   // a save from before: no tag 17
+        uint8_t buf[kPsSlotBytes];
+        PsWriter w = {buf, (uint32_t)sizeof buf, true};
+        w.u8(15, 0);
+        const PsReader old = {buf, (uint32_t)(sizeof buf - w.room)};
+        qc.apply_preset(1);
+        qc.recall_fields(old);
+        CHECK(!qc.fb_on, "an old save turned the feedback on");
+    }
+    // the voice
+    QuartetParams P = base_params();
+    P.level = 0.35f;
+    P.lp_oct = q_lpf(80);
+    const int n = 4 * 48000;
+    const std::vector<float> off = render(P, 45, n, 1 << 30);
+    P.fb = kQFbMax;
+    const std::vector<float> on = render(P, 45, n, 1 << 30);
+    double r_off = 0, r_on = 0, pk_on = 0;
+    bool finite = true;
+    for (int i = n / 2; i < n; i++) { r_off += (double)off[i] * off[i]; r_on += (double)on[i] * on[i]; }
+    for (int i = 0; i < n; i++) { finite = finite && std::isfinite(on[i]); pk_on = std::max(pk_on, (double)std::fabs(on[i])); }
+    const double gain_db = 10 * std::log10(r_on / r_off);
+    std::printf("feedback at the top, RESONANCE 0, A2 saw: %+.1f dB rms, peak %.2f\n", gain_db, pk_on);
+    CHECK(finite && gain_db > 3 && pk_on < 0.35 * 4, "feedback without resonance: %+.1f dB, peak %.2f", gain_db, pk_on);
+    P.res = 1.0f;
+    const std::vector<float> howl = render(P, 45, n, 1 << 30);
+    double pk_h = 0;
+    finite = true;
+    for (int i = 0; i < n; i++) { finite = finite && std::isfinite(howl[i]); pk_h = std::max(pk_h, (double)std::fabs(howl[i])); }
+    std::printf("feedback at the top, RESONANCE 1: peak %.2f\n", pk_h);
+    CHECK(finite && pk_h < 0.35 * 4, "feedback with resonance: peak %.2f (finite %d)", pk_h, finite);
+    {   // the mixer overloads: a full-scale 110 Hz input at the top of INPUT
+        // (x4) with the loop at the top. Linear, the input alone would peak
+        // at 4 x the level; the mixer's ceiling (2) holds the filter input,
+        // so the voice stays near 2 x the level.
+        QuartetParams Q = base_params();
+        Q.level = 0.35f;
+        Q.wave = QW_OFF;
+        Q.input = kQLvlInputMax * kQInGainMax;
+        Q.fb = kQFbMax;
+        QuartetMod mq;
+        mq.init();
+        mq.restart();
+        QuartetVoice vq;
+        vq.init(1);
+        vq.note = 45;
+        vq.gate = true;
+        vq.trig++;
+        double pk_in = 0;
+        float in[kBlock], out[kBlock];
+        for (int k = 0; k < 48000 / kBlock; k++) {
+            for (int i = 0; i < kBlock; i++) in[i] = std::sin(2.0f * (float)M_PI * 110.0f * (float)(k * kBlock + i) / 48000.0f);
+            for (int i = 0; i < kBlock; i++) out[i] = 0.0f;
+            mq.block(Q);
+            vq.render(Q, mq, in, out);
+            for (int i = 0; i < kBlock; i++) pk_in = std::max(pk_in, (double)std::fabs(out[i]));
+        }
+        std::printf("feedback at the top, a full-scale input at INPUT's top: peak %.2f (the level 0.35)\n", pk_in);
+        CHECK(pk_in < 0.35 * 3, "the mixer did not overload: peak %.2f, linear would pass 1.4", pk_in);
+    }
+    // toggled mid-note (on at 1 s, off at 2 s), a triangle through the open
+    // filter with the loop at the top: no click (the loop gain ramps over a
+    // block; without the ramp, switching off steps the filter input)
+    P.res = 0.0f;
+    P.wave = QW_TRI;
+    P.lp_oct = 10.0f;
+    P.fb = 0.0f;
+    QuartetMod m;
+    m.init();
+    m.restart();
+    QuartetVoice v;
+    v.init(1);
+    v.note = 45;
+    v.gate = true;
+    v.trig++;
+    std::vector<float> y(n, 0.0f);
+    for (int k = 0; k * kBlock < n; k++) {
+        const int b0 = k * kBlock;
+        if (b0 == n / 4 || b0 == n / 2) P.fb = P.fb > 0.0f ? 0.0f : kQFbMax;
+        m.block(P);
+        v.render(P, m, &y[b0]);
+    }
+    const double c_on = click_ratio(y.data(), y.size(), n / 4 - 480, n / 4 + 480);
+    const double c_off = click_ratio(y.data(), y.size(), n / 2 - 480, n / 2 + 480);
+    std::printf("feedback toggled on a triangle, open filter: click ratio on %.1f, off %.1f\n", c_on, c_off);
+    CHECK(c_on < 4.0 && c_off < 4.0, "feedback toggled: a click (on %.1f, off %.1f)", c_on, c_off);
+}
+
+// Banks (lib/preset_banks.h): the bank file set1.bin is what its table gives,
+// byte for byte; the buttons right of the pads step banks on the same pad,
+// round; a pad recalls the table's preset (empty slots the built-ins); a
+// save goes to the bank's own saves and never shows in bank 0; Select + the
+// pad gives the shipped preset back; a switch waits for the writer and lands
+// on the pad struck meanwhile; Undo is bank 0's preset 1; the name record.
+static uint8_t g_ship[kPsImageBytes], g_over[kPsImageBytes];
+// SET1 as the loader leaves it, with no saves, over a fresh store.
+static void set1_loaded(const uint8_t *file) {
+    pstest::ready();
+    PresetBanks &b = pbanks();
+    pb_init(b);
+    ps_adopt(file, g_ship);
+    ps_empty(g_over, 0);
+    PbBank &e = b.bank[1];
+    std::strcpy(e.name, "SET1");
+    std::strcpy(e.store, "test_SET1");
+    e.ship = g_ship;
+    e.over = g_over;
+    e.state = PS_READY;
+    e.saves = 0;
+    b.count = 1;
+}
+static void test_banks() {
+    static uint8_t file[kPsImageBytes + 1], made[kPsImageBytes];
+    FILE *f = std::fopen("objects/quartet_banks/set1.bin", "rb");
+    const size_t n = f ? std::fread(file, 1, sizeof file, f) : 0;
+    if (f) std::fclose(f);
+    qset1_image(made);
+    CHECK(n == kPsImageBytes && std::memcmp(file, made, kPsImageBytes) == 0,
+          "objects/quartet_banks/set1.bin is not tests/quartet_set1.h's bank (make quartet_banks)");
+    CHECK(ps_validate(file, (uint32_t)n) == PSV_OK, "the bank SET1 is not a valid image");
+    // what each pad of SET1 should give: the table's panel, or the built-in
+    PresetBanks &b = pbanks();
+    pb_init(b);
+    pstest::Snap<QuartetBus> want[8];
+    char names[8][kQName];
+    {
+        static QuartetCtl ref;
+        pstest::absent();
+        ref.init();
+        for (int k = 0; k < 8; k++) {
+            ref.apply_preset(k);
+            if (k < kNumQSet1) qset1_panel(ref, k);
+            ref.publish();
+            want[k].take(qbus());
+            std::memcpy(names[k], ref.name, kQName);
+        }
+    }
+    CHECK(std::strcmp(names[0], "unison thin") == 0 && std::strcmp(names[4], "unison sq LFO") == 0 &&
+              std::strcmp(names[6], kQPresets[6].name) == 0,
+          "SET1's names");
+    set1_loaded(file);
+    qc.init();
+    CHECK(qc.bank == 0 && b.cur == 0, "power-on is not bank 0");
+    top_pad(3);
+    cc16(105);  // next bank: SET1, the same pad
+    CHECK(qc.bank == 1 && b.cur == 1 && qc.preset == 3 && std::strcmp(pstore().name, "test_SET1") == 0,
+          "button 105: not SET1 pad 4");
+    int bad = 0;
+    for (int k = 0; k < 8; k++) {
+        top_pad(k);
+        qc.publish();
+        if (!want[k].same(qbus()) || std::strcmp(qc.name, names[k]) != 0) {
+            bad++;
+            std::printf("  SET1 pad %d: %s, want %s\n", k + 1, qc.name, names[k]);
+        }
+    }
+    CHECK(bad == 0, "SET1: %d of 8 pads differ from the table (or the built-ins)", bad);
+    cc16(105);
+    CHECK(qc.bank == 0 && b.cur == 0 && qc.preset == 7, "button 105 from the last bank: not round to bank 0");
+    cc16(104);
+    CHECK(qc.bank == 1 && b.cur == 1, "button 104 from bank 0: not round to the last bank");
+    // a save in SET1 pad 1: the bank's own saves, not bank 0's
+    top_pad(0);
+    qc.knob[QPAGE_SOUND][QK_LPF] = 90;  // a tweak (the panel, as a knob would leave it)
+    qc.publish();
+    pstest::Snap<QuartetBus> saved;
+    saved.take(qbus());
+    lock(127); top_pad(0); lock(0); qc.tick();
+    CHECK(ps_saved(0) && pstore().image == g_over && qc.bank == 1, "the save did not go to SET1's saves");
+    // a switch now waits for the writer; a pad struck meanwhile is where it lands
+    cc16(104);
+    CHECK(qc.bank == 1 && qc.bank_pend == 0, "a switch did not wait for the writer");
+    top_pad(5);
+    CHECK(qc.bank == 1 && qc.pend_preset == 5, "a pad during the wait did not set where the switch lands");
+    pstore().written = pstore().want;  // the writer's pass
+    qc.tick();
+    CHECK(qc.bank == 0 && b.cur == 0 && qc.preset == 5 && qc.bank_pend < 0 && !ps_saved(0),
+          "the waiting switch: bank %d preset %d", qc.bank, qc.preset + 1);
+    cc16(105);
+    CHECK(qc.bank == 1 && qc.preset == 5, "back to SET1");
+    top_pad(0);
+    qc.publish();
+    CHECK(saved.same(qbus()) && std::strcmp(qc.name, "unison thin") == 0, "SET1 pad 1: not the save, or its name lost");
+    // Select + pad: the shipped preset back
+    select_(127); top_pad(0); select_(0); qc.tick();
+    qc.publish();
+    CHECK(!ps_saved(0) && want[0].same(qbus()), "Select + pad in SET1: not the shipped preset");
+    pstore().written = pstore().want;
+    // Undo: bank 0's preset 1
+    top_pad(6);
+    cc16(77);
+    CHECK(qc.bank == 0 && qc.preset == 0 && b.cur == 0, "Undo: bank %d preset %d", qc.bank, qc.preset + 1);
+    // a name record that is not a name is ignored
+    {
+        uint8_t buf[64];
+        PsWriter w = {buf, sizeof buf, true};
+        char junk[kQName] = "ab\x01" "cd";
+        w.raw(16, junk, kQName);
+        const PsReader r = {buf, (uint32_t)(sizeof buf - w.room)};
+        qc.apply_preset(1);
+        qc.recall_fields(r);
+        CHECK(std::strcmp(qc.name, kQPresets[1].name) == 0, "a control character in a name was taken");
+    }
+    // no banks: the buttons change nothing
+    pb_init(b);
+    qc.init();
+    qc.publish();
+    pstest::Snap<QuartetBus> before;
+    before.take(qbus());
+    cc16(105);
+    cc16(104);
+    qc.publish();
+    CHECK(qc.bank == 0 && before.same(qbus()), "a bank button without banks changed something");
+    pstest::absent();
+}
+
+// A C minor 7 chord (velocity 96) for 2 s through the controller (preset p,
+// VOLUME vol: <0 keeps the power-on volume), the four voices, the Ensemble
+// and, with stage, the output stage: the peak, and whether the stage acted.
+static double chord_peak(int p, int vol, bool stage, bool *over) {
+    static QuartetCtl c;
+    static QuartetMod qm;
+    static QuartetVoice qv[kQVoices];
+    static QEnsemble ens;
+    c.init();
+    c.apply_preset(p);
+    if (vol >= 0) c.fader[QF_VOL] = (uint8_t)vol;
+    qm.init();
+    for (int i = 0; i < kQVoices; i++) qv[i].init((uint32_t)i + 1);
+    ens.init();
+    uint32_t restart_seen = qbus().restart;
+    for (uint8_t n : {48, 51, 55, 58}) c.midi(0x90, n, 96);
+    double pk = 0;
+    bool ov = false;
+    for (long b = 0; b < (long)(2 * kControlRate); b++) {
+        c.tick();
+        QuartetBus &B = qbus();
+        if (B.restart != restart_seen) { restart_seen = B.restart; qm.restart(); }
+        qm.block(B.P);
+        float buf[kBlock] = {0}, ext[kBlock] = {0}, bl[kBlock], br[kBlock];
+        for (int i = 0; i < kQVoices; i++) {
+            qv[i].note = B.note[i];
+            qv[i].gate = B.gate[i];
+            qv[i].trig = B.trig[i];
+            qv[i].detune = B.detune[i];
+            qv[i].render(B.P, qm, ext, buf);
+        }
+        ens.process(B.ensemble, buf, bl, br);
+        if (stage && q_out_stage(bl, br, kBlock)) ov = true;
+        for (int i = 0; i < kBlock; i++) pk = std::fmax(pk, std::fmax(std::fabs(bl[i]), std::fabs(br[i])));
+    }
+    if (over) *over = ov;
+    return pk;
+}
+
 // Every preset sounds: a C minor 7 chord (velocity 96) through the
 // controller, the four voices and the Ensemble reaches -20 dBFS within 2 s.
 static void test_presets_audible() {
     std::printf("presets, C minor 7 for 2 s, peak:");
     for (int p = 0; p < kNumQPresets; p++) {
-        static QuartetCtl c;
-        static QuartetMod qm;
-        static QuartetVoice qv[kQVoices];
-        static QEnsemble ens;
-        c.init();
-        c.apply_preset(p);
-        qm.init();
-        for (int i = 0; i < kQVoices; i++) qv[i].init((uint32_t)i + 1);
-        ens.init();
-        uint32_t restart_seen = qbus().restart;
-        for (uint8_t n : {48, 51, 55, 58}) c.midi(0x90, n, 96);
-        double pk = 0;
-        for (long b = 0; b < (long)(2 * kControlRate); b++) {
-            c.tick();
-            QuartetBus &B = qbus();
-            if (B.restart != restart_seen) { restart_seen = B.restart; qm.restart(); }
-            qm.block(B.P);
-            float buf[kBlock] = {0}, ext[kBlock] = {0}, bl[kBlock], br[kBlock];
-            for (int i = 0; i < kQVoices; i++) {
-                qv[i].note = B.note[i];
-                qv[i].gate = B.gate[i];
-                qv[i].trig = B.trig[i];
-                qv[i].detune = B.detune[i];
-                qv[i].render(B.P, qm, ext, buf);
-            }
-            ens.process(B.ensemble, buf, bl, br);
-            for (int i = 0; i < kBlock; i++) pk = std::fmax(pk, std::fmax(std::fabs(bl[i]), std::fabs(br[i])));
-        }
+        const double pk = chord_peak(p, -1, false);
         std::printf(" %d %.1f dB;", p + 1, 20 * std::log10(pk));
         CHECK(pk > 0.1, "preset %d (%s) peaks at %.3f", p + 1, kQPresets[p].name, pk);
     }
@@ -1496,6 +1887,10 @@ int main() {
     test_keys();
     test_controls();
     test_saved_presets();
+    test_banks();
+    test_bypass();
+    test_drive();
+    test_feedback();
     test_presets_audible();
     if (failures) {
         std::printf("%d failure(s)\n", failures);

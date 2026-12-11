@@ -49,7 +49,7 @@ AEOLIAN_DEPS = lib/aeolian_ctl.h lib/aeolian_harp.h lib/launchkey_ctl.h lib/pres
 tests/run_aeolian: tests/test_aeolian.cpp $(AEOLIAN_DEPS) tests/click_metric.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
-tests/run_presets: tests/test_presets.cpp lib/preset_store.h tests/preset_test.h lib/freak_dsp.h
+tests/run_presets: tests/test_presets.cpp lib/preset_store.h lib/preset_banks.h tests/preset_test.h lib/freak_dsp.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 tests/run_switch: tests/test_switch.cpp lib/patch_switch.h lib/patch_pads.h
@@ -195,7 +195,7 @@ tests/render_raw: tests/render_raw.cpp $(RAW_DEPS)
 docs/raw_cheatsheet.pdf: docs/raw_cheatsheet.tex
 	cd docs && latexmk -pdf -interaction=nonstopmode -halt-on-error raw_cheatsheet.tex >/dev/null && latexmk -c raw_cheatsheet.tex >/dev/null
 
-QUARTET_DEPS = lib/quartet_ctl.h lib/quartet_voice.h lib/ladder_nl.h lib/launchkey_ctl.h lib/preset_store.h tests/preset_test.h lib/patch_pads.h lib/freak_dsp.h
+QUARTET_DEPS = lib/quartet_ctl.h lib/quartet_voice.h lib/ladder_nl.h lib/launchkey_ctl.h lib/preset_store.h lib/preset_banks.h tests/quartet_set1.h tests/preset_test.h lib/patch_pads.h lib/freak_dsp.h
 
 tests/run_quartet: tests/test_quartet.cpp $(QUARTET_DEPS) tests/click_metric.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
@@ -208,6 +208,16 @@ tests/render_quartet: tests/render_quartet.cpp $(QUARTET_DEPS)
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 .PHONY: render_quartet
+
+# quartet's preset banks for the SD card (lib/preset_banks.h): the bank SET1
+# from tests/quartet_set1.h into objects/quartet_banks/, which the patch takes
+# to /quartet (a file-depend). A bank, or the saves over one, as text:
+#   ./tests/make_quartet_banks dump <file.bin>
+quartet_banks: tests/make_quartet_banks
+	mkdir -p objects/quartet_banks && ./tests/make_quartet_banks objects/quartet_banks/set1.bin
+tests/make_quartet_banks: tests/make_quartet_banks.cpp $(QUARTET_DEPS)
+	$(CXX) $(CXXFLAGS) -o $@ $<
+.PHONY: quartet_banks
 
 docs/quartet_cheatsheet.pdf: docs/quartet_cheatsheet.tex
 	cd docs && latexmk -pdf -interaction=nonstopmode -halt-on-error quartet_cheatsheet.tex >/dev/null && latexmk -c quartet_cheatsheet.tex >/dev/null

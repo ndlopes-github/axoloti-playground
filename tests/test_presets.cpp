@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "../lib/preset_banks.h"
 #include "../lib/preset_store.h"
 
 using namespace freak;
@@ -432,6 +433,109 @@ static void test_protocol() {
     }
 }
 
+// ---- banks (lib/preset_banks.h)
+// One pass of the writer thread (preset_board.h): the store's image, under
+// the store's name, then written = want.
+static int writer_pass(FakeFs &fs, bool *dir_ok) {
+    PresetStore &s = pstore();
+    const uint32_t want = s.want;
+    if (want == s.written) return PS_OK;
+    ps_snapshot(stage, [] {});
+    const uint32_t saves = s.saves + 1;
+    ps_seal(stage, saves);
+    s.saves = saves;
+    const int r = ps_write(fs, s.name, stage, bufa, dir_ok);
+    s.written = want;
+    return r;
+}
+// A sealed image with toy t in slot k, as a file.
+static void put_bank(FakeFs &fs, const char *path, const Toy &t, int k, uint32_t saves) {
+    uint8_t *keep = pstore().image;
+    const uint32_t want = pstore().want, seq = pstore().seq;  // not a change of the store under test
+    uint8_t img[kPsImageBytes];
+    pstore().image = img;
+    pstore().state = PS_READY;
+    ps_empty(img, 0);
+    ps_save(t, k);
+    ps_seal(img, saves);
+    fs.files[path] = std::vector<uint8_t>(img, img + kPsImageBytes);
+    pstore().image = keep;
+    pstore().want = want;
+    pstore().seq = seq;
+}
+static bool recalls(int k, const Toy &want) {  // the shipped slot, then the save, over a zero toy
+    Toy t;
+    memset(&t, 0, sizeof t);
+    PsReader r;
+    if (pb_shipped(k, r)) t.recall_fields(r);
+    if (ps_saved(k)) t.recall_fields(ps_reader(k));
+    return same(t, want);
+}
+
+static void test_banks() {
+    static uint8_t ship[3][kPsImageBytes], over[3][kPsImageBytes];
+    FakeFs fs;
+    fs.dir = true;
+    store_ready();
+    PresetBanks &b = pbanks();
+    pb_init(b);
+    const Toy a = random_toy(), sv = random_toy(), c = random_toy();
+    put_bank(fs, "/qb/SETA.BIN", a, 2, 1);
+    put_bank(fs, "/presets/test_SETA.bin", sv, 2, 5);  // a save over slot 3
+    put_bank(fs, "/qb/BAD.BIN", a, 0, 1);
+    fs.files["/qb/BAD.BIN"][40] ^= 1;  // the checksum fails
+    put_bank(fs, "/qb/NEWER.BIN", a, 0, 1);
+    fs.files["/qb/NEWER.BIN"][4] = kPsVersion + 1;
+    put_bank(fs, "/qb/TWO.BIN", c, 0, 1);
+    put_bank(fs, "/qb/THREE.BIN", a, 0, 1);
+    put_bank(fs, "/presets/test_THREE.new", c, 1, 3);  // an interrupted save: only the .new
+    fs.read_err = "/presets/test_TWO.bin";  // TWO's saves unreadable (and no .new): saving off
+
+    CHECK(pb_load_bank(fs, "/qb", "SETA.BIN", "test", ship[0], over[0], bufa, bufb) && b.count == 1, "SETA not loaded");
+    CHECK(std::strcmp(b.bank[1].name, "SETA") == 0 && std::strcmp(b.bank[1].store, "test_SETA") == 0, "SETA's names: %s, %s",
+          b.bank[1].name, b.bank[1].store);
+    CHECK(b.bank[1].state == PS_READY && b.bank[1].saves == 5, "SETA's saves: state %d, count %u", b.bank[1].state, b.bank[1].saves);
+    CHECK(!pb_load_bank(fs, "/qb", "BAD.BIN", "test", ship[1], over[1], bufa, bufb) && b.count == 1, "a bad checksum loaded");
+    CHECK(!pb_load_bank(fs, "/qb", "NEWER.BIN", "test", ship[1], over[1], bufa, bufb) && b.count == 1, "a newer format loaded");
+    CHECK(!pb_load_bank(fs, "/qb", "MISSING.BIN", "test", ship[1], over[1], bufa, bufb) && b.count == 1, "a missing file loaded");
+    CHECK(!pb_load_bank(fs, "/qb", "TWO.BIN", "a_patch_name_1234", ship[1], over[1], bufa, bufb) && b.toolong == 1 && b.count == 1,
+          "a store name over 20 characters loaded");
+    CHECK(pb_load_bank(fs, "/qb", "TWO.BIN", "test", ship[1], over[1], bufa, bufb) && b.count == 2, "TWO not loaded");
+    CHECK(b.bank[2].state == PS_READONLY, "TWO: an unreadable saves file did not turn saving off");
+    CHECK(pb_load_bank(fs, "/qb", "THREE.BIN", "test", ship[2], over[2], bufa, bufb) && b.count == 3 && b.bank[3].state == PS_READY &&
+              b.bank[3].saves == 3,
+          "THREE: its interrupted save not adopted");
+
+    // bank 0 current: no shipped slots; SETA: its shipped slot under its save
+    PsReader r;
+    CHECK(!pb_shipped(2, r) && b.cur == 0, "bank 0 has shipped slots");
+    CHECK(pb_select(1) && pstore().image == over[0] && std::strcmp(pstore().name, "test_SETA") == 0 && pstore().saves == 5,
+          "select SETA: the store is not SETA's saves");
+    CHECK(recalls(2, sv) && pb_shipped(2, r) && !pb_shipped(0, r), "SETA slot 3: not the save over the shipped slot");
+    ps_clear(2);  // Select + pad: the shipped slot back
+    CHECK(recalls(2, a), "SETA slot 3 cleared: not the shipped slot");
+    // a save in SETA: no switch until it is written, then to SETA's file
+    bool dir_ok = false;
+    ps_save(c, 4);
+    CHECK(!pb_idle() && !pb_select(0) && b.cur == 1, "a switch while a save waits for the writer");
+    CHECK(writer_pass(fs, &dir_ok) == PS_OK && pb_idle(), "SETA's save not written");
+    CHECK(fs.files.count("/presets/test_SETA.bin") && !fs.files.count("/presets/test.bin"), "the save went to another file");
+    CHECK(pb_select(0) && pstore().image == image && std::strcmp(pstore().name, "test") == 0 && pstore().saves == 0 &&
+              pstore().state == PS_READY,
+          "back to bank 0: not bank 0's store");
+    CHECK(!ps_saved(4) && !pb_shipped(2, r), "bank 0 sees SETA's slots");
+    // the save count travels with its bank
+    CHECK(pb_select(1) && pstore().saves == 6, "SETA's count after its save: %u (want 6: 5, then one write for the clear and the save)",
+          pstore().saves);
+    uint8_t img2[kPsImageBytes];
+    CHECK(ps_load(fs, "test_SETA", img2, bufa, bufb) == PS_READY && ps_get32(img2 + 8) == 6, "SETA's file has another count");
+    // TWO: its shipped slot, saving off; THREE: its .new
+    CHECK(pb_select(2) && recalls(0, c) && pstore().state == PS_READONLY && !ps_save(a, 5), "TWO: shipped, read-only");
+    CHECK(pb_select(3) && recalls(0, a) && recalls(1, c) && ps_saved(1), "THREE: shipped slot 1, the .new's slot 2");
+    CHECK(pb_select(0) && pb_select(0) && b.cur == 0 && !pb_select(4) && !pb_select(-1), "bank indices");
+    pb_init(b);
+}
+
 int main() {
     test_format();
     test_records();
@@ -439,6 +543,7 @@ int main() {
     test_gesture();
     test_snapshot();
     test_protocol();
+    test_banks();
     if (failures) {
         std::printf("%d failure(s)\n", failures);
         return 1;

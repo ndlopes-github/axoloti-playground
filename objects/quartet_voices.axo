@@ -1,10 +1,10 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="quartet_voices" uuid="da9eba08-bda8-4c05-89fb-3d524552b75c">
-      <sDescription>The quartet patch's four voices: VCO (triangle, square, pulse, PWM, saw) + sub-oscillator + noise + the external input (inlets inl, inr, from audio/in stereo, at the INPUT fader), 1-pole high-pass, 4-pole low-pass with diode-limited resonance to self-oscillation, VCA; one ADSR (or the gate) per voice; the shared LFO and S&amp;H; the Ensemble (stereo chorus, on fader button 8). Stereo out. Settings and notes come from the quartet_ctl bus, so it only works next to one. The code is lib/quartet_voice.h, shared with the host tests and renderer.</sDescription>
+      <sDescription>The quartet patch's four voices: VCO (triangle, square, pulse, PWM, saw) + sub-oscillator + noise + the external input (inlets inl, inr, from audio/in stereo, at the INPUT fader; with INPUT BYPASS, bottom pad 1, it skips the voices and goes straight out in stereo at INPUT), 1-pole high-pass, 4-pole low-pass with diode-limited resonance to self-oscillation, VCA; one ADSR (or the gate) per voice; the shared LFO and S&amp;H; the Ensemble (stereo chorus, on fader button 8). Stereo out. Settings and notes come from the quartet_ctl bus, so it only works next to one. The code is lib/quartet_voice.h, shared with the host tests and renderer.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets>
-         <frac32buffer name="inl" description="external input, left (from audio/in stereo); left + right go through every voice's filters at INPUT"/>
+         <frac32buffer name="inl" description="external input, left (from audio/in stereo); left + right go through every voice's filters at INPUT, or with INPUT BYPASS (bottom pad 1) straight out, left to left, at INPUT"/>
          <frac32buffer name="inr" description="external input, right"/>
       </inlets>
       <outlets>
@@ -21,11 +21,13 @@
 freak::QuartetVoice qv[freak::kQVoices];
 freak::QEnsemble ens;
 uint32_t restart_seen;
-float buf[BUFSIZE], bl[BUFSIZE], br[BUFSIZE], ext[BUFSIZE];]]></code.declaration>
+float buf[BUFSIZE], bl[BUFSIZE], br[BUFSIZE], ext[BUFSIZE], xl[BUFSIZE], xr[BUFSIZE];
+freak::QBypass byp;  // INPUT BYPASS (lib/quartet_voice.h)]]></code.declaration>
       <code.init><![CDATA[qm.init();
 for (int i = 0; i < freak::kQVoices; i++) qv[i].init((uint32_t)i + 1);
 ens.init();
-restart_seen = freak::qbus().restart;]]></code.init>
+restart_seen = freak::qbus().restart;
+byp.init();]]></code.init>
       <code.krate><![CDATA[freak::QuartetBus &b = freak::qbus();
 if (b.restart != restart_seen) {
    restart_seen = b.restart;
@@ -35,7 +37,9 @@ qm.block(b.P);
 // the external input, mono (left + right; Q27 -> +-1 at full scale)
 for (int i = 0; i < BUFSIZE; i++) {
    buf[i] = 0.0f;
-   ext[i] = (float)(inlet_inl[i] + inlet_inr[i]) * (1.0f / (1 << 27));
+   xl[i] = (float)inlet_inl[i] * (1.0f / (1 << 27));
+   xr[i] = (float)inlet_inr[i] * (1.0f / (1 << 27));
+   ext[i] = xl[i] + xr[i];
 }
 for (int i = 0; i < freak::kQVoices; i++) {
    qv[i].note = b.note[i];
@@ -45,6 +49,10 @@ for (int i = 0; i < freak::kQVoices; i++) {
    qv[i].render(b.P, qm, ext, buf);
 }
 ens.process(b.ensemble, buf, bl, br);
+// INPUT BYPASS: the input straight out, stereo, at INPUT (lib/quartet_ctl.h)
+byp.add(b.bypass_gain, xl, xr, bl, br, BUFSIZE);
+// the output stage: VOLUME above half drives it, INPUT above half too
+freak::q_out_stage(bl, br, BUFSIZE);
 for (int i = 0; i < BUFSIZE; i++) {
    outlet_l[i] = (int32_t)(freak::clampf(bl[i], -1.0f, 1.0f) * (1 << 27));
    outlet_r[i] = (int32_t)(freak::clampf(br[i], -1.0f, 1.0f) * (1 << 27));

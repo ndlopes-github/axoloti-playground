@@ -38,6 +38,7 @@ docs/*_ipad.chap
 tests/render_dexed
 tests/render_west
 tests/render_quartet_presets
+tests/make_quartet_banks
 tests/run_strings
 tests/render_strings
 tests/run_pads

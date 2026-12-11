@@ -229,8 +229,8 @@ nearest one stands in (see its cheat sheet).
 | SOUND knobs 1–2, 7–8 | LFO rate and depth; cutoff and resonance |
 | FX knobs 1–6 | glide, delay time, feedback, mix, reverb, reverb time |
 | Faders 1–4 | the amplitude envelope: attack, decay, sustain, release |
-| Fader 6 | INPUT, the board's audio input through the filters (raw, quartet) |
-| Fader 9 | volume |
+| Fader 6 | INPUT, the board's audio input through the filters (raw, quartet; on quartet half is full, above half gain to +12 dB, and bottom pad 1 sends it straight out) |
+| Fader 9 | volume (on quartet half is full; above half it drives the output into a soft overload, up to +18 dB) |
 | Fader buttons | 3 LFO wave, 5 glide, 6 key track, 7 velocity, 8 the effect on/off, 9 (Arm/Select) next preset. Every press acts; the light only alternates. |
 | Track ◀ ▶ | the instrument's main selector (shape, source, algorithm, tuning, wave, range) |
 | Capture MIDI, Click, Undo | dice (random sound), tap tempo, back to preset 1 |

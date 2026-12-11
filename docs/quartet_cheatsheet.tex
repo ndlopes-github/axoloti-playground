@@ -5,7 +5,7 @@
 % tests/test_quartet.cpp and the board).
 \documentclass{article}
 \newcommand{\sheetname}{quartet}
-\newcommand{\sheetdate}{v2 \textperiodcentered{} 2026-12-05}
+\newcommand{\sheetdate}{v3 \textperiodcentered{} 2026-12-11}
 \newcommand{\sheetpages}{4}
 \input{sheet_layout}% A4 landscape, or the iPad page: make cheatsheet
 \usepackage[T1]{fontenc}
@@ -91,7 +91,7 @@
      \textbf{\textcolor{snd}{SOUND}} (Shift + top pad 5) above each knob \quad \MD{MOD} (Shift + top pad 6 or 7) below};
   \knob{42}{LFO RATE}{TRIG RATE}
   \knob{55.2}{\FL{VCF<LFO}}{S\&H DEPTH}
-  \knob{68.4}{\VC{VCO<LFO}}{\FR{--}}
+  \knob{68.4}{\VC{VCO<LFO}}{FEEDBACK}
   \knob{81.6}{VCA<LFO}{\FR{--}}
   \knob{94.8}{LFO DELAY}{BEND>VCO}
   \knob{108}{\FL{ENV>VCF}}{BEND>VCF}
@@ -104,16 +104,16 @@
   \pad{0}{1}{\textbf{1} power-on\\chord} \pad{1}{1}{\textbf{2} sweep\\pad} \pad{2}{1}{\textbf{3} pwm\\strings}
   \pad{3}{1}{\textbf{4} unison\\lead} \pad{4}{1}{\textbf{5} s\&h\\burble} \pad{5}{1}{\textbf{6} pluck\\bass}
   \pad{6}{1}{\textbf{7} resonance\\keys} \pad{7}{1}{\textbf{8} gate\\stabs}
-  \pad{0}{0}{\FR{--}} \pad{1}{0}{\FR{--}} \pad{2}{0}{\FR{--}}
+  \pad{0}{0}{\VC{\textbf{BYPASS}}\st{input out}} \pad{1}{0}{\textbf{FEEDBACK}\st{on / off}} \pad{2}{0}{\FR{--}}
   \pad{3}{0}{\textbf{POLY 2}\st{from voice A}} \pad{4}{0}{\textbf{UNISON 2}\st{keys share}}
   \pad{5}{0}{\textbf{POLY 1}\st{4 voices}} \pad{6}{0}{\textbf{UNISON 1}\st{4 on one key}}
   \pad{7}{0}{\FL{\textbf{S\&H}}\st{on / off}}
-  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,15) {PADS: top = presets 1--8 \quad
-     bottom = the assign mode, the S\&H switch};
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,15) {PADS: top = presets 1--8 of the bank \quad
+     bottom = the input BYPASS, FEEDBACK, the assign mode, the S\&H switch};
   \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,34.2) rectangle ++(12,12);
   \draw[fill=black!5, draw=black!40, rounded corners=0.8mm] (141.6,21) rectangle ++(12,12);
-  \node[font=\fontsize{5}{5.6}\selectfont, text=freec] at (147.6,40.2) {--};
-  \node[font=\fontsize{5}{5.6}\selectfont, text=freec] at (147.6,27) {--};
+  \node[font=\fontsize{4.8}{5.4}\selectfont\bfseries, align=center, text=padc!80!black] at (147.6,40.2) {BANK\\\(-\)};
+  \node[font=\fontsize{4.8}{5.4}\selectfont\bfseries, align=center, text=padc!80!black] at (147.6,27) {BANK\\+};
 
   \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,76) {FADERS \quad
      \EG{\textbf{ADSR}} cutoff and VCA \quad \FL{\textbf{HPF}} \quad \VC{\textbf{INPUT}} audio in \quad
@@ -159,8 +159,12 @@
 \begin{blk}{86mm}
 \sect[padc!80!black]{Pads}
 \begin{ctl}
-Top row & presets 1--8 (page 2); a preset sets the assign mode too. \\
-Bottom row & 1--3 free; 4--7 the assign mode; 8 the S\&H switch: \\
+Top row & presets 1--8 of the current bank (page 2); a preset sets the assign mode too. \\
+BANK \(-\) / + & the buttons right of the pads: the same pad in the previous / next bank, round. Bank 0 is the
+  built-ins; then the banks on the card (\texttt{/quartet}, in name order), SET1 first. \\
+Bottom row & 1 the input BYPASS; 2 FEEDBACK; 3 free; 4--7 the assign mode; 8 the S\&H switch: \\
+\quad 1 \VC{BYPASS} & on/off: the audio input straight out, in stereo, at the \VC{INPUT} fader alone; it skips the voices (no filter, no keys, no Ensemble). Not part of a preset; off at power-on. \\
+\quad 2 FEEDBACK & on/off: each voice's output back into its own filter, by \MD{FEEDBACK} (MOD knob 3): fatter, then the voice overloads; it tames RES. Part of a preset. \\
 \quad 4 POLY 2 & voices fill from the first; a key played again keeps its voice. \\
 \quad 5 UNISON 2 & the keys share the voices: one key four, two keys two each, three or four one each. \\
 \quad 6 POLY 1 & a new key takes the voice released longest ago (power-on). \\
@@ -173,9 +177,9 @@ PATCH mode & Shift + bottom pad 5: top row loads patch 1--8, bottom row patch 9-
 \sect[black!60]{Faders, buttons, transport}
 \begin{ctl}
 Faders 1--4 & \EG{ADSR}: attack, decay, sustain, release. It moves the cutoff and opens the VCA. \\
-Faders 5--8 & \FL{HPF} (off at the bottom, then 40 Hz -- 5 kHz); \VC{INPUT}, the audio input (0 at power-on);
+Faders 5--8 & \FL{HPF} (off at the bottom, then 40 Hz -- 5 kHz); \VC{INPUT}, the audio input (0 at power-on; half is full, above half gain up to +12 dB; with BYPASS its level straight out);
   \VC{DETUNE} of voices sharing a key; PORTA time (0 -- 2 s). \\
-Fader 9 & volume. \\
+Fader 9 & volume: half is full; above half it drives the output into a soft overload, up to +18 dB. Power-on: about 2/5. \\
 Buttons 1--4 & step on: \VC{WAVE}, \VC{SUB} level, LFO WAVE; \VC{NOISE} on/off. \\
 Buttons 5--8 & \EN{ENSEMBLE} on/off, \FL{KYBD} follow 10--100 \%, \FL{ENV} polarity, PORTA on/off (under its time). \\
 Button 9 & next preset. \\
@@ -214,7 +218,8 @@ LFO DELAY & 0 -- 10 s: after a fresh key (all keys were up) the LFO fades in ove
 \begin{ctl}
 \MD{TRIG RATE} & how often the S\&H steps: 1 -- 25 Hz (or TAP S\&H). \\
 \MD{S\&H DEPTH} & how far the cutoff jumps: up to \(\pm\)3 octaves; only with S\&H on (bottom pad 8). \\
-\FR{knobs 3, 4} & free. \\
+\MD{FEEDBACK} & how much of each voice goes back into its filter: up to a loop gain of 1; only with FEEDBACK on (bottom pad 2). \\
+\FR{knob 4} & free. \\
 \MD{BEND>VCO} & the bend's range on the pitch: 0 -- 12 semitones (2 in every preset). \\
 \MD{BEND>VCF} & the bend on the cutoff: 0 -- 2 octaves. \\
 \MD{BEND>VCA} & the bend on the level: 0 -- 12 dB. \\
@@ -223,7 +228,7 @@ LFO DELAY & 0 -- 10 s: after a fresh key (all keys were up) the LFO fades in ove
 \end{blk}
 
 \begin{blk}{134mm}
-\sect[black!60]{Presets \quad\textmd{\fontsize{8}{9}\selectfont top pads 1--8; NEXT PRESET steps; RESET (Undo) = 1}}
+\sect[black!60]{Presets \quad\textmd{\fontsize{8}{9}\selectfont top pads 1--8; NEXT PRESET steps; RESET (Undo) = bank 0, 1}}
 \begin{ctl}
 1 power-on chord & triangle through the LPF at 1.6 kHz, resonance 0.20; the envelope opens it 2.8 octaves;
   portamento 0.11 s; a 1.4 Hz LFO moves the cutoff \(\pm\)0.22 octave. The power-on sound. \\
@@ -239,7 +244,9 @@ LFO DELAY & 0 -- 10 s: after a fresh key (all keys were up) the LFO fades in ove
   to 15 cents apart (voice cards): tune with LPF. \\
 8 gate stabs & VCA GATE, the envelope inverted on the cutoff (it dips and opens again), resonance 0.43. \\
 \end{ctl}
-\textbf{Your own:} \textbf{Device Lock} held + a top pad: the panel becomes that preset, on the card (\texttt{/presets/quartet.bin}); \textbf{Device Select} held + the pad: the built-in again.
+\textbf{Your own:} \textbf{Device Lock} held + a top pad: the panel becomes that preset of the current bank, on the card (\texttt{/presets/quartet.bin}, in a bank \texttt{/presets/quartet\_SET1.bin}); \textbf{Device Select} held + the pad: the bank's preset again (in bank 0 the built-in).
+
+\textbf{SET1} (bank 1): six presets on pads 1--6 (the log names each; \texttt{tests/quartet\_set1.h}); 7, 8 the built-ins.
 {\fontsize{7.8}{9.4}\selectfont\color{black!60}A preset sets the switches, the assign mode, both knob pages and faders
 1--5, 7, 8; the volume and INPUT stay. Presets 2--8 are set from the parameter meanings, not yet tuned by ear.}
 \end{blk}\nextblk
@@ -288,6 +295,8 @@ Filter the input & INPUT up, WAVE and SUB off; play or HOLD a chord: each key's 
   \node[nt] at (100,2) {4-pole, RES; cutoff: LPF, keys,\\ADSR, LFO, S\&H, bend};
   \node[nt] at (140,2) {ADSR (or the key:\\VCA GATE), LFO, bend};
   \node[nt] at (218,2) {stereo chorus, 0.6 Hz};
+  \node[nt] at (252,2) {above half: drive,\\soft overload};
+  \draw[ar, dashed] (vca.north) -- ++(0,4.5) -| node[nt, pos=0.25, above] {FEEDBACK (bottom pad 2)} (hp.north);
   \node[nt, anchor=west] at (3,24.5) {pitch: keys, RANGE, PORTA, bend, LFO, DETUNE, drift};
   \node[nt, anchor=east] at (278,24.5) {shared by the voices: \quad \textbf{LFO} \quad \MD{\textbf{S\&H}} \quad
      \quad per voice: \EG{\textbf{ADSR}}};
@@ -348,11 +357,12 @@ Off, both sides play the same.
 \sect[vcoc]{Audio input}
 \VC{\textbf{INPUT}} (fader 6): the board's audio input (line level, left + right summed) goes into every sounding
 voice's HPF and LPF. The keys gate it (each key opens a voice and its envelope), KYBD follow and the envelope move its
-cutoff, HOLD keeps it open. Not part of a preset; 0 at power-on.
+cutoff, HOLD keeps it open. Not part of a preset; 0 at power-on. Half travel is full level; above half INPUT is gain,
+up to +12 dB.
 \end{blk}
 
 %=========================================================================== 4
-\pg
+\pg\ipadnewpage % the values table (two rows longer since 2026-12-11) would not fit below page 3's end
 \head{reference}{4}
 \body
 \begin{blk}{100mm}\raggedright
@@ -367,7 +377,8 @@ cutoff, HOLD keeps it open. Not part of a preset; 0 at power-on.
 \FL{\textbf{LPF}} (Hz, at C4) & 20 & 114 & 650 & 3500 & 20000 \\
 \FL{\textbf{RES}} (feedback; self-osc. from 4) & 0 & 1.33 & 2.67 & 4 & 5.33 \\
 \FL{\textbf{ENV>VCF}} (oct) & 0 & 1.8 & 3.5 & 5.2 & 7 \\
-\VC{\textbf{INPUT}} (gain on the input) & 0 & 0.06 & 0.25 & 0.56 & 1 \\
+\VC{\textbf{INPUT}} (gain on the input) & 0 & 0.25 & 1 & 2 & 4 \\
+\textbf{VOL} (gain; above 1: drive) & 0 & 0.25 & 1 & 2.8 & 8 \\
 \VC{\textbf{DETUNE}} (cents, outer) & 0 & 5 & 10 & 15 & 20 \\
 \VC{\textbf{VCO<LFO}} (st) & 0 & 0.76 & 3 & 6.7 & 12 \\
 \FL{\textbf{VCF<LFO}} (oct) & 0 & 0.25 & 1 & 2.2 & 4 \\
@@ -377,6 +388,7 @@ cutoff, HOLD keeps it open. Not part of a preset; 0 at power-on.
 \textbf{PORTA} (s) & 0 & 0.13 & 0.51 & 1.1 & 2 \\
 \MD{\textbf{TRIG RATE}} (Hz) & 1 & 2.3 & 5.1 & 11 & 25 \\
 \MD{\textbf{S\&H DEPTH}} (oct) & 0 & 0.76 & 1.5 & 2.2 & 3 \\
+\MD{\textbf{FEEDBACK}} (loop gain) & 0 & 0.25 & 0.5 & 0.75 & 1 \\
 \MD{\textbf{BEND>VCO}} (st) & 0 & 3 & 6 & 9 & 12 \\
 \MD{\textbf{BEND>VCF}} (oct) & 0 & 0.5 & 1 & 1.5 & 2 \\
 \MD{\textbf{BEND>VCA}} (dB) & 0 & 3 & 6 & 9 & 12 \\
@@ -402,13 +414,14 @@ source, full resonance and the Ensemble (with the OTA stage on: 90.5 and 93.5 \%
 Silence & WAVE off with SUB and NOISE off (and RES below 87 \%); LPF at the bottom; HPF at the top; SUS 0 with a short
   decay; or VOL down. \\
 Notes will not stop & HOLD is on (Play). \\
+Distorted or loud & VOL above half drives the output (half is full); INPUT above half too; FEEDBACK on (bottom pad 2). \\
 A knob does nothing & check the pot mode: SOUND is 1, MOD 2 and 3 (Shift + top pad 5, 6, 7; set-up in
-  \texttt{docs/\allowbreak launchkey\_custom\_modes.md}). MOD knobs 3 and 4 are free; S\&H DEPTH acts only with S\&H
+  \texttt{docs/\allowbreak launchkey\_custom\_modes.md}). MOD knob 4 is free; FEEDBACK acts only with FEEDBACK on (bottom pad 2), S\&H DEPTH only with S\&H
   on. Or the knob has not caught up yet: keep turning. \\
 A fader does nothing & DETUNE acts only on voices sharing a key (UNISON 1; UNISON 2 with one or two keys); PORTA only
-  with PORTA on (button 8, below it); INPUT only on a sounding key. \\
+  with PORTA on (button 8, below it); INPUT only on a sounding key (with BYPASS on, always). \\
 A button's light is off & the light only alternates; each press acts. \\
-Lost & RESET (Undo). \\
+Lost & RESET (Undo): bank 0, preset 1. \\
 \end{ctl}
 
 \sect[black!60]{Another patch}
@@ -425,11 +438,11 @@ keys, bend, mod & ch 1: notes, pitch bend, CC 1 \\
 knobs: SOUND / MOD & ch 1 CC 21--28 / 41--48 or 51--58 (pot modes 1 / 2, 3) \\
 faders / fader buttons & ch 1 CC 71--79 / 11--19 \\
 pads (Drum mode) & ch 10: top 40--43, 48--51 (presets); bottom 39 POLY 2, 44 UNISON 2, 45 POLY 1, 46 UNISON 1,
-  47 S\&H; 36--38 free \\
+  47 S\&H, 36 BYPASS, 37 FEEDBACK; 38 free \\
 PATCH pads: top / bottom & ch 15 / ch 14 notes 60--72, white keys \\
 \(\blacktriangleleft\) \(\blacktriangleright\) RANGE (Track) & ch 16 CC 102 / 103 \\
 transport & ch 16 CC 76 TAP S\&H, 77 RESET, 115 HOLD, 116 VCA GATE; 74, 75, 117, 118 free \\
-free buttons & ch 16 CC 104 / 105 (right of the pads) \\
+BANK \(-\) / + & ch 16 CC 104 / 105 (right of the pads) \\
 Device Select / Lock & ch 16 CC 51 / 52 + a top pad: BUILT-IN / SAVE \\
 patch switch (both buttons left of the pads) & ch 16 CC 106 / 107 (107 held arms it) \\ \bottomrule
 \end{tabularx}}
