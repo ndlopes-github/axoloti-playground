@@ -34,6 +34,8 @@
 #include <cstring>
 #include <vector>
 
+#include <dirent.h>
+
 #include "../lib/grains_bank.h"
 #include "../lib/groove_mix.h"
 #include "click_metric.h"
@@ -327,6 +329,7 @@ int main(int argc, char **argv) {
     const char *dir = argc > 2 ? argv[2] : "objects/kit_bb";
     const int preset = argc > 3 ? atoi(argv[3]) : 0;
     const char *solo = argc > 4 ? argv[4] : "";  // "drums" or "chords": mute the other
+    const char *dir2 = argc > 5 ? argv[5] : 0;   // the second kit (bank-2 styles): NN_*.wav, as the board reads /kit2
 
     static std::vector<int16_t> builtin(builtin_total());
     Kit &k = kit();
@@ -349,6 +352,32 @@ int main(int argc, char **argv) {
         if (s.len > 0) { kit_publish(k, p, s); loaded++; }
     }
     printf("kit: %d of 16 pads from %s\n", loaded, dir);
+    // The second kit, as the board's loader: NN_name.wav (any case) to
+    // slot kNumPads + NN - 1; without it, bank-2 styles play the first kit.
+    if (dir2) {
+        int n2 = 0;
+        if (DIR *dd = opendir(dir2)) {
+            while (const dirent *e = readdir(dd)) {
+                const char *nm = e->d_name, *dot = strrchr(nm, '.');
+                if (!dot || strcasecmp(dot, ".wav") || nm[0] < '0' || nm[0] > '9' || nm[1] < '0' || nm[1] > '9') continue;
+                const int p = (nm[0] - '0') * 10 + (nm[1] - '0') - 1;
+                if (p < 0 || p >= kNumPads || k.from_file[kNumPads + p]) continue;
+                char fn[1024];
+                snprintf(fn, sizeof fn, "%s/%s", dir2, nm);
+                FILE *f = fopen(fn, "rb");
+                if (!f) continue;
+                fseek(f, 0, SEEK_END);
+                const uint32_t size = (uint32_t)ftell(f);
+                FileReader rd = {f};
+                HeapAlloc alloc;
+                const GrainSource s = load_wav(rd, size, (uint8_t *)stage.data(), alloc);
+                fclose(f);
+                if (s.len > 0) { kit_publish(k, kNumPads + p, s); k.from_file[kNumPads + p] = true; n2++; }
+            }
+            closedir(dd);
+        }
+        printf("kit 2: %d of 16 pads from %s\n", n2, dir2);
+    }
 
     static GrooveCtl c;
     c.init();
@@ -403,15 +432,22 @@ int main(int argc, char **argv) {
             if (GrooveCtl::drum_pad((uint8_t)n) == k) return n;
         return 36;
     };
-    auto style = [&](int s) {
-        c.midi(0xBF, 104, 127); c.midi(0x99, (uint8_t)pad_note(s), 100); c.midi(0x99, (uint8_t)pad_note(s), 0);
+    auto style = [&](int s) {  // bank 2 (s >= 16): both buttons right of the pads held
+        const bool b2 = s >= kStylesPerBank;
+        c.midi(0xBF, 104, 127);
+        if (b2) c.midi(0xBF, 105, 127);
+        const uint8_t nt = (uint8_t)pad_note(s % kStylesPerBank);
+        c.midi(0x99, nt, 100); c.midi(0x99, nt, 0);
+        if (b2) c.midi(0xBF, 105, 0);
         c.midi(0xBF, 104, 0);
     };
 
-    if (!strcmp(solo, "tour")) {
+    if (!strcmp(solo, "tour") || !strcmp(solo, "jungle")) {
         // Each style as the patch writes it: one lap (4 bars) at its own
         // tempo, swing and drunk, then 0.5 s of tail; levels per style.
-        for (int s = 0; s < kNumStyles; s++) {
+        // tour: bank 1; jungle: bank 2 (on the second kit if dir2 is given).
+        const int s0 = strcmp(solo, "jungle") ? 0 : kStylesPerBank;
+        for (int s = s0; s < s0 + kStylesPerBank; s++) {
             style(s);
             block();  // the style press is handled in this block
             c.midi(0xBF, 115, 127);
@@ -428,7 +464,8 @@ int main(int argc, char **argv) {
                 s2 += L[i] * L[i] + R[i] * R[i];
                 pk = std::fmax(pk, std::fmax(std::fabs(L[i]), std::fabs(R[i])));
             }
-            printf("%2d %-17s %3.0f BPM swing %3d drunk %3d: %3d hits, rms %.3f, peak %.3f\n", s + 1, kStyles[s].name,
+            printf("%2d %-17s at %6.2f s, %3.0f BPM swing %3d drunk %3d: %3d hits, rms %.3f, peak %.3f\n", s % kStylesPerBank + 1,
+                   kStyles[s].name, from / kSampleRate,
                    c.g.clock.bpm, kStyles[s].swing, kStyles[s].drunk, drum_hits - hits0,
                    std::sqrt(s2 / (2.0 * (L.size() - from))), pk);
         }

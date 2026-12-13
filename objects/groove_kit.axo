@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="groove_kit" uuid="782f5324-896e-475b-ab45-eefac314c710">
-      <sDescription>Drum kit of the groove patch: 16 one-shots, /kit/NN_name.wav on the SD card (NN = 01..16 is the pad; 16, 24 or 32-bit or float, any rate, stereo mixed to mono), loaded into SDRAM by a background thread while the patch already plays. Until then, or without a card, each pad plays a synthesised stand-in. The kit in objects/kit_bb goes to /kit when the patch is uploaded to the SD card or goes live with a card inserted. Use one per patch.</sDescription>
+      <sDescription>Drum kit of the groove patch: 16 one-shots, /kit/NN_name.wav on the SD card (NN = 01..16 is the pad; 16, 24 or 32-bit or float, any rate, stereo mixed to mono), loaded into SDRAM by a background thread while the patch already plays. Until then, or without a card, each pad plays a synthesised stand-in. The kit in objects/kit_bb goes to /kit when the patch is uploaded to the SD card or goes live with a card inserted. Your own sounds: NN_name.wav (8.3 names) in /mykit on the card replace pad NN; a second kit, played by the bank-2 styles, comes from /kit2 (a pad without a file there plays the first kit's); uploads never write either folder. Use one per patch.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>
@@ -67,11 +67,11 @@ if (!reported && k.state == freak::BANK_DONE && (ticks & 63) == 32) {
    reported = true;
    if (k.status == freak::BANK_NO_CARD)
       LogTextMessage("groove: no SD card, built-in kit");
-   else if (k.status == freak::BANK_NO_DIR)
+   else if (k.status == freak::BANK_NO_DIR && k.loaded == 0 && k.second == 0)
       LogTextMessage("groove: no /kit folder on the card, built-in kit");
    else
-      LogTextMessage("groove: kit %d of 16 pads from the card (%u KB) in %u ms, %d skipped, SDRAM free %d KB",
-                     k.loaded, k.bytes >> 10, k.ms, k.failed, sdram_get_free() >> 10);
+      LogTextMessage("groove: kit %d of 16 pads from the card, %d from /mykit, kit 2 %d from /kit2 (%u KB) in %u ms, %d skipped, SDRAM free %d KB",
+                     k.loaded, k.own, k.second, k.bytes >> 10, k.ms, k.failed, sdram_get_free() >> 10);
 }]]></code.krate>
    </obj.normal>
 </objdefs>

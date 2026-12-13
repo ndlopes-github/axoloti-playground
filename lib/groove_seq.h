@@ -114,8 +114,9 @@ struct BlockOut {
     uint8_t dpad[kOutMax], dvel[kOutMax];
     uint8_t ntype[kOutMax], nnote[kOutMax], nvel[kOutMax];
     bool all_off;    // release every synth voice
+    uint8_t kit;     // the kit the drums play: 0, or 1 after a bank-2 style (Groove::kit_bank)
     uint8_t click;   // metronome: 0, 1 beat, 2 bar
-    void clear() { nd = nn = 0; all_off = false; click = 0; }
+    void clear() { nd = nn = 0; all_off = false; click = 0; kit = 0; }
     void drum(int pad, int vel) {
         if (nd < kOutMax) { dpad[nd] = (uint8_t)pad; dvel[nd] = (uint8_t)vel; nd++; }
     }
@@ -150,16 +151,32 @@ struct BlockOut {
 // stroke on the snare pad plays the ghost-snare pad instead. The patterns
 // follow those conventions; they are written here, not transcribed from
 // records.
+// The table lives in SRAM3 on the board (2026-12-13: a second bank of 16
+// styles did not fit in SRAM1), so its strings are arrays inside it: a
+// pointer to a string literal would leave the literal in .rodata (SRAM1).
+#if defined(__arm__)
+#define STYLE_TAB __attribute__((section(".sram3.styles")))
+#else
+#define STYLE_TAB
+#endif
 const int kMaxParts = 6;
-struct StylePart { int8_t pad; const char *steps; };  // steps null: unused
+const int kStyleName = 18;      // the longest name, 17 characters, and its NUL
+struct StylePart { int8_t pad; char steps[2 * kStepsPerBar + 1]; };  // steps[0] 0: unused
 struct GrooveStyle {
-    const char *name;
+    char name[kStyleName];
     uint8_t bpm, swing, drunk;  // swing and drunk 0..127, as the knobs
     uint8_t bars;               // phrase length: 1 or 2
     StylePart part[kMaxParts];
 };
-const int kNumStyles = 16;
-static const GrooveStyle kStyles[kNumStyles] = {
+// Two banks of 16 (2026-12-13, Nuno: "some jungle & drum&bass styles"):
+// styles 0-15 broken beat (the STYLE button + a pad), 16-31 jungle and drum
+// and bass (both buttons right of the pads + a pad). A bank-2 style plays
+// the second kit (groove_drums.h: /kit2 on the card, else the first kit's
+// pad).
+const int kStylesPerBank = 16;
+const int kNumStyles = 2 * kStylesPerBank;
+inline int style_bank(int g) { return g >= kStylesPerBank ? 1 : 0; }
+STYLE_TAB static const GrooveStyle kStyles[kNumStyles] = {
     // ---- 1-4 bruk: busy displaced kicks, the second backbeat moved off 4
     {"bruk", 126, 20, 15, 2, {{P_KICK, "X..x..x...x.....X.....x..x..x.o."},
                               {P_SNARE, "....X..g.+....X.....X..g...X..+g"},
@@ -168,7 +185,7 @@ static const GrooveStyle kStyles[kNumStyles] = {
                               {P_CONGA, "......*.......x.......x....*...."}}},
     {"bruk rim", 124, 25, 20, 2, {{P_KICK, "X.....x..x...x..X..x....x.x....o"},
                                   {P_RIM8, "....X......X........X.........X."},
-                                  {P_SNAP, "....x...............x.....q....."},
+                                  {P_CLAP, "....x...............x.....q....."},  // the snap until 2026-12-13: pad 11 is free for /mykit
                                   {P_SHAKE, "xgxgxgxgxgxgxgxgxgxgxgxgxgxgxgxg"},
                                   {P_CHAT, "..x...x...x...x...x...x...x...x."},
                                   {P_SNARE, "..g....g..+..g.....g..g.+....g.."}}},
@@ -247,9 +264,101 @@ static const GrooveStyle kStyles[kNumStyles] = {
                                      {P_SHAKE, ".gxg.gxg.gxg.gxg.gxg.gxg.gxg.gxg"},
                                      {P_OHAT, "..............o.......o.......x."},
                                      {P_CONGA, "..x.....x.*...x..x....x.x....x.."}}},
+    // ---- bank 2 (2026-12-13, Nuno's request): jungle and drum and bass,
+    // played on the second kit. What they share: 160-175 BPM, little swing
+    // or none, kicks that hold the groove (drunk spares them). Pads 1-8
+    // jungle (160-168): the chopped-break figure (a kick on 1 and its
+    // "and", another on the "and" of 3, the snare on 2 and 4 with ghosts on
+    // the "a"s and the "e" of 3), its rolls, a sub kick under a rim skank,
+    // half time, edited ghost-note breaks, a ride over soft breaks; pads
+    // 9-16 drum and bass (170-175): the two-step (a kick on 1 and the "and"
+    // of 3, the snare on 2 and 4), rollers, a dry stepper, a soft one with
+    // ride and shaker, half time (the snare on 3), a sub layer, a sparse
+    // one, a busy one. Written here from those conventions, not transcribed
+    // from records. No style plays pad 11 (free for a sound of your own).
+    {"jungle", 165, 12, 10, 2, {{P_KICK, "X.x.......xx....X.x.......x....."},
+                                {P_SNARE, "....X..g.x..X..g....X..g.x....X+"},
+                                {P_RIDE, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
+                                {P_OHAT, "..............................o."},
+                                {P_RIM8, ".....*.....................*...."}}},
+    {"jungle roll", 166, 15, 15, 2, {{P_KICK, "X.x.......x..x..X.x....x..x....."},
+                                     {P_SNARE, "....X..g.xg.X.gg....X..g.x.gX.gg"},
+                                     {P_CHAT9, "xgxgxgxgxgxgxgxgxgxgxgxgxgxgxgxg"},
+                                     {P_OHAT, "......o...............o........."},
+                                     {P_TOM, "..........................*.*.x."}}},
+    {"jungle ragga", 162, 10, 8, 2, {{P_KICK2, "X.....x...X.....X.....x...x..x.."},
+                                     {P_SNARE, "....X..g.x..X.......X..g.x..X..g"},
+                                     {P_RIM, "..x...x...x...x...x...x...x...x."},
+                                     {P_SHAKE, "xgxgxgxgxgxgxgxgxgxgxgxgxgxgxgxg"},
+                                     {P_CONGA, "....x.......x.......x.......x..."}}},
+    {"jungle half", 164, 10, 10, 2, {{P_KICK, "X.x.......x.....X.x...x...x....."},
+                                     {P_SNARE, "........X..g...g........X..g.x.."},
+                                     {P_RIDE, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
+                                     {P_RIM8, "....*.......*.......*.......*..."},
+                                     {P_OHAT, "..............o..............o.."}}},
+    {"jungle dub", 160, 10, 15, 2, {{P_KICK2, "X.........x.....X.....x...x....."},
+                                    {P_SNARE, "....X.......X.......X.......X..."},
+                                    {P_RIM, "..x.......x.......x.......x.q.q."},
+                                    {P_CHAT9, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
+                                    {P_OHAT, "......o...............o.......o."}}},
+    {"drumfunk", 168, 18, 25, 2, {{P_KICK, "X.x....x..x..x..X..x...x..x.x..."},
+                                  {P_SNARE, "....X.gg.g..X.g.g...X.gg.gx.X.g."},
+                                  {P_RIDE, "x.xxx.x.x.xxx.x.x.xxx.x.x.xxx.x."},
+                                  {P_RIM8, "...*.......*.......*.......*...."},
+                                  {P_CONGA, "..*.......*.......*.......*....."}}},
+    {"atmospheric", 166, 10, 10, 2, {{P_KICK, "X.........x.....X.........x.x..."},
+                                     {P_SNARE, "....X..g.x..X.......X..g.x....X."},
+                                     {P_RIDE, "x..xx..xx..xx..xx..xx..xx..xx..x"},
+                                     {P_SHAKE, "..g...g...g...g...g...g...g...g."},
+                                     {P_OHAT, "..............................o."}}},
+    {"jungle hard", 168, 5, 5, 2, {{P_KICK, "X.x.......xx....X.x...x...x....."},
+                                   {P_SNARE, "....X..x.x..X..x....X..x.x..X.xx"},
+                                   {P_CLAP, "....x.......x.......x.......x..."},
+                                   {P_CHAT, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
+                                   {P_OHAT, "..o.......o.......o.......o....."}}},
+    {"two-step", 174, 0, 0, 2, {{P_KICK, "X.........x.....X.........x..x.."},
+                                {P_SNARE, "....X.....+.X.......X..+....X..g"},
+                                {P_CHAT9, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
+                                {P_OHAT, "..o.......o.......o.......o....."},
+                                {P_SHAKE, "..g...g...g...g...g...g...g...g."}}},
+    {"roller", 174, 8, 5, 2, {{P_KICK, "X.........x..x..X......x..x....."},
+                              {P_SNARE, "....X..g..g.X..g....X..g..g.X.g."},
+                              {P_CHAT, "x.xxx.xxx.xxx.xxx.xxx.xxx.xxx.xx"},
+                              {P_SHAKE, "..g...g...g...g...g...g...g...g."},
+                              {P_OHAT, "..............o...............o."}}},
+    {"techstep", 172, 0, 0, 2, {{P_KICK, "X..x......x.....X..x......x.x..."},
+                                {P_SNR2, "....X.......X.......X.......X..."},
+                                {P_CHAT9, "..x...x...x...x...x...x...x...x."},
+                                {P_RIM, ".......x.......*.......x.......*"},
+                                {P_TOM, "..............................*."}}},
+    {"liquid", 172, 12, 10, 2, {{P_KICK, "X.........x.....X......x..x....."},
+                                {P_SNARE, "....X..g...gX...+...X..g...gX..."},
+                                {P_RIDE, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
+                                {P_SHAKE, "xgxgxgxgxgxgxgxgxgxgxgxgxgxgxgxg"},
+                                {P_CONGA, "......*.......*.......*.......*."}}},
+    {"dnb half time", 172, 0, 5, 2, {{P_KICK, "X.....x.......x.X.....x........."},
+                                     {P_SNARE, "........X......g........X..g...."},
+                                     {P_CHAT9, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
+                                     {P_OHAT, "......o...............o........."},
+                                     {P_TOM, "............................*.x."}}},
+    {"jump up", 175, 0, 0, 2, {{P_KICK, "X.........x.....X.......x.x....."},
+                               {P_KICK2, "x...............x...........o..."},
+                               {P_SNARE, "....X.......X.......X.......X..."},
+                               {P_CLAP, "....o.......o.......o.......o..."},
+                               {P_CHAT9, "..x...x...x...x...x...x...x...x."}}},
+    {"minimal", 170, 5, 5, 2, {{P_KICK, "X.........x.....X..............."},
+                               {P_SNR2, "....X.......X.......X.......X..."},
+                               {P_CHAT9, "..x.......x.......x.......x....."},
+                               {P_RIM, "...........*...........*.......*"}}},
+    {"darkstep", 174, 5, 10, 2, {{P_KICK, "X.x.....x.x..x..X.x.......x.x..."},
+                                 {P_SNARE, "....X..g...gX.g.....X.g..g..X.gg"},
+                                 {P_CHAT, "xgxgxgxgxgxgxgxgxgxgxgxgxgxgxgxg"},
+                                 {P_TOM, "..............*...............*."},
+                                 {P_RIM8, ".......*.......*.......*.......*"}}},
 };
 const int kStyleBrokenBeat = 12;
 const int kStyleDeep = 15;  // pad 16 (tests and renders)
+const int kStyleJungle = 16, kStyleTwoStep = 24;  // bank 2, pads 1 and 9
 
 const uint8_t kVelAccent = 124, kVelHit = 100, kVelGhost = 45, kVelGhostPad = 90;
 
@@ -284,7 +393,7 @@ inline void style_bar_mode(int g, int b, int mode, bool vary, uint32_t h, uint8_
     const int pb = b % s.bars;
     for (int i = 0; i < kMaxParts; i++) {
         const StylePart &p = s.part[i];
-        if (!p.steps) continue;
+        if (!p.steps[0]) continue;
         for (int st = 0; st < kStepsPerBar; st++) {
             const uint32_t r = hash32(h, (uint32_t)((i * 2 + pb) * kStepsPerBar + st)) % 6u;
             const bool keep = mode == SB_ALL || (mode == SB_DRAW && (!vary || r < 3));  // p 1/2
@@ -373,7 +482,7 @@ inline void loop_bar(int g, int b, bool vary, uint32_t hv, uint32_t hb,
     memset(cls, 0, kNumPads * kStepsPerBar);
     int hat = -1, perc = -1, back = P_SNARE, most = 0;
     for (int i = kMaxParts - 1; i >= 0; i--) {  // backwards: the first back and perc parts win
-        if (!s.part[i].steps) continue;
+        if (!s.part[i].steps[0]) continue;
         const int p = s.part[i].pad, role = pad_role(p);
         if (role == R_BACK) back = p;
         if (role == R_PERC) perc = p;
@@ -575,6 +684,7 @@ struct Groove {
     uint32_t seed;
     uint32_t gen_count;   // styles drawn, to vary the variations
     int style;            // the style the drums were last written from, -1 none
+    uint8_t kit_bank;     // the kit: style_bank of the last style written or recalled (0 at first)
     uint8_t sounding[128];// notes on in the synth because of the loop (count)
     // The BEAT page (pot mode 4) and the PERFORM pads (pad mode 2)
     float density;        // 0..1; 1/2 plays the strokes as drawn (see plays)
@@ -611,6 +721,7 @@ struct Groove {
         seed = 0x6E1D2B3Au;
         gen_count = 0;
         style = -1;
+        kit_bank = 0;
         for (int i = 0; i < 128; i++) sounding[i] = 0;
         density = 0.5f;
         density_hold = -1.0f;
@@ -798,6 +909,7 @@ struct Groove {
             drunk = kStyles[g].drunk / 127.0f;
         }
         style = g;
+        kit_bank = (uint8_t)style_bank(g);
         resync();
     }
 
@@ -943,11 +1055,13 @@ struct Groove {
         memcpy(loop.ev, s.ev, (size_t)s.n * sizeof(Ev));
         loop.n = s.n;
         style = s.style;
+        if (s.style >= 0) kit_bank = (uint8_t)style_bank(s.style);  // a scene plays the kit of its style
         release_loop_notes(out);
         resync();
     }
     void tick(BlockOut &out) {
         out.clear();
+        out.kit = kit_bank;
         if (!clock.running) { prog.idle(); return; }
         const uint32_t t0 = clock.now();
         clock.pos += clock.inc;

@@ -160,7 +160,7 @@
 \sect[padc!80!black]{Pads: three modes}
 \begin{ctl}
 Drum mode & the 16 drums; harder is louder; press past 3/4 of the pressure to roll 16ths. \\
-+ \TR{STYLE} held & the 16 styles (grey names), page 3. \\
++ \TR{STYLE} held & the 16 styles, page 3; + \DR{ERASE} too: bank 2. \\
 + \DR{ERASE} held & that drum's hits leave the loop. \\
 PATCH mode & Shift + bottom pad 5: top row loads patch 1--8, bottom row patch 9--16. \\
 \PF{PERFORM} mode & Shift + bottom pad 6: performance pads, page 3. Shift + Drum pad: back to drums. \\
@@ -262,7 +262,7 @@ KICK, SNARE TUNE & \(\pm\)1 octave. \quad \textbf{HAT DECAY} full: as recorded; 
 \toprule
 pad & style & BPM & sw. & dr. & sounds \\ \midrule
 1 & bruk & 126 & 54 & 0.12 & 909 hats, ghosts, conga \\
-2 & bruk rim & 124 & 55 & 0.16 & 808 rim, snap, shaker \\
+2 & bruk rim & 124 & 55 & 0.16 & 808 rim, clap, shaker \\
 3 & bruk stepper & 128 & 53 & 0.08 & clap, ghosts, open hats \\
 4 & bruk toms & 126 & 54 & 0.20 & toms, conga, ride \\
 5 & broken shuffle & 118 & 60 & 0.31 & 808 hats, shaker \\
@@ -285,6 +285,39 @@ pad & style & BPM & sw. & dr. & sounds \\ \midrule
 
 All broken beat: a kick that skips through the bar, the second backbeat moved off beat 4, ghost snares and rims,
 conga, shaker and ride layers, two-bar phrases. Written for this patch, not copied from records.
+
+\onipad{\end{blk}\nextblk\ipadnewpage\begin{blk}{146mm}}{} % on the iPad bank 2 overflowed the page: a block of its own there (2026-12-13)
+\sect[trc]{Bank 2: jungle and drum and bass \quad\textmd{\fontsize{8}{9}\selectfont hold STYLE and ERASE + pad; plays the second kit}}
+{\fontsize{8.2}{10}\selectfont
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}[t]{@{}r l r r r l@{}}
+\toprule
+pad & style & BPM & sw. & dr. & sounds \\ \midrule
+1 & jungle & 165 & 52 & 0.08 & chopped-break kick, snare \\
+2 & jungle roll & 166 & 53 & 0.12 & snare rolls, 16th hats \\
+3 & jungle ragga & 162 & 52 & 0.06 & sub kick, rim skank \\
+4 & jungle half & 164 & 52 & 0.08 & snare on 3, ride, chops \\
+5 & jungle dub & 160 & 52 & 0.12 & sub kick, rim, open hats \\
+6 & drumfunk & 168 & 54 & 0.20 & edited ghosts, chops \\
+7 & atmospheric & 166 & 52 & 0.08 & ride, soft break \\
+8 & jungle hard & 168 & 51 & 0.04 & clap on the snare, hats \\ \bottomrule
+\end{tabular}\hfill
+\begin{tabular}[t]{@{}r l r r r l@{}}
+\toprule
+pad & style & BPM & sw. & dr. & sounds \\ \midrule
+9 & \textbf{two-step} & 174 & 50 & 0 & kick on 1 and 3-and \\
+10 & roller & 174 & 52 & 0.04 & rolling ghosts, hats \\
+11 & techstep & 172 & 50 & 0 & 2nd snare, off-beat hats \\
+12 & liquid & 172 & 52 & 0.08 & ride, shaker, ghosts \\
+13 & dnb half time & 172 & 50 & 0.04 & snare on 3 \\
+14 & jump up & 175 & 50 & 0 & sub layer, clap \\
+15 & minimal & 170 & 51 & 0.04 & sparse, 2nd snare \\
+16 & darkstep & 174 & 51 & 0.08 & busy kicks, chops, toms \\ \bottomrule
+\end{tabular}}
+
+Pads 1--8 jungle (160--168 BPM), 9--16 drum and bass (170--175): the chopped-break figure, the two-step, rollers, half
+time, written for this patch. Hold both buttons right of the pads, then tap; the same pad again: a variation. A
+bank-1 style (STYLE alone) brings the first kit back; a scene keeps its style's kit. No style plays pad 11.
 
 \sect[trc]{The loop}
 Always 4 bars: the style's phrase in bars 1--2, bar 3 a little changed, bar 4 ending with a fill (a ghost roll, toms,
@@ -318,11 +351,14 @@ KILL & the group silent while held (the mute buttons latch instead). \\
 \end{ctl}
 
 \sect[drc]{The kit \quad\textmd{\fontsize{8}{9}\selectfont drum machines, dry (CC0, objects/kit\_bb)}}
-Bottom row: \DR{KICK}, \DR{SNARE}, \DR{GHOST} (a softer 909 snare), \DR{CLAP}, \DR{HAT}, \DR{OPEN HAT}, \DR{RIM},
-\DR{SHAKER}. Top row: \DR{808 KICK} (long), \DR{707 SNARE}, \DR{SNAP}, \DR{808 RIM}, \DR{909 HAT}, \DR{CONGA},
-\DR{TOM}, \DR{RIDE}. Fischer's TR-808 recordings and TR-8 recordings (\emph{MckSamplePacks}); closed hats cut the
-open hat. Groups for the faders: \DR{KICK} the kicks; \DR{SNARE} snares, ghost, clap, snap; \DR{HATS} hats, ride;
-\DR{PERC} rims, shaker, conga, tom. Your own kit: \texttt{/kit/NN\_name.wav} on the card, NN = 01--16 the pad (any WAV).
+Bottom row: \DR{KICK}, \DR{SNARE}, \DR{GHOST} (a softer 909 snare), \DR{CLAP}, \DR{HAT}, \DR{OPEN HAT}, \DR{RIM}
+(the 808's, as pad 12), \DR{SHAKER}. Top row: \DR{808 KICK} (long), \DR{707 SNARE}, \DR{SNAP} (no style plays it: room
+for a sound of your own), \DR{808 RIM}, \DR{909 HAT}, \DR{CONGA}, \DR{TOM}, \DR{RIDE}. Fischer's TR-808 recordings and
+TR-8 recordings (\emph{MckSamplePacks}); closed hats cut the open hat. Groups for the faders: \DR{KICK} the kicks;
+\DR{SNARE} snares, ghost, clap; \DR{HATS} hats, ride; \DR{PERC} rims, snap, shaker, conga, tom. \textbf{Your own
+sounds:} \texttt{/mykit/NN\_name.wav} on the card (8.3 names, any WAV) replaces pad NN. \textbf{The second kit} (bank 2):
+\texttt{/kit2/NN\_name.wav}, your own sounds, same pad roles and groups; a pad without a file plays this kit's. Uploads rewrite \texttt{/kit},
+never \texttt{/mykit} or \texttt{/kit2}.
 \end{blk}
 
 %=========================================================================== 4

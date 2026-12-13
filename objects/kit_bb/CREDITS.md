@@ -13,7 +13,7 @@ no attribution is required, but here it is.
 | 04_clap | 808 hand clap (Roland TR-808, Michael Fischer's recordings) | sounds-tr808-fischer (TidalCycles): `cp8/CP.WAV` |
 | 05_chat | 808 closed hi-hat | sounds-tr808-fischer: `ch8/CH.WAV` |
 | 06_ohat | 808 open hi-hat, decay 5 | sounds-tr808-fischer: `oh8/OH50.WAV` |
-| 07_rim | 909 rim shot | MckSamplePacks: `TR8/PERC/009_909_Rim_Shot.wav` |
+| 07_rim | 808 rim shot, as 12_rim8 (the 909 rim shot until 2026-12-13: Nuno chose the 808 for the styles that play pad 7) | sounds-tr808-fischer: `rs8/RS.WAV` |
 | 08_shake | 727 cabasa | MckSamplePacks: `TR8/PERC/028_727_Cabasa.wav` |
 | 09_kick2 | 808 bass drum, tone 2.5, decay 7.5 (long) | sounds-tr808-fischer: `bd8/BD2575.WAV` |
 | 10_snr2 | 707 snare | MckSamplePacks: `TR8/SD/008_707_Snare_Dum_1.wav` |

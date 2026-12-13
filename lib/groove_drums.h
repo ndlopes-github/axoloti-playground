@@ -35,21 +35,35 @@ static const PadInfo kPads[kNumPads] = {
     {G_HATS, 0.3f, B_HAT},     {G_PERC, -0.35f, B_TOM},   {G_PERC, -0.15f, B_TOM},   {G_HATS, 0.3f, B_OHAT},
 };
 
+// Two kits of 16 pads (2026-12-13): slots 0-15 the first, which the
+// patch uploads to /kit (/mykit overrides a pad); 16-31 the second, which
+// bank-2 styles play, only from /kit2 on the card (sounds of your own:
+// no upload writes there). A second-kit pad with no file plays the first
+// kit's (kit_slot).
+const int kKitPads = 2 * kNumPads;
 struct Kit {
-    GrainSource slot[kNumPads][2];
-    volatile uint8_t cur[kNumPads];   // the slot in use
-    volatile bool from_file[kNumPads];
+    GrainSource slot[kKitPads][2];
+    volatile uint8_t cur[kKitPads];   // the slot in use
+    volatile bool from_file[kKitPads];
     GrainSource builtin[NUM_BUILTIN];
-    char name[kNumPads][13];
+    char name[kKitPads][13];
     volatile int32_t state;           // BANK_IDLE / LOADING / DONE (grains_bank.h's)
     volatile bool go;
     int32_t status, found, loaded, failed;
+    int32_t own;                      // of loaded: from /mykit (kOwnKitDir)
+    int32_t second;                   // second-kit pads loaded from /kit2 (kKit2Dir)
     uint32_t bytes, ms;
 };
 static Kit g_kit;
 inline Kit &kit() { return g_kit; }
 
 inline GrainSource kit_source(const Kit &k, int pad) { return k.slot[pad][k.cur[pad]]; }
+// The slot pad (0..15) of kit bank (0, 1) plays: the second kit's when it
+// has a file there, else the first kit's. from_file is set after the
+// publish, so a strike meanwhile reads the first kit's, also valid.
+inline int kit_slot(const Kit &k, int bank, int pad) {
+    return bank && k.from_file[kNumPads + pad] ? kNumPads + pad : pad;
+}
 
 inline void kit_publish(Kit &k, int pad, const GrainSource &s) {
     const uint8_t next = (uint8_t)(k.cur[pad] ^ 1u);
@@ -144,8 +158,8 @@ inline void kit_init(Kit &k, int16_t *mem) {
         k.builtin[b].len = builtin_len(b);
         mem += (builtin_len(b) + 1) & ~1;
     }
-    for (int p = 0; p < kNumPads; p++) {
-        k.slot[p][0] = k.builtin[kPads[p].builtin];
+    for (int p = 0; p < kKitPads; p++) {
+        k.slot[p][0] = k.builtin[kPads[p % kNumPads].builtin];
         k.slot[p][1] = k.slot[p][0];
         k.cur[p] = 0;
         k.from_file[p] = false;
@@ -154,7 +168,7 @@ inline void kit_init(Kit &k, int16_t *mem) {
     k.state = 0;
     k.go = false;
     k.status = 0;
-    k.found = k.loaded = k.failed = 0;
+    k.found = k.loaded = k.failed = k.own = k.second = 0;
     k.bytes = k.ms = 0;
 }
 
@@ -220,12 +234,12 @@ struct Drums {
 
     // A hit restarts the pad's voice (the old one fades out). The closed
     // hats choke the open hat. rate: the pad's tune (1 = as recorded); dk:
-    // its decay factor per sample (1 = none).
-    void trigger(const Kit &k, int pad, int vel, float rate = 1.0f, float dk = 1.0f) {
+    // its decay factor per sample (1 = none); bank: the kit (kit_slot).
+    void trigger(const Kit &k, int pad, int vel, float rate = 1.0f, float dk = 1.0f, int bank = 0) {
         if (pad < 0 || pad >= kNumPads) return;
         if (pad == P_CHAT || pad == P_CHAT9) fade(P_OHAT, 1.0f / kChokeN);
         fade(pad, 1.0f / kDrumFadeN);
-        const GrainSource s = kit_source(k, pad);
+        const GrainSource s = kit_source(k, kit_slot(k, bank, pad));
         DrumVoice &d = v[pad];
         if (!s.data || s.len <= 0) return;
         const float g = vel_gain(vel) * (1.0f / 32768.0f);

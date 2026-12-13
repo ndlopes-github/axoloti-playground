@@ -1,7 +1,7 @@
 // groove_ctl.h: maps a Launchkey 49 MK3 (standalone mode) onto the groove
 // patch: a real-time looper of drums (pads) and chords (keys, a 4-voice
-// synth), with drums generated in 16 styles after apc-chord. This file is
-// the single source of truth for docs/groove_cheatsheet.tex.
+// synth), with drums generated in 32 styles (two banks) after apc-chord.
+// This file is the single source of truth for docs/groove_cheatsheet.tex.
 //
 //   keys          the synth (4 voices), played and recorded as played;
 //                 sustain pedal (CC 64) holds notes. While PROGRESSION is
@@ -11,10 +11,14 @@
 //   pads          the 16 drums, velocity; pressing harder rolls the pad in
 //                 16ths. Bottom row = kit pads 1-8, top row = 9-16.
 //                 Hold the upper button right of the pads (CC 104) + pad: write drums in
-//                 style 1-16 (all broken beat since 2026-12-03: 1-4 bruk,
+//                 style 1-16 of bank 1 (all broken beat since 2026-12-03: 1-4 bruk,
 //                 5-8 swung, 9-12 percussion, half time, four to the floor,
 //                 13-15 the first set, 16 deep; it sets tempo, swing and drunk too;
-//                 the same pad again: a variation). Hold the lower button right of the pads
+//                 the same pad again: a variation). Hold both buttons right
+//                 of the pads + pad: style 1-16 of bank 2 (2026-12-13: 1-8
+//                 jungle, 9-16 drum and bass), which plays the second kit
+//                 (/kit2 on the card, pad by pad, else the first kit's
+//                 pad); a bank-1 style brings the first kit back. Hold the lower button right of the pads
 //                 (CC 105) + pad: erase that pad's hits;
 //                 + Record: clear the whole loop; + a key: clear the chords.
 //   transport     Play, Stop, Record (overdub; first take starts the loop),
@@ -528,11 +532,12 @@ struct GrooveCtl {
         if (d < 0) return;
         if (is_pressure) { pressure[d] = v; return; }
         if (v == 0) { pressure[d] = 0; return; }  // release
-        if (mod_style) {
-            const bool vary = g.style == d;
-            g.generate(d, vary);
+        if (mod_style) {  // with ERASE held too: bank 2 (2026-12-13), checked before ERASE alone
+            const int s = mod_erase ? kStylesPerBank + d : d;
+            const bool vary = g.style == s;
+            g.generate(s, vary);
             style_knobs();
-            push_event(GEV_STYLE, (uint8_t)d, vary, 0);
+            push_event(GEV_STYLE, (uint8_t)s, vary, 0);
             return;
         }
         if (mod_erase) {
@@ -625,6 +630,7 @@ struct GrooveCtl {
         }
         rolls(b.out);
         fills(b.out);
+        b.out.kit = g.kit_bank;  // after the MIDI: a style picked in this block sets its kit
 
         const uint8_t *s = knob[GV_SYNTH], *x = knob[GV_GROOVE];
         SynthParams &sp = b.synth;
@@ -698,7 +704,7 @@ struct GrooveCtl {
 inline void groove_drums_block(Drums &d, const GrooveBus &b, float *dl, float *dr, float *sl, float *sr) {
     for (int i = 0; i < b.out.nd; i++) {
         const int p = b.out.dpad[i], gr = kPads[p % kNumPads].group;
-        d.trigger(kit(), p, b.out.dvel[i], b.drum_rate[gr], b.drum_dk[gr]);
+        d.trigger(kit(), p, b.out.dvel[i], b.drum_rate[gr], b.drum_dk[gr], b.out.kit);
     }
     d.render(b.group_gain, b.drum_send, dl, dr, sl, sr);
 }

@@ -1049,7 +1049,7 @@ papers) as they are.
   ignoring COLOUR, the loop's notes always as recorded.
 
 - groove's broken deep, progressions 9-11 and WANDER soft (2026-12-13,
-  Nuno's request; committed, not pushed): style pad 16 "broken deep" replaces
+  Nuno's request; pushed): style pad 16 "broken deep" replaces
   "broken swing" (Nuno's choice; 112 BPM, swing 45, drunk 30; the tempo
   is a guess Nuno accepted); PROGRESSION 9 IV-I-IV-Vsus, 10
   IV-iii-III-vi, 11 I-IV-iii-iv and WANDER soft (major, a sus V 3 times
@@ -1062,6 +1062,35 @@ papers) as they are.
   (384 B), atexit 0; DSP not measured (no hot code changed). Nuno
   re-uploads groove from a freshly started patcher (axo cache) and judges
   them by ear.
+
+- groove's own sounds and bank 2 (2026-12-13, Nuno's requests; pushed
+  committed): `/mykit/NN_name.wav` on the card overrides first-kit pad NN
+  (Nuno's own samples: their licences are unknown, so they never enter the
+  repo, whose kit stays CC0); no style plays pad 11 (the snap layer of bruk
+  rim moved to the clap; tested over 50 variations of every style), room
+  for one. Pad 7 is now the 808 rim (Fischer rs8, as pad 12; Nuno chose
+  it). A second bank of 16 styles (jungle 1-8 at 160-168 BPM, drum and
+  bass 9-16 at 170-175; both buttons right of the pads held + a pad, either
+  pressed first) plays a second kit, `/kit2/NN_name.wav`, pad by pad, else
+  the first kit's pad (`kit_slot`); a scene keeps its style's kit
+  (`Groove::kit_bank`, into each block's BlockOut after the MIDI). Uploads
+  write neither folder. The style table moved to SRAM3 (`.sram3.styles`,
+  char arrays: a pointer to a literal leaves the literal in SRAM1): offline
+  board build SRAM1 44,120 -> 40,384 B (89.63 %), SRAM3 image 8,285 ->
+  15,980 B (the table 7,232 B), CCM 44,512 -> 45,148 B (88.17 %), atexit
+  0; the loader's body in SRAM3 too. Bank 1 bit-identical: all 35 demos and
+  peaks.js unchanged by the move. DSP not measured (per strike one load and
+  a branch more). The kit files themselves stay off the repo: a private
+  script outside it builds Nuno's second kit (levels as make_kit.sh's, -3.5
+  dB more to sit level with bank 1: rms 0.086 -> 0.057). Offline build
+  method: the patcher's makefile on its own generated .cpp, axoloti_home,
+  axoloti_firmware and axoloti_libraries set, FWOPTIONDEF=FW_NORMAL (empty
+  gives a bare -D that eats the next -I); it rebuilt the uploaded
+  patch.bin byte for byte. Nuno uploaded groove (2026-12-13 23:37; the
+  patcher reported the same CCM, SRAM1 and SRAM3 bytes as the offline
+  build). To do: Nuno copies /mykit and /kit2 to the card,
+  plays the new upload and
+  judges the jungle styles and the kit by ear.
 
 - After the tours' fixes (2026-12-05, evening): Nuno uploaded all 16 from
   a freshly started patcher (23:38-23:45, quartet also as Startup; groove

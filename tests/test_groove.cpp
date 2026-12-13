@@ -86,8 +86,8 @@ static void test_generator() {
              st.drunk <= 127;
         int parts = 0;
         for (int i = 0; i < kMaxParts; i++) {
-            const char *p = st.part[i].steps;
-            if (!p) continue;
+            const char *p = st.part[i].steps;  // an array since 2026-12-13: "" unused
+            if (!p[0]) continue;
             parts++;
             int n = 0;
             for (; p[n]; n++) ok = ok && std::strchr("XxgOoq*+.", p[n]) != nullptr;
@@ -95,6 +95,23 @@ static void test_generator() {
         }
         ok = ok && parts >= 3 && is_kick(st.part[0].pad);
         if (!ok) { std::printf("FAIL: style %d (%s) malformed\n", s, st.name); failures++; ok = true; }
+    }
+    // Pad 11 (P_SNAP) is free for an own sound in /mykit (2026-12-13): no
+    // style writes it, and no generated loop plays it (every style, as
+    // written and in 50 variations each, all four bars, every rank).
+    {
+        bool none = true;
+        for (int s = 0; s < kNumStyles; s++)
+            for (int i = 0; i < kMaxParts; i++) none = none && !(kStyles[s].part[i].steps[0] && kStyles[s].part[i].pad == P_SNAP);
+        static Groove gs;
+        gs.init();
+        int strokes = 0;
+        for (int s = 0; s < kNumStyles; s++)
+            for (int v = 0; v <= 50; v++) {
+                gs.generate(s, v > 0);
+                for (int i = 0; i < gs.loop.n; i++) strokes += gs.loop.ev[i].type == EV_DRUM && gs.loop.ev[i].a == P_SNAP;
+            }
+        CHECK(none && strokes == 0, "pad 11 free: no style part %d, %d generated strokes", none, strokes);
     }
     // Written broken beat, both bars of its phrase: the fixed strokes on
     // their pads; a ghost on the snare goes to the ghost pad; '*' absent.
@@ -1792,6 +1809,106 @@ static void test_saved_presets() {
     pstest::absent();
 }
 
+// Bank 2 (2026-12-13): both buttons right of the pads + a pad write a
+// bank-2 style (either button first), which sets its tempo and the second
+// kit; the same pad again is a variation; the STYLE button alone goes back
+// to bank 1 and the first kit; a scene keeps its style's kit. The drums
+// play the second kit's pad when /kit2 gave it, else the first kit's.
+static void test_bank2() {
+    // The table: bank 1 at broken-beat tempi, bank 2 at jungle and drum
+    // and bass tempi, the names unique and inside their arrays.
+    bool tempi = true, names = true;
+    for (int s = 0; s < kNumStyles; s++) {
+        const int bpm = kStyles[s].bpm;
+        tempi = tempi && (style_bank(s) ? bpm >= 160 && bpm <= 175 : bpm >= 112 && bpm <= 130);
+        names = names && std::strlen(kStyles[s].name) > 0 && std::strlen(kStyles[s].name) < (size_t)kStyleName;
+        for (int t = 0; t < s; t++) names = names && std::strcmp(kStyles[s].name, kStyles[t].name) != 0;
+    }
+    CHECK(tempi && names, "style table: tempi %d, names %d", tempi, names);
+
+    static GrooveCtl c;
+    c.init();
+    GrooveBus &b = gbus_groove();
+    c.tick();
+    CHECK(c.g.kit_bank == 0 && b.out.kit == 0, "power-on: the first kit");
+    c.midi(0xBF, 104, 127); c.midi(0xBF, 105, 127);  // STYLE, then ERASE
+    c.midi(0x99, 36, 100);                           // bottom-left pad: bank 2 style 1
+    c.midi(0xBF, 105, 0); c.midi(0xBF, 104, 0);
+    c.tick();
+    CHECK(c.g.style == kStyleJungle && std::fabs(c.g.clock.bpm - 165.0f) < 1e-3f && c.g.loop.n > 60,
+          "both buttons + pad 1: style %d at %g BPM, %d events", c.g.style, c.g.clock.bpm, c.g.loop.n);
+    CHECK(c.g.kit_bank == 1 && b.out.kit == 1 && b.out.nd == 0, "bank 2: the second kit (%d %d), no sound (%d)",
+          c.g.kit_bank, b.out.kit, b.out.nd);
+    c.midi(0xBF, 105, 127); c.midi(0xBF, 104, 127);  // ERASE first this time
+    c.midi(0x99, 40, 100);                           // top-left pad: bank 2 style 9
+    c.midi(0xBF, 104, 0); c.midi(0xBF, 105, 0);
+    c.tick();
+    bool kicks = false;
+    for (int i = 0; i < c.g.loop.n; i++) kicks = kicks || (c.g.loop.ev[i].type == EV_DRUM && c.g.loop.ev[i].a == P_KICK2);
+    CHECK(c.g.style == kStyleTwoStep && std::fabs(c.g.clock.bpm - 174.0f) < 1e-3f && !kicks,
+          "ERASE first, then STYLE + pad 9: style %d at %g BPM, nothing erased instead", c.g.style, c.g.clock.bpm);
+    static Ev before[kMaxEvents];
+    const int n0 = c.g.loop.n;
+    std::memcpy(before, c.g.loop.ev, sizeof(Ev) * (size_t)n0);
+    c.midi(0xBF, 104, 127); c.midi(0xBF, 105, 127); c.midi(0x99, 40, 100); c.midi(0xBF, 105, 0); c.midi(0xBF, 104, 0);
+    c.tick();
+    const bool same = c.g.loop.n == n0 && std::memcmp(before, c.g.loop.ev, sizeof(Ev) * (size_t)n0) == 0;
+    CHECK(c.g.style == kStyleTwoStep && !same && std::fabs(c.g.clock.bpm - 174.0f) < 1e-3f,
+          "the same pad again: a variation of style %d", c.g.style);
+    c.midi(0xBF, 104, 127); c.midi(0x99, 36, 100); c.midi(0xBF, 104, 0);  // STYLE alone: bank 1
+    c.tick();
+    CHECK(c.g.style == 0 && c.g.kit_bank == 0 && b.out.kit == 0, "STYLE alone + pad 1: bruk (%d), the first kit (%d)",
+          c.g.style, b.out.kit);
+
+    // Scenes keep their kit.
+    Groove &g = c.g;
+    BlockOut out;
+    out.clear();
+    g.generate(kStyleJungle, false);
+    g.scene_store(0);
+    g.generate(0, false);
+    CHECK(g.kit_bank == 0, "bank 1 style: the first kit");
+    g.clock.running = false;
+    CHECK(g.scene_recall(0, out) && g.style == kStyleJungle && g.kit_bank == 1, "scene recall: style %d, kit %d", g.style,
+          g.kit_bank);
+    g.tick(out);
+    CHECK(out.kit == 1, "the block carries the scene's kit");
+
+    // The drums: a second-kit pad with a file plays it, one without plays
+    // the first kit's, and bank 0 never reads the second kit.
+    static int16_t mem[200000];
+    static int16_t own[64];
+    Kit &k = kit();
+    kit_init(k, mem);
+    for (int i = 0; i < 64; i++) own[i] = (int16_t)(1000 + i);
+    const GrainSource s2 = {own, 64, 1.0f};
+    kit_publish(k, kNumPads + P_SNARE, s2);
+    k.from_file[kNumPads + P_SNARE] = true;
+    Drums d;
+    d.init();
+    d.trigger(k, P_SNARE, 100, 1.0f, 1.0f, 1);
+    CHECK(d.v[P_SNARE].data == own, "bank 2 snare: the second kit's file");
+    d.trigger(k, P_KICK, 100, 1.0f, 1.0f, 1);
+    CHECK(d.v[P_KICK].data == kit_source(k, P_KICK).data && d.v[P_KICK].data != 0, "bank 2 kick, no file: the first kit's");
+    d.trigger(k, P_SNARE, 100, 1.0f, 1.0f, 0);
+    CHECK(d.v[P_SNARE].data == kit_source(k, P_SNARE).data && d.v[P_SNARE].data != own, "bank 1 snare: the first kit's");
+    // Through the block function, as the patch: the bus's kit decides.
+    static GrooveBus bus;
+    bus = b;
+    bus.out.clear();
+    bus.out.drum(P_SNARE, 100);
+    bus.out.kit = 1;
+    for (int i = 0; i < NUM_DRUM_GROUPS; i++) { bus.drum_rate[i] = 1.0f; bus.drum_dk[i] = 1.0f; bus.group_gain[i] = 1.0f; }
+    float dl[kBlock], dr[kBlock], sl[kBlock], sr[kBlock];
+    Drums d2;
+    d2.init();
+    groove_drums_block(d2, bus, dl, dr, sl, sr);
+    float peak = 0.0f;
+    for (int i = 0; i < kBlock; i++) peak = std::max(peak, std::fabs(dl[i]) + std::fabs(dr[i]));
+    CHECK(d2.v[P_SNARE].data == own && peak > 0.0f, "groove_drums_block with kit 1: the second kit (peak %g)", peak);
+    kit_init(k, mem);  // as the other tests found it
+}
+
 int main() {
     test_clock();
     test_swing_drunk();
@@ -1817,6 +1934,7 @@ int main() {
     test_prog_clicks();
     test_no_steps();
     test_saved_presets();
+    test_bank2();
     if (failures) {
         std::printf("%d check(s) failed\n", failures);
         return 1;

@@ -39,7 +39,7 @@ pads=(
   "04_clap|$F8/cp8/CP.WAV|0.4|-3"
   "05_chat|$F8/ch8/CH.WAV|0.15|-8"
   "06_ohat|$F8/oh8/OH50.WAV|0.55|-9"
-  "07_rim|$MK/PERC/009_909_Rim_Shot.wav|0.12|-5"
+  "07_rim|$F8/rs8/RS.WAV|0.12|-5"
   "08_shake|$MK/PERC/028_727_Cabasa.wav|0.2|-11"
   "09_kick2|$F8/bd8/BD2575.WAV|1.45|-1"
   "10_snr2|$MK/SD/008_707_Snare_Dum_1.wav|0.3|-2"
