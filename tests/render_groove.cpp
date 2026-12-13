@@ -23,7 +23,7 @@
 // "jazz": the PROGRESSION page: four sections of two laps, each a
 // broken-beat style and a synth preset under a progression of 4-note
 // voicings (ii-V-I-VI over broken ride, i-iv-VII-III in F over broken
-// swing with a melody on the keys, IV-iii-ii-V in D pushed in fourths over
+// deep with a melody on the keys, IV-iii-ii-V in D pushed in fourths over
 // broken triplet, WANDER minor over broken dusty), one more setting in each
 // second lap.
 // Both print each scene's start, peak, rms and tests/click_metric.h's ratio.
@@ -220,7 +220,7 @@ static void script_jazz(Script &s, int preset) {
          "PROGRESSION 1 (ii-V-I-VI) in C over broken ride, a chord a bar, ninths, close; synth dark keys",
          "RHYTHM pushes, LENGTH short"},
         {15, 2, 2, 41, CH_BAR, CO_SEVENTHS, VO_DROP2,
-         "PROGRESSION 2 (i-iv-VII-III) in F (low F) over broken swing, sevenths, drop 2; synth soft pad",
+         "PROGRESSION 2 (i-iv-VII-III) in F (low F) over broken deep, sevenths, drop 2; synth soft pad",
          "a melody on the keys above the split"},
         {6, 7, 3, 38, CH_PUSHED, CO_NINTHS, VO_FOURTHS,
          "PROGRESSION 3 (IV-iii-ii-V) in D (low D) over broken triplet, pushed, fourths; synth reso sweep",

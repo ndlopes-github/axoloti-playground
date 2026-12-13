@@ -110,6 +110,26 @@ static void test_generator() {
     CHECK(grid[P_KICK][6] == 1 && grid[P_KICK][3] == 0 && grid[P_SNARE][11] == 2, "bar 2 is the phrase's second bar");
     style_bar(kStyleBrokenBeat, 2, false, 1, grid);
     CHECK(grid[P_KICK][3] == 1 && grid[P_SNARE][14] == 2, "bar 3 wraps to the phrase's first bar");
+    // broken deep (pad 16, 2026-12-13): 112 BPM, swing 45, drunk 30; the
+    // 808 kick on 1 of both bars; the clap on 2 and moved off 4 (bar 1 the
+    // "e" of 4, bar 2 the "a" of 3 right after a kick); the shaker rests on
+    // every beat.
+    {
+        const GrooveStyle &ds = kStyles[kStyleDeep];
+        CHECK(ds.bpm == 112 && ds.swing == 45 && ds.drunk == 30 && ds.bars == 2, "broken deep: 112 BPM, swing 45, drunk 30, 2 bars");
+        bool rests = true;
+        for (int b = 0; b < 2; b++) {
+            style_bar(kStyleDeep, b, false, 1, grid);
+            for (int st = 0; st < kStepsPerBar; st += 4) rests = rests && grid[P_SHAKE][st] == 0;
+        }
+        style_bar(kStyleDeep, 0, false, 1, grid);
+        CHECK(grid[P_KICK2][0] == 2 && grid[P_CLAP][4] == 2 && grid[P_CLAP][13] == 2 && grid[P_CLAP][12] == 0,
+              "broken deep bar 1: kick on 1, clap on 2 and the e of 4");
+        style_bar(kStyleDeep, 1, false, 1, grid);
+        CHECK(grid[P_KICK2][0] == 2 && grid[P_KICK2][10] == 1 && grid[P_CLAP][4] == 2 && grid[P_CLAP][11] == 2 &&
+                  grid[P_CLAP][12] == 0 && rests,
+              "broken deep bar 2: kick on 1 and the and of 3, clap on 2 and the a of 3; shaker off the beats (%d)", rests);
+    }
     // Variations of bruk (style 0, bar 1 of its phrase): fixed strokes always;
     // 'o' kept with p 1/2; '*' and '+' added with p 1/3 each (the '+' on the
     // snare as a ghost-pad stroke).
@@ -919,6 +939,10 @@ static void test_prog_theory() {
         {3, 0, CO_THIRTEENTHS, {9, 11, 4, 7}}, {3, 1, CO_NINTHS, {7, 11, 2, 6}}, {3, 2, CO_NINTHS, {5, 9, 0, 4}},  // Fmaj9#11 Em9 Dm9
         {4, 0, CO_NINTHS, {7, 10, 2, 5}}, {4, 2, CO_THIRTEENTHS, {5, 7, 11, 3}},                                    // Ebmaj9, Db9#11
         {4, 3, CO_NINTHS, {3, 7, 10, 2}},                                                                          // Cm9
+        // 9-11 (2026-12-13), spelled by hand: A E G B, E B D G, C F A E; A E G C, G D F# B, G# D F C, C G B E; Ab Eb G C
+        {9, 0, CO_THIRTEENTHS, {9, 4, 7, 11}}, {9, 1, CO_NINTHS, {4, 11, 2, 7}}, {9, 3, CO_THIRTEENTHS, {0, 5, 9, 4}},  // Fmaj9#11 Cmaj9 G13sus
+        {10, 0, CO_NINTHS, {9, 4, 7, 0}}, {10, 1, CO_NINTHS, {7, 2, 6, 11}}, {10, 2, CO_NINTHS, {8, 2, 5, 0}},      // Fmaj9 Em9 E7alt
+        {10, 3, CO_NINTHS, {0, 7, 11, 4}}, {11, 1, CO_NINTHS, {9, 4, 7, 0}}, {11, 3, CO_NINTHS, {8, 3, 7, 0}},      // Am9; Fmaj9 Fm9
     };
     for (const Want &w : want) {
         const ProgChord c = kProgs[w.prog - 1][w.slot];
@@ -1037,7 +1061,7 @@ static void test_prog_voicer() {
 // secondary dominants appear. Fixed progressions: at VARIATION 0 every
 // cycle the same; at 1, a substitute in about half the slots.
 static void test_prog_wander() {
-    for (int mode = 0; mode < 2; mode++) {
+    for (int mode = 0; mode < kWanderModes; mode++) {
         auto in_pool = [&](ProgChord c, int f, int chrom) {
             for (int i = 0; i < 3; i++)
                 if (prog_same(c, kWander[mode][f][chrom][i]) && (chrom || kWanderW[mode][f][i] > 0)) return true;
@@ -1072,7 +1096,7 @@ static void test_prog_wander() {
         CHECK(rep_ok && chrom > all / 5 && sec > 1000, "wander %d at VARIATION 1: %d of %d chromatic, %d secondary dominants", mode,
               chrom, all, sec);
         std::printf("info: wander %s: %zu different cycles of 2000 at VARIATION 0; at 1, %d of %d chords chromatic, %d secondary dominants\n",
-                    mode ? "minor" : "major", seen.size(), chrom, all, sec);
+                    mode == 0 ? "major" : mode == 1 ? "minor" : "soft", seen.size(), chrom, all, sec);
     }
     for (int p = 1; p <= kNumProgs; p++) {
         bool same = true;
@@ -1086,6 +1110,48 @@ static void test_prog_wander() {
         CHECK(same && std::fabs(subs / (double)slots - 0.5) < 0.05, "progression %d: VARIATION 0 same %d, at 1 %d of %d substituted",
               p, same, subs, slots);
     }
+}
+
+// Progression 11 and WANDER soft (2026-12-13), as groove_prog.h describes
+// them. 11's iii9 to iv9 (and at every colour): in close and drop 2
+// voicings, at every register, each voice moves up a semitone; two cycles,
+// the first from nothing, the second from the first's last chord. WANDER
+// soft at VARIATION 0: no altered or tritone dominant anywhere, and its
+// dominant a sus chord 3 times in 4 (the weights 3 : 1).
+static void test_prog_soft() {
+    int par = 0, cases = 0, par_sp = 0, par_fo = 0, cases_o = 0;
+    for (int vo = 0; vo < NUM_VOICINGS; vo++)
+        for (int co = 0; co < NUM_COLOURS; co++)
+            for (int centre = kProgCentreLo; centre <= kProgCentreLo + kProgCentreSpan; centre++) {
+                Voicing prev, v[kProgSlots];
+                prev.cnt = 0;
+                for (int cyc = 0; cyc < 2; cyc++) {
+                    for (int k = 0; k < kProgSlots; k++) {
+                        v[k] = prog_voice(kProgs[10][k], co, vo, centre, kProgTones, prev);
+                        prev = v[k];
+                    }
+                    bool p = v[3].cnt == v[2].cnt && v[2].cnt > 0;
+                    for (int i = 0; p && i < v[2].cnt; i++) p = v[3].n[i] == v[2].n[i] + 1;
+                    if (vo == VO_CLOSE || vo == VO_DROP2) { par += p; cases++; }
+                    else { (vo == VO_SPREAD ? par_sp : par_fo) += p; cases_o += vo == VO_SPREAD; }
+                }
+            }
+    CHECK(par == cases, "progression 11: iii to iv in parallel in %d of %d close and drop 2 voicings", par, cases);
+    std::printf("info: progression 11, iii to iv in parallel: close and drop 2 %d of %d, spread %d of %d, fourths %d of %d\n", par,
+                cases, par_sp, cases_o, par_fo, cases_o);
+    bool soft = true;
+    int sus = 0;
+    const int N = 4000;
+    for (uint32_t cy = 0; cy < (uint32_t)N; cy++) {
+        ProgChord c[kProgSlots];
+        prog_wander(PROG_WANDER_SOFT - PROG_WANDER_MAJ, 0.0f, cy, c);
+        for (int k = 0; k < kProgSlots; k++) soft = soft && c[k].q != Q_ALT && c[k].q != Q_DOMS11;
+        sus += c[3].q == Q_SUS && c[3].root == 7;
+    }
+    const double fs = sus / (double)N;  // binomial sd 0.007 at N 4000
+    CHECK(soft && std::fabs(fs - 0.75) < 0.03, "WANDER soft at VARIATION 0: no altered dominant %d, Vsus %.3f of the dominants (3/4)",
+          soft, fs);
+    std::printf("info: WANDER soft at VARIATION 0: Vsus %.3f of the dominants\n", fs);
 }
 
 // The engine on the loop's clock (no loop notes): the notes it sounds, and
@@ -1298,7 +1364,7 @@ static void test_prog_melody() {
     c.tick();
     CHECK(b.out.nn == 1 && b.out.nnote[0] == 40, "PROGRESSION off: a low key plays");
     c.midi(0x80, 40, 0);
-    c.knob[GV_PROG][PK_PROG] = 20;  // PROGRESSION zone 1 (set: a first turn only anchors the pickup)
+    c.knob[GV_PROG][PK_PROG] = (uint8_t)((128 + 64) / NUM_PROG_ZONES);  // PROGRESSION zone 1's centre (set: a first turn only anchors the pickup)
     c.tick();
     CHECK(b.out.nn == 1 && b.out.ntype[0] == EV_OFF && c.g.prog.set.prog == 1, "zone 1: progression 1 (%d)", c.g.prog.set.prog);
     c.midi(0xBF, 117, 127);  // Record: the loop starts
@@ -1334,7 +1400,8 @@ static void test_prog_clicks() {
     c.midi(0xB0, 16, 127);                                                   // SUB off
     c.knob[GV_SYNTH][SK_CUTOFF] = 127;
     uint8_t *pk = c.knob[GV_PROG];
-    pk[PK_PROG] = 117; pk[PK_CHANGES] = 127; pk[PK_VARIATION] = 127; pk[PK_VOICING] = 70;
+    pk[PK_PROG] = (uint8_t)((128 * PROG_WANDER_MIN + 64) / NUM_PROG_ZONES);  // WANDER minor
+    pk[PK_CHANGES] = 127; pk[PK_VARIATION] = 127; pk[PK_VOICING] = 70;
     c.midi(0xBF, 115, 127);
     std::vector<float> y;
     float mono[kBlock], l[kBlock], r[kBlock], ssl[kBlock], ssr[kBlock];
@@ -1744,6 +1811,7 @@ int main() {
     test_prog_theory();
     test_prog_voicer();
     test_prog_wander();
+    test_prog_soft();
     test_prog_timing();
     test_prog_melody();
     test_prog_clicks();

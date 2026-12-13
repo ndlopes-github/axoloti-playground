@@ -4,7 +4,7 @@
 % lib/groove_synth.h, lib/groove_drums.h and objects/kit_bb/CREDITS.md.
 \documentclass{article}
 \newcommand{\sheetname}{groove}
-\newcommand{\sheetdate}{v3 \textperiodcentered{} 2026-12-07}
+\newcommand{\sheetdate}{v4 \textperiodcentered{} 2026-12-13}
 \newcommand{\sheetpages}{4}
 \input{sheet_layout}% A4 landscape, or the iPad page: make cheatsheet
 \usepackage[T1]{fontenc}
@@ -106,7 +106,7 @@
   % pads: kit pad (the style while STYLE is held)
   \pad{0}{1}{\DR{808 KICK}\st{broken ride}}  \pad{1}{1}{\DR{707 SNARE}\st{broken congas}}  \pad{2}{1}{\DR{SNAP}\st{broken half time}}
   \pad{3}{1}{\DR{808 RIM}\st{broken house}} \pad{4}{1}{\DR{909 HAT}\st{\textbf{broken beat}}} \pad{5}{1}{\DR{CONGA}\st{broken clap}}
-  \pad{6}{1}{\DR{TOM}\st{broken 3-3-2}} \pad{7}{1}{\DR{RIDE}\st{broken swing}}
+  \pad{6}{1}{\DR{TOM}\st{broken 3-3-2}} \pad{7}{1}{\DR{RIDE}\st{broken deep}}
   \pad{0}{0}{\DR{KICK}\st{bruk}} \pad{1}{0}{\DR{SNARE}\st{bruk rim}} \pad{2}{0}{\DR{GHOST}\st{bruk stepper}}
   \pad{3}{0}{\DR{CLAP}\st{bruk toms}} \pad{4}{0}{\DR{HAT}\st{broken shuffle}} \pad{5}{0}{\DR{OPEN HAT}\st{broken drag}}
   \pad{6}{0}{\DR{RIM}\st{broken triplet}} \pad{7}{0}{\DR{SHAKER}\st{broken dusty}}
@@ -203,8 +203,8 @@ SHAPE \(\blacktriangleright\) & how far the LFO moves the wave's shape, 0 -- 3: 
 \begin{blk}{134mm}
 \sect[ckc]{2 \quad PROGRESSION \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 6: chords played for you, on the loop's clock}}
 \begin{ctl}
-PROGRESSION & off (left), one of 8 progressions of 4 chords, then \textbf{WANDER} major and minor: a new progression each
-  cycle, chord by chord from the harmonic functions (tonic, subdominant, dominant). \\
+PROGRESSION & 15 equal steps: off (left), progressions 1 -- 11 of 4 chords (below), then \textbf{WANDER} major, minor and soft: a new progression each
+  cycle, chord by chord from the harmonic functions (tonic, subdominant, dominant); soft has soft cadences (a sus V, the minor iv), as 9 -- 11. \\
 CHANGES & a chord every 2 bars, every bar, every bar pushed (an 8th early), 2 a bar. \\
 COLOUR & triads, sevenths, ninths, thirteenths (ninths and thirteenths without the root). \\
 VOICING & close, drop 2, spread (the root low), fourths. Each chord moves as little as it can from the last. \\
@@ -220,7 +220,8 @@ The keys & while PROGRESSION is on, the lowest octave (the 12 keys below MIDI 48
 {\fontsize{8}{9.6}\selectfont
 \mbox{\textbf{1}~ii\,--\,V\,--\,I\,--\,VI} \quad \mbox{\textbf{2}~i\,--\,iv\,--\,\(\flat\)VII\,--\,\(\flat\)III} \quad \mbox{\textbf{3}~IV\,--\,iii\,--\,ii\,--\,V}
 \quad \mbox{\textbf{4}~\(\flat\)III\,--\,ii\,--\,\(\flat\)II\,--\,i} \quad \mbox{\textbf{5}~I\,--\,vi\,--\,ii\,--\,V} \quad \mbox{\textbf{6}~iii\,--\,VI\,--\,ii\,--\,V}
-\quad \mbox{\textbf{7}~ii\textsuperscript{\o}\,--\,V\,--\,i} \quad \mbox{\textbf{8}~i\,--\,IV}\par
+\quad \mbox{\textbf{7}~ii\textsuperscript{\o}\,--\,V\,--\,i} \quad \mbox{\textbf{8}~i\,--\,IV} \quad \mbox{\textbf{9}~IV\,--\,I\,--\,IV\,--\,V\textsuperscript{sus}}
+\quad \mbox{\textbf{10}~IV\,--\,iii\,--\,III\,--\,vi} \quad \mbox{\textbf{11}~I\,--\,IV\,--\,iii\,--\,iv}\par
 PROGRESSION, CHANGES and the key change at the next bar line, the other knobs at the next chord or 8th. Off: the loop
 plays as before.\par}
 \end{blk}
@@ -279,7 +280,7 @@ pad & style & BPM & sw. & dr. & sounds \\ \midrule
 13 & \textbf{broken beat} & 120 & 54 & 0.16 & late snare, conga \\
 14 & broken clap & 124 & 56 & 0.08 & clap, rim, tom \\
 15 & broken 3-3-2 & 118 & 58 & 0.24 & hats 3+3+3+3+2+2 \\
-16 & broken swing & 112 & 60 & 0.24 & 808 kick, clap, shaker \\ \bottomrule
+16 & broken deep & 112 & 59 & 0.24 & 808 kick, clap, shaker, conga \\ \bottomrule
 \end{tabular}}
 
 All broken beat: a kick that skips through the bar, the second backbeat moved off beat 4, ghost snares and rims,

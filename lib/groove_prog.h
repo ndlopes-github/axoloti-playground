@@ -4,9 +4,10 @@
 // reshaped the chords recorded in the loop). The patch plays a progression on
 // the synth, on the loop's clock:
 //
-//   PROGRESSION  off, one of 8 progressions (kProgs), or WANDER major or
-//                minor (Nuno: "wander"): a new progression every cycle, drawn
-//                by harmonic function (prog_wander). Off: groove as before.
+//   PROGRESSION  off, one of 11 progressions (kProgs), or WANDER major,
+//                minor or soft (Nuno: "wander"): a new progression every
+//                cycle, drawn by harmonic function (prog_wander). Off:
+//                groove as before.
 //   CHANGES      a chord every 2 bars, every bar, every bar pushed (an 8th
 //                early), 2 a bar. A cycle is 4 chords.
 //   COLOUR       triads, sevenths, ninths, thirteenths (kQTones)
@@ -72,9 +73,11 @@ enum { VO_CLOSE, VO_DROP2, VO_SPREAD, VO_FOURTHS, NUM_VOICINGS };
 // Chord qualities. MAJ7S11: lydian (its thirteenths are maj9#11); ALT: an
 // altered dominant; DOMS11: lydian dominant (a tritone substitute, 9#11).
 enum { Q_MAJ7, Q_MAJ7S11, Q_MIN7, Q_DOM7, Q_ALT, Q_DOMS11, Q_SUS, Q_HDIM, NUM_QUALITIES };
-const int kNumProgs = 8;
-// PROGRESSION's zones: 0 off, 1..8 kProgs, then WANDER major and minor.
-enum { PROG_OFF = 0, PROG_WANDER_MAJ = kNumProgs + 1, PROG_WANDER_MIN, NUM_PROG_ZONES };
+const int kNumProgs = 11;
+// PROGRESSION's zones: 0 off, 1..11 kProgs, then WANDER major, minor and
+// soft (the WANDER modes 0, 1, 2, in this order).
+enum { PROG_OFF = 0, PROG_WANDER_MAJ = kNumProgs + 1, PROG_WANDER_MIN, PROG_WANDER_SOFT, NUM_PROG_ZONES };
+const int kWanderModes = NUM_PROG_ZONES - PROG_WANDER_MAJ;
 
 // A chord: its root (a pitch class; in the tables, semitones above the
 // tonic), -1 for none, and its quality.
@@ -111,8 +114,14 @@ static const int8_t kQFourths[NUM_QUALITIES][kProgTones] PROG_TAB = {
     {15, 10, 6, 0},    // m7b5:    C Gb Bb Eb  (1 b5 b7 b3)
 };
 
-// The 8 progressions, in C (major or minor as each one is): the first four
+// The 11 progressions, in C (major or minor as each one is): the first four
 // are the jazz demo's (2026-12-04), shown here at NINTHS / THIRTEENTHS.
+// 9-11 (2026-12-13, Nuno's request) are major and soft: plagal motion, a sus
+// dominant instead of V7, the iii and its major III, the minor iv; 9 never
+// lands on I for long (Vsus goes back to IV), 10 lifts into the relative
+// minor, 11 slides up a semitone in parallel (iii9 to iv9: in close and
+// drop 2 voicings every voice moves up by one, at every colour and
+// register, tested; spread and fourths mostly) and sighs back to I.
 static const ProgChord kProgs[kNumProgs][kProgSlots] PROG_TAB = {
     {{2, Q_MIN7}, {7, Q_DOM7}, {0, Q_MAJ7}, {9, Q_ALT}},        // 1 ii-V-I-VI: Dm9 G13 Cmaj9 A7alt
     {{0, Q_MIN7}, {5, Q_MIN7}, {10, Q_DOM7}, {3, Q_MAJ7}},      // 2 i-iv-VII-III: Cm9 Fm9 Bb13 Ebmaj9
@@ -122,6 +131,9 @@ static const ProgChord kProgs[kNumProgs][kProgSlots] PROG_TAB = {
     {{4, Q_MIN7}, {9, Q_DOM7}, {2, Q_MIN7}, {7, Q_DOM7}},       // 6 iii-VI-ii-V: Em7 A7 Dm7 G7
     {{2, Q_HDIM}, {7, Q_ALT}, {0, Q_MIN7}, {0, Q_MIN7}},        // 7 minor ii-V-i: Dm7b5 G7alt Cm9 Cm9
     {{0, Q_MIN7}, {5, Q_DOM7}, {0, Q_MIN7}, {5, Q_DOM7}},       // 8 i-IV vamp: Cm9 F13 Cm9 F13
+    {{5, Q_MAJ7S11}, {0, Q_MAJ7}, {5, Q_MAJ7S11}, {7, Q_SUS}},  // 9 IV-I-IV-Vsus: Fmaj9#11 Cmaj9 Fmaj9#11 G13sus
+    {{5, Q_MAJ7}, {4, Q_MIN7}, {4, Q_ALT}, {9, Q_MIN7}},        // 10 IV-iii-III-vi: Fmaj9 Em9 E7alt Am9
+    {{0, Q_MAJ7}, {5, Q_MAJ7}, {4, Q_MIN7}, {5, Q_MIN7}},       // 11 I-IV-iii-iv: Cmaj9 Fmaj9 Em9 Fm9
 };
 
 // WANDER: each cycle is tonic - tonic or subdominant - subdominant -
@@ -130,9 +142,13 @@ static const ProgChord kProgs[kNumProgs][kProgSlots] PROG_TAB = {
 // / 2, from a chromatic pool (borrowed chords and tritone substitutes); then,
 // with probability VARIATION / 2 each, the 3rd and 2nd chords become the
 // dominant of the chord after them (secondary dominants). [mode: 0 major,
-// 1 minor][function][0 diatonic, 1 chromatic][3]
+// 1 minor, 2 soft][function][0 diatonic, 1 chromatic][3]
+// Soft (2026-12-13) is major with soft cadences, as progressions 9-11: at
+// VARIATION 0 its dominant is a sus chord (3 of 4) or a plain V9, never
+// altered; its chromatic chords are the borrowed ones (iv, bVII9, bIII,
+// bVI) and the III7 that leads to vi.
 enum { F_T, F_S, F_D, NUM_FUNCS };
-static const ProgChord kWander[2][NUM_FUNCS][2][3] PROG_TAB = {
+static const ProgChord kWander[kWanderModes][NUM_FUNCS][2][3] PROG_TAB = {
     {{{{0, Q_MAJ7}, {9, Q_MIN7}, {4, Q_MIN7}},          // T: I vi iii
       {{3, Q_MAJ7}, {8, Q_MAJ7S11}, {9, Q_DOM7}}},      //    bIII bVI VI7
      {{{2, Q_MIN7}, {5, Q_MAJ7S11}, {2, Q_MIN7}},       // S: ii IV
@@ -145,10 +161,17 @@ static const ProgChord kWander[2][NUM_FUNCS][2][3] PROG_TAB = {
       {{1, Q_MAJ7S11}, {8, Q_DOM7}, {2, Q_MIN7}}},      //    bII bVI7 ii
      {{{7, Q_ALT}, {10, Q_DOM7}, {7, Q_MIN7}},          // D: V7alt bVII7 v
       {{1, Q_DOMS11}, {7, Q_SUS}, {10, Q_SUS}}}},       //    bII7 Vsus bVIIsus
+    {{{{0, Q_MAJ7}, {4, Q_MIN7}, {9, Q_MIN7}},          // T: I iii vi
+      {{3, Q_MAJ7}, {4, Q_ALT}, {9, Q_DOM7}}},          //    bIII III7alt VI7
+     {{{5, Q_MAJ7S11}, {2, Q_MIN7}, {9, Q_MIN7}},       // S: IV ii vi
+      {{5, Q_MIN7}, {10, Q_DOM7}, {8, Q_MAJ7S11}}},     //    iv bVII9 bVI
+     {{{7, Q_SUS}, {7, Q_DOM7}, {7, Q_SUS}},            // D: Vsus V9
+      {{5, Q_MIN7}, {10, Q_DOM7}, {1, Q_DOMS11}}}},     //    iv bVII9 bII9#11
 };
-static const uint8_t kWanderW[2][NUM_FUNCS][3] PROG_TAB = {
+static const uint8_t kWanderW[kWanderModes][NUM_FUNCS][3] PROG_TAB = {
     {{3, 2, 1}, {3, 3, 0}, {3, 2, 1}},
     {{4, 2, 1}, {3, 2, 1}, {3, 2, 1}},
+    {{3, 2, 1}, {3, 2, 1}, {3, 1, 0}},
 };
 const uint32_t kProgSubSalt = 0x53554253u, kProgIISalt = 0x49495349u, kWanderSalt = 0x57414E44u,
                kWanderChromSalt = 0x4348524Fu, kWanderSecSalt = 0x53454344u, kWanderPickSalt = 0x5049434Bu;
@@ -179,7 +202,7 @@ FREAK_COLD inline ProgChord prog_sub(ProgChord c) {
     return s;
 }
 
-// A WANDER cycle (mode 0 major, 1 minor): a pure function of (mode, var, cycle).
+// A WANDER cycle (mode 0 major, 1 minor, 2 soft): a pure function of (mode, var, cycle).
 FREAK_COLD inline void prog_wander(int mode, float var, uint32_t cycle, ProgChord *c) {
     const uint32_t h = hash32(kWanderSalt ^ (uint32_t)mode, cycle);
     const int fn[kProgSlots] = {F_T, (h & 1u) ? F_T : F_S, F_S, F_D};
@@ -213,9 +236,9 @@ FREAK_COLD inline void prog_wander(int mode, float var, uint32_t cycle, ProgChor
 
 // Chord `slot` of cycle `cycle`, relative to the tonic.
 FREAK_COLD inline ProgChord prog_cycle_chord(int prog, float var, uint32_t cycle, int slot) {
-    if (prog == PROG_WANDER_MAJ || prog == PROG_WANDER_MIN) {
+    if (prog >= PROG_WANDER_MAJ) {
         ProgChord c[kProgSlots];
-        prog_wander(prog == PROG_WANDER_MIN, var, cycle, c);
+        prog_wander((prog - PROG_WANDER_MAJ) % kWanderModes, var, cycle, c);
         return c[slot];
     }
     const ProgChord c = kProgs[(prog - 1) % kNumProgs][slot];

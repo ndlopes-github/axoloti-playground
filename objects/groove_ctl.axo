@@ -77,7 +77,7 @@ if ((gc.ticks & 63) == 0) {
       case freak::EV_PAGE: LogTextMessage("groove: knob page %s", e.a == freak::GV_GROOVE ? "GROOVE" : e.a == freak::GV_BEAT ? "BEAT" : e.a == freak::GV_PROG ? "PROGRESSION" : "SYNTH"); break;
       case freak::GEV_PROG:
          if (e.a == freak::PROG_OFF) LogTextMessage("groove: progression off (at the next bar)");
-         else if (e.a >= freak::PROG_WANDER_MAJ) LogTextMessage("groove: progression wander %s (at the next bar)", e.a == freak::PROG_WANDER_MAJ ? "major" : "minor");
+         else if (e.a >= freak::PROG_WANDER_MAJ) LogTextMessage("groove: progression wander %s (at the next bar)", e.a == freak::PROG_WANDER_MAJ ? "major" : e.a == freak::PROG_WANDER_MIN ? "minor" : "soft");
          else LogTextMessage("groove: progression %d (at the next bar)", e.a);
          break;
       case freak::GEV_KEY: {

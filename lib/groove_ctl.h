@@ -13,7 +13,7 @@
 //                 Hold the upper button right of the pads (CC 104) + pad: write drums in
 //                 style 1-16 (all broken beat since 2026-12-03: 1-4 bruk,
 //                 5-8 swung, 9-12 percussion, half time, four to the floor,
-//                 13-16 the first set; it sets tempo, swing and drunk too;
+//                 13-15 the first set, 16 deep; it sets tempo, swing and drunk too;
 //                 the same pad again: a variation). Hold the lower button right of the pads
 //                 (CC 105) + pad: erase that pad's hits;
 //                 + Record: clear the whole loop; + a key: clear the chords.
@@ -104,8 +104,9 @@ const uint8_t kBeatCC0 = 81;
 // PROGRESSION page (pot mode 2, 2026-12-07; Nuno: "Instead use this pots to
 // make auto chord progressions and controlled them"; it replaced the CHORDS
 // page, which only reshaped recorded chords): see lib/groove_prog.h. Zones,
-// knob_zone: PROGRESSION 11 (off, 1-8, wander major, wander minor), CHANGES
-// 4, COLOUR 4, VOICING 4, RHYTHM 8 (held + kRhythms); REGISTER the centre
+// knob_zone: PROGRESSION 15 (off, 1-11, wander major, minor, soft; 11 zones
+// until 2026-12-13), CHANGES 4, COLOUR 4, VOICING 4, RHYTHM 8 (held +
+// kRhythms); REGISTER the centre
 // 48 + 24 v / 127 (rounded); VARIATION 0..1; LENGTH 1/64 .. 1 bar, 127
 // legato.
 enum { PK_PROG, PK_CHANGES, PK_COLOUR, PK_VOICING, PK_REGISTER, PK_RHYTHM, PK_VARIATION, PK_LENGTH };

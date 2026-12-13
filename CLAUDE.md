@@ -1048,6 +1048,21 @@ papers) as they are.
   the other 4-zone mappings, sus -> altered as its substitute, fourths
   ignoring COLOUR, the loop's notes always as recorded.
 
+- groove's broken deep, progressions 9-11 and WANDER soft (2026-12-13,
+  Nuno's request; committed, not pushed): style pad 16 "broken deep" replaces
+  "broken swing" (Nuno's choice; 112 BPM, swing 45, drunk 30; the tempo
+  is a guess Nuno accepted); PROGRESSION 9 IV-I-IV-Vsus, 10
+  IV-iii-III-vi, 11 I-IV-iii-iv and WANDER soft (major, a sus V 3 times
+  in 4, borrowed chords at VARIATION): the knob has 15 zones (11
+  before). Tests: hand-spelled chords, 11's parallel iii -> iv (close and
+  drop 2, every colour and register), soft's Vsus share, the style's
+  strokes; each failed on a mutation. Demos: only groove_tour and
+  groove_jazz changed (the rest byte-identical). Offline (board
+  unplugged): SRAM1 44,120 B (97.92 %, +78 B), tables in .sram3.prog
+  (384 B), atexit 0; DSP not measured (no hot code changed). Nuno
+  re-uploads groove from a freshly started patcher (axo cache) and judges
+  them by ear.
+
 - After the tours' fixes (2026-12-05, evening): Nuno uploaded all 16 from
   a freshly started patcher (23:38-23:45, quartet also as Startup; groove
   last, SRAM1 98.35 % as the offline build said). plate's

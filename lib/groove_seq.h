@@ -137,7 +137,8 @@ struct BlockOut {
 // "4hero, Bugz in the Attic, Mark de Clive-Lowe, Domu, Seiji, Dego and Kaidi
 // Tatham"; before, four each of funk, neo-soul, boom-bap and broken beat).
 // Pads 1-4 bruk (busy, displaced), 5-8 swung (laid back), 9-12 percussion,
-// half time and four to the floor, 13-16 the first broken-beat set. What
+// half time and four to the floor, 13-15 the first broken-beat set, 16
+// deep (2026-12-13, in place of the first set's "broken swing"). What
 // the scene's drums share: 114-130 BPM, a moderate 16th swing (MPC 54-60
 // %), a kick that skips through the bar, the second backbeat moved off
 // beat 4 (to the "a" of 3 or the "e"/"and" of 4), ghost snares and
@@ -234,13 +235,21 @@ static const GrooveStyle kStyles[kNumStyles] = {
                                      {P_CHAT, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."}}},
     {"broken 3-3-2", 118, 41, 30, 1, {{P_KICK, "X..x..x...x....."}, {P_SNARE, "....X......X...+"},
                                       {P_CHAT9, "XggXggXggXggXgXg"}, {P_CONGA, ".....*........x."}}},
-    {"broken swing", 112, 51, 30, 2, {{P_KICK2, "X.....x...x..x..X..x....x....x.."},
-                                      {P_CLAP, "....X.......X.......X........X.."},
-                                      {P_SNARE, "......g..g.............g..g...g."},
-                                      {P_SHAKE, "xgxgxgxgxgxgxgxgxgxgxgxgxgxgxgxg"},
-                                      {P_CONGA, ".x....x..x...x.....x......x..*.."}}},
+    // 16 (2026-12-13, in place of "broken swing", Nuno's choice): deep and
+    // laid back. Few kicks (1, the "and" of 2, the "a" of 3; then 1, the
+    // "a" of 1, the "and" of 3), the clap on 2 and moved off 4 in both bars
+    // (the "e" of 4, then the "a" of 3, a kick-clap pair), ghosts around
+    // it, a shaker that rests on the beats (the "and" played, "e" and "a"
+    // ghosted), congas in the gaps, an open hat on the last "and".
+    {"broken deep", 112, 45, 30, 2, {{P_KICK2, "X.....x....x....X..x......x...o."},
+                                     {P_CLAP, "....X........X......X......X...."},
+                                     {P_SNARE, ".......g.g.+...g..+....g.....g.+"},
+                                     {P_SHAKE, ".gxg.gxg.gxg.gxg.gxg.gxg.gxg.gxg"},
+                                     {P_OHAT, "..............o.......o.......x."},
+                                     {P_CONGA, "..x.....x.*...x..x....x.x....x.."}}},
 };
 const int kStyleBrokenBeat = 12;
+const int kStyleDeep = 15;  // pad 16 (tests and renders)
 
 const uint8_t kVelAccent = 124, kVelHit = 100, kVelGhost = 45, kVelGhostPad = 90;
 
