@@ -58,7 +58,7 @@ Pads 1–8 are the top row of the PATCH pads, 9–16 the bottom row.
 | **1** | **quartet**: four-voice analog-style polysynth; filters the audio input; the startup patch<br><sub>Inspired by the Roland Jupiter-4 (four voices, its ensemble, S&H and assign modes), with the VCA gate switch of the Juno</sub> | 4 | [▶](https://ndlopes-github.github.io/axoloti-playground/#quartet) [presets](docs/audio/quartet.mp3) · [tour](docs/audio/quartet_tour.mp3) |
 | **2** | **raw**: two-oscillator monosynth with a high-pass and a low-pass that scream; filters the audio input<br><sub>Inspired by the Korg MS-20: its two filters, after T. E. Stinchcombe's study of the MS-10/MS-20 circuits</sub> | mono | [▶](https://ndlopes-github.github.io/axoloti-playground/#raw) [presets](docs/audio/raw.mp3) · [tour](docs/audio/raw_tour.mp3) |
 | **3** | **dexed**: 6-operator FM on Dexed's engines, 136 voices of electric pianos, poly brass and FM basses<br><sub>Inspired by the Yamaha DX7, through the engines of the Dexed plugin; the voices are DX7 patches</sub> | 6 | [▶](https://ndlopes-github.github.io/axoloti-playground/#dexed) [presets](docs/audio/dexed.mp3) · [tour](docs/audio/dexed_tour.mp3) |
-| **4** | **groove**: real-time looper, a drum-machine kit in 16 broken-beat styles, 16 jungle and drum and bass styles on a kit of your own, and a chord synth<br><sub>Inspired by MPC-style pads, swing and loop recording, broken beat, jungle and drum and bass; the chord synth after the Juno and the Prophet</sub> | 4 + drums | [▶](https://ndlopes-github.github.io/axoloti-playground/#groove) [loop](docs/audio/groove_demo.mp3) · [16 styles](docs/audio/groove_tour.mp3) · [bank 2](docs/audio/groove_jungle.mp3) · [perform](docs/audio/groove_perform.mp3) · [jazz](docs/audio/groove_jazz.mp3) |
+| **4** | **groove**: real-time looper, a drum-machine kit in 16 broken-beat styles, three more banks of 16 (jungle and drum and bass; soul, funk, hip-hop and broken beat; hip-hop and trip-hop) on kits of your own, and a chord synth<br><sub>Inspired by MPC-style pads, swing and loop recording, broken beat, jungle and drum and bass, soul, funk, hip-hop and trip-hop; the chord synth after the Juno and the Prophet</sub> | 4 + drums | [▶](https://ndlopes-github.github.io/axoloti-playground/#groove) [loop](docs/audio/groove_demo.mp3) · [16 styles](docs/audio/groove_tour.mp3) · [bank 2](docs/audio/groove_jungle.mp3) · [bank 3](docs/audio/groove_soul.mp3) · [bank 4](docs/audio/groove_hiphop.mp3) · [perform](docs/audio/groove_perform.mp3) · [jazz](docs/audio/groove_jazz.mp3) |
 | **5** | **freak**: multi-engine digital synth, 34 oscillator shapes, filter, two envelopes, LFO, delay, reverb<br><sub>Inspired by the Arturia MicroFreak; its oscillators are Mutable Instruments Braids (the original code)</sub> | 3 | [▶](https://ndlopes-github.github.io/axoloti-playground/#freak) [presets](docs/audio/freak.mp3) · [tour](docs/audio/freak_tour.mp3) |
 | **6** | **grains**: granular synth on samples from the SD card<br><sub>Inspired by the MicroFreak's granular engines, and granular synthesis in general</sub> | mono, 20 grains | [▶](https://ndlopes-github.github.io/axoloti-playground/#grains) [presets](docs/audio/grains.mp3) · [tour](docs/audio/grains_tour.mp3) |
 | **7** | **aeolian**: wind harp, eight strings driven by the wind<br><sub>Inspired by the aeolian harp, a string instrument played by the wind (the wake-oscillator model of Facchinetti and de Langre)</sub> | 8 strings | [▶](https://ndlopes-github.github.io/axoloti-playground/#aeolian) [presets](docs/audio/aeolian.mp3) · [tour](docs/audio/aeolian_tour.mp3) |
@@ -172,7 +172,7 @@ board connected, and use **Upload to SD Card**. That writes:
 - `/<name>_v1/patch.bin`, the patch, which the switcher loads;
 - `/slots.txt`, the switcher's slot list (from `patches/slots.txt`; every
   patch writes it, and skips it when the card's copy is the same);
-- the files a patch needs: `/grains/*.wav` (grains), `/kit/*.wav` (groove; and your own, never written by an upload: `/mykit`, `/kit2`),
+- the files a patch needs: `/grains/*.wav` (grains), `/kit/*.wav` (groove; and your own, never written by an upload: `/mykit`, `/kit2` ... `/kit16`),
   `/dexed/*.syx` (dexed);
 - a dated backup of the patch source (`*.axp.backup…`), which the patcher
   adds on every upload.
@@ -398,17 +398,23 @@ Tour (host render): [`docs/audio/dexed_tour.mp3`](docs/audio/dexed_tour.mp3) (0:
 `patches/groove/groove_v1.axp`. A real-time looper for drums and chords. The
 pads play a kit of 16 dry drum-machine sounds (TR-808, 909, 707, 727; CC0,
 `objects/kit_bb/`; a sound of your own, `/mykit/NN_name.wav` on the card,
-replaces pad NN, and uploads never touch `/mykit`; no style plays pad 11, so
+replaces pad NN, and uploads never touch `/mykit`; no bank-1 style plays pad 11, so
 it is free for one); the keys play a 4-voice analog-style synth (saw, triangle, pulse or sine on Track <, the LFO moving its shape on
 Track >, LFO rate and depth on knobs 1-2, a lo-fi CRUSH on fader 8). The transport runs the loop (4 bars): record, overdub, capture,
 undo, quantise, click (40-180 BPM). Drums can also be written in 16
 broken-beat styles with variations (bruk, swung, percussion, half time, four
 to the floor): a 4-bar loop, its last bar with a fill; a style sets tempo,
-swing and drunk too. A second bank of 16 (both buttons right of the pads
-held + a pad): jungle (pads 1-8) and drum and bass (9-16) at 160-175 BPM,
-played on a second kit, your own sounds in `/kit2/NN_name.wav` on the card
-(uploads never touch `/kit2`; a pad without a file plays the first kit's,
-so the bank works without one); a bank-1 style brings the first kit back.
+swing and drunk too. The styles come in banks of 16: both buttons right of
+the pads held + pad n pick bank n, then the STYLE button + a pad writes that
+bank's style. Bank 1 is the broken beat above; bank 2 jungle (pads 1-8) and
+drum and bass (9-16) at 160-175 BPM; bank 3 soul and funk (1-6), hip-hop
+(7-11) and broken beat on an acoustic kit (12-16) at 82-122 BPM; bank 4
+hip-hop (1-8) and trip-hop (9-16) at 70-98 BPM. Banks 5-16 are room for
+more (refused until they have styles). Bank b's styles play kit b, your own
+sounds in `/kit<b>/NN_name.wav` on the card (uploads never touch those
+folders; a pad without a file plays the first kit's, so a bank works
+without one), and a bank-1 style brings the first kit back. Banks 2-4 write
+pad 11 for a sound of the kit's own, once a phrase, optional.
 The faders are the mix: drum groups, chords, effect
 sends (the drums start dry). Knob pages: SYNTH (pot mode 1), PROGRESSION
 (pot mode 2: the patch plays chord progressions on the loop's clock: eleven
@@ -441,7 +447,14 @@ chords):
   2, the 16 jungle and drum and bass styles in pad order, one loop each,
   drums only, on the repo's kit (the board plays them on `/kit2`, your own
   sounds, which the repo does not hold).
-  (`./tests/render_groove out.wav objects/kit_bb 0 jungle [kit2 folder]`)
+  (`./tests/render_groove out.wav objects/kit_bb 0 jungle [kits folder]`,
+  a folder holding `kit2` ... `kit16` as the card does)
+- [`docs/audio/groove_soul.mp3`](docs/audio/groove_soul.mp3) (2:43): bank
+  3, soul and funk, hip-hop and broken beat, the same way (the board: `/kit3`).
+  (`./tests/render_groove out.wav objects/kit_bb 0 soul [kits folder]`)
+- [`docs/audio/groove_hiphop.mp3`](docs/audio/groove_hiphop.mp3) (3:12): bank
+  4, hip-hop and trip-hop, the same way (the board: `/kit4`).
+  (`./tests/render_groove out.wav objects/kit_bb 0 hiphop [kits folder]`)
 - [`docs/audio/groove_perform.mp3`](docs/audio/groove_perform.mp3) (1:06): chords recorded over broken beat in the first loop, then the synth and the performance controls: 0:08 WAVE triangle, 0:12 pulse with SHAPE 2 (the LFO moves its width), 0:16 sine with SHAPE 3 and LFO RATE rising, 0:24 saw with LFO DEPTH on the cutoff, 0:28 CRUSH; 0:32 BEAT page: KICK TUNE down, SNARE TUNE up, HAT DECAY short; 0:40 PERFORM pads: REPEAT 1/4, 1/8, 1/16, 0:44 KILL KICK and SNARE, then FILL; 0:48 SCENE 1 stored and broken congas written, 0:56 SCENE 1 back on the bar line, 1:00 SCENE 2.
   (`./tests/render_groove out.wav objects/kit_bb 0 perform`)
 - [`docs/audio/groove_jazz.mp3`](docs/audio/groove_jazz.mp3) (1:08): the PROGRESSION page, nothing recorded: four broken-beat styles, each under a progression in four-note voicings that the patch plays itself, two loops each: 0:00 ii–V–I–VI in C (Dm9 G9 Cmaj9 A7alt, rootless, close) over broken ride, synth dark keys, 0:08 struck on the pushes with a short LENGTH; 0:16 i–iv–♭VII–♭III in F (a low F sets the key: Fm7 B♭m7 E♭7 A♭maj7 in drop 2) over broken deep, soft pad, 0:24 a melody on the keys above, the chords giving up their fifth and root to it; 0:33 IV–iii–ii–V in D, pushed, in fourths, over broken triplet, reso sweep, 0:41 on eighths with VARIATION; 0:49 WANDER minor in C, two chords a bar, thirteenths spread over the root, over broken dusty, warm brass, 0:57 on the 16th figure with VARIATION 1 and CRUSH.
@@ -760,8 +773,9 @@ count CPU cycles with the DWT counter.
 | `freak_v1` (3 voices with filter and envelopes + delay + reverb) | 58.5 % | 42.9 KB (95 %, Braids at -Os) |
 | `grains_v1`, idle / all 20 grains (stereo delay + reverb) | 41 % / 75.5 % | 28.2 KB (controller at -Os) |
 | grain engine, per live grain | 1.76 % | |
-| `groove_v1`, idle / beat + 4-voice chord (delay, reverb, chorus) / the same with the BEAT page at its costliest (`dev/groove_autoplay_beat`) | 46 % / 82 % / 85 % (2026-12-03; 46.5 % / 80.5 % before the BEAT page and PERFORM pads) | 37.3 KB (controller and sequencer at -Os); CCM 42.6 of 50 KB (the four scenes take 18.5 KB) |
-| groove kit load from SD (16 files, 946 KB, background thread) | 0.45 s (2.1 MB/s) | |
+| `groove_v1`, idle / beat + 4-voice chord (delay, reverb, chorus) / the same with the BEAT page at its costliest / a progression with the BEAT page at its costliest (`bench_groove/beat`, `beat_worst`, `prog_worst`) | 50 % / 79.5–80.5 % / 84.5–86 % / 87–87.5 % (2026-12-14; 2026-12-03, one bank: 46 % / 82 % / 85 %) | 41.8 KB (controller and sequencer at -Os); CCM 47.6 of 50 KB (the four scenes take 18.5 KB); SRAM3 27.6 KB (styles, progressions); SRAM2 4.2 KB (the kit loader's read buffer) |
+| `groove_v1`, bank 2 (jungle roll, 8 parts, 166 BPM) + chord / the same with the BEAT page at its costliest (`bench_groove/bank2`, `bank2_worst`) | 81.5–82.5 % / 87.5–92 % | |
+| groove kit load from SD (/kit, /mykit, /kit2: 31 files, 1.26 MB, background thread) | 0.75 s (1.7 MB/s); its peak DSP load 94 % (`bench_groove/trace_bank2_worst`; 126–127 % for a few ms while the read buffer was in SDRAM) | |
 | `soliton_v1`, idle (delay + reverb) | 37.5–38 % | 36.4 KB |
 | 3 soliton voices + delay + reverb, all sounding (`bench_soliton`) | 61.5–68.5 % (89–90.5 % before the voices took turns) | 35.9 KB |
 | soliton field, one work item (cycles, worst of ~1300, interrupts included) | 4,600–12,900 cycles | |
@@ -810,9 +824,9 @@ count CPU cycles with the DWT counter.
 | `lib/groove_seq.h` | The groove looper: 960-PPQ clock, the 4-bar loop (record, skip-once, undo/redo, capture), swing and drunk, and the 32 drum styles in two banks (16 broken beat; 16 jungle and drum and bass, played on the second kit) with apc-chord's variation rules; the table in SRAM3. |
 | `lib/groove_prog.h` | The PROGRESSION page: eleven progressions and WANDER major, minor and soft (chords drawn by harmonic function), substitutions, four colours and four voicings with minimal voice leading, the keyboard split and the voice budget that lets a melody play over the chords; cold code in SRAM3. |
 | `lib/groove_synth.h`, `lib/groove_drums.h`, `lib/groove_mix.h`, `lib/groove_ctl.h` | The 4-voice synth (PolyBLEP oscillators, zero-delay-feedback ladder, a stereo chorus), the drum sampler and its two kits, the mixer (delay, Elements reverb, click), and the Launchkey mapping. |
-| `lib/sd_files.h`, `lib/groove_kit_loader.h` | SD-card file helpers shared by the grains, groove and dexed loaders, and the kit loader (`/mykit/NN_name.wav`, your own sounds, then `/kit/NN_name.wav`; the second kit from `/kit2/NN_name.wav`). |
+| `lib/sd_files.h`, `lib/groove_kit_loader.h` | SD-card file helpers shared by the grains, groove and dexed loaders, and the kit loader (`/mykit/NN_name.wav`, your own sounds, then `/kit/NN_name.wav`; bank b's kit from `/kit<b>/NN_name.wav`, b = 2..16, while SDRAM lasts). |
 | `objects/groove_*.axo`, `objects/kit_bb/` | The groove objects (hub, kit, drums, synth, mix) and the drum kit with its credits. |
-| `tools/make_kit.sh`, `tests/test_groove.cpp`, `tests/render_groove.cpp`, `patches/dev/groove_autoplay*.axp` | The kit builder (`make kit`, from pinned CC0 sources), the groove tests, a host render of a recorded broken-beat loop (`make render_groove`; mode `tour` plays every style for one lap), and the DSP-load benchmarks (`groove_ctl`'s autoplay attribute: beat, beat + chord, or both with the BEAT page at its costliest). |
+| `tools/make_kit.sh`, `tests/test_groove.cpp`, `tests/render_groove.cpp`, `patches/dev/groove_autoplay*.axp`, `patches/bench_groove/` | The kit builder (`make kit`, from pinned CC0 sources), the groove tests, a host render of a recorded broken-beat loop (`make render_groove`; mode `tour` plays every style for one lap), and the DSP-load benchmarks (`groove_ctl`'s autoplay attribute: beat, beat + chord, or both with the BEAT page at its costliest, a progression, bank 2's jungle roll; `bench_groove` has them without probes, the drum render's cycles and a DSP-load trace through the kit load). |
 | `lib/msfa.h`, `third_party/msfa/`, `lib/msfa_mki.h`, `third_party/dexed_mki/` | The FM engines. msfa (Google's Music Synthesizer for Android as modified in Dexed, Apache-2.0) and Dexed's Mark I (GPL-3.0), vendored at a pinned Dexed commit and compiled in their own namespace with -fwrapv semantics. Every change (16-sample blocks, 12-TET only, osc_freq's tables, a 32-bit sine interpolation, an SMULL gain multiply, Mark I's tables without libm, a branch-free Mark I sine, amplitude ramps for level jumps) is listed in their READMEs with its exactness argument. |
 | `lib/dexed_presets.h`, `lib/dexed_ctl.h`, `lib/dexed_voices.h`, `objects/dexed_*.axo` | The dexed patch: the eight favourite voices (bytes and provenance) and the bulk-format unpacker; the Launchkey mapping, which edits the voice (the single source of truth for the dexed cheat sheet), voice allocation with sustain and HOLD; the six voices with note-on pacing, live re-voicing, the engine choice, the DC blocker and the output low-pass. |
 | `lib/dexed_library.h`, `lib/dexed_bank_loader.h`, `objects/dexed_bank.axo`, `objects/dexed_syx/` | The voice library: the favourites, then the cartridges in `/dexed` on the SD card, loaded into SDRAM by a thread (the four in `objects/dexed_syx` go to the card with the patch). |

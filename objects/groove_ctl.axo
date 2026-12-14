@@ -15,6 +15,8 @@
                <string>beat + chord</string>
                <string>beat + chord, BEAT worst case</string>
                <string>beat + progression, BEAT worst case</string>
+               <string>bank 2 jungle roll + chord, BEAT worst case</string>
+               <string>bank 2 jungle roll + chord</string>
             </MenuEntries>
             <CEntries>
                <string>0</string>
@@ -22,6 +24,8 @@
                <string>2</string>
                <string>3</string>
                <string>4</string>
+               <string>5</string>
+               <string>6</string>
             </CEntries>
          </combo>
          <combo name="presets">
@@ -46,10 +50,10 @@ freak::PsBoard psb;  // saved synth presets (lib/preset_board.h)]]></code.declar
       <code.init><![CDATA[psb.start(attr_presets);  // before gc.init(): it recalls a saved synth preset 1
 gc.init();
 if (attr_autoplay) {  // test aids for -runTest probes: a broken-beat loop running,
-   gc.g.generate(attr_autoplay >= 3 ? 0 : freak::kStyleBrokenBeat, false);
+   gc.g.generate(attr_autoplay >= 5 ? freak::kStylesPerBank + 1 : attr_autoplay >= 3 ? 0 : freak::kStyleBrokenBeat, false);  // 5, 6: jungle roll, 8 parts at 166 BPM (2026-12-14)
    gc.style_knobs();
    gc.g.play();
-   if (attr_autoplay == 2 || attr_autoplay == 3) {  // and a held chord (Fm9)
+   if (attr_autoplay == 2 || attr_autoplay == 3 || attr_autoplay >= 5) {  // and a held chord (Fm9)
       gc.midi(0x90, 56, 90); gc.midi(0x90, 60, 90); gc.midi(0x90, 63, 90); gc.midi(0x90, 67, 90);
    }
    if (attr_autoplay == 4) {  // and the busiest progression: wander minor, 2 chords a bar, the 16th figure,
@@ -57,7 +61,7 @@ if (attr_autoplay) {  // test aids for -runTest probes: a broken-beat loop runni
       pk[freak::PK_PROG] = 127; pk[freak::PK_CHANGES] = 127; pk[freak::PK_COLOUR] = 127; pk[freak::PK_VOICING] = 80;
       pk[freak::PK_RHYTHM] = 127; pk[freak::PK_VARIATION] = 127; pk[freak::PK_LENGTH] = 40;
    }
-   if (attr_autoplay >= 3) {  // the BEAT page at its costliest: every stroke, all drums tuned or damped
+   if (attr_autoplay >= 3 && attr_autoplay <= 5) {  // the BEAT page at its costliest: every stroke, all drums tuned or damped
       gc.knob[freak::GV_BEAT][freak::BK_DENSITY] = 127;
       gc.knob[freak::GV_BEAT][freak::BK_GHOSTS] = 127;
       gc.knob[freak::GV_BEAT][freak::BK_KICKTUNE] = 100;
@@ -86,7 +90,8 @@ if ((gc.ticks & 63) == 0) {
          break;
       }
       case freak::GEV_SCENE: LogTextMessage("groove: scene %d %s", e.a + 1, e.b == 1 ? "stored" : e.b == 2 ? "is empty" : "at the next bar"); break;
-      case freak::GEV_STYLE: LogTextMessage("groove: drums %s%s", freak::kStyles[e.a % freak::kNumStyles].name, e.b ? " (variation)" : ""); break;
+      case freak::GEV_STYLE: LogTextMessage("groove: drums %s%s (bank %d)", freak::kStyles[e.a % freak::kNumStyles].name, e.b ? " (variation)" : "", e.a / freak::kStylesPerBank + 1); break;
+      case freak::GEV_BANK: LogTextMessage(e.b ? "groove: bank %d" : "groove: bank %d has no styles yet", e.a + 1); break;
       case freak::GEV_REC: LogTextMessage("groove: record %s", e.a ? "on" : "off"); break;
       case freak::GEV_TRANSPORT: LogTextMessage("groove: %s", e.a ? "play" : "stop"); break;
       case freak::GEV_UNDO: LogTextMessage("groove: undo"); break;

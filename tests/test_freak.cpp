@@ -477,6 +477,26 @@ static void test_delay_slew() {
     CHECK(r < 4.0, "a click in the echoes while the time moves: %.1f", r);
 }
 
+// The read point just behind the write point (2026-12-14; groove's render
+// of its 70-98 BPM bank under ASan): rp = w - t in (-h, 0), h half a float
+// spacing at n (h = 2^-8 for n = 96000), wraps to rp + n, which rounds to
+// n exactly, and buf[n] was read, one float past the line (on the board, a
+// float of whatever lies after it in SDRAM; a NaN there would have stuck
+// in the delay's low-pass). Position n is position 0 with f = 0: the read
+// gives buf[0]. Every read stays inside the buffer, here under ASan.
+static void test_delay_wrap() {
+    const int32_t n = 96000;
+    std::vector<float> mem((size_t)n);  // exactly n floats: ASan catches buf[n]
+    Delay d;
+    d.init(mem.data(), n);
+    mem[0] = 0.25f;
+    d.w = 5;
+    d.t = 5.001f;
+    const float rp = (float)d.w - d.t + (float)n;
+    const float y = d.process(0.0f, 5.001f, 0.0f);
+    CHECK(rp == (float)n && y == 0.25f, "read point just behind the write point: rp + n = %.4f, read %g (want buf[0] = 0.25)", rp, y);
+}
+
 // The filter's mode changed under a sounding note (FILTER MODE, or a preset
 // that changes it while notes ring; found by the tours, 2026-12-05). The
 // three outputs share one state update, so switching the output at once
@@ -709,6 +729,7 @@ int main() {
     test_svf();
     test_lfo_glide_delay();
     test_delay_slew();
+    test_delay_wrap();
     test_svf_modes();
     test_launchkey();
     test_knobs_never_dead();

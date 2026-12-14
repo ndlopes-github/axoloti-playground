@@ -1,6 +1,6 @@
 // groove_ctl.h: maps a Launchkey 49 MK3 (standalone mode) onto the groove
 // patch: a real-time looper of drums (pads) and chords (keys, a 4-voice
-// synth), with drums generated in 32 styles (two banks) after apc-chord.
+// synth), with drums generated in 64 styles (four banks) after apc-chord.
 // This file is the single source of truth for docs/groove_cheatsheet.tex.
 //
 //   keys          the synth (4 voices), played and recorded as played;
@@ -10,15 +10,16 @@
 //                 recorded) and the keys above play over it.
 //   pads          the 16 drums, velocity; pressing harder rolls the pad in
 //                 16ths. Bottom row = kit pads 1-8, top row = 9-16.
-//                 Hold the upper button right of the pads (CC 104) + pad: write drums in
-//                 style 1-16 of bank 1 (all broken beat since 2026-12-03: 1-4 bruk,
-//                 5-8 swung, 9-12 percussion, half time, four to the floor,
-//                 13-15 the first set, 16 deep; it sets tempo, swing and drunk too;
-//                 the same pad again: a variation). Hold both buttons right
-//                 of the pads + pad: style 1-16 of bank 2 (2026-12-13: 1-8
-//                 jungle, 9-16 drum and bass), which plays the second kit
-//                 (/kit2 on the card, pad by pad, else the first kit's
-//                 pad); a bank-1 style brings the first kit back. Hold the lower button right of the pads
+//                 Hold both buttons right of the pads + pad n: bank n
+//                 (2026-12-14, Nuno: 16 places; 1 broken beat, 2 jungle and
+//                 drum and bass, 3 soul and funk, hip-hop and broken beat,
+//                 4 hip-hop and trip-hop; 5-16 have no styles yet and are
+//                 refused). Bank 1 at power-on. Hold the upper button
+//                 right of the pads (CC 104, STYLE) + pad: write drums in
+//                 style 1-16 of the bank (it sets tempo, swing and drunk
+//                 too; the same pad again: a variation). Bank b's styles
+//                 play kit b (/kit2 ... /kit16 on the card, pad by pad,
+//                 else the first kit's pad). Hold the lower button right of the pads
 //                 (CC 105) + pad: erase that pad's hits;
 //                 + Record: clear the whole loop; + a key: clear the chords.
 //   transport     Play, Stop, Record (overdub; first take starts the loop),
@@ -197,7 +198,7 @@ const int kMidiRing = 64;
 struct MidiMsg { uint8_t s, d1, d2, pad_; };
 
 enum { GEV_STYLE = 32, GEV_REC, GEV_TRANSPORT, GEV_UNDO, GEV_CAPTURE, GEV_CLEAR, GEV_SYNTHPRESET, GEV_QUANT, GEV_CLICK, GEV_CHORUS,
-       GEV_LOOP, GEV_SCENE, GEV_OSC, GEV_PROG, GEV_KEY };  // GEV_LOOP: never sent (the loop is always 4 bars); kept so a
+       GEV_LOOP, GEV_SCENE, GEV_OSC, GEV_PROG, GEV_KEY, GEV_BANK };  // GEV_LOOP: never sent (the loop is always 4 bars); kept so a
                     // patcher holding the old groove_ctl.axo in its object cache still compiles
 
 // The controller runs per block and per MIDI event: compiled for size (see
@@ -227,6 +228,7 @@ struct GrooveCtl {
     uint8_t decay;               // the preset's envelope decay
     int osc, mod;                // the wave and its shape level (Track < >)
     bool mod_style, mod_erase;   // buttons right of the pads held
+    uint8_t bank;                // the bank STYLE + a pad picks from (0..kStyleBanks - 1; both buttons + a pad)
     bool perf_top[8], perf_bot[8];  // PERFORM pads held
     uint32_t fill_n, fill_last;  // FILL: strokes so far, the last step
     bool keys_held[128];         // keys down (for Capture)
@@ -353,6 +355,7 @@ struct GrooveCtl {
         page = GV_SYNTH;
         for (int i = 0; i < 5; i++) mute[i] = false;
         mod_style = mod_erase = false;
+        bank = 0;
         for (int i = 0; i < 8; i++) perf_top[i] = perf_bot[i] = false;
         fill_n = 0;
         fill_last = 0xFFFFFFFFu;
@@ -532,8 +535,14 @@ struct GrooveCtl {
         if (d < 0) return;
         if (is_pressure) { pressure[d] = v; return; }
         if (v == 0) { pressure[d] = 0; return; }  // release
-        if (mod_style) {  // with ERASE held too: bank 2 (2026-12-13), checked before ERASE alone
-            const int s = mod_erase ? kStylesPerBank + d : d;
+        if (mod_style && mod_erase) {  // both buttons: pad d picks bank d (2026-12-14), checked before either alone
+            const bool ok = d < kStyleBanks;  // a bank with no styles is refused: STYLE + a pad keeps working
+            if (ok) bank = (uint8_t)d;
+            push_event(GEV_BANK, (uint8_t)d, ok, 0);
+            return;
+        }
+        if (mod_style) {
+            const int s = bank * kStylesPerBank + d;
             const bool vary = g.style == s;
             g.generate(s, vary);
             style_knobs();

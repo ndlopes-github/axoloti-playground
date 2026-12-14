@@ -329,7 +329,7 @@ int main(int argc, char **argv) {
     const char *dir = argc > 2 ? argv[2] : "objects/kit_bb";
     const int preset = argc > 3 ? atoi(argv[3]) : 0;
     const char *solo = argc > 4 ? argv[4] : "";  // "drums" or "chords": mute the other
-    const char *dir2 = argc > 5 ? argv[5] : 0;   // the second kit (bank-2 styles): NN_*.wav, as the board reads /kit2
+    const char *kits = argc > 5 ? argv[5] : 0;   // a folder with kit2 ... kit16 (the bank kits, as the card's /kit2 ... /kit16)
 
     static std::vector<int16_t> builtin(builtin_total());
     Kit &k = kit();
@@ -352,18 +352,23 @@ int main(int argc, char **argv) {
         if (s.len > 0) { kit_publish(k, p, s); loaded++; }
     }
     printf("kit: %d of 16 pads from %s\n", loaded, dir);
-    // The second kit, as the board's loader: NN_name.wav (any case) to
-    // slot kNumPads + NN - 1; without it, bank-2 styles play the first kit.
-    if (dir2) {
-        int n2 = 0;
-        if (DIR *dd = opendir(dir2)) {
+    // The bank kits, as the board's loader: <kits>/kit2 ... <kits>/kit16,
+    // NN_name.wav (any case) to bank b's pad NN; without them, a bank's
+    // styles play the first kit.
+    if (kits) {
+        for (int b = 1; b < kKitBanks; b++) {
+            char d2[1024];
+            snprintf(d2, sizeof d2, "%s/kit%d", kits, b + 1);
+            DIR *dd = opendir(d2);
+            if (!dd) continue;
+            int n2 = 0;
             while (const dirent *e = readdir(dd)) {
                 const char *nm = e->d_name, *dot = strrchr(nm, '.');
                 if (!dot || strcasecmp(dot, ".wav") || nm[0] < '0' || nm[0] > '9' || nm[1] < '0' || nm[1] > '9') continue;
                 const int p = (nm[0] - '0') * 10 + (nm[1] - '0') - 1;
-                if (p < 0 || p >= kNumPads || k.from_file[kNumPads + p]) continue;
-                char fn[1024];
-                snprintf(fn, sizeof fn, "%s/%s", dir2, nm);
+                if (p < 0 || p >= kNumPads || k.bank_file[b - 1][p]) continue;
+                char fn[2048];
+                snprintf(fn, sizeof fn, "%s/%s", d2, nm);
                 FILE *f = fopen(fn, "rb");
                 if (!f) continue;
                 fseek(f, 0, SEEK_END);
@@ -372,11 +377,11 @@ int main(int argc, char **argv) {
                 HeapAlloc alloc;
                 const GrainSource s = load_wav(rd, size, (uint8_t *)stage.data(), alloc);
                 fclose(f);
-                if (s.len > 0) { kit_publish(k, kNumPads + p, s); k.from_file[kNumPads + p] = true; n2++; }
+                if (s.len > 0) { kit_bank_publish(k, b, p, s); n2++; }
             }
             closedir(dd);
+            printf("kit %d: %d of 16 pads from %s\n", b + 1, n2, d2);
         }
-        printf("kit 2: %d of 16 pads from %s\n", n2, dir2);
     }
 
     static GrooveCtl c;
@@ -432,21 +437,55 @@ int main(int argc, char **argv) {
             if (GrooveCtl::drum_pad((uint8_t)n) == k) return n;
         return 36;
     };
-    auto style = [&](int s) {  // bank 2 (s >= 16): both buttons right of the pads held
-        const bool b2 = s >= kStylesPerBank;
+    int sel_bank = 0;  // the bank the gestures below selected (c.bank follows at the next tick)
+    auto style = [&](int s) {  // style s: its bank (both buttons right of the pads + pad), then STYLE + pad
+        const int bk = s / kStylesPerBank;
+        if (bk != sel_bank) {
+            c.midi(0xBF, 104, 127); c.midi(0xBF, 105, 127);
+            const uint8_t bn = (uint8_t)pad_note(bk);
+            c.midi(0x99, bn, 100); c.midi(0x99, bn, 0);
+            c.midi(0xBF, 105, 0); c.midi(0xBF, 104, 0);
+            sel_bank = bk;
+        }
         c.midi(0xBF, 104, 127);
-        if (b2) c.midi(0xBF, 105, 127);
         const uint8_t nt = (uint8_t)pad_note(s % kStylesPerBank);
         c.midi(0x99, nt, 100); c.midi(0x99, nt, 0);
-        if (b2) c.midi(0xBF, 105, 0);
         c.midi(0xBF, 104, 0);
     };
 
-    if (!strcmp(solo, "tour") || !strcmp(solo, "jungle")) {
-        // Each style as the patch writes it: one lap (4 bars) at its own
-        // tempo, swing and drunk, then 0.5 s of tail; levels per style.
-        // tour: bank 1; jungle: bank 2 (on the second kit if dir2 is given).
-        const int s0 = strcmp(solo, "jungle") ? 0 : kStylesPerBank;
+    if (!strcmp(solo, "style")) {
+        // One style for a few bars from Play, then 0.3 s of tail (to audition
+        // a kit's samples): argv[6] the style 1..64 (bank b: 16 b - 15 .. 16 b), argv[7]
+        // the bars (default 2).
+        const int s = argc > 6 ? atoi(argv[6]) - 1 : 0;
+        const int bars = argc > 7 ? atoi(argv[7]) : 2;
+        if (s < 0 || s >= kNumStyles || bars < 1) {
+            fprintf(stderr, "style: 1..%d, bars >= 1\n", kNumStyles);
+            return 1;
+        }
+        style(s);
+        block();  // the style press is handled in this block
+        const size_t from = L.size();
+        c.midi(0xBF, 115, 127);
+        const double tpb = (double)c.g.clock.inc / 4294967296.0;
+        const long n = (long)std::ceil(bars * c.g.loop.len() / (4.0 * tpb));
+        for (long i = 0; i < n; i++) block();
+        c.midi(0xBF, 116, 127);
+        for (long i = 0; i < (long)(0.3f * kControlRate); i++) block();
+        L.erase(L.begin(), L.begin() + from);
+        R.erase(R.begin(), R.begin() + from);
+        write_wav2(path, L, R);
+        printf("%s: %s, %d bars, %.2f s, NaN %d, peak %.3f\n", path, kStyles[s].name, bars, L.size() / kSampleRate, nan, peak);
+        return 0;
+    }
+
+    const int tour_bank = !strcmp(solo, "tour") ? 0 : !strcmp(solo, "jungle") ? 1 : !strcmp(solo, "soul") ? 2 : !strcmp(solo, "hiphop") ? 3 : -1;
+    if (tour_bank >= 0 && tour_bank < kStyleBanks) {
+        // Each style of a bank as the patch writes it: one lap (4 bars) at
+        // its own tempo, swing and drunk, then 0.5 s of tail; levels per
+        // style. tour: bank 1; jungle: bank 2; soul: bank 3; hiphop: bank 4
+        // (each on its kit if the kits folder has it).
+        const int s0 = tour_bank * kStylesPerBank;
         for (int s = s0; s < s0 + kStylesPerBank; s++) {
             style(s);
             block();  // the style press is handled in this block

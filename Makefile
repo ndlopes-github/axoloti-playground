@@ -36,7 +36,7 @@ tests/run_grains: tests/test_grains.cpp lib/grains.h lib/freak_dsp.h
 tests/run_grains_ctl: tests/test_grains_ctl.cpp lib/grains_voice.h lib/grains_ctl.h lib/grains_bank.h lib/wav.h lib/grains.h lib/launchkey_ctl.h lib/preset_store.h tests/preset_test.h lib/patch_pads.h lib/freak_dsp.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
-tests/run_groove: tests/test_groove.cpp lib/groove_ctl.h lib/groove_seq.h lib/groove_prog.h lib/groove_synth.h lib/groove_drums.h lib/grains.h lib/launchkey_ctl.h lib/preset_store.h tests/preset_test.h lib/patch_pads.h lib/freak_dsp.h tests/click_metric.h
+tests/run_groove: tests/test_groove.cpp tests/groove_drums_ref.h lib/groove_ctl.h lib/groove_seq.h lib/groove_prog.h lib/groove_synth.h lib/groove_drums.h lib/grains.h lib/launchkey_ctl.h lib/preset_store.h tests/preset_test.h lib/patch_pads.h lib/freak_dsp.h tests/click_metric.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 SOLITON_DEPS = lib/soliton_voice.h lib/soliton_ctl.h lib/soliton_field.h lib/pde_fft.h third_party/cmsis_fft/cmsis_cfft.h lib/launchkey_ctl.h lib/preset_store.h tests/preset_test.h lib/patch_pads.h lib/freak_dsp.h

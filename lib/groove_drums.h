@@ -35,34 +35,45 @@ static const PadInfo kPads[kNumPads] = {
     {G_HATS, 0.3f, B_HAT},     {G_PERC, -0.35f, B_TOM},   {G_PERC, -0.15f, B_TOM},   {G_HATS, 0.3f, B_OHAT},
 };
 
-// Two kits of 16 pads (2026-12-13): slots 0-15 the first, which the
-// patch uploads to /kit (/mykit overrides a pad); 16-31 the second, which
-// bank-2 styles play, only from /kit2 on the card (sounds of your own:
-// no upload writes there). A second-kit pad with no file plays the first
-// kit's (kit_slot).
-const int kKitPads = 2 * kNumPads;
+// Up to 16 kits of 16 pads, one per style bank (2026-12-13/14): the first
+// (bank 1), which the patch uploads to /kit (/mykit overrides a pad),
+// double-buffered (a built-in sound until its file is in: kit_publish);
+// banks 2-16 only from /kit2 ... /kit16 on the card (sounds of your own: no
+// upload writes there), each slot written once by the loader before its
+// flag is set. A pad of bank b with no file plays the first kit's
+// (kit_pick). The DSP thread outranks the loader, so a slot is never read
+// while it is being written: its flag is still false until it is whole.
+// The 13-byte file name per pad went (2026-12-14): nothing read it.
+const int kKitBanks = kNumBanks;
 struct Kit {
-    GrainSource slot[kKitPads][2];
-    volatile uint8_t cur[kKitPads];   // the slot in use
-    volatile bool from_file[kKitPads];
+    GrainSource slot[kNumPads][2];
+    volatile uint8_t cur[kNumPads];   // the slot in use
+    volatile bool from_file[kNumPads];
+    GrainSource bank[kKitBanks - 1][kNumPads];      // banks 2..16
+    volatile bool bank_file[kKitBanks - 1][kNumPads];
     GrainSource builtin[NUM_BUILTIN];
-    char name[kKitPads][13];
     volatile int32_t state;           // BANK_IDLE / LOADING / DONE (grains_bank.h's)
     volatile bool go;
     int32_t status, found, loaded, failed;
     int32_t own;                      // of loaded: from /mykit (kOwnKitDir)
-    int32_t second;                   // second-kit pads loaded from /kit2 (kKit2Dir)
+    int16_t pads[kKitBanks];          // pads loaded per bank (pads[0] = loaded)
     uint32_t bytes, ms;
 };
 static Kit g_kit;
 inline Kit &kit() { return g_kit; }
 
 inline GrainSource kit_source(const Kit &k, int pad) { return k.slot[pad][k.cur[pad]]; }
-// The slot pad (0..15) of kit bank (0, 1) plays: the second kit's when it
-// has a file there, else the first kit's. from_file is set after the
-// publish, so a strike meanwhile reads the first kit's, also valid.
-inline int kit_slot(const Kit &k, int bank, int pad) {
-    return bank && k.from_file[kNumPads + pad] ? kNumPads + pad : pad;
+// What pad (0..15) of bank (0..15) plays: the bank's file, else the first
+// kit's pad.
+inline GrainSource kit_pick(const Kit &k, int bank, int pad) {
+    if (bank > 0 && bank < kKitBanks && k.bank_file[bank - 1][pad]) return k.bank[bank - 1][pad];
+    return kit_source(k, pad);
+}
+// The loader's write of bank b's (1..15) pad: the slot, then its flag.
+inline void kit_bank_publish(Kit &k, int bank, int pad, const GrainSource &s) {
+    k.bank[bank - 1][pad] = s;
+    __asm__ volatile("" ::: "memory");  // the slot is written before the flag
+    k.bank_file[bank - 1][pad] = true;
 }
 
 inline void kit_publish(Kit &k, int pad, const GrainSource &s) {
@@ -158,17 +169,21 @@ inline void kit_init(Kit &k, int16_t *mem) {
         k.builtin[b].len = builtin_len(b);
         mem += (builtin_len(b) + 1) & ~1;
     }
-    for (int p = 0; p < kKitPads; p++) {
-        k.slot[p][0] = k.builtin[kPads[p % kNumPads].builtin];
+    for (int p = 0; p < kNumPads; p++) {
+        k.slot[p][0] = k.builtin[kPads[p].builtin];
         k.slot[p][1] = k.slot[p][0];
         k.cur[p] = 0;
         k.from_file[p] = false;
-        k.name[p][0] = 0;
+        for (int b = 0; b < kKitBanks - 1; b++) {
+            k.bank[b][p] = k.slot[p][0];
+            k.bank_file[b][p] = false;
+        }
     }
     k.state = 0;
     k.go = false;
     k.status = 0;
-    k.found = k.loaded = k.failed = k.own = k.second = 0;
+    k.found = k.loaded = k.failed = k.own = 0;
+    for (int b = 0; b < kKitBanks; b++) k.pads[b] = 0;
     k.bytes = k.ms = 0;
 }
 
@@ -198,6 +213,7 @@ struct DrumVoice {
     uint32_t frac, inc;   // position fraction and step, 16.16
     float gl, gr;         // gains, pan included, with the int16 scale
     float env, dk;        // decay: gain and its factor per sample (1: none)
+    float dk15;           // dk^15, for the per-block exit test (render)
     float lin;            // a fade: the gain's fall per sample (0: none)
     bool on;
 };
@@ -214,7 +230,7 @@ struct Drums {
     void init() {
         for (int i = 0; i < 2 * kNumPads; i++) {
             v[i].on = false; v[i].data = 0; v[i].len = v[i].pos = 0;
-            v[i].frac = 0; v[i].inc = kRateOne; v[i].env = v[i].dk = 1.0f; v[i].lin = 0.0f;
+            v[i].frac = 0; v[i].inc = kRateOne; v[i].env = v[i].dk = v[i].dk15 = 1.0f; v[i].lin = 0.0f;
         }
         gprimed = false;
     }
@@ -234,12 +250,12 @@ struct Drums {
 
     // A hit restarts the pad's voice (the old one fades out). The closed
     // hats choke the open hat. rate: the pad's tune (1 = as recorded); dk:
-    // its decay factor per sample (1 = none); bank: the kit (kit_slot).
+    // its decay factor per sample (1 = none); bank: the kit (kit_pick).
     void trigger(const Kit &k, int pad, int vel, float rate = 1.0f, float dk = 1.0f, int bank = 0) {
         if (pad < 0 || pad >= kNumPads) return;
         if (pad == P_CHAT || pad == P_CHAT9) fade(P_OHAT, 1.0f / kChokeN);
         fade(pad, 1.0f / kDrumFadeN);
-        const GrainSource s = kit_source(k, kit_slot(k, bank, pad));
+        const GrainSource s = kit_pick(k, bank, pad);
         DrumVoice &d = v[pad];
         if (!s.data || s.len <= 0) return;
         const float g = vel_gain(vel) * (1.0f / 32768.0f);
@@ -254,6 +270,8 @@ struct Drums {
         d.gr = g * fast_sin(ang);
         d.env = 1.0f;
         d.dk = clampf(dk, 0.0f, 1.0f);
+        const float k2 = d.dk * d.dk, k4 = k2 * k2, k8 = k4 * k4;
+        d.dk15 = k8 * k4 * k2 * d.dk;
         d.lin = 0.0f;
         d.on = true;
     }
@@ -280,16 +298,25 @@ struct Drums {
             const int grp = kPads[p & 15].group;
             const float dgl = d.gl * dg[grp], dgr = d.gr * dg[grp];
             float gl = d.gl * g0[grp] + dgl, gr = d.gr * g0[grp] + dgr;
+            const bool steady = dgl == 0.0f && dgr == 0.0f;  // the group gain not moving: no ramp (adding 0 changes nothing)
             if (d.inc == kRateOne && d.dk >= 1.0f && d.lin == 0.0f) {  // as recorded: copy
                 int32_t n = d.len - d.pos;
                 if (n > kBlock) n = kBlock;
                 const int16_t *src = d.data + d.pos;
-                for (int i = 0; i < n; i++) {
-                    const float x = (float)src[i];
-                    dl[i] += gl * x;
-                    dr[i] += gr * x;
-                    gl += dgl;
-                    gr += dgr;
+                if (steady) {
+                    for (int i = 0; i < n; i++) {
+                        const float x = (float)src[i];
+                        dl[i] += gl * x;
+                        dr[i] += gr * x;
+                    }
+                } else {
+                    for (int i = 0; i < n; i++) {
+                        const float x = (float)src[i];
+                        dl[i] += gl * x;
+                        dr[i] += gr * x;
+                        gl += dgl;
+                        gr += dgr;
+                    }
                 }
                 d.pos += n;
                 if (d.pos >= d.len) d.on = false;
@@ -303,18 +330,76 @@ struct Drums {
             float env = d.env;
             const float dk = d.dk, lin = d.lin;
             const uint32_t inc = d.inc;
-            for (int i = 0; i < kBlock; i++) {
-                if (pos + 1 >= d.len || env < 1e-4f) { d.on = false; break; }
-                const float a = (float)src[pos], b = (float)src[pos + 1];
-                const float x = env * (a + (float)frac * (1.0f / 65536.0f) * (b - a));
-                dl[i] += gl * x;
-                dr[i] += gr * x;
-                gl += dgl;
-                gr += dgr;
-                env = env * dk - lin;
-                frac += inc;
-                pos += (int32_t)(frac >> 16);
-                frac &= 0xFFFFu;
+            const int32_t len = d.len;
+            // The per-block exits (2026-12-14; 16 such voices cost 18,300 cycles
+            // a block with the two tests in every sample, the float one a VMRS
+            // stall). The careful loop below stops at the first sample i where
+            // pos_i + 1 >= len or env_i < 1e-4. If neither can happen in this
+            // block, the loop without the tests gives the same arithmetic,
+            // sample for sample:
+            //  - pos_i = pos + ((frac + i inc) >> 16) (frac < 2^16, inc <= 2^18:
+            //    no overflow), so pos_i + 1 < len for every i < kBlock iff
+            //    pos + ((frac + 15 inc) >> 16) + 1 < len (exact, integers);
+            //  - env_i = env dk^i - lin (1 + ... + dk^(i-1)) >= env dk^15 - 15 lin
+            //    (0 <= dk <= 1, lin >= 0), and the float recursion stays within
+            //    2 i u <= 1.8e-6 of it (env <= 1, u = 2^-24); the test value
+            //    env dk15 - 16 lin is within 17 u of its exact value (dk15: 6
+            //    products). So test value >= 1e-4 + 1e-5 gives every env_i >= 1e-4.
+            // A tuned voice without decay or fade keeps env exactly 1: its loop
+            // leaves the envelope out (1 x y = y; 1 x 1 - 0 = 1).
+            const bool pos_ok = pos + (int32_t)((frac + (uint32_t)(kBlock - 1) * inc) >> 16) + 1 < len;
+            const bool plain_env = dk >= 1.0f && lin == 0.0f;  // env stays 1 (it starts at 1 and nothing moves it)
+            if (pos_ok && plain_env && env == 1.0f) {
+                if (steady) {
+                    for (int i = 0; i < kBlock; i++) {
+                        const float a = (float)src[pos], b = (float)src[pos + 1];
+                        const float x = a + (float)frac * (1.0f / 65536.0f) * (b - a);
+                        dl[i] += gl * x;
+                        dr[i] += gr * x;
+                        frac += inc;
+                        pos += (int32_t)(frac >> 16);
+                        frac &= 0xFFFFu;
+                    }
+                } else {
+                    for (int i = 0; i < kBlock; i++) {
+                        const float a = (float)src[pos], b = (float)src[pos + 1];
+                        const float x = a + (float)frac * (1.0f / 65536.0f) * (b - a);
+                        dl[i] += gl * x;
+                        dr[i] += gr * x;
+                        gl += dgl;
+                        gr += dgr;
+                        frac += inc;
+                        pos += (int32_t)(frac >> 16);
+                        frac &= 0xFFFFu;
+                    }
+                }
+            } else if (pos_ok && env * d.dk15 - (float)kBlock * lin >= 1e-4f + 1e-5f) {
+                for (int i = 0; i < kBlock; i++) {
+                    const float a = (float)src[pos], b = (float)src[pos + 1];
+                    const float x = env * (a + (float)frac * (1.0f / 65536.0f) * (b - a));
+                    dl[i] += gl * x;
+                    dr[i] += gr * x;
+                    gl += dgl;
+                    gr += dgr;
+                    env = env * dk - lin;
+                    frac += inc;
+                    pos += (int32_t)(frac >> 16);
+                    frac &= 0xFFFFu;
+                }
+            } else {  // the voice may stop in this block: test every sample
+                for (int i = 0; i < kBlock; i++) {
+                    if (pos + 1 >= len || env < 1e-4f) { d.on = false; break; }
+                    const float a = (float)src[pos], b = (float)src[pos + 1];
+                    const float x = env * (a + (float)frac * (1.0f / 65536.0f) * (b - a));
+                    dl[i] += gl * x;
+                    dr[i] += gr * x;
+                    gl += dgl;
+                    gr += dgr;
+                    env = env * dk - lin;
+                    frac += inc;
+                    pos += (int32_t)(frac >> 16);
+                    frac &= 0xFFFFu;
+                }
             }
             d.pos = pos; d.frac = frac; d.env = env;
         }

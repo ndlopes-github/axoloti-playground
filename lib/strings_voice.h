@@ -269,8 +269,9 @@ struct SEnsemble {
     float read(float dl) const {  // dl samples ago, 1 <= dl <= kSEnsLen - 2
         float rp = (float)w - dl;
         if (rp < 0.0f) rp += (float)kSEnsLen;
-        const int i = (int)rp;
+        int i = (int)rp;
         const float f = rp - (float)i;
+        if (i >= kSEnsLen) i = 0;  // rp + kSEnsLen rounds to kSEnsLen when -rp < 2^-15 (2026-12-14: buf[kSEnsLen], the next member, was read); f = 0 there
         const int j = i + 1 < kSEnsLen ? i + 1 : 0;
         return buf[i] + f * (buf[j] - buf[i]);
     }

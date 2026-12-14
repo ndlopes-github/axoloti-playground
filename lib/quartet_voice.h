@@ -695,8 +695,9 @@ struct QEnsemble {
     float read(float d) const {  // d samples ago, 1 <= d <= kQEnsLen - 2
         float rp = (float)w - d;
         if (rp < 0.0f) rp += (float)kQEnsLen;
-        const int i = (int)rp;
+        int i = (int)rp;
         const float f = rp - (float)i;
+        if (i >= kQEnsLen) i = 0;  // rp + kQEnsLen rounds to kQEnsLen when -rp < 2^-15 (2026-12-14: buf[kQEnsLen], the next member, was read); f = 0 there
         const int j = i + 1 < kQEnsLen ? i + 1 : 0;
         return buf[i] + f * (buf[j] - buf[i]);
     }

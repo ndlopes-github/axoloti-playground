@@ -4,8 +4,8 @@
 % lib/groove_synth.h, lib/groove_drums.h and objects/kit_bb/CREDITS.md.
 \documentclass{article}
 \newcommand{\sheetname}{groove}
-\newcommand{\sheetdate}{v4 \textperiodcentered{} 2026-12-13}
-\newcommand{\sheetpages}{4}
+\newcommand{\sheetdate}{v5 \textperiodcentered{} 2026-12-14}
+\newcommand{\sheetpages}{5}
 \input{sheet_layout}% A4 landscape, or the iPad page: make cheatsheet
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
@@ -160,7 +160,7 @@
 \sect[padc!80!black]{Pads: three modes}
 \begin{ctl}
 Drum mode & the 16 drums; harder is louder; press past 3/4 of the pressure to roll 16ths. \\
-+ \TR{STYLE} held & the 16 styles, page 3; + \DR{ERASE} too: bank 2. \\
++ \TR{STYLE} held & a style of the bank, page 3; + \DR{ERASE} too: bank $n$. \\
 + \DR{ERASE} held & that drum's hits leave the loop. \\
 PATCH mode & Shift + bottom pad 5: top row loads patch 1--8, bottom row patch 9--16. \\
 \PF{PERFORM} mode & Shift + bottom pad 6: performance pads, page 3. Shift + Drum pad: back to drums. \\
@@ -255,7 +255,7 @@ KICK, SNARE TUNE & \(\pm\)1 octave. \quad \textbf{HAT DECAY} full: as recorded; 
 \head{drums: styles, the loop, performing}{3}
 \body
 \begin{blk}{146mm}
-\sect[trc]{The 16 styles \quad\textmd{\fontsize{8}{9}\selectfont hold STYLE + pad (swing: the first 16th's share in \%, drunk 0 -- 1)}}
+\sect[trc]{Bank 1: broken beat \quad\textmd{\fontsize{8}{9}\selectfont STYLE + pad, at power-on (swing: the first 16th's share in \%, drunk 0 -- 1)}}
 {\fontsize{8.2}{10}\selectfont
 \setlength{\tabcolsep}{2.4pt}
 \begin{tabular}[t]{@{}r l r r r l@{}}
@@ -287,7 +287,7 @@ All broken beat: a kick that skips through the bar, the second backbeat moved of
 conga, shaker and ride layers, two-bar phrases. Written for this patch, not copied from records.
 
 \onipad{\end{blk}\nextblk\ipadnewpage\begin{blk}{146mm}}{} % on the iPad bank 2 overflowed the page: a block of its own there (2026-12-13)
-\sect[trc]{Bank 2: jungle and drum and bass \quad\textmd{\fontsize{8}{9}\selectfont hold STYLE and ERASE + pad; plays the second kit}}
+\sect[trc]{Bank 2: jungle and drum and bass \quad\textmd{\fontsize{8}{9}\selectfont STYLE and ERASE + pad 2, then STYLE + pad; kit 2}}
 {\fontsize{8.2}{10}\selectfont
 \setlength{\tabcolsep}{2.4pt}
 \begin{tabular}[t]{@{}r l r r r l@{}}
@@ -316,8 +316,8 @@ pad & style & BPM & sw. & dr. & sounds \\ \midrule
 \end{tabular}}
 
 Pads 1--8 jungle (160--168 BPM), 9--16 drum and bass (170--175): the chopped-break figure, the two-step, rollers, half
-time, written for this patch. Hold both buttons right of the pads, then tap; the same pad again: a variation. A
-bank-1 style (STYLE alone) brings the first kit back; a scene keeps its style's kit. No style plays pad 11.
+time, written for this patch. The kicks doubled on the other kick pad (pad 9 a sub on kit 2), the second snare (pad 10)
+at ghost level under the jungle backbeats, a shaker; in five styles pad 11 (the kit's own sound) once a phrase, optional.
 
 \sect[trc]{The loop}
 Always 4 bars: the style's phrase in bars 1--2, bar 3 a little changed, bar 4 ending with a fill (a ghost roll, toms,
@@ -356,14 +356,83 @@ Bottom row: \DR{KICK}, \DR{SNARE}, \DR{GHOST} (a softer 909 snare), \DR{CLAP}, \
 for a sound of your own), \DR{808 RIM}, \DR{909 HAT}, \DR{CONGA}, \DR{TOM}, \DR{RIDE}. Fischer's TR-808 recordings and
 TR-8 recordings (\emph{MckSamplePacks}); closed hats cut the open hat. Groups for the faders: \DR{KICK} the kicks;
 \DR{SNARE} snares, ghost, clap; \DR{HATS} hats, ride; \DR{PERC} rims, snap, shaker, conga, tom. \textbf{Your own
-sounds:} \texttt{/mykit/NN\_name.wav} on the card (8.3 names, any WAV) replaces pad NN. \textbf{The second kit} (bank 2):
-\texttt{/kit2/NN\_name.wav}, your own sounds, same pad roles and groups; a pad without a file plays this kit's. Uploads rewrite \texttt{/kit},
-never \texttt{/mykit} or \texttt{/kit2}.
+sounds:} \texttt{/mykit/NN\_name.wav} on the card (8.3 names, any WAV) replaces pad NN. \textbf{The bank kits}: bank $b$ plays
+\texttt{/kit$b$/NN\_name.wav} ($b$ = 2--16), your own sounds, same pad roles and groups; a pad without a file plays this kit's; they load
+while SDRAM lasts. Uploads rewrite \texttt{/kit}, never \texttt{/mykit} or the bank kits.
 \end{blk}
 
 %=========================================================================== 4
+\pg\ipadnewpage
+\head{drums: banks 3 and 4}{4}
+\body
+\begin{blk}{146mm}
+\sect[trc]{Bank 3: soul and funk, hip-hop, broken beat \quad\textmd{\fontsize{8}{9}\selectfont STYLE and ERASE + pad 3, then STYLE + pad; kit 3}}
+{\fontsize{8.2}{10}\selectfont
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}[t]{@{}r l r r r l@{}}
+\toprule
+pad & style & BPM & sw. & dr. & sounds \\ \midrule
+1 & \textbf{soul} & 96 & 56 & 0.12 & shaker on 2 and 4, ghosts \\
+2 & funk & 104 & 54 & 0.12 & 16th hats, ghosts, rim \\
+3 & funk shuffle & 100 & 59 & 0.12 & shuffled hats, conga \\
+4 & soul shuffle & 92 & 62 & 0.16 & ghost triplets \\
+5 & soul ballad & 82 & 57 & 0.16 & cross-stick (pad 12) \\
+6 & soul stomp & 116 & 52 & 0.08 & four to the floor, clap \\
+7 & boom bap & 90 & 61 & 0.16 & late kicks, open hat \\
+8 & dusty & 86 & 62 & 0.20 & swung hats, rim \\ \bottomrule
+\end{tabular}\hfill
+\begin{tabular}[t]{@{}r l r r r l@{}}
+\toprule
+pad & style & BPM & sw. & dr. & sounds \\ \midrule
+9 & laid back & 82 & 64 & 0.31 & behind the beat, clap \\
+10 & hip-hop half & 84 & 58 & 0.12 & snare on 3 \\
+11 & bounce & 96 & 58 & 0.12 & busy kicks, clap \\
+12 & live bruk & 122 & 55 & 0.16 & late snare, pad 11 \\
+13 & broken soul & 116 & 58 & 0.16 & ghosts, pad 11 \\
+14 & ghost notes & 120 & 56 & 0.20 & ghost snares, ride \\
+15 & bruk shuffle & 118 & 61 & 0.16 & shuffled hats, conga \\
+16 & bruk half & 114 & 57 & 0.16 & snare on 3, rim \\ \bottomrule
+\end{tabular}}
+
+Pads 1--6 soul and funk (82--116 BPM), 7--11 hip-hop (82--96), 12--16 broken beat on an acoustic kit (114--122),
+written for this patch.
+
+\onipad{\end{blk}\nextblk\ipadnewpage\begin{blk}{146mm}}{}
+\sect[trc]{Bank 4: hip-hop and trip-hop \quad\textmd{\fontsize{8}{9}\selectfont STYLE and ERASE + pad 4, then STYLE + pad; kit 4}}
+{\fontsize{8.2}{10}\selectfont
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}[t]{@{}r l r r r l@{}}
+\toprule
+pad & style & BPM & sw. & dr. & sounds \\ \midrule
+1 & \textbf{golden era} & 94 & 59 & 0.12 & open hats, shaker \\
+2 & jazz hop & 88 & 61 & 0.16 & ride, cross-stick on 2 \\
+3 & head nod & 90 & 60 & 0.16 & swung hats \\
+4 & drum machine & 98 & 52 & 0.04 & 16th hats, clap \\
+5 & lo-fi & 78 & 62 & 0.28 & late snare, drunk \\
+6 & funk hop & 96 & 57 & 0.08 & clap, 16th shaker \\
+7 & break hop & 96 & 58 & 0.16 & the chopped-break figure \\
+8 & underground & 86 & 59 & 0.20 & sparse, rim, tom \\ \bottomrule
+\end{tabular}\hfill
+\begin{tabular}[t]{@{}r l r r r l@{}}
+\toprule
+pad & style & BPM & sw. & dr. & sounds \\ \midrule
+9 & \textbf{trip-hop} & 84 & 56 & 0.16 & open hats, pad 11 \\
+10 & slow motion & 72 & 55 & 0.20 & snare on 3, rim \\
+11 & dub hop & 76 & 56 & 0.16 & cross-stick, open hats \\
+12 & noir & 80 & 58 & 0.20 & ride, ghosts \\
+13 & downtempo & 88 & 54 & 0.12 & 16th hats, conga \\
+14 & smoky & 74 & 60 & 0.24 & late snare, pad 11 \\
+15 & heavy & 82 & 53 & 0.08 & sub layer, toms \\
+16 & sparse & 70 & 56 & 0.24 & snare on 3, pad 11 \\ \bottomrule
+\end{tabular}}
+
+Pads 1--8 hip-hop (78--98 BPM), 9--16 trip-hop (70--88), written for this patch. Banks 5--16 have no styles yet:
+picking one is refused. A scene keeps its style's kit; pad 11 is the kit's own sound, optional, once a phrase.
+\end{blk}
+
+%=========================================================================== 5
 \pg
-\head{chords, the looper, reference}{4}
+\head{chords, the looper, reference}{5}
 \body
 \begin{blk}{88mm}
 \sect[trc]{The looper}

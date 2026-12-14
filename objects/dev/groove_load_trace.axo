@@ -1,0 +1,47 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="groove_load_trace" uuid="e6eab0d5-12df-470f-ae94-612158584422">
+      <sDescription>Development aid: the firmware's DSP load (dspLoad200, a 2 ms moving average) traced through a -runTest run: the highest value in each 50 ms from the start to 1.0 s, logged at 1.0 s (-runTest stops the patch at about 1.25 s), with the times groove's kit loader reached /kit2 (the first bank-2 pad) and finished.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets/>
+      <displays/>
+      <params/>
+      <attribs/>
+      <includes>
+         <include>../../lib/grains_bank.h</include>
+         <include>../../lib/groove_drums.h</include>
+      </includes>
+      <code.declaration><![CDATA[static const int kBins = 20, kBinTicks = 150;  // 50 ms at 3 kHz
+uint8_t bmax[kBins];
+uint32_t ticks;
+int32_t t_kit2, t_done;
+void line(int from, int to, const char *tag) {
+   char s[160];
+   int n = 0;
+   for (int b = from; b < to && n < 150; b++) {
+      const int v = bmax[b] / 2;
+      if (v >= 100) s[n++] = (char)('0' + v / 100);
+      if (v >= 10) s[n++] = (char)('0' + (v / 10) % 10);
+      s[n++] = (char)('0' + v % 10);
+      s[n++] = ' ';
+   }
+   s[n] = 0;
+   LogTextMessage("trace %s: kit2 from %d ms, kit done %d ms; DSP max per 50 ms from %d ms: %s",
+                  tag, t_kit2 < 0 ? -1 : t_kit2 / 3, t_done < 0 ? -1 : t_done / 3, from * 50, s);
+}]]></code.declaration>
+      <code.init><![CDATA[for (int b = 0; b < kBins; b++) bmax[b] = 0;
+ticks = 0;
+t_kit2 = t_done = -1;]]></code.init>
+      <code.krate><![CDATA[const freak::Kit &k = freak::kit();
+if (t_kit2 < 0 && k.pads[1] > 0) t_kit2 = (int32_t)ticks;
+if (t_done < 0 && k.state == freak::BANK_DONE) t_done = (int32_t)ticks;
+const int b = (int)(ticks / kBinTicks);
+if (b < kBins) {
+   const uint32_t v = dspLoad200 > 255 ? 255 : dspLoad200;
+   if (v > bmax[b]) bmax[b] = (uint8_t)v;
+}
+if (ticks == 3000) line(0, 20, "A");
+ticks++;]]></code.krate>
+   </obj.normal>
+</objdefs>

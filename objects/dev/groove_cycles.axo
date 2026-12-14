@@ -1,0 +1,69 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="groove_cycles" uuid="c8aeccce-4c22-409d-87d7-c4e7fc416729">
+      <sDescription>Development aid: CPU cycles (DWT cycle counter) of groove's drum render (freak::Drums::render) for one 16-sample block, averaged over 300 blocks per case: no voice, 1 and 16 voices as recorded (the plain copy path), 16 tuned (the interpolating path), the same two with the sources in SRAM instead of SDRAM, 16 voices plus their 16 fade slots, and 16 decaying. Voices that end are restarted between timed blocks.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets/>
+      <displays/>
+      <params/>
+      <attribs/>
+      <includes>
+         <include>../../lib/groove_drums.h</include>
+      </includes>
+      <code.declaration><![CDATA[static const int kLen = 8192;     // samples per SDRAM source (512 blocks: none ends in a case)
+static const int kCases = 8;
+static const int kPer = 300;      // timed blocks per case
+freak::Drums d;
+int16_t *sd;                      // 16 sources of kLen in SDRAM
+int16_t ss[2048];                 // one source in the patch's own memory
+float dl[16], dr[16], sl[16], sr[16];
+float gg[freak::NUM_DRUM_GROUPS];
+uint32_t blocks, sum[kCases];
+volatile float sink;
+
+void setv(int p, const int16_t *data, int32_t len, uint32_t inc, float dk, float lin) {
+   freak::DrumVoice &v = d.v[p];
+   v.data = data; v.len = len; v.pos = 0; v.frac = 0; v.inc = inc;
+   v.gl = v.gr = 0.5f / 32768.0f; v.env = 1.0f; v.dk = dk; v.lin = lin; v.on = true;
+}
+// Keeps case c's voices sounding (restarts any that ended).
+void arm(int c) {
+   const int n = c == 0 ? 0 : c == 1 ? 1 : 16;
+   for (int p = 0; p < n; p++) {
+      if (d.v[p].on) continue;
+      const bool sram = c == 4 || c == 5;
+      const int16_t *src = sram ? ss : sd + p * kLen;
+      const int32_t len = sram ? 2048 : kLen;
+      const uint32_t inc = (c == 3 || c == 5) ? 66191u : 65536u;  // 1.01: interpolating
+      setv(p, src, len, inc, c == 7 ? 0.99999f : 1.0f, 0.0f);
+   }
+   if (c == 6)  // the fade slots: interpolating path (lin > 0), long enough to last the case
+      for (int p = 0; p < 16; p++)
+         if (!d.v[p + 16].on) setv(p + 16, sd + p * kLen, kLen, 65536u, 1.0f, 1e-7f);
+}]]></code.declaration>
+      <code.init><![CDATA[CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+sd = (int16_t *)sdram_malloc(16 * kLen * sizeof(int16_t));
+for (int i = 0; i < 16 * kLen; i++) sd[i] = (int16_t)(((i * 37) & 0x7FFF) - 16384);
+for (int i = 0; i < 2048; i++) ss[i] = (int16_t)(((i * 37) & 0x7FFF) - 16384);
+for (int g = 0; g < freak::NUM_DRUM_GROUPS; g++) gg[g] = 1.0f;
+d.init();
+blocks = 0;
+for (int c = 0; c < kCases; c++) sum[c] = 0;]]></code.init>
+      <code.krate><![CDATA[// 100 blocks of warm-up, then kCases x kPer timed blocks, then the log
+if (blocks >= 100 && blocks < 100 + kCases * kPer) {
+   const int c = (blocks - 100) / kPer;
+   if ((blocks - 100) % kPer == 0) d.init();  // a case starts with no voice
+   arm(c);
+   const uint32_t t0 = DWT->CYCCNT;
+   d.render(gg, 0.5f, dl, dr, sl, sr);
+   sum[c] += DWT->CYCCNT - t0;
+   sink = dl[3] + sr[7];
+}
+blocks++;
+if (blocks == 100 + kCases * kPer + 20)
+   LogTextMessage("groove drums, cycles a block: none %d | 1 plain %d | 16 plain %d | 16 tuned %d | SRAM: 16 plain %d, 16 tuned %d | 16 + 16 fading %d | 16 decaying %d",
+      sum[0] / kPer, sum[1] / kPer, sum[2] / kPer, sum[3] / kPer, sum[4] / kPer, sum[5] / kPer, sum[6] / kPer, sum[7] / kPer);]]></code.krate>
+   </obj.normal>
+</objdefs>

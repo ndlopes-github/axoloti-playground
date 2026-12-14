@@ -771,7 +771,23 @@ static void test_engine_ref() {
     CHECK(maxd == 0.0, "the engine changed its output: max difference %g", maxd);
 }
 
+// The ensemble's read point just behind the write point (2026-12-14, after
+// freak::Delay's overrun): rp = w - d in (-2^-15, 0) wraps to rp + kSEnsLen,
+// which rounds to kSEnsLen exactly, and buf[kSEnsLen] (the next member, w) was read
+// as a float. Position kSEnsLen is position 0 with f = 0: the read gives buf[0].
+static void test_ensemble_wrap() {
+    static SEnsemble e;
+    e.init();
+    e.buf[0] = 0.25f;
+    e.w = 5;
+    const float d = 5.00001f;
+    const float rp = (float)e.w - d + (float)kSEnsLen;
+    const float y = e.read(d);
+    CHECK(rp == (float)kSEnsLen && y == 0.25f, "strings ensemble: read point just behind the write point: rp + kSEnsLen = %.6f, read %g (want buf[0] = 0.25)", rp, y);
+}
+
 int main() {
+    test_ensemble_wrap();
     test_engine_ref();
     test_clock();
     test_saw();

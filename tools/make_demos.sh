@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The sound demos in docs/audio/ (per patch: its presets, then a tour of its
-# controls, *_tour; groove also perform, jazz and jungle): every
+# controls, *_tour; groove also perform, jazz, jungle, soul and hiphop): every
 # patch rendered on the host with the board's code (tests/render_*), the
 # presets joined in pad order, each file normalised to a -1 dBFS peak
 # (levels between presets kept) and encoded as MP3 (LAME VBR quality 4).
@@ -20,9 +20,13 @@ mkdir -p "$S/raw" "$S/grains" "$S/grains_tour" "$S/aeolian" "$S/soliton" docs/au
 ./tests/render_dexed "$S/dexed.wav" > /dev/null
 ./tests/render_groove "$S/groove_demo.wav" objects/kit_bb 0 demo > /dev/null
 ./tests/render_groove "$S/groove_tour.wav" objects/kit_bb 0 tour > /dev/null
-# bank 2 (jungle, drum and bass) on the repo's kit: on the board its pads come from
-# /kit2 on the card, which the repo cannot hold (each pad falls back to the first kit's)
+# banks 2-4 (jungle and drum and bass; soul, funk, hip-hop and broken beat;
+# hip-hop and trip-hop) on the repo's kit: on the board their pads come from
+# /kit2 ... /kit4 on the card, which the repo cannot hold (each pad falls back
+# to the first kit's; pad 11 plays its snap where those kits have a sound of their own)
 ./tests/render_groove "$S/groove_jungle.wav" objects/kit_bb 0 jungle > /dev/null
+./tests/render_groove "$S/groove_soul.wav" objects/kit_bb 0 soul > /dev/null
+./tests/render_groove "$S/groove_hiphop.wav" objects/kit_bb 0 hiphop > /dev/null
 ./tests/render_freak "$S/freak.wav" presets > /dev/null  # seeds by voice order (lib/freak_voice.h): repeatable
 ./tests/render_grains "$S/grains" > /dev/null
 ./tests/render_aeolian "$S/aeolian" > /dev/null
@@ -87,6 +91,8 @@ encode "$S/dexed.wav" dexed
 encode "$S/groove_demo.wav" groove_demo
 encode "$S/groove_tour.wav" groove_tour
 encode "$S/groove_jungle.wav" groove_jungle
+encode "$S/groove_soul.wav" groove_soul
+encode "$S/groove_hiphop.wav" groove_hiphop
 encode "$S/freak.wav" freak
 encode "$S/grains_all.wav" grains
 encode "$S/aeolian_all.wav" aeolian

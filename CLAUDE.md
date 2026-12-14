@@ -68,7 +68,16 @@ papers) as they are.
   Passing a file to a second `./Ksoloti` invocation opens it in the running
   instance: run it in the foreground, one file at a time, and check the log
   for "Main instance opening file" (hand-overs launched detached with
-  `setsid ... &` were lost, 2026-12-02).
+  `setsid ... &` were lost, 2026-12-02). `./Ksoloti` is a shell wrapper:
+  killing it leaves the Java patcher running (2026-12-13), so a "restart"
+  only hands the file over; stop the java child (or ask Nuno to close the
+  window). A new `> patcher.log` while the old instance still writes leaves
+  NUL bytes in the log: read it with `tr -d '\000'`.
+- **SD card from the laptop:** Board > Enter Card Reader Mode (only Nuno
+  can click it) mounts the card at /media/nuno/0021-0000; copy, `sync`,
+  `udisksctl unmount -b /dev/sda1` and `power-off -b /dev/sda`: the board
+  comes back as Axoloti Core, and a patcher started before needs a restart
+  to reconnect.
 - **Controller MIDI:** with `patches/dev/midi_monitor.axp` live, log the
   laptop side with `aseqdump -p "Axoloti Core"`.
 - **Sound demos** (README, `docs/audio/*.mp3`, Nuno asked 2026-12-03): host
@@ -1068,8 +1077,8 @@ papers) as they are.
   (Nuno's own samples: their licences are unknown, so they never enter the
   repo, whose kit stays CC0); no style plays pad 11 (the snap layer of bruk
   rim moved to the clap; tested over 50 variations of every style), room
-  for one. Pad 7 is now the 808 rim (Fischer rs8, as pad 12; Nuno chose
-  it). A second bank of 16 styles (jungle 1-8 at 160-168 BPM, drum and
+  for one. Pad 7 was the 808 rim for a day (Fischer rs8, as pad 12; Nuno chose
+  it, then found the two rims the same: the 909 rim again, 2026-12-14). A second bank of 16 styles (jungle 1-8 at 160-168 BPM, drum and
   bass 9-16 at 170-175; both buttons right of the pads held + a pad, either
   pressed first) plays a second kit, `/kit2/NN_name.wav`, pad by pad, else
   the first kit's pad (`kit_slot`); a scene keeps its style's kit
@@ -1088,9 +1097,80 @@ papers) as they are.
   gives a bare -D that eats the next -I); it rebuilt the uploaded
   patch.bin byte for byte. Nuno uploaded groove (2026-12-13 23:37; the
   patcher reported the same CCM, SRAM1 and SRAM3 bytes as the offline
-  build). To do: Nuno copies /mykit and /kit2 to the card,
-  plays the new upload and
+  build; again 23:45). /mykit (1 file) and /kit2 (14) copied to the card
+  in card reader mode (2026-12-13 23:43, compared byte for byte). To do: Nuno
+  plays it (the board should log "kit 16 of 16 pads ..., 1 from /mykit,
+  kit 2 14 from /kit2") and
   judges the jungle styles and the kit by ear.
+
+- groove's 16 banks (2026-12-14; Nuno: "consider at least 16 banks", "two
+  buttons + pad chooses the bank, style + pad chooses the style"; banks 3
+  and 4 for kits of his own: "a mix" of soul and funk, hip-hop and broken
+  beat; hip-hop and trip-hop): both buttons right
+  of the pads + pad n = bank n (GrooveCtl::bank, GEV_BANK; nothing written,
+  the style and kit stay until STYLE + a pad), banks with no styles refused
+  (kStyleBanks 4 of kNumBanks 16); STYLE + pad = style bank*16 + pad. Bank
+  b plays `/kit<b>` (b = 2..16, `Kit::bank`, `kit_pick`, loaded while SDRAM
+  lasts; the log lists bank:pads). kMaxParts 6 -> 8; role R_SOUND for pad
+  11 (only as written: no candidates, not a backbeat; bank 1 never writes
+  it, so /mykit keeps it); a cross-stick backbeat goes on pad 12 (R_BACK),
+  not pad 7 (R_PERC ranks 168 and leaves at low DENSITY). Bank 2 gained
+  parts only (all 79 old parts and headers kept, checked): the other kick
+  pad under the kicks, pad 10 at ghost level under the jungle backbeats, a
+  shaker, pad 11 once a phrase in five styles. Banks 3 (82-122 BPM) and 4
+  (70-98) written from the genres' conventions. Offline board build (board
+  unplugged, -runTest, before the delay fix below): SRAM1 41,004 B (91.01
+  %), SRAM3 27,588 B (styles 64 x 8 parts), CCM 47,464 B (92.70 %: the 15
+  bank-kit tables), atexit 0; DSP below. Demos: groove_soul and
+  groove_hiphop (CC0 kit; pad 11 is the snap there), groove_tour (pad 7) and
+  groove_jungle changed, the other 34 byte-identical. Cheat sheet 5 pages
+  (banks 3-4 a page of their own). Kits 2-4 are Nuno's own samples, built
+  by a private script outside the repo (as /mykit); each kit +3..+6 dB so
+  its bank plays as loud as kit 1 plays the same styles (rms over the
+  bank's tour, within 0.5 dB; peak normalisation alone left them 3-6 dB
+  under).
+  Found on the way, by render_groove under ASan at 70 BPM: freak::Delay
+  read buf[n] when w - t was in (-2^-8, 0) (rp + n rounds to n); the
+  quartet and strings ensembles read buf[512] (the member w) the same way;
+  each now reads buf[0] (f = 0), with a test that fails on the old code.
+  Board, 2026-12-14 (probe-free benches in patches/bench_groove, 4-8
+  readings each, final code): idle 50 %; bank 1 beat + chord 79.5-80.5 %,
+  BEAT worst 84.5-86 %, progression + BEAT worst 87-87.5 %; bank 2's
+  jungle roll + chord 81.5-82.5 %, BEAT worst 87.5-92 % (its 8 parts).
+  SRAM1 41,844 B (92.87 %), CCM 47,592 B, SRAM2 4,160 B, SRAM3 27,588 B,
+  atexit 0. **Lesson: a bimodal -runTest reading is a short spike, not a
+  state.** About half the 1 s readings were 123-132 % (HEAD too); a trace
+  of the DSP load (dev/groove_load_trace: the peak per 25/50 ms through
+  the first second, bench_groove/trace_bank2_worst) showed 85-95 % all
+  through the kit load but one spike of 126-127 % at the same moment in 5
+  of 5 runs, while /kit2 loaded; whether the single reading caught it was
+  luck. It came from the loader's read stage in SDRAM (the SD DMA writing
+  SDRAM while the drum voices read it): held back, loaded before the
+  reading, or read through FatFs's window, no spike. The stage is now in
+  the patch's SRAM2 (8 KB, NOLOAD, DMA-reachable; kit_stage() in
+  groove_kit_loader.h): 8 of 8 traces peak at 94 % or less, and the load
+  is faster (751-811 ms for 1.26 MB, was 902-953). grains' loader still
+  stages in SDRAM (load at start, before playing: not measured).
+  The trace's tick clock and the loader's ST2MS disagree (kit done at
+  ~700 ms in ticks, 790-810 ms by the loader): unexplained, not needed.
+  Drum render (dev/groove_cycles, bench_groove/cycles.axp, cycles a
+  block): 16 tuned voices 18,336 -> 14,858 after the per-block exits (end
+  tests once a block when no voice can end in it, steady gains without
+  the ramp; bit-identical to tests/groove_drums_ref.h, the frozen old
+  loop, over 200k random blocks and a 3000-decay sweep; three mutations
+  fail), 16 + 16 fading 26,342 -> 24,111, 16 plain 9,250. -runTest after
+  a killed run can fail with "Existing Patcher instance found ...
+  Connection refused" for about a minute: wait, then run again.
+  The overlays label the bank gesture on ERASE ("+ STYLE: bank").
+  Done 2026-12-14: Nuno uploaded groove (18:10, from a freshly started
+  patcher; the card's patch.bin and patch.bin_sram3 equal the build byte
+  for byte, /kit/07_rim.wav the 909 rim again); in card reader mode I
+  copied /kit2 (15 files, the old 14 overwritten), /kit3 and /kit4 (16
+  each), all 47 compared byte for byte. To do: Nuno plays banks 2-4 and
+  judges the kits and styles by ear (the board should log "bank kits
+  (bank:pads) 2:15 3:16 4:16"); the delay and ensemble fixes reach a
+  patch only when it is uploaded again (every patch with fx_delay,
+  fx_delay_st or groove_mix; quartet, strings).
 
 - After the tours' fixes (2026-12-05, evening): Nuno uploaded all 16 from
   a freshly started patcher (23:38-23:45, quartet also as Startup; groove

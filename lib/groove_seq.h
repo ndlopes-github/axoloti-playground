@@ -114,7 +114,7 @@ struct BlockOut {
     uint8_t dpad[kOutMax], dvel[kOutMax];
     uint8_t ntype[kOutMax], nnote[kOutMax], nvel[kOutMax];
     bool all_off;    // release every synth voice
-    uint8_t kit;     // the kit the drums play: 0, or 1 after a bank-2 style (Groove::kit_bank)
+    uint8_t kit;     // the kit the drums play: the bank (0..15) of the style written or recalled last (Groove::kit_bank)
     uint8_t click;   // metronome: 0, 1 beat, 2 bar
     void clear() { nd = nn = 0; all_off = false; click = 0; kit = 0; }
     void drum(int pad, int vel) {
@@ -159,7 +159,7 @@ struct BlockOut {
 #else
 #define STYLE_TAB
 #endif
-const int kMaxParts = 6;
+const int kMaxParts = 8;        // 6 until 2026-12-14 (bank 2's shakers, chime and overlays)
 const int kStyleName = 18;      // the longest name, 17 characters, and its NUL
 struct StylePart { int8_t pad; char steps[2 * kStepsPerBar + 1]; };  // steps[0] 0: unused
 struct GrooveStyle {
@@ -168,14 +168,22 @@ struct GrooveStyle {
     uint8_t bars;               // phrase length: 1 or 2
     StylePart part[kMaxParts];
 };
-// Two banks of 16 (2026-12-13, Nuno: "some jungle & drum&bass styles"):
-// styles 0-15 broken beat (the STYLE button + a pad), 16-31 jungle and drum
-// and bass (both buttons right of the pads + a pad). A bank-2 style plays
-// the second kit (groove_drums.h: /kit2 on the card, else the first kit's
-// pad).
+// Banks of 16 styles (2026-12-13/14, Nuno): both buttons right of the pads
+// + a pad pick the bank (pads 1-16: kNumBanks, "consider at least 16
+// banks"), the STYLE button + a pad a style of it. Bank 1 broken beat; 2
+// jungle and drum and bass ("some jungle & drum&bass styles"); 3 a mix of
+// soul and funk, hip-hop and broken beat; 4 hip-hop and trip-hop (both for
+// kits of Nuno's own). Banks 5-16 have no styles yet
+// (kStyleBanks): picking one is refused. Bank b's styles play kit b
+// (groove_drums.h: /kit, /kit2 ... /kit16 on the card, pad by pad, else the
+// first kit's pad). Each bank takes 16 x sizeof(GrooveStyle) = 4.7 KB of
+// SRAM3 (2026-12-14: 18.8 KB for four): about 11 banks fit as the table is
+// written; more need its steps packed (4 bits a step would halve it).
 const int kStylesPerBank = 16;
-const int kNumStyles = 2 * kStylesPerBank;
-inline int style_bank(int g) { return g >= kStylesPerBank ? 1 : 0; }
+const int kNumBanks = 16;
+const int kStyleBanks = 4;
+const int kNumStyles = kStyleBanks * kStylesPerBank;
+inline int style_bank(int g) { return g / kStylesPerBank; }
 STYLE_TAB static const GrooveStyle kStyles[kNumStyles] = {
     // ---- 1-4 bruk: busy displaced kicks, the second backbeat moved off 4
     {"bruk", 126, 20, 15, 2, {{P_KICK, "X..x..x...x.....X.....x..x..x.o."},
@@ -265,96 +273,309 @@ STYLE_TAB static const GrooveStyle kStyles[kNumStyles] = {
                                      {P_OHAT, "..............o.......o.......x."},
                                      {P_CONGA, "..x.....x.*...x..x....x.x....x.."}}},
     // ---- bank 2 (2026-12-13, Nuno's request): jungle and drum and bass,
-    // played on the second kit. What they share: 160-175 BPM, little swing
-    // or none, kicks that hold the groove (drunk spares them). Pads 1-8
-    // jungle (160-168): the chopped-break figure (a kick on 1 and its
-    // "and", another on the "and" of 3, the snare on 2 and 4 with ghosts on
-    // the "a"s and the "e" of 3), its rolls, a sub kick under a rim skank,
-    // half time, edited ghost-note breaks, a ride over soft breaks; pads
-    // 9-16 drum and bass (170-175): the two-step (a kick on 1 and the "and"
-    // of 3, the snare on 2 and 4), rollers, a dry stepper, a soft one with
-    // ride and shaker, half time (the snare on 3), a sub layer, a sparse
-    // one, a busy one. Written here from those conventions, not transcribed
-    // from records. No style plays pad 11 (free for a sound of your own).
+    // played on kit 2. What they share: 160-175 BPM, little swing or none,
+    // kicks that hold the groove (drunk spares them). Pads 1-8 jungle
+    // (160-168): the chopped-break figure (a kick on 1 and its "and",
+    // another on the "and" of 3, the snare on 2 and 4 with ghosts on the
+    // "a"s and the "e" of 3), its rolls, a sub kick under a rim skank, half
+    // time, edited ghost-note breaks, a ride over soft breaks; pads 9-16
+    // drum and bass (170-175): the two-step (a kick on 1 and the "and" of 3,
+    // the snare on 2 and 4), rollers, a dry stepper, a soft one with ride
+    // and shaker, half time (the snare on 3), a sub layer, a sparse one, a
+    // busy one. Written here from those conventions, not transcribed from
+    // records. 2026-12-14 (Nuno: "choose snares and bd (more 808 style sub
+    // bass) for ghosts and overlays, add shakers ... use the chimes also"):
+    // each style gained, after its own parts, its kicks doubled on the
+    // other kick pad (pad 9, the sub, under pad 1; the reverse where pad 9
+    // leads), the second snare (pad 10) at ghost level under the jungle
+    // backbeats, a shaker, and in five styles pad 11 once a phrase, optional.
     {"jungle", 165, 12, 10, 2, {{P_KICK, "X.x.......xx....X.x.......x....."},
                                 {P_SNARE, "....X..g.x..X..g....X..g.x....X+"},
                                 {P_RIDE, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
                                 {P_OHAT, "..............................o."},
-                                {P_RIM8, ".....*.....................*...."}}},
+                                {P_RIM8, ".....*.....................*...."},
+                                {P_KICK2, "x.........x.....x..............."},
+                                {P_SNR2, "....g.......g.......g.........g."},
+                                {P_SHAKE, "...g...g...g...g...g...g...g...g"}}},
     {"jungle roll", 166, 15, 15, 2, {{P_KICK, "X.x.......x..x..X.x....x..x....."},
                                      {P_SNARE, "....X..g.xg.X.gg....X..g.x.gX.gg"},
                                      {P_CHAT9, "xgxgxgxgxgxgxgxgxgxgxgxgxgxgxgxg"},
                                      {P_OHAT, "......o...............o........."},
-                                     {P_TOM, "..........................*.*.x."}}},
+                                     {P_TOM, "..........................*.*.x."},
+                                     {P_KICK2, "x.........x.....x.........x....."},
+                                     {P_SNR2, "....g.......g.......g.......g..."},
+                                     {P_SHAKE, "..o...o...o...o...o...o...o...o."}}},
     {"jungle ragga", 162, 10, 8, 2, {{P_KICK2, "X.....x...X.....X.....x...x..x.."},
                                      {P_SNARE, "....X..g.x..X.......X..g.x..X..g"},
                                      {P_RIM, "..x...x...x...x...x...x...x...x."},
                                      {P_SHAKE, "xgxgxgxgxgxgxgxgxgxgxgxgxgxgxgxg"},
-                                     {P_CONGA, "....x.......x.......x.......x..."}}},
+                                     {P_CONGA, "....x.......x.......x.......x..."},
+                                     {P_KICK, "x.........x.....x.........x....."},
+                                     {P_SNR2, "....g.......g.......g.......g..."}}},
     {"jungle half", 164, 10, 10, 2, {{P_KICK, "X.x.......x.....X.x...x...x....."},
                                      {P_SNARE, "........X..g...g........X..g.x.."},
                                      {P_RIDE, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
                                      {P_RIM8, "....*.......*.......*.......*..."},
-                                     {P_OHAT, "..............o..............o.."}}},
+                                     {P_OHAT, "..............o..............o.."},
+                                     {P_KICK2, "x...............x..............."},
+                                     {P_SNR2, "........g...............g......."},
+                                     {P_SHAKE, "..g...g...g...g...g...g...g...g."}}},
     {"jungle dub", 160, 10, 15, 2, {{P_KICK2, "X.........x.....X.....x...x....."},
                                     {P_SNARE, "....X.......X.......X.......X..."},
                                     {P_RIM, "..x.......x.......x.......x.q.q."},
                                     {P_CHAT9, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
-                                    {P_OHAT, "......o...............o.......o."}}},
+                                    {P_OHAT, "......o...............o.......o."},
+                                    {P_KICK, "x...............x..............."},
+                                    {P_SHAKE, "..g...g...g...g...g...g...g...g."},
+                                    {P_SNAP, "o..............................."}}},
     {"drumfunk", 168, 18, 25, 2, {{P_KICK, "X.x....x..x..x..X..x...x..x.x..."},
                                   {P_SNARE, "....X.gg.g..X.g.g...X.gg.gx.X.g."},
                                   {P_RIDE, "x.xxx.x.x.xxx.x.x.xxx.x.x.xxx.x."},
                                   {P_RIM8, "...*.......*.......*.......*...."},
-                                  {P_CONGA, "..*.......*.......*.......*....."}}},
+                                  {P_CONGA, "..*.......*.......*.......*....."},
+                                  {P_KICK2, "x...............x..............."},
+                                  {P_SNR2, "....g.......g.......g.......g..."},
+                                  {P_SHAKE, "...g...g...g...g...g...g...g...g"}}},
     {"atmospheric", 166, 10, 10, 2, {{P_KICK, "X.........x.....X.........x.x..."},
                                      {P_SNARE, "....X..g.x..X.......X..g.x....X."},
                                      {P_RIDE, "x..xx..xx..xx..xx..xx..xx..xx..x"},
                                      {P_SHAKE, "..g...g...g...g...g...g...g...g."},
-                                     {P_OHAT, "..............................o."}}},
+                                     {P_OHAT, "..............................o."},
+                                     {P_KICK2, "x...............x..............."},
+                                     {P_SNR2, "....g.......g.......g.........g."},
+                                     {P_SNAP, "o..............................."}}},
     {"jungle hard", 168, 5, 5, 2, {{P_KICK, "X.x.......xx....X.x...x...x....."},
                                    {P_SNARE, "....X..x.x..X..x....X..x.x..X.xx"},
                                    {P_CLAP, "....x.......x.......x.......x..."},
                                    {P_CHAT, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
-                                   {P_OHAT, "..o.......o.......o.......o....."}}},
+                                   {P_OHAT, "..o.......o.......o.......o....."},
+                                   {P_KICK2, "x.........x.....x.........x....."},
+                                   {P_SNR2, "....g.......g.......g.......g..."},
+                                   {P_SHAKE, ".g.g.g.g.g.g.g.g.g.g.g.g.g.g.g.g"}}},
     {"two-step", 174, 0, 0, 2, {{P_KICK, "X.........x.....X.........x..x.."},
                                 {P_SNARE, "....X.....+.X.......X..+....X..g"},
                                 {P_CHAT9, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
                                 {P_OHAT, "..o.......o.......o.......o....."},
-                                {P_SHAKE, "..g...g...g...g...g...g...g...g."}}},
+                                {P_SHAKE, "..g...g...g...g...g...g...g...g."},
+                                {P_KICK2, "x...............x..............."}}},
     {"roller", 174, 8, 5, 2, {{P_KICK, "X.........x..x..X......x..x....."},
                               {P_SNARE, "....X..g..g.X..g....X..g..g.X.g."},
                               {P_CHAT, "x.xxx.xxx.xxx.xxx.xxx.xxx.xxx.xx"},
                               {P_SHAKE, "..g...g...g...g...g...g...g...g."},
-                              {P_OHAT, "..............o...............o."}}},
+                              {P_OHAT, "..............o...............o."},
+                              {P_KICK2, "x.........x.....x..............."}}},
     {"techstep", 172, 0, 0, 2, {{P_KICK, "X..x......x.....X..x......x.x..."},
                                 {P_SNR2, "....X.......X.......X.......X..."},
                                 {P_CHAT9, "..x...x...x...x...x...x...x...x."},
                                 {P_RIM, ".......x.......*.......x.......*"},
-                                {P_TOM, "..............................*."}}},
+                                {P_TOM, "..............................*."},
+                                {P_KICK2, "x...............x..............."},
+                                {P_SHAKE, "..o...o...o...o...o...o...o...o."}}},
     {"liquid", 172, 12, 10, 2, {{P_KICK, "X.........x.....X......x..x....."},
                                 {P_SNARE, "....X..g...gX...+...X..g...gX..."},
                                 {P_RIDE, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
                                 {P_SHAKE, "xgxgxgxgxgxgxgxgxgxgxgxgxgxgxgxg"},
-                                {P_CONGA, "......*.......*.......*.......*."}}},
+                                {P_CONGA, "......*.......*.......*.......*."},
+                                {P_KICK2, "x...............x..............."},
+                                {P_SNAP, "o..............................."}}},
     {"dnb half time", 172, 0, 5, 2, {{P_KICK, "X.....x.......x.X.....x........."},
                                      {P_SNARE, "........X......g........X..g...."},
                                      {P_CHAT9, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
                                      {P_OHAT, "......o...............o........."},
-                                     {P_TOM, "............................*.x."}}},
+                                     {P_TOM, "............................*.x."},
+                                     {P_KICK2, "x...............x..............."},
+                                     {P_SHAKE, "..g...g...g...g...g...g...g...g."},
+                                     {P_SNAP, "................o..............."}}},
     {"jump up", 175, 0, 0, 2, {{P_KICK, "X.........x.....X.......x.x....."},
                                {P_KICK2, "x...............x...........o..."},
                                {P_SNARE, "....X.......X.......X.......X..."},
                                {P_CLAP, "....o.......o.......o.......o..."},
-                               {P_CHAT9, "..x...x...x...x...x...x...x...x."}}},
+                               {P_CHAT9, "..x...x...x...x...x...x...x...x."},
+                               {P_SHAKE, "..g...g...g...g...g...g...g...g."}}},
     {"minimal", 170, 5, 5, 2, {{P_KICK, "X.........x.....X..............."},
                                {P_SNR2, "....X.......X.......X.......X..."},
                                {P_CHAT9, "..x.......x.......x.......x....."},
-                               {P_RIM, "...........*...........*.......*"}}},
+                               {P_RIM, "...........*...........*.......*"},
+                               {P_KICK2, "x...............x..............."},
+                               {P_SHAKE, "..o...o...o...o...o...o...o...o."},
+                               {P_SNAP, "o..............................."}}},
     {"darkstep", 174, 5, 10, 2, {{P_KICK, "X.x.....x.x..x..X.x.......x.x..."},
                                  {P_SNARE, "....X..g...gX.g.....X.g..g..X.gg"},
                                  {P_CHAT, "xgxgxgxgxgxgxgxgxgxgxgxgxgxgxgxg"},
                                  {P_TOM, "..............*...............*."},
-                                 {P_RIM8, ".......*.......*.......*.......*"}}},
+                                 {P_RIM8, ".......*.......*.......*.......*"},
+                                 {P_KICK2, "x.......x.......x.........x....."},
+                                 {P_SHAKE, "..o...o...o...o...o...o...o...o."}}},
+    // ---- bank 3 (2026-12-14, Nuno: for a kit of his own, "a mix" of soul and
+    // funk, hip-hop and broken beat), played on kit 3. Pads 1-6 soul and
+    // funk (82-116 BPM): a soul backbeat with tambourine on 2 and 4 (the
+    // shaker pad), 16th funk with ghosts, a funk shuffle, a half-time
+    // shuffle with ghost triplets, a ballad on the cross-stick (pad 12: a
+    // backbeat written on pad 7 would rank as percussion and leave at low
+    // DENSITY), a four-to-the-floor stomp with claps; pads 7-11 hip-hop (82-96):
+    // a boom bap, a dusty one, a laid-back drunk one, half time, a bounce
+    // with claps; pads 12-16 broken beat (114-122) on an acoustic kit, the
+    // second backbeat moved off 4 as in bank 1, two with the kit's chimes
+    // (pad 11). Written from those conventions, not transcribed from records.
+    {"soul", 96, 30, 15, 2, {{P_KICK, "X.....x.x.......X.....x...x....."},
+                             {P_SNARE, "....X..g....X..g....X..g....X.g."},
+                             {P_CHAT, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
+                             {P_SHAKE, "....x.......x.......x.......x..."},
+                             {P_OHAT, "..............o...............o."}}},
+    {"funk", 104, 20, 15, 2, {{P_KICK, "X..x..x...x..x..X.x...x...x..x.."},
+                              {P_SNARE, "....X..g.g..X..g....X.g..g..X..g"},
+                              {P_CHAT, "xgxgxgxgxgxgxgxgxgxgxgxgxgxgxgxg"},
+                              {P_OHAT, "......o...............o........."},
+                              {P_RIM, "..........*...............*....."}}},
+    {"funk shuffle", 100, 45, 15, 2, {{P_KICK, "X.x.....x.x.....X.x.......x.x..."},
+                                      {P_SNARE, "....X..g.g.gX.g.....X..g.g..X.g."},
+                                      {P_CHAT, "x.xxx.xxx.xxx.xxx.xxx.xxx.xxx.xx"},
+                                      {P_OHAT, "..............o..............o.."},
+                                      {P_CONGA, "......*.......*.......*.......*."}}},
+    {"soul shuffle", 92, 60, 20, 2, {{P_KICK, "X.....x...x.....X.....x.x.x....."},
+                                     {P_SNARE, "...g.gg.X..g.gg....g.gg.X..g.gg."},
+                                     {P_CHAT, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
+                                     {P_OHAT, "..............o..............o.."}}},
+    {"soul ballad", 82, 35, 20, 2, {{P_KICK, "X.......x.......X.....x.x......."},
+                                    {P_SNARE, "............................X..."},
+                                    {P_RIM8, "....X.......X.......X..........."},
+                                    {P_CHAT, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
+                                    {P_SHAKE, ".g.g.g.g.g.g.g.g.g.g.g.g.g.g.g.g"}}},
+    {"soul stomp", 116, 10, 10, 1, {{P_KICK, "X...X...X...X..."},
+                                    {P_SNARE, "....X.......X..."},
+                                    {P_CLAP, "....x.......x..."},
+                                    {P_SHAKE, "x.x.x.x.x.x.x.x."},
+                                    {P_OHAT, "..o...o...o...o."}}},
+    {"boom bap", 90, 55, 20, 2, {{P_KICK, "X......x..x.....X.x....x..x....."},
+                                 {P_SNARE, "....X......gX.......X......gX..."},
+                                 {P_CHAT, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
+                                 {P_OHAT, "..............o..............o.."}}},
+    {"dusty", 86, 60, 25, 2, {{P_KICK, "X.........x.....X..x......x....."},
+                              {P_SNARE, "....X.....g.X.......X..g....X..."},
+                              {P_CHAT, "x.xgx.xgx.xgx.xgx.xgx.xgx.xgx.xg"},
+                              {P_RIM, "..........*...........*........."}}},
+    {"laid back", 82, 70, 40, 2, {{P_KICK, "X..x......x..x..X.....x...x..x.."},
+                                  {P_SNARE, "....X.......X.......X.......X..."},
+                                  {P_CHAT, "xgx.xgx.xgx.xgx.xgx.xgx.xgx.xgx."},
+                                  {P_CLAP, "....o.......o.......o.......o..."}}},
+    {"hip-hop half", 84, 40, 15, 2, {{P_KICK, "X.......x.x.....X.....x....x...."},
+                                     {P_SNARE, "........X..g...g........X..g...."},
+                                     {P_CHAT, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
+                                     {P_OHAT, "......o...............o........."}}},
+    {"bounce", 96, 40, 15, 2, {{P_KICK, "X.x...x.x.x.....X.x...x...x.x..."},
+                               {P_SNARE, "....X.......X.......X.......X..."},
+                               {P_CLAP, "....x.......x.......x.......x..."},
+                               {P_CHAT, "x.xxx.xxx.xxx.xxx.xxx.xxx.xxx.xx"},
+                               {P_SHAKE, "..g...g...g...g...g...g...g...g."}}},
+    {"live bruk", 122, 25, 20, 2, {{P_KICK, "X..x..x...x.....X.....x..x..x..."},
+                                   {P_SNARE, "....X..g...g.X.g....X..g..X....g"},
+                                   {P_CHAT, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
+                                   {P_RIM, ".........x...............x......"},
+                                   {P_SNAP, "o..............................."}}},
+    {"broken soul", 116, 40, 20, 2, {{P_KICK, "X.....x...x..x..X..x....x.x....."},
+                                     {P_SNARE, "....X..g...X..g.....X..g..g.X..."},
+                                     {P_CHAT, "x.xgx.xgx.xgx.xgx.xgx.xgx.xgx.xg"},
+                                     {P_OHAT, "..............o..............o.."},
+                                     {P_SNAP, "................o..............."}}},
+    {"ghost notes", 120, 30, 25, 2, {{P_KICK, "X..x......x..x..X.x.....x.x....."},
+                                     {P_SNARE, ".g..X.gg.g.X.g...g..X.g.gg..X.gg"},
+                                     {P_CHAT, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
+                                     {P_RIDE, "......o...............o........."}}},
+    {"bruk shuffle", 118, 55, 20, 2, {{P_KICK, "X..x....x.x.....X.....x..x.x...."},
+                                      {P_SNARE, "....X..g..gX..g.....X.g...X..g.."},
+                                      {P_CHAT, "x.xxx.xxx.xxx.xxx.xxx.xxx.xxx.xx"},
+                                      {P_CONGA, "..*.......*.......*.......*....."}}},
+    {"bruk half", 114, 35, 20, 2, {{P_KICK, "X.....x...x.....X..x....x......."},
+                                   {P_SNARE, "........X..g...g......g...X....."},
+                                   {P_CHAT, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
+                                   {P_RIM, "....x.......x.......x.......x..."},
+                                   {P_OHAT, "..............o..............o.."}}},
+    // ---- bank 4 (2026-12-14, Nuno: for a kit of his own, "hip-hop and
+    // trip-hop"), played on kit 4. Pads 1-8 hip-hop (78-98 BPM): a golden
+    // era beat, jazz hop (ride, the cross-stick on 2), a head nod, a rigid
+    // drum machine with 16th hats and claps, lo-fi with a late backbeat,
+    // funk hop, the chopped-break figure slowed down, a sparse underground
+    // one; pads 9-16 trip-hop (70-88): slow, swung or straight, a backbeat
+    // on 3 or on 2 and 4, heavy kicks, cross-stick and shaker layers, the
+    // kit's sound of its own (pad 11) as an optional accent once a phrase.
+    // Written from those conventions, not transcribed from records.
+    {"golden era", 94, 45, 15, 2, {{P_KICK, "X.......x.x.....X......x..x....."},
+                                   {P_SNARE, "....X.......X.......X.......X..."},
+                                   {P_CHAT, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
+                                   {P_OHAT, "..............o..............o.."},
+                                   {P_SHAKE, "..g...g...g...g...g...g...g...g."}}},
+    {"jazz hop", 88, 55, 20, 2, {{P_KICK, "X.........x.....X..x......x....."},
+                                 {P_SNARE, "...........gX..............gX..."},
+                                 {P_RIM8, "....X...............X..........."},
+                                 {P_RIDE, "x..xx..xx..xx..xx..xx..xx..xx..x"},
+                                 {P_CHAT, "....x.......x.......x.......x..."}}},
+    {"head nod", 90, 50, 20, 2, {{P_KICK, "X..x......x.....X..x...x..x....."},
+                                 {P_SNARE, "....X.......X..g....X.......X..."},
+                                 {P_CHAT, "xgx.xgx.xgx.xgx.xgx.xgx.xgx.xgx."},
+                                 {P_OHAT, "......o...............o........."}}},
+    {"drum machine", 98, 10, 5, 2, {{P_KICK, "X.x.....x.x.x...X.x.....x.....x."},
+                                    {P_SNARE, "....X.......X.......X.......X..."},
+                                    {P_CLAP, "....x.......x.......x.......x..."},
+                                    {P_CHAT, "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},
+                                    {P_CONGA, "..........*...............*....."}}},
+    {"lo-fi", 78, 60, 35, 2, {{P_KICK, "X.........x..x..X.....x...x....."},
+                              {P_SNARE, "....X......g.X......X......g.X.."},
+                              {P_CHAT, "x.xgx.xgx.xgx.xgx.xgx.xgx.xgx.xg"},
+                              {P_SHAKE, "..o...o...o...o...o...o...o...o."}}},
+    {"funk hop", 96, 35, 10, 2, {{P_KICK, "X.x.......x.x...X.x.....x.x....."},
+                                 {P_SNARE, "....X.......X.......X.......X..."},
+                                 {P_CLAP, "....x.......x.......x.......x..."},
+                                 {P_CHAT, "x.xxx.xxx.xxx.xxx.xxx.xxx.xxx.xx"},
+                                 {P_OHAT, "..............o..............o.."},
+                                 {P_SHAKE, "xgxgxgxgxgxgxgxgxgxgxgxgxgxgxgxg"}}},
+    {"break hop", 96, 40, 20, 2, {{P_KICK, "X.x.......xx....X.x.......x....."},
+                                  {P_SNARE, "....X..g.x..X..g....X..g.x....X."},
+                                  {P_RIDE, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
+                                  {P_OHAT, "..............................o."}}},
+    {"underground", 86, 45, 25, 2, {{P_KICK, "X.........x.....X.....x.......x."},
+                                    {P_SNARE, "....X.......X.......X.......X..."},
+                                    {P_CHAT9, "..x...x...x...x...x...x...x...x."},
+                                    {P_RIM8, "...........*...............*...."},
+                                    {P_TOM, "..............................*."}}},
+    {"trip-hop", 84, 30, 20, 2, {{P_KICK, "X.......x.x.....X.......x.....x."},
+                                 {P_SNARE, "....X.......X.......X.......X..."},
+                                 {P_CHAT, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
+                                 {P_OHAT, "..............o..............o.."},
+                                 {P_SNAP, "o..............................."}}},
+    {"slow motion", 72, 25, 25, 2, {{P_KICK, "X.........x.....X.....x.x......."},
+                                    {P_SNARE, "........X...............X......."},
+                                    {P_CHAT, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
+                                    {P_RIM, "....x.......x.......x.......x..."},
+                                    {P_SHAKE, ".g.g.g.g.g.g.g.g.g.g.g.g.g.g.g.g"}}},
+    {"dub hop", 76, 30, 20, 2, {{P_KICK, "X.........x.....X..x......x....."},
+                                {P_SNARE, "............X..............gX..."},
+                                {P_RIM8, "....X...............X..........."},
+                                {P_CHAT9, "..x...x...x...x...x...x...x...x."},
+                                {P_OHAT, "......o...............o.......o."}}},
+    {"noir", 80, 40, 25, 2, {{P_KICK, "X.......x.......X.....x...x....."},
+                             {P_SNARE, "....X..g....X..g....X..g..g.X..."},
+                             {P_RIDE, "x..xx..xx..xx..xx..xx..xx..xx..x"},
+                             {P_CHAT9, "....x.......x.......x.......x..."}}},
+    {"downtempo", 88, 20, 15, 2, {{P_KICK, "X..x......x.....X..x....x.x....."},
+                                  {P_SNARE, "....X.......X.......X.......X..."},
+                                  {P_CHAT, "xgxgxgxgxgxgxgxgxgxgxgxgxgxgxgxg"},
+                                  {P_CONGA, "......*.......*.......*.......*."},
+                                  {P_SHAKE, "..g...g...g...g...g...g...g...g."}}},
+    {"smoky", 74, 50, 30, 2, {{P_KICK, "X.........x.x...X.........x....."},
+                              {P_SNARE, "....X......g.X......X......g.X.."},
+                              {P_CHAT, "x.xgx.xgx.xgx.xgx.xgx.xgx.xgx.xg"},
+                              {P_OHAT, "..............o..............o.."},
+                              {P_SNAP, "................o..............."}}},
+    {"heavy", 82, 15, 10, 2, {{P_KICK, "X.......x.......X.x.....x......."},
+                              {P_SNARE, "....X.......X.......X.......X..."},
+                              {P_KICK2, "x...............x..............."},
+                              {P_CHAT9, "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."},
+                              {P_TOM, "..........................*.*.x."}}},
+    {"sparse", 70, 30, 30, 2, {{P_KICK, "X...............X.........x....."},
+                               {P_SNARE, "........X...............X......."},
+                               {P_CHAT9, "..x...x...x...x...x...x...x...x."},
+                               {P_SHAKE, "..o...o...o...o...o...o...o...o."},
+                               {P_SNAP, "o..............................."}}},
 };
 const int kStyleBrokenBeat = 12;
 const int kStyleDeep = 15;  // pad 16 (tests and renders)
@@ -431,11 +652,15 @@ inline uint8_t stroke_vel(int pad, uint8_t v) {
 // part, ghost snares, syncopated kicks, the style's percussion on empty
 // steps). The ranks of a class are spread by a draw per generation, so the
 // order in which strokes come and go differs from loop to loop.
-enum { R_KICK, R_BACK, R_GHOST, R_HAT, R_PERC };
+// R_SOUND (2026-12-14): pad 11, a sound of the kit's own in banks 2-4 (the
+// chime in 2 and 3), which plays only as written: no candidates, and not a
+// backbeat (before, as the snap, it counted as one).
+enum { R_KICK, R_BACK, R_GHOST, R_HAT, R_PERC, R_SOUND };
 inline int pad_role(int pad) {
     switch (pad) {
     case P_KICK: case P_KICK2: return R_KICK;
-    case P_SNARE: case P_CLAP: case P_SNR2: case P_SNAP: case P_RIM8: return R_BACK;
+    case P_SNARE: case P_CLAP: case P_SNR2: case P_RIM8: return R_BACK;
+    case P_SNAP: return R_SOUND;
     case P_GHOST: return R_GHOST;
     case P_CHAT: case P_OHAT: case P_CHAT9: case P_RIDE: case P_SHAKE: return R_HAT;
     default: return R_PERC;  // rim, conga, tom

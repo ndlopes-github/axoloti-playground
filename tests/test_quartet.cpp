@@ -1903,7 +1903,23 @@ static void test_clicks() {
     CHECK(r1 < 4.0 && r2 < 4.0, "a click: preset change %.1f, VCA GATE %.1f", r1, r2);
 }
 
+// The ensemble's read point just behind the write point (2026-12-14, after
+// freak::Delay's overrun): rp = w - d in (-2^-15, 0) wraps to rp + kQEnsLen,
+// which rounds to kQEnsLen exactly, and buf[kQEnsLen] (the next member, w) was read
+// as a float. Position kQEnsLen is position 0 with f = 0: the read gives buf[0].
+static void test_ensemble_wrap() {
+    static QEnsemble e;
+    e.init();
+    e.buf[0] = 0.25f;
+    e.w = 5;
+    const float d = 5.00001f;
+    const float rp = (float)e.w - d + (float)kQEnsLen;
+    const float y = e.read(d);
+    CHECK(rp == (float)kQEnsLen && y == 0.25f, "quartet ensemble: read point just behind the write point: rp + kQEnsLen = %.6f, read %g (want buf[0] = 0.25)", rp, y);
+}
+
 int main() {
+    test_ensemble_wrap();
     test_q_g();
     test_clicks();
     test_tanh();

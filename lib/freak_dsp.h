@@ -324,6 +324,11 @@ struct Delay {
         if (rp < 0.0f) rp += (float)n;
         int32_t i = (int32_t)rp;
         const float f = rp - (float)i;
+        // rp <= n - 2 before the wrap and 2 < rp <= n after it: rp + n rounds
+        // to n exactly when -rp is below half a float spacing at n (2^-8 for
+        // n = 96000; 2026-12-14: buf[n] was read). Then f = 0 and position n
+        // is position 0.
+        if (i >= n) i = 0;
         int32_t j = i + 1;
         if (j >= n) j = 0;
         const float y = buf[i] + f * (buf[j] - buf[i]);

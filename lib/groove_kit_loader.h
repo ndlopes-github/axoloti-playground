@@ -1,11 +1,14 @@
 // groove_kit_loader.h: board side of the groove kits (lib/groove_drums.h).
 // A thread reads NN_name.wav (NN = 01..16, the pad) from the SD card into
-// SDRAM: the first kit from /mykit, your own sounds, then from /kit, the
-// kit the patch uploads (objects/kit_bb), a pad found in /mykit keeping it
-// (/kit's file for that pad is skipped, not loaded); the second kit, which
-// bank-2 styles play, from /kit2. Uploads write only /kit, so /mykit and
-// /kit2 survive them (2026-12-13, Nuno: his own samples, which the public
-// repo cannot hold; its kit is CC0 only). Included only by
+// SDRAM: the first kit (bank 1) from /mykit, your own sounds, then from
+// /kit, the kit the patch uploads (objects/kit_bb), a pad found in /mykit
+// keeping it (/kit's file for that pad is skipped, not loaded); then the
+// kit of bank b = 2..16 from /kit<b> (2026-12-14: up to 16 banks; /kit2
+// since 2026-12-13). Uploads write only /kit, so the other folders survive
+// them (2026-12-13, Nuno: his own samples, which the public repo cannot
+// hold; its kit is CC0 only). The banks load in order while SDRAM lasts:
+// SdramAlloc refuses a file that would leave less than kSdramReserve, and
+// the file counts as failed (the log gives SDRAM free). Included only by
 // objects/groove_kit.axo: it needs the firmware (see sd_files.h for the
 // constraints).
 #ifndef GROOVE_KIT_LOADER_H
@@ -18,8 +21,20 @@
 namespace freak {
 
 static const char kOwnKitDir[] = "/mykit";
-static const char kKit2Dir[] = "/kit2";
-enum { KD_KIT, KD_OWN, KD_KIT2 };  // which folder kit_load_dir reads
+
+// The read stage: in the patch's SRAM2 (8 KB at 0x2001C000, NOLOAD: not in
+// the patch image), not in SDRAM (2026-12-14). With the stage in SDRAM, the
+// SD card's DMA wrote into SDRAM while the drum voices read their samples
+// from it, and about half the 1 s DSP readings taken during the load were
+// 123-132 % instead of 85-97 % (none with the load held back, none with it
+// over before the reading, none of 16 with the reads through FatFs's window
+// in internal SRAM): above 100 % the firmware mutes. The SDIO DMA reaches
+// SRAM2 (the codec's DMA buffers are there). kMaxBlockAlign + kStage =
+// 4,160 bytes; nothing else in groove uses the patch's SRAM2.
+inline uint8_t *kit_stage() {
+    static uint8_t buf[kMaxBlockAlign + kStage] __attribute__((section(".sram2.kitstage"), aligned(4)));
+    return buf;
+}
 
 // The pad a file name gives: its first two characters as 01..16, else -1.
 inline int kit_pad_of(const char *name) {
@@ -28,21 +43,20 @@ inline int kit_pad_of(const char *name) {
     return n >= 1 && n <= kNumPads ? n - 1 : -1;
 }
 
-// One folder's pads: each NN_name.wav whose slot has no file yet; /kit2's
-// go to the second kit's slots (kNumPads + pad). A slot already filed is a
-// second file for the pad in /mykit or /kit2 (a failure); in /kit it is
-// the user's pad (from /mykit) and is passed over. Returns the files
-// found, -1 without the folder. Cold code (SRAM3): it runs once, in the
-// loader thread.
-FREAK_COLD inline int kit_load_dir(Kit &k, uint8_t *stage, const char *dir, int which) {
+// One folder's pads into bank (0: the first kit, from /mykit with own, then
+// /kit; 1..15: /kit2 ... /kit16): each NN_name.wav whose pad has no file
+// yet. A pad already filed is a second file for it (a failure), except in
+// /kit, where it is the user's pad (from /mykit) and is passed over.
+// Returns the files found, -1 without the folder. Cold code (SRAM3): it
+// runs once, in the loader thread.
+FREAK_COLD inline int kit_load_dir(Kit &k, uint8_t *stage, const char *dir, int bank, bool own) {
     char names[2 * kNumPads][13];
     const int n = scan_wav_dir(dir, names, 2 * kNumPads);
-    const int base = which == KD_KIT2 ? kNumPads : 0;
     for (int i = 0; i < n && !chThdShouldTerminateX(); i++) {
         const int pad = kit_pad_of(names[i]);
         if (pad < 0) { k.failed++; continue; }  // not NN_
-        const int slot = base + pad;
-        if (k.from_file[slot]) { if (which != KD_KIT) k.failed++; continue; }
+        const bool filed = bank ? k.bank_file[bank - 1][pad] : k.from_file[pad];
+        if (filed) { if (bank || own) k.failed++; continue; }
         char path[24];  // the longest: "/mykit/" (7) + an 8.3 name (12) + NUL
         int j = 0;
         while (dir[j] && j < 8) { path[j] = dir[j]; j++; }
@@ -56,12 +70,15 @@ FREAK_COLD inline int kit_load_dir(Kit &k, uint8_t *stage, const char *dir, int 
         const GrainSource s = load_wav(rd, f_size(&fil), stage, alloc);
         f_close(&fil);
         if (s.len > 0) {
-            kit_publish(k, slot, s);
-            k.from_file[slot] = true;  // after the publish: kit_slot reads it
-            for (int c = 0; c < 13; c++) k.name[slot][c] = names[i][c];
-            if (which == KD_KIT2) k.second++;
-            else k.loaded++;
-            if (which == KD_OWN) k.own++;
+            if (bank) {
+                kit_bank_publish(k, bank, pad, s);
+            } else {
+                kit_publish(k, pad, s);
+                k.from_file[pad] = true;  // after the publish
+                k.loaded++;
+                if (own) k.own++;
+            }
+            k.pads[bank]++;
             k.bytes += (uint32_t)s.len * 2;
         } else {
             if (alloc.last) sdram_free(alloc.last);
@@ -74,9 +91,15 @@ FREAK_COLD inline int kit_load_dir(Kit &k, uint8_t *stage, const char *dir, int 
 inline void kit_load_all(Kit &k, uint8_t *stage) {
     k.state = BANK_LOADING;
     const systime_t t0 = chVTGetSystemTimeX();
-    if (fs_ready) kit_load_dir(k, stage, kOwnKitDir, KD_OWN);
-    const int n = fs_ready && !chThdShouldTerminateX() ? kit_load_dir(k, stage, "/kit", KD_KIT) : -1;
-    if (fs_ready && !chThdShouldTerminateX()) kit_load_dir(k, stage, kKit2Dir, KD_KIT2);
+    if (fs_ready) kit_load_dir(k, stage, kOwnKitDir, 0, true);
+    const int n = fs_ready && !chThdShouldTerminateX() ? kit_load_dir(k, stage, "/kit", 0, false) : -1;
+    for (int b = 1; b < kKitBanks && fs_ready && !chThdShouldTerminateX(); b++) {
+        char dir[8] = "/kit";  // "/kit" + 2..16 + NUL
+        const int num = b + 1;
+        if (num >= 10) { dir[4] = (char)('0' + num / 10); dir[5] = (char)('0' + num % 10); dir[6] = 0; }
+        else { dir[4] = (char)('0' + num); dir[5] = 0; }
+        kit_load_dir(k, stage, dir, b, false);
+    }
     k.status = !fs_ready ? BANK_NO_CARD : (n < 0 ? BANK_NO_DIR : BANK_OK);
     k.found = n > 0 ? n : 0;
     k.ms = ST2MS(chVTGetSystemTimeX() - t0);
