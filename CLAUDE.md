@@ -1049,6 +1049,29 @@ papers) as they are.
   each). DSP with feedback on four held voices not measured (estimate a
   few %).
 
+- quartet's UNISON modes as solos (2026-12-14; Nuno: UNISON 1 "should
+  still all voices when a new key is pressed up or down ... like a solo
+  mode", UNISON 2 "two voices to the key pressed + two voices one fifth
+  up, along with the detune"): both last-note priority (`latest_held()`,
+  the largest kstamp): a new key, up or down, takes all four with a new
+  attack; releasing it returns legato to the latest key still held. UNISON
+  2: A, B on the key, C, D +7 semitones (equal-tempered; above 127 a
+  fourth below, same pitch class), each pair +-1/2 DETUNE. Departures
+  from the JP-4 (low-note UNISON-1, voice-sharing UNISON-2), flagged.
+  Saves keep the mode index (an old UNISON 2 save now plays fifths; no
+  built-in or SET1 preset uses it). Tests rewritten (trill, release
+  order, the top-of-range fourth, mode changes with a key held; three
+  mutations fail). Demos: quartet_tour's UNISON 2 scene is now a line in
+  fifths (chapter renamed); quartet.mp3 changed in preset 4's slot only
+  (16.8-21.9 s: its chords into UNISON 1 sound the last key sent, E flat
+  and C, no longer the lowest); the other 35 demos byte-identical.
+  The overlay also gained labels missed on 2026-12-11 (BYPASS, FEEDBACK
+  pad and knob, BANK -/+). Board (-runTest 2026-12-15): SRAM1 24,056 B
+  (-140), CCM 6,052 B, atexit 0, idle 15.5 %. Nuno uploaded quartet
+  (2026-12-15 00:10, Upload to SD Card and as Startup, from a freshly
+  started patcher; the same SRAM1, CCM and SRAM3 bytes). To do: Nuno
+  plays both modes.
+
 - groove's PROGRESSION page (2026-12-07, pushed 1bcbd2c): Nuno re-uploads
   groove from a freshly started patcher (axo cache) and tries it on the
   Launchkey: the split at MIDI 48, WANDER, the voicings by ear. My
@@ -1170,7 +1193,8 @@ papers) as they are.
   judges the kits and styles by ear (the board should log "bank kits
   (bank:pads) 2:15 3:16 4:16"); the delay and ensemble fixes reach a
   patch only when it is uploaded again (every patch with fx_delay,
-  fx_delay_st or groove_mix; quartet, strings).
+  fx_delay_st or groove_mix; strings; quartet has them since its
+  upload of 2026-12-15).
 
 - After the tours' fixes (2026-12-05, evening): Nuno uploaded all 16 from
   a freshly started patcher (23:38-23:45, quartet also as Startup; groove

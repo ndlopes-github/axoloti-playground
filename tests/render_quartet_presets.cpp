@@ -147,17 +147,19 @@ static int tour(const char *path) {
         S.fader_to(T + 0.3, T + 5.0, 7, 60, 120);  // DETUNE
         S.fader_to(T + 5.2, T + 5.9, 8, 40, 90);   // PORTA time
     }
-    // 6. UNISON 2 (bottom pad 5): one key four voices, two keys two each,
-    // three keys one each; PORTA back to short.
+    // 6. UNISON 2 (bottom pad 5; 2026-12-14: two voices on the key, two a
+    // fifth up): a line at 100 BPM, PORTA back to short; under its last
+    // notes C stays held, and the line returns to it without a new attack.
     T = 55.0;
     S.pad(T - 0.35, 44);
     S.fader_to(T - 0.5, T - 0.1, 8, 40, 40);  // PORTA time back down
-    scenes.push_back({T, "UNISON 2: one key, two keys, three keys"});
-    S.note(T, 60, 1.2);
-    S.chord(T + 1.2, {55, 63}, 1.2);
-    S.chord(T + 2.4, {56, 60}, 1.2);
-    S.chord(T + 3.6, {55, 62, 65}, 1.2);
-    S.note(T + 4.8, 60, 1.0);
+    scenes.push_back({T, "UNISON 2: a line in fifths"});
+    {
+        struct N { double b, d; int n; };
+        static const N line[] = {{0, 1, 60}, {1, .5, 63}, {1.5, .5, 65}, {2, 1, 67}, {3, .5, 70}, {3.5, .5, 67},
+                                 {4, 4.5, 60}, {5, .5, 63}, {6, .5, 65}};
+        for (const N &x : line) S.note(T + 0.6 * x.b, x.n, 0.6 * x.d);
+    }
     // 7. VCA GATE, ENV polarity, HPF: gate stabs (preset 8), 112 BPM; ENV
     // polarity back to normal for bar 3, VCA GATE off for bar 4 (the ADSR
     // shapes the level), HPF up over bars 3-4.

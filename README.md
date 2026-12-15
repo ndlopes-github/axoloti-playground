@@ -321,7 +321,8 @@ service notes calibrate it, on its cutoff). An OTA first stage that slews loud
 edges is in the code but off: four voices with it took 90.5-93.5 % DSP.
 One ADSR per voice drives the cutoff (either polarity) and the VCA, or the
 VCA follows the gate. One LFO with a delay, a sample-and-hold on the cutoff,
-the Ensemble (a stereo chorus), POLY or UNISON, portamento. No arpeggiator
+the Ensemble (a stereo chorus), POLY or UNISON (a solo, all four voices on the
+last key; UNISON 2 in fifths), portamento. No arpeggiator
 (the Launchkey has one) and no delay or reverb (an external pedal). Presets
 2–8 not tuned by ear.
 
@@ -329,7 +330,7 @@ Listen (host render): [`docs/audio/quartet.mp3`](docs/audio/quartet.mp3) (0:45):
 presets, each C minor 7, F minor 7 and a four-note line, with the Ensemble
 where the preset has it.
 
-Tour (host render): [`docs/audio/quartet_tour.mp3`](docs/audio/quartet_tour.mp3) (1:12): 0:00 WAVE stepped through triangle, square, pulse, PWM and saw, then SUB; 0:10 LPF, RES into self-oscillation, ENV>VCF and DECAY on a bass line; 0:23 ENSEMBLE off, then on, with VCF<LFO and LFO RATE; 0:34 S&H: TRIG RATE slower and faster, S&H DEPTH deeper, then S&H off; 0:45 UNISON 1 with DETUNE wider and PORTA longer; 0:55 UNISON 2: one key, two keys, three keys; 1:02 stabs on VCA GATE, ENV polarity flipped, VCA GATE off, HPF up.
+Tour (host render): [`docs/audio/quartet_tour.mp3`](docs/audio/quartet_tour.mp3) (1:12): 0:00 WAVE stepped through triangle, square, pulse, PWM and saw, then SUB; 0:10 LPF, RES into self-oscillation, ENV>VCF and DECAY on a bass line; 0:23 ENSEMBLE off, then on, with VCF<LFO and LFO RATE; 0:34 S&H: TRIG RATE slower and faster, S&H DEPTH deeper, then S&H off; 0:45 UNISON 1 with DETUNE wider and PORTA longer; 0:55 UNISON 2: a line in fifths, returning to a held C; 1:02 stabs on VCA GATE, ENV polarity flipped, VCA GATE off, HPF up.
 
 ### 2 raw
 

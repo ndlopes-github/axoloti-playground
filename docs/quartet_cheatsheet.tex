@@ -5,7 +5,7 @@
 % tests/test_quartet.cpp and the board).
 \documentclass{article}
 \newcommand{\sheetname}{quartet}
-\newcommand{\sheetdate}{v3 \textperiodcentered{} 2026-12-11}
+\newcommand{\sheetdate}{v4 \textperiodcentered{} 2026-12-15}
 \newcommand{\sheetpages}{4}
 \input{sheet_layout}% A4 landscape, or the iPad page: make cheatsheet
 \usepackage[T1]{fontenc}
@@ -105,8 +105,8 @@
   \pad{3}{1}{\textbf{4} unison\\lead} \pad{4}{1}{\textbf{5} s\&h\\burble} \pad{5}{1}{\textbf{6} pluck\\bass}
   \pad{6}{1}{\textbf{7} resonance\\keys} \pad{7}{1}{\textbf{8} gate\\stabs}
   \pad{0}{0}{\VC{\textbf{BYPASS}}\st{input out}} \pad{1}{0}{\textbf{FEEDBACK}\st{on / off}} \pad{2}{0}{\FR{--}}
-  \pad{3}{0}{\textbf{POLY 2}\st{from voice A}} \pad{4}{0}{\textbf{UNISON 2}\st{keys share}}
-  \pad{5}{0}{\textbf{POLY 1}\st{4 voices}} \pad{6}{0}{\textbf{UNISON 1}\st{4 on one key}}
+  \pad{3}{0}{\textbf{POLY 2}\st{from voice A}} \pad{4}{0}{\textbf{UNISON 2}\st{key + fifth}}
+  \pad{5}{0}{\textbf{POLY 1}\st{4 voices}} \pad{6}{0}{\textbf{UNISON 1}\st{4 on last key}}
   \pad{7}{0}{\FL{\textbf{S\&H}}\st{on / off}}
   \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,15) {PADS: top = presets 1--8 of the bank \quad
      bottom = the input BYPASS, FEEDBACK, the assign mode, the S\&H switch};
@@ -152,7 +152,7 @@
 \item Turn \FL{LPF} and \FL{RES}, knobs 7 and 8 on the SOUND page (Shift + top pad 5), and move the \EG{ADSR}
       faders 1--4.
 \item Press \VC{WAVE} (fader button 1) to step through the waves; \VC{SUB} (button 2) adds a square an octave down.
-\item Bottom pads 4--7 set how keys find voices: POLY 1 for chords, UNISON 1 for one thick note.
+\item Bottom pads 4--7 set how keys find voices: POLY 1 for chords, UNISON 1 for one thick note (a solo).
 \item \textbf{RESET} (Undo) brings preset 1 back.
 \end{enumerate}
 \end{blk}\nextblk
@@ -166,9 +166,9 @@ Bottom row & 1 the input BYPASS; 2 FEEDBACK; 3 free; 4--7 the assign mode; 8 the
 \quad 1 \VC{BYPASS} & on/off: the audio input straight out, in stereo, at the \VC{INPUT} fader alone; it skips the voices (no filter, no keys, no Ensemble). Not part of a preset; off at power-on. \\
 \quad 2 FEEDBACK & on/off: each voice's output back into its own filter, by \MD{FEEDBACK} (MOD knob 3, two-way): right fatter, then the voice overloads, and it tames RES; left thinner, and it feeds RES. Part of a preset. \\
 \quad 4 POLY 2 & voices fill from the first; a key played again keeps its voice. \\
-\quad 5 UNISON 2 & the keys share the voices: one key four, two keys two each, three or four one each. \\
+\quad 5 UNISON 2 & a solo in fifths: two voices on the last key pressed, two a fifth up. \\
 \quad 6 POLY 1 & a new key takes the voice released longest ago (power-on). \\
-\quad 7 UNISON 1 & all four voices on the lowest key held. \\
+\quad 7 UNISON 1 & a solo: all four voices on the last key pressed, up or down. \\
 \quad 8 \FL{S\&H} & on/off: random steps of the cutoff. \\
 PATCH mode & Shift + bottom pad 5: top row loads patch 1--8, bottom row patch 9--16. Shift + Drum pad: back. \\
 \end{ctl}
@@ -307,10 +307,10 @@ Filter the input & INPUT up, WAVE and SUB off; play or HOLD a chord: each key's 
 \begin{ctl}
 POLY 1 & (bottom pad 6) a new key takes the voice released longest ago; with all four sounding, the oldest note. \\
 POLY 2 & (pad 4) voices fill from the first, so a key played again keeps its voice (for portamento). \\
-UNISON 1 & (pad 7) all four on the lowest key held, spread by DETUNE; a lower key takes over with a new attack,
-  releasing it returns to the next lowest without one. \\
-UNISON 2 & (pad 5) the last four keys share the voices in the order played: one key all four (spread by DETUNE), two
-  keys two each (each pair \(\pm\)half of DETUNE), three or four one each. \\
+UNISON 1 & (pad 7) a solo: all four on the last key pressed, up or down, spread by DETUNE; each new key takes over
+  with a new attack, releasing it returns to the latest key still held without one. \\
+UNISON 2 & (pad 5) the same solo in fifths: voices A and B on the key, C and D a fifth up (equal-tempered), each
+  pair \(\pm\)half of DETUNE. \\
 \end{ctl}
 In POLY 1 and 2, a key already sounding restarts its own voice. PORTAMENTO (button 8, under its time on fader 8) glides each
 voice from its own last note. \textbf{HOLD} (Play) keeps the keys played. Each voice drifts slowly in pitch (up to
@@ -418,7 +418,7 @@ Distorted or loud & VOL above half drives the output (half is full); INPUT above
 A knob does nothing & check the pot mode: SOUND is 1, MOD 2 and 3 (Shift + top pad 5, 6, 7; set-up in
   \texttt{docs/\allowbreak launchkey\_custom\_modes.md}). MOD knob 4 is free; FEEDBACK acts only with FEEDBACK on (bottom pad 2), S\&H DEPTH only with S\&H
   on. Or the knob has not caught up yet: keep turning. \\
-A fader does nothing & DETUNE acts only on voices sharing a key (UNISON 1; UNISON 2 with one or two keys); PORTA only
+A fader does nothing & DETUNE acts only in UNISON 1 and 2; PORTA only
   with PORTA on (button 8, below it); INPUT only on a sounding key (with BYPASS on, always). \\
 A button's light is off & the light only alternates; each press acts. \\
 Lost & RESET (Undo): bank 0, preset 1. \\

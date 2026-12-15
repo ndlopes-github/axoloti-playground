@@ -1057,19 +1057,26 @@ static void test_keys() {
     CHECK(sounding(64) == 1 && sounding(55) == 1 && sounding(59) == 1 && sounding(62) == 1, "free voice not reused");
     for (int n : {48, 55, 59, 62, 64}) koff(n);
     for (int i = 0; i < kQVoices; i++) CHECK(!qbus().gate[i], "voice %d still on", i);
-    // UNISON (bottom pad 7): all four on the lowest key, spread by DETUNE
+    // UNISON 1 (bottom pad 7): all four on the last key pressed, up or down,
+    // spread by DETUNE (Nuno, 2026-12-14: a solo; it took the lowest before)
     pad(46);
     kon(60);
     CHECK(sounding(60) == 4, "unison: %d voices on 60", sounding(60));
     CHECK(qbus().detune[0] < 0 && qbus().detune[3] > 0, "unison: no spread");
     const uint32_t t0 = qbus().trig[0];
-    kon(67);  // higher: nothing changes
-    CHECK(sounding(60) == 4 && qbus().trig[0] == t0, "unison: a higher key took over");
-    kon(55);  // lower: retriggers on 55
-    CHECK(sounding(55) == 4 && qbus().trig[0] == t0 + 1, "unison: a lower key did not take over");
-    koff(55);  // back to 60, no retrigger
-    CHECK(sounding(60) == 4 && qbus().trig[0] == t0 + 1, "unison: release did not return to 60 legato");
-    koff(60); koff(67);
+    kon(67);  // higher: takes all four, with a new attack
+    CHECK(sounding(67) == 4 && qbus().trig[0] == t0 + 1, "unison: a higher key did not take over");
+    kon(55);  // lower: the same
+    CHECK(sounding(55) == 4 && qbus().trig[0] == t0 + 2, "unison: a lower key did not take over");
+    koff(55);  // back to the latest key still held (67, not the lowest 60), legato
+    CHECK(sounding(67) == 4 && qbus().trig[0] == t0 + 2, "unison: release did not return to 67 legato");
+    koff(60);  // a held key that does not sound: nothing changes
+    CHECK(sounding(67) == 4 && qbus().trig[0] == t0 + 2, "unison: releasing a silent key moved the voices");
+    kon(62); kon(64); koff(64);  // a trill: back to 62, then 67 when 62 goes
+    CHECK(sounding(62) == 4 && qbus().trig[0] == t0 + 4, "unison: trill did not return to 62 legato");
+    koff(62);
+    CHECK(sounding(67) == 4 && qbus().trig[0] == t0 + 4, "unison: did not return to 67");
+    koff(67);
     CHECK(sounding(60) + sounding(67) == 0, "unison: still sounding");
     // HOLD (Play) in POLY: keys stay after release until HOLD goes off
     pad(45);
@@ -1213,25 +1220,36 @@ static void test_assign_cards() {
     koff(64); kon(65);
     CHECK(voice_of(65) == 1, "POLY 2: the first free voice (B) again");
     koff(60); koff(65); koff(67);
-    // UNISON 2 (bottom pad 5): 1 key 4 voices, 2 keys 2 + 2, 3 keys one each
+    // UNISON 2 (bottom pad 5; Nuno, 2026-12-14): a solo in fifths, voices A
+    // and B on the last key, C and D a fifth up, each pair spread by DETUNE
     pad(44);
     CHECK(qc.mode == QMODE_UNISON2, "bottom pad 5: UNISON 2");
     cc1(77, 100);  // DETUNE (fader 7) up
     kon(60);
-    CHECK(sounding(60) == 4, "UNISON 2, one key: four voices");
-    CHECK(qbus().detune[0] < 0 && qbus().detune[3] > 0, "UNISON 2, one key: spread");
-    const uint32_t t0 = qbus().trig[0], t1 = qbus().trig[1];
-    kon(67);
-    CHECK(sounding(60) == 2 && sounding(67) == 2 && qbus().note[0] == 60 && qbus().note[2] == 67, "UNISON 2: 2 + 2");
-    CHECK(qbus().trig[0] == t0 && qbus().trig[1] == t1, "UNISON 2: the first key's pair goes on");
-    CHECK(qbus().detune[0] == -qbus().detune[1] && qbus().detune[0] < 0, "UNISON 2: pairs detuned");
-    kon(64);
-    CHECK(sounding(60) == 1 && sounding(67) == 1 && sounding(64) == 1 && !qbus().gate[3], "UNISON 2: three keys one each");
-    CHECK(qbus().detune[0] == 0.0f, "UNISON 2: no spread for single voices");
-    koff(67);
-    CHECK(sounding(60) == 2 && sounding(64) == 2, "UNISON 2: back to 2 + 2");
-    koff(60); koff(64);
+    CHECK(sounding(60) == 2 && sounding(67) == 2 && qbus().note[0] == 60 && qbus().note[1] == 60 &&
+          qbus().note[2] == 67 && qbus().note[3] == 67, "UNISON 2: A, B on the key, C, D a fifth up");
+    CHECK(qbus().detune[0] < 0 && qbus().detune[0] == -qbus().detune[1] && qbus().detune[2] == qbus().detune[0] &&
+          qbus().detune[3] == qbus().detune[1], "UNISON 2: each pair spread by DETUNE");
+    const uint32_t t0 = qbus().trig[0], t3 = qbus().trig[3];
+    kon(55);  // lower: all four move, with a new attack
+    CHECK(sounding(55) == 2 && sounding(62) == 2 && qbus().trig[0] == t0 + 1 && qbus().trig[3] == t3 + 1,
+          "UNISON 2: a lower key did not take all four");
+    kon(64);  // higher: the same
+    CHECK(sounding(64) == 2 && sounding(71) == 2 && qbus().trig[0] == t0 + 2, "UNISON 2: a higher key did not take all four");
+    koff(64);  // back to 55 (the latest held), legato
+    CHECK(sounding(55) == 2 && sounding(62) == 2 && qbus().trig[0] == t0 + 2, "UNISON 2: release did not return to 55 legato");
+    koff(55); koff(60);
     for (int i = 0; i < kQVoices; i++) CHECK(!qbus().gate[i], "UNISON 2: voice %d still on", i);
+    kon(125);  // no fifth above 127: a fourth below, the same pitch class
+    CHECK(sounding(125) == 2 && sounding(120) == 2, "UNISON 2: 125's upper pair not on 120");
+    koff(125);
+    // a mode change moves the held keys' voices at once: UNISON 1 to UNISON 2
+    pad(46); kon(60); pad(44);
+    CHECK(sounding(60) == 2 && sounding(67) == 2, "UNISON 1 -> 2 with a key held: not in fifths");
+    pad(46);
+    CHECK(sounding(60) == 4, "UNISON 2 -> 1 with a key held: not four on 60");
+    koff(60);
+    for (int i = 0; i < kQVoices; i++) CHECK(!qbus().gate[i], "UNISON: voice %d still on after the mode changes", i);
     // voice cards: the same decay, card k times kQEnvCard[k]
     QuartetParams P = base_params();
     P.a = 0.001f; P.d = 0.2f; P.s = 0.0f;
