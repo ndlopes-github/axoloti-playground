@@ -1492,8 +1492,28 @@ static void test_ctl() {
     c.midi(0xBF, 115, 127); c.tick();
     CHECK(c.g.clock.running, "Play");
     const int n_before = c.g.loop.n;
-    c.midi(0xBF, 118, 127); c.tick();
-    CHECK(c.g.loop.bars == 4 && c.g.loop.n == n_before, "Loop does nothing: %d bars", c.g.loop.bars);
+    c.midi(0xBF, 118, 127); c.midi(0xBF, 118, 0); c.tick();
+    CHECK(c.g.loop.bars == 4 && c.g.loop.n == n_before && c.bpm_lock,
+          "Loop: BPM LOCK on, the loop unchanged (%d bars)", c.g.loop.bars);
+    {   // BPM LOCK (2026-12-16, Nuno): a new style keeps the tempo (the
+        // clock's increment and the tempo knob with it); swing and drunk
+        // come from the style. Off again, a style sets its own tempo.
+        const float bpm0 = c.g.clock.bpm;  // bruk's 126
+        const uint64_t inc0 = c.g.clock.inc;
+        const uint8_t tk0 = c.knob[GV_GROOVE][GK_TEMPO];
+        CHECK(kStyles[kStyleBrokenBeat].bpm != (int)bpm0 && kStyles[1].bpm != (int)bpm0, "pick styles of other tempos");
+        c.midi(0xBF, 104, 127); c.midi(0x99, 48, 100); c.midi(0xBF, 104, 0);  // broken beat, 120 BPM
+        c.tick();
+        CHECK(c.g.style == kStyleBrokenBeat && c.g.clock.bpm == bpm0 && c.g.clock.inc == inc0 &&
+              c.knob[GV_GROOVE][GK_TEMPO] == tk0, "BPM LOCK: a style moved the tempo to %g", c.g.clock.bpm);
+        CHECK(c.knob[GV_GROOVE][GK_SWING] == 20 && c.knob[GV_GROOVE][GK_DRUNK] == 20,
+              "BPM LOCK: swing and drunk not the style's (%d %d)", c.knob[GV_GROOVE][GK_SWING], c.knob[GV_GROOVE][GK_DRUNK]);
+        c.midi(0xBF, 118, 127); c.midi(0xBF, 118, 0); c.tick();  // BPM LOCK off
+        c.midi(0xBF, 104, 127); c.midi(0x99, 37, 100); c.midi(0xBF, 104, 0);  // bottom pad 2: style 2
+        c.tick();
+        CHECK(!c.bpm_lock && c.g.style == 1 && c.g.clock.bpm == (float)kStyles[1].bpm,
+              "BPM LOCK off: style 2 at %g BPM, not its %d", c.g.clock.bpm, kStyles[1].bpm);
+    }
     c.midi(0xBF, 116, 127); c.tick();
     CHECK(!c.g.clock.running, "Stop");
     // Sustain pedal: a release under the pedal waits for the pedal.

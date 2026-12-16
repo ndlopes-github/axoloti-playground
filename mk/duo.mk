@@ -1,4 +1,4 @@
-# duo: a duophonic two-oscillator synth (Nuno, 2026-12-05), switcher slot 11;
+# duo: a duophonic two-oscillator synth (Nuno, 2026-12-05), switcher slot 3 (11 until 2026-12-16);
 # its sheet is in the Makefile's SHEETS, so in the binder. Included by the Makefile.
 #   make test_duo       host tests
 #   make render_duo     host render of the eight presets (tests/render_duo out.wav)

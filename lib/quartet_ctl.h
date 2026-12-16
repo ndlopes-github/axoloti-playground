@@ -11,8 +11,13 @@
 // same solo in fifths: voices A and B on the key, C and D a fifth up, each
 // pair spread by DETUNE (Nuno, 2026-12-14; the JP-4's UNISON 2 shares the
 // voices between keys).
-// HOLD (Play) keeps the keys played while it is on. No arpeggiator (Nuno:
-// the Launchkey has its own) and no delay or reverb (an external pedal).
+// HOLD (Play) keeps the keys played while it is on. The sustain pedal (ch 1
+// CC 64, down at 64 and above) keeps them while it is down: the keys down
+// when it goes down and every key played until it comes up (Nuno,
+// 2026-12-16: "the sustain pedal should work as such"); HOLD and the pedal
+// each keep their own keys, so releasing one leaves the other's sounding.
+// No arpeggiator (Nuno: the Launchkey has its own) and no delay or reverb
+// (an external pedal).
 // The layout follows the common ground of every patch (lib/launchkey_ctl.h;
 // Nuno, 2026-12-01):
 // Knobs, SOUND page (pot mode 1): LFO RATE, VCF<LFO (the LFO's depth on
@@ -225,12 +230,15 @@ struct QuartetCtl {
     int page, preset, wave, kybd, lfo_wave, range, mode;
     int sub;                    // sub level 0..3 (kQSubLevels)
     bool noise, env_inv, vca_gate, hold, porta, ensemble, sh_on;
+    bool pedal;                 // the sustain pedal is down (CC 64 >= 64)
     bool bypass;                // INPUT BYPASS (bottom pad 1): not part of a preset
     bool fb_on;                 // FEEDBACK (bottom pad 2), at MOD knob 3: part of a preset
     float bend, modwheel, tap_hz;
-    uint8_t down[128], latched[128];
+    // A key sounds while it is down, latched (by HOLD) or pedaled (by the
+    // pedal). latched is nonzero only while hold, pedaled only while pedal.
+    uint8_t down[128], latched[128], pedaled[128];
     uint32_t kstamp[128];       // when each key went down (UNISON modes: the latest held key sounds)
-    int held;                   // keys down or latched
+    int held;                   // the keys n with is_held(n)
     uint8_t vnote[kQVoices];
     bool vgate[kQVoices];
     uint32_t vtrig[kQVoices], vstamp[kQVoices];  // stamp: last note-on or release
@@ -396,9 +404,9 @@ struct QuartetCtl {
         }
         page = QPAGE_SOUND;
         mode = QMODE_POLY;
-        hold = false;
+        hold = pedal = false;
         bend = modwheel = 0.0f;
-        for (int n = 0; n < 128; n++) { down[n] = latched[n] = 0; kstamp[n] = 0; }
+        for (int n = 0; n < 128; n++) { down[n] = latched[n] = pedaled[n] = 0; kstamp[n] = 0; }
         held = 0;
         for (int i = 0; i < kQVoices; i++) {
             vnote[i] = 60; vgate[i] = false; vtrig[i] = 0; vstamp[i] = 0;
@@ -440,8 +448,8 @@ struct QuartetCtl {
     }
 
     // ---- keys
-    bool is_held(int n) const { return down[n] || latched[n]; }
-    // The held key (down or latched) pressed last, -1 with none: the UNISON
+    bool is_held(int n) const { return down[n] || latched[n] || pedaled[n]; }
+    // The held key (down, latched or pedaled) pressed last, -1 with none: the UNISON
     // modes' note. kstamp grows with every press (++stamp), so the newest
     // press has the largest stamp; ties cannot occur.
     int latest_held() const {
@@ -476,6 +484,7 @@ struct QuartetCtl {
         down[n] = 1;
         kstamp[n] = ++stamp;
         if (hold) latched[n] = 1;
+        if (pedal) pedaled[n] = 1;
         if (unison_mode()) { unison_to(n, true); return; }  // the last key, up or down, with a new attack
         for (int i = 0; i < kQVoices; i++)
             if (vgate[i] && vnote[i] == n) { voice_on(i, n); return; }
@@ -495,11 +504,15 @@ struct QuartetCtl {
     void key_off(int n) {
         if (!down[n]) return;
         down[n] = 0;
-        if (latched[n]) return;  // HOLD keeps it
+        if (latched[n] || pedaled[n]) return;  // HOLD or the pedal keeps it
         held--;
         release_unheld();
     }
-    // release whatever no longer has a key (or a latch) behind it
+    void recount_held() {
+        held = 0;
+        for (int n = 0; n < 128; n++) held += is_held(n);
+    }
+    // release whatever no longer has a key (or HOLD or the pedal) behind it
     void release_unheld() {
         if (unison_mode()) {  // back to the latest key still held, legato (none: release)
             const int l = latest_held();
@@ -517,8 +530,20 @@ struct QuartetCtl {
             return;
         }
         for (int n = 0; n < 128; n++) latched[n] = 0;
-        held = 0;
-        for (int n = 0; n < 128; n++) held += down[n];
+        recount_held();  // the keys down or pedaled
+        release_unheld();
+    }
+    // The sustain pedal. Only a change acts: a continuous pedal sends many
+    // values on one side of 64, and re-taking the keys down at each would
+    // drop the keys it keeps. Going down it takes the keys down (pedaled was
+    // all 0, so held is unchanged); coming up it lets go of what neither a
+    // key nor HOLD still holds.
+    void set_pedal(bool on) {
+        if (on == pedal) return;
+        pedal = on;
+        for (int n = 0; n < 128; n++) pedaled[n] = on ? down[n] : 0;
+        if (on) return;
+        recount_held();
         release_unheld();
     }
     void set_mode(int m) {
@@ -536,7 +561,7 @@ struct QuartetCtl {
         }
     }
     void all_off() {
-        for (int n = 0; n < 128; n++) down[n] = latched[n] = 0;
+        for (int n = 0; n < 128; n++) down[n] = latched[n] = pedaled[n] = 0;
         held = 0;
         release_unheld();
     }
@@ -615,6 +640,7 @@ struct QuartetCtl {
             else if (d1 >= 71 && d1 <= 79) on_fader(d1 - 71, d2);
             else if (d1 >= 11 && d1 <= 19) on_button(d1 - 11);  // each press acts
             else if (d1 == 1) modwheel = q_unit(d2);
+            else if (d1 == 64) set_pedal(d2 >= 64);            // the sustain pedal
             else if (d1 == 123 || d1 == 120) all_off();
             else unmapped(ch, d1, d2);
         } else if (type == 0xE0 && ch == 0) {

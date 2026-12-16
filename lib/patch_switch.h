@@ -87,12 +87,13 @@ namespace freak {
 
 // Slots: top pads left to right (1-8), then bottom pads (9-16); 0 = free.
 static const char *const kSwitchSlots[] = {
-    "/quartet_v1/patch.bin", "/raw_v1/patch.bin", "/dexed_v1/patch.bin",
-    "/groove_v1/patch.bin", "/freak_v1/patch.bin", "/grains_v1/patch.bin",
-    "/aeolian_v1/patch.bin", "/westcoast_v1/patch.bin",
-    "/pads_v1/patch.bin", "/strings_v1/patch.bin", "/duo_v1/patch.bin",
-    "/soliton_v1/patch.bin", "/dream_v1/patch.bin", "/plate_v1/patch.bin",
-    "/howl_v1/patch.bin", "/colony_v1/patch.bin",
+    // 1-4 analog emulations, 5-8 digital (Nuno, 2026-12-16)
+    "/quartet_v1/patch.bin", "/raw_v1/patch.bin", "/duo_v1/patch.bin", "/strings_v1/patch.bin",
+    "/dexed_v1/patch.bin", "/freak_v1/patch.bin", "/pads_v1/patch.bin", "/grains_v1/patch.bin",
+    // 9-12 experimental, dreamy, drony; 13-16 grooveboxes (soliton and plate
+    // hold 15 and 16 until the two new grooveboxes take them)
+    "/westcoast_v1/patch.bin", "/howl_v1/patch.bin", "/dream_v1/patch.bin", "/aeolian_v1/patch.bin",
+    "/groove_v1/patch.bin", "/colony_v1/patch.bin", "/soliton_v1/patch.bin", "/plate_v1/patch.bin",
 };
 const int kNumSwitchSlots = sizeof(kSwitchSlots) / sizeof(kSwitchSlots[0]);
 const int kNumSlotsMax = 16;  // slots in /slots.txt (top and bottom pads)

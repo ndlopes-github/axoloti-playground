@@ -179,7 +179,7 @@ Buttons 1--4 & \LG{LPG MODE}, \OS{RATIO SNAP}, \FN{FUNC MODE}, \FN{FUNC RESP} (p
 Buttons 6--7 & \OS{MO TRACK}, \LG{PING}: on or off. \\
 Buttons 5, 8, 9 & free, free, next preset. \\
 Track \(\blacktriangleleft\) \(\blacktriangleright\) & \OS{RANGE}: 32', 16', 8', 4'. \\
-Play & \textbf{HOLD}: keeps the keys played; again to let go. \\
+Play & \textbf{HOLD}: keeps the keys played; again to let go. The sustain pedal keeps them while it is down. \\
 Capture & \RN{DICE}: the oscillator, the folder and \OS{RATIO SNAP} at random. \\
 Undo & RESET: preset 1. \\
 Wheels & bend: up to \(\pm\)12 semitones (BEND RANGE). The mod wheel does nothing. \\
@@ -341,7 +341,7 @@ Chance & \RN{UNCERTAINTY} at 3/4, then the \LG{STRIKE} and \RN{RANDOM} pads. \\
 \begin{ctl}
 Silence & \LG{PING} off with the function in \FN{TRANSIENT} and a short \FN{RISE} and \FN{FALL} (the gate barely
   opens); \LG{LP} mode with the gate closed; \LG{DECAY} short with soft keys; or VOL down. \\
-A note that will not stop & HOLD (Play), \LG{LPG BIAS} up, or the function on \FN{SUSTAIN} or \FN{CYCLE} with the
+A note that will not stop & HOLD (Play), the sustain pedal, \LG{LPG BIAS} up, or the function on \FN{SUSTAIN} or \FN{CYCLE} with the
   key down. \\
 Harsh & \OS{FM} high (through zero), \FO{TIMBRE} high, \OS{SHAPE} square. \\
 Out of tune & \OS{RATIO SNAP} off (inharmonic on purpose), \OS{MO TRACK} off, or a high \OS{FM}. \\
@@ -362,8 +362,8 @@ DSP 13\,\% idle, 74.5\,\% with four voices held and the gate open; patch RAM 15 
 
 \sect[black!60]{Another patch}
 PATCH pad mode (Shift + bottom pad 5) and a pad, or hold both buttons left of the pads and tap a pad: top
-1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast; bottom 9 pads,
-10 strings, 11 duo, 12 soliton, 13 dream, 14 plate, 15 howl, 16 colony. Launchkey set-up:
+1 quartet, 2 raw, 3 duo, 4 strings, 5 dexed, 6 freak, 7 pads, 8 grains; bottom 9 westcoast,
+10 howl, 11 dream, 12 aeolian, 13 groove, 14 colony, 15 soliton, 16 plate. Launchkey set-up:
 \texttt{docs/launchkey\_custom\_modes.md}.
 
 The patch: \texttt{patches/westcoast/westcoast\_v1.axp} (Axoloti Core; Launchkey 49 MK3 in standalone mode).
@@ -375,7 +375,7 @@ The patch: \texttt{patches/westcoast/westcoast\_v1.axp} (Axoloti Core; Launchkey
 {\fontsize{8}{9.6}\selectfont\renewcommand{\arraystretch}{1.12}
 \begin{tabularx}{\linewidth}{@{}l L@{}}
 \toprule
-keys, bend & ch 1: notes, pitch bend; CC 120 / 123 all notes off; the mod wheel (CC 1) is not used \\
+keys, bend, pedal & ch 1: notes, pitch bend, CC 64; CC 120 / 123 all notes off; the mod wheel (CC 1) is not used \\
 knobs & ch 1 CC 21--28, 41--48, 51--58: the same page on pot modes 1, 2, 3 \\
 faders / fader buttons & ch 1 CC 71--79 / 11--19 \\
 pads (Drum mode) & ch 10 notes 36--51, velocity, poly pressure \\

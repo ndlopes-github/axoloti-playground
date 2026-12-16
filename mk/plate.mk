@@ -1,5 +1,5 @@
 # plate: a resonant-object sculpture by modal synthesis (Nuno, 2026-12-05:
-# "be wild regarding sound sculpture"), switcher slot 14; its sheet is in the
+# "be wild regarding sound sculpture"), switcher slot 16 (14 until 2026-12-16); its sheet is in the
 # Makefile's SHEETS, so in the binder. Included by the Makefile.
 #   make test_plate         host tests
 #   make render_plate       host render of the eight presets (tests/render_plate out.wav)

@@ -182,7 +182,7 @@ Buttons 1, 2, 4 & step on: \VC{VCO1 scale} 32'--4', \VC{VCO2 wave}, \VC{VCO2 sca
 Buttons 3, 5--8 & on/off: \MD{MG S\&H}, LEGATO, \FL{KEY TRACK}, VELOCITY, \FX{DELAY}. \\
 Button 9 & next preset. \\
 Transport & \textbf{DICE} a random sound; \MD{TAP MG} tapped twice sets the MG period; \textbf{RESET} preset 0;
-  \textbf{HOLD} keeps the note sounding (again: release). \\
+  \textbf{HOLD} keeps the note sounding (again: release); the sustain pedal too, while it is down. \\
 Wheels & bend \(\pm\)2 semitones; MOD: vibrato from the MG, up to 1 semitone. \\
 \end{ctl}
 Every press of a fader button acts; its light only alternates.
@@ -296,7 +296,7 @@ the volume and INPUT stay. Chosen from the parameter meanings, not yet tuned by 
 \sect[black!60]{Keys and pitch}
 Mono, last-note priority: the newest key sounds. Releasing it returns to the newest key still held, without a new
 attack. A new key restarts both envelopes, unless \textbf{LEGATO} (button 5) is on and another key is held.
-\FX{GLIDE} slides between notes. \textbf{HOLD} (Play) keeps the note sounding with the keys up; a key played then
+\FX{GLIDE} slides between notes. \textbf{HOLD} (Play), or the sustain pedal while it is down, keeps the note sounding with the keys up; a key played then
 starts a new note. \textbf{VELOCITY} (button 7): softer keys play quieter, down to a fifth.
 
 \sect[vcoc]{Oscillators and the mixer}
@@ -402,7 +402,7 @@ at 12 kHz. Code: \texttt{lib/raw\_voice.h}; patch: \texttt{patches/raw/raw\_v1.a
 \begin{ctl}
 Silence & VCO levels and NOISE at 0; LPF CUT at the bottom (or HPF CUT at the top); EG2 SUSTAIN 0 with a short
   decay; or VOL down. \\
-A note will not stop & HOLD is latched (Play). \\
+A note will not stop & HOLD is latched (Play), or the sustain pedal is down. \\
 Out of tune & VCO2 PITCH off centre, or PITCH<EG1 off centre with a long EG1 ATTACK (the note arrives late). \\
 No echo, no reverb & DELAY (button 8) is off and REVERB at 0 in every preset. \\
 A knob does nothing & it has not caught up since a preset: keep turning. \\
@@ -413,15 +413,15 @@ Lost & RESET (Undo). \\
 
 \sect[black!60]{Another patch}
 PATCH pad mode (Shift + bottom pad 5) and a pad, or hold both buttons left of the pads and tap a pad: top
-1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast; bottom 9 pads,
-10 strings, 11 duo, 12 soliton, 13 dream, 14 plate, 15 howl, 16 colony (on the SD card).
+1 quartet, 2 raw, 3 duo, 4 strings, 5 dexed, 6 freak, 7 pads, 8 grains; bottom 9 westcoast,
+10 howl, 11 dream, 12 aeolian, 13 groove, 14 colony, 15 soliton, 16 plate (on the SD card).
 \end{blk}\nextblk
 \begin{blk}{88mm}\raggedright
 \sect[black!60]{MIDI reference \quad\textmd{\fontsize{8}{9}\selectfont Axoloti Core + Launchkey 49 MK3, standalone}}
 {\fontsize{8}{9.6}\selectfont\renewcommand{\arraystretch}{1.12}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{31mm} L@{}}
 \toprule
-keys, bend, mod & ch 1: notes, pitch bend, CC 1 \\
+keys, bend, mod, pedal & ch 1: notes, pitch bend, CC 1, CC 64 \\
 knobs: SOUND / MOD / FX & ch 1 CC 21--28 / 41--48 / 51--58 (pot modes 1--3) \\
 faders / fader buttons & ch 1 CC 71--79 / 11--19 \\
 pads (Drum mode) & ch 10 notes 36--51, velocity, poly pressure \\

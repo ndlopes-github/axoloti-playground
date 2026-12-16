@@ -1,4 +1,4 @@
-# strings: a divide-down string ensemble (Nuno, 2026-12-05), switcher slot 10
+# strings: a divide-down string ensemble (Nuno, 2026-12-05), switcher slot 4 (10 until 2026-12-16)
 # (its sheet is in the Makefile's SHEETS, so in the binder). Included by the Makefile.
 #   make test_strings       host tests
 #   make render_strings     host render of the eight presets (tests/render_strings out.wav)

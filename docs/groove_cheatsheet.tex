@@ -139,7 +139,7 @@
   \btn{245}{45}{\TR{PLAY}}{trc}{8.5}
   \btn{254.5}{45}{\TR{STOP}}{trc}{8.5}
   \btn{264}{45}{\TR{RECORD}}{trc}{8.5}
-  \btn{273.5}{45}{\textcolor{freec}{--}}{freec}{8.5}
+  \btn{273.5}{45}{\TR{BPM}\\\TR{LOCK}}{trc}{8.5}
 \end{tikzpicture}}
 
 \vspace{1mm}\body
@@ -444,6 +444,7 @@ Chords & kept exactly as played, held notes and all; the sustain pedal holds the
 \DR{ERASE} + pad & that drum's hits leave the loop. \\
 \DR{ERASE} + a key & all the chords leave the loop (the drums stay). \\
 \DR{ERASE} + \TR{RECORD} & clears the whole loop. \\
+\TR{BPM LOCK} & (Loop) on: a new style keeps the tempo; off at power-on. \\
 \end{ctl}
 \end{blk}\nextblk
 \begin{blk}{88mm}
@@ -488,8 +489,8 @@ chorus. Signal path: pads, loop \(\to\) 16 drum voices; keys, loop \(\to\) 4 syn
 
 \sect[black!60]{Another patch}
 PATCH pad mode (Shift + bottom pad 5) and a pad, or hold both buttons left of the pads and tap a pad: top
-1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast; bottom 9 pads,
-10 strings, 11 duo, 12 soliton, 13 dream, 14 plate, 15 howl, 16 colony.
+1 quartet, 2 raw, 3 duo, 4 strings, 5 dexed, 6 freak, 7 pads, 8 grains; bottom 9 westcoast,
+10 howl, 11 dream, 12 aeolian, 13 groove, 14 colony, 15 soliton, 16 plate.
 \end{blk}\nextblk
 \begin{blk}{134mm}
 \sect[black!60]{MIDI reference \quad\textmd{\fontsize{8}{9}\selectfont Launchkey 49 MK3, standalone}}
@@ -506,7 +507,7 @@ PERFORM pads: top / bottom & ch 13 / ch 12 notes 60--72, white keys \\
 STYLE / ERASE (right of the pads, held) & ch 16 CC 104 / 105 \\
 Device Select / Lock & ch 16 CC 51 / 52 + NEXT PRESET: BUILT-IN / SAVE \\
 patch switch (both buttons left of the pads) & ch 16 CC 106 / 107 (107 held arms it) \\
-transport & ch 16 CC 74--77 (Capture, Quantise, Click, Undo), 115--117 (Play, Stop, Record) \\ \bottomrule
+transport & ch 16 CC 74--77 (Capture, Quantise, Click, Undo), 115--118 (Play, Stop, Record, BPM LOCK) \\ \bottomrule
 \end{tabularx}}
 \end{blk}
 

@@ -6,6 +6,8 @@
 // held before it (without a retrigger). LEGATO (fader button 5): keys
 // played over a held key do not retrigger the envelopes either. HOLD (Play)
 // keeps the last note sounding after the keys are up.
+// The sustain pedal (ch 1 CC 64, down at 64 and above) does the same while
+// it is down (2026-12-16, Nuno: the pedal in every patch).
 // Knobs, three pages, the pot modes (as in every patch):
 //   SOUND (pot mode 1):
 //     MG RATE, LPF<MG, VCO2 PITCH, VCO2 LEVEL, HPF CUTOFF, HPF PEAK, LPF CUTOFF, LPF PEAK
@@ -160,6 +162,7 @@ struct RawCtl {
     int page, preset;
     int wave1, wave2, oct1, oct2;
     bool sh, keytrk, legato, velo, delay_on, hold;
+    bool pedal;  // the sustain pedal is down: as HOLD while it is
     uint8_t keys[kKeyStack];  // held keys, oldest first
     int nkeys;
     uint8_t note;             // the key that sounds
@@ -233,6 +236,7 @@ struct RawCtl {
         for (int f = 0; f < NUM_FADERS; f++) fanchor_val[f] = fader[f];
         page = RPAGE_SOUND;
         hold = false;
+        pedal = false;
         nkeys = 0;
         note = 48;
         vel = 0.8f;
@@ -444,8 +448,8 @@ struct RawCtl {
     // Mono keys, last-note priority. A new key retriggers the envelopes
     // unless LEGATO is on and another key is held. Releasing the sounding
     // key falls back to the newest key still held, without a retrigger.
-    // With HOLD on the gate stays on after the last key is up; a key pressed
-    // then (none held) is a new phrase and retriggers.
+    // With HOLD on or the pedal down the gate stays on after the last key is
+    // up; a key pressed then (none held) is a new phrase and retriggers.
     void key_on(uint8_t n, uint8_t v) {
         remove_key(n);
         const bool overlap = nkeys > 0;
@@ -460,7 +464,7 @@ struct RawCtl {
         remove_key(n);
         if (nkeys > 0) {
             note = keys[nkeys - 1];
-        } else if (!hold) {
+        } else if (!hold && !pedal) {
             gate = false;
         }
     }
@@ -474,8 +478,14 @@ struct RawCtl {
     }
     void set_hold(bool h) {
         hold = h;
-        if (!hold && nkeys == 0) gate = false;
+        if (!hold && !pedal && nkeys == 0) gate = false;
         push_event(EV_HOLD, hold, 0, 0);
+    }
+    // A repeated value changes nothing: the gate closes only when the pedal
+    // is up, HOLD off and no key down.
+    void set_pedal(bool on) {
+        pedal = on;
+        if (!pedal && !hold && nkeys == 0) gate = false;
     }
 
     static int pad_index(uint8_t n) { return Launchkey::pad_index(n); }
@@ -502,6 +512,7 @@ struct RawCtl {
             else if (d1 >= 71 && d1 <= 79) on_fader(d1 - 71, d2);
             else if (d1 >= 11 && d1 <= 19) on_button(d1 - 11);  // each press acts
             else if (d1 == 1) modwheel = unit(d2);
+            else if (d1 == 64) set_pedal(d2 >= 64);            // the sustain pedal
             else if (d1 == 123 || d1 == 120) { nkeys = 0; if (!hold) gate = false; }  // all notes / sound off
             else unmapped(ch, d1, d2);
         } else if (type == 0xB0 && ch != 15) {

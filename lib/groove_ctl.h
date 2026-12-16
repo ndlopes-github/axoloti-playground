@@ -25,8 +25,11 @@
 //   transport     Play, Stop, Record (overdub; first take starts the loop),
 //                 Capture MIDI (the last bars played into the loop),
 //                 Quantise (drum input on the 16th grid, on/off), Click
-//                 (metronome), Undo (and redo). The loop is always 4 bars;
-//                 Loop is unused.
+//                 (metronome), Undo (and redo). The loop is always 4 bars.
+//                 Loop: BPM LOCK on/off (2026-12-16, Nuno: "switch pattern
+//                 preserving the bpm"; off at power-on): while on, a new
+//                 style keeps the tempo (its swing and drunk still come
+//                 with it).
 //   knobs         the pot modes, as in every patch. SYNTH page (pot mode
 //                 1): LFO rate, LFO depth (on the cutoff), detune, env
 //                 amount, attack, release, cutoff, resonance (2026-12-03:
@@ -198,7 +201,7 @@ const int kMidiRing = 64;
 struct MidiMsg { uint8_t s, d1, d2, pad_; };
 
 enum { GEV_STYLE = 32, GEV_REC, GEV_TRANSPORT, GEV_UNDO, GEV_CAPTURE, GEV_CLEAR, GEV_SYNTHPRESET, GEV_QUANT, GEV_CLICK, GEV_CHORUS,
-       GEV_LOOP, GEV_SCENE, GEV_OSC, GEV_PROG, GEV_KEY, GEV_BANK };  // GEV_LOOP: never sent (the loop is always 4 bars); kept so a
+       GEV_LOOP, GEV_SCENE, GEV_OSC, GEV_PROG, GEV_KEY, GEV_BANK, GEV_BPMLOCK };  // GEV_LOOP: never sent (the loop is always 4 bars); kept so a
                     // patcher holding the old groove_ctl.axo in its object cache still compiles
 
 // The controller runs per block and per MIDI event: compiled for size (see
@@ -228,6 +231,7 @@ struct GrooveCtl {
     uint8_t decay;               // the preset's envelope decay
     int osc, mod;                // the wave and its shape level (Track < >)
     bool mod_style, mod_erase;   // buttons right of the pads held
+    bool bpm_lock;               // BPM LOCK (Loop): a new style keeps the tempo
     uint8_t bank;                // the bank STYLE + a pad picks from (0..kStyleBanks - 1; both buttons + a pad)
     bool perf_top[8], perf_bot[8];  // PERFORM pads held
     uint32_t fill_n, fill_last;  // FILL: strokes so far, the last step
@@ -356,6 +360,7 @@ struct GrooveCtl {
         for (int i = 0; i < 5; i++) mute[i] = false;
         mod_style = mod_erase = false;
         bank = 0;
+        bpm_lock = false;
         for (int i = 0; i < 8; i++) perf_top[i] = perf_bot[i] = false;
         fill_n = 0;
         fill_last = 0xFFFFFFFFu;
@@ -544,7 +549,9 @@ struct GrooveCtl {
         if (mod_style) {
             const int s = bank * kStylesPerBank + d;
             const bool vary = g.style == s;
+            const float keep = g.clock.bpm;
             g.generate(s, vary);
+            if (bpm_lock) g.clock.set_bpm(keep);  // set_bpm is a function of bpm alone: the clock is as before
             style_knobs();
             push_event(GEV_STYLE, (uint8_t)s, vary, 0);
             return;
@@ -574,7 +581,7 @@ struct GrooveCtl {
                 push_event(GEV_REC, g.recording, 0, 0);
             }
             break;
-        case 118: break;                                                         // Loop: unused (always 4 bars)
+        case 118: bpm_lock = !bpm_lock; push_event(GEV_BPMLOCK, bpm_lock, 0, 0); break;  // Loop: BPM LOCK
         case 74: push_event(GEV_CAPTURE, g.capture(keys_held), 0, 0); break;    // Capture MIDI
         case 75: g.quantize = !g.quantize; push_event(GEV_QUANT, g.quantize, 0, 0); break;  // Quantise
         case 76: g.click_on = !g.click_on; push_event(GEV_CLICK, g.click_on, 0, 0); break;  // Click

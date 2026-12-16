@@ -1,5 +1,5 @@
 # pads: spectral pads, wavetables built on the board with the PADsynth
-# algorithm (Nuno, 2026-12-05), switcher slot 9 (bound in the binder: the
+# algorithm (Nuno, 2026-12-05), switcher slot 7 (9 until 2026-12-16; bound in the binder: the
 # Makefile lists its sheet in SHEETS). Included by the Makefile.
 #   make test_pads       host tests (also part of make test)
 #   make render_pads     host render of the eight presets (tests/render_pads out.wav)

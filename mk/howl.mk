@@ -1,5 +1,5 @@
 # howl: a feedback-network sculpture (Nuno, 2026-12-05: "be wild regarding
-# sound sculpture"), switcher slot 15. Included by the Makefile.
+# sound sculpture"), switcher slot 10 (15 until 2026-12-16). Included by the Makefile.
 #   make test_howl       host tests
 #   make render_howl     host render of the eight presets (tests/render_howl out.wav)
 #   make howl_sheet      docs/howl_cheatsheet.pdf and docs/howl_cheatsheet_ipad.pdf

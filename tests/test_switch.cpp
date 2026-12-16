@@ -119,13 +119,14 @@ static void test_slot_file() {
 
 int main() {
     test_slot_file();
-    // The slots: top pads 1-8 (Nuno's order, 2026-12-03), bottom pads 9-16
-    // (2026-12-05: the new and the returning patches); the
-    // docs list them so.
+    // The slots (Nuno, 2026-12-16): top pads 1-4 analog emulations, 5-8
+    // digital; bottom pads 9-12 experimental, dreamy, drony, 13-16
+    // grooveboxes (15 and 16 soliton and plate until two new grooveboxes);
+    // the docs list them so.
     {
-        static const char *const want[] = {"quartet", "raw", "dexed", "groove",
-                                           "freak", "grains", "aeolian", "westcoast",
-                                           "pads", "strings", "duo", "soliton", "dream", "plate", "howl", "colony"};
+        static const char *const want[] = {"quartet", "raw", "duo", "strings",
+                                           "dexed", "freak", "pads", "grains",
+                                           "westcoast", "howl", "dream", "aeolian", "groove", "colony", "soliton", "plate"};
         CHECK(kNumSwitchSlots == 16, "%d slots", kNumSwitchSlots);
         for (int i = 0; i < 16 && i < kNumSwitchSlots; i++) {
             if (!want[i]) {
@@ -147,12 +148,12 @@ int main() {
     CHECK(pad(41) == -1, "one load per hold");
     cc16(107, 0);
 
-    // pad 6 (note 49) = slot 5, grains; pad 5 (note 48) = slot 4, freak
+    // pad 6 (note 49) = slot 5, freak; pad 5 (note 48) = slot 4, dexed
     cc16(107, 127);
-    CHECK(pad(49) == 5, "pad 6 = grains");
+    CHECK(pad(49) == 5, "pad 6 = freak");
     cc16(107, 0);
     cc16(107, 127);
-    CHECK(pad(48) == 4, "pad 5 = freak");
+    CHECK(pad(48) == 4, "pad 5 = dexed");
     cc16(107, 0);
 
     // a page change (press and release), then a preset pad: no load
@@ -169,12 +170,12 @@ int main() {
     cc16(107, 0);
 
     // while held: a pad release does nothing, and the hold stays for a pad;
-    // top pads 7, 8 are aeolian, westcoast
+    // top pads 7, 8 are pads, grains
     cc16(107, 127);
     CHECK(pad(40, 0) == -1, "a pad release loaded a patch");
-    CHECK(pad(51) == 7, "pad 8 = westcoast");
+    CHECK(pad(51) == 7, "pad 8 = grains");
     cc16(107, 127);
-    CHECK(pad(50) == 6, "pad 7 = aeolian");
+    CHECK(pad(50) == 6, "pad 7 = pads");
     cc16(107, 127);
     CHECK(pad(40) == 0, "then pad 1 = quartet");
     cc16(107, 0);

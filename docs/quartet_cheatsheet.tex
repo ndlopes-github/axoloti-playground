@@ -313,7 +313,8 @@ UNISON 2 & (pad 5) the same solo in fifths: voices A and B on the key, C and D a
   pair \(\pm\)half of DETUNE. \\
 \end{ctl}
 In POLY 1 and 2, a key already sounding restarts its own voice. PORTAMENTO (button 8, under its time on fader 8) glides each
-voice from its own last note. \textbf{HOLD} (Play) keeps the keys played. Each voice drifts slowly in pitch (up to
+voice from its own last note. \textbf{HOLD} (Play) keeps the keys played; the sustain pedal keeps them while it is down
+(HOLD and the pedal each keep their own). Each voice drifts slowly in pitch (up to
 \(\pm\)3 cents) and, as the voice cards of an old polysynth do, has its own envelope speed (voice A the fastest, the
 others up to 35 \% slower) and a cutoff slightly off (up to \(\pm\)0.8 \%).
 \end{blk}\nextblk
@@ -413,7 +414,7 @@ source, full resonance and the Ensemble (with the OTA stage on: 90.5 and 93.5 \%
 \begin{ctl}
 Silence & WAVE off with SUB and NOISE off (and RES below 87 \%); LPF at the bottom; HPF at the top; SUS 0 with a short
   decay; or VOL down. \\
-Notes will not stop & HOLD is on (Play). \\
+Notes will not stop & HOLD is on (Play), or the sustain pedal is down. \\
 Distorted or loud & VOL above half drives the output (half is full); INPUT above half too; FEEDBACK on (bottom pad 2). \\
 A knob does nothing & check the pot mode: SOUND is 1, MOD 2 and 3 (Shift + top pad 5, 6, 7; set-up in
   \texttt{docs/\allowbreak launchkey\_custom\_modes.md}). MOD knob 4 is free; FEEDBACK acts only with FEEDBACK on (bottom pad 2), S\&H DEPTH only with S\&H
@@ -426,15 +427,15 @@ Lost & RESET (Undo): bank 0, preset 1. \\
 
 \sect[black!60]{Another patch}
 PATCH pad mode (Shift + bottom pad 5) and a pad, or hold both buttons left of the pads and tap a pad: top
-1 quartet, 2 raw, 3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast; bottom 9 pads,
-10 strings, 11 duo, 12 soliton, 13 dream, 14 plate, 15 howl, 16 colony (on the SD card).
+1 quartet, 2 raw, 3 duo, 4 strings, 5 dexed, 6 freak, 7 pads, 8 grains; bottom 9 westcoast,
+10 howl, 11 dream, 12 aeolian, 13 groove, 14 colony, 15 soliton, 16 plate (on the SD card).
 \end{blk}\nextblk
 \begin{blk}{86mm}\raggedright
 \sect[black!60]{MIDI reference \quad\textmd{\fontsize{8}{9}\selectfont Axoloti Core + Launchkey 49 MK3, standalone}}
 {\fontsize{8}{9.6}\selectfont\renewcommand{\arraystretch}{1.12}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{29mm} L@{}}
 \toprule
-keys, bend, mod & ch 1: notes, pitch bend, CC 1 \\
+keys, bend, mod, pedal & ch 1: notes, pitch bend, CC 1, CC 64 \\
 knobs: SOUND / MOD & ch 1 CC 21--28 / 41--48 or 51--58 (pot modes 1 / 2, 3) \\
 faders / fader buttons & ch 1 CC 71--79 / 11--19 \\
 pads (Drum mode) & ch 10: top 40--43, 48--51 (presets); bottom 39 POLY 2, 44 UNISON 2, 45 POLY 1, 46 UNISON 1,

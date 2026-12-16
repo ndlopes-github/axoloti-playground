@@ -647,6 +647,37 @@ static void test_keys() {
     off(50);
     cc16(115);
     CHECK(!c.hold && !c.gate, "hold off releases");
+    // the sustain pedal (CC 64, 2026-12-16): as HOLD while it is down; a
+    // repeated value changes nothing; HOLD and the pedal each keep the gate
+    c.midi(0xB0, 64, 127);
+    key(48);
+    off(48);
+    CHECK(c.gate && c.note == 48, "the pedal keeps the note");
+    c.midi(0xB0, 64, 100);
+    CHECK(c.gate, "a repeated pedal value released the note");
+    const uint32_t t2 = c.trig;
+    key(50);
+    CHECK(c.trig == t2 + 1 && c.note == 50, "a key under the pedal after all are up retriggers, even with legato");
+    off(50);
+    c.midi(0xB0, 64, 0);
+    CHECK(!c.gate, "pedal up releases");
+    key(52);  // a key still down when the pedal comes up keeps sounding
+    c.midi(0xB0, 64, 127);
+    c.midi(0xB0, 64, 0);
+    CHECK(c.gate && c.note == 52, "pedal up released a key still down");
+    off(52);
+    CHECK(!c.gate, "pedal: the last key up did not release");
+    cc16(115);  // HOLD on, then the pedal: the gate stays until both are off
+    c.midi(0xB0, 64, 127);
+    key(55);
+    off(55);
+    c.midi(0xB0, 64, 0);
+    CHECK(c.gate, "pedal up under HOLD released the note");
+    c.midi(0xB0, 64, 127);
+    cc16(115);
+    CHECK(c.gate, "HOLD off under the pedal released the note");
+    c.midi(0xB0, 64, 0);
+    CHECK(!c.gate && !c.hold && !c.pedal, "both off: the note did not release");
     // the key stack keeps the newest kKeyStack keys
     c.legato = false;
     for (int i = 0; i < 20; i++) key((uint8_t)(40 + i));

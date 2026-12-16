@@ -1,6 +1,6 @@
 # prism: spectral sculpture (Nuno, 2026-12-05: "think of 3 more patches to
 # complete it, be wild regarding sound sculpture"). It left the switcher and the
-# binder on 2026-12-05 ("almost all noise", Nuno; slot 16 is colony); kept
+# binder on 2026-12-05 ("almost all noise", Nuno; its slot went to colony); kept
 # buildable here, standalone. Included by the Makefile.
 #   make test_prism       host tests
 #   make render_prism     host render of the eight presets (tests/render_prism out.wav)

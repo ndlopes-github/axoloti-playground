@@ -5,6 +5,9 @@
 // Keys: four voices, velocity strikes the gate; a new key takes the voice
 // released longest ago, or the oldest note when all four sound. HOLD (Play)
 // keeps the keys played while it is on.
+// The sustain pedal (ch 1 CC 64, down at 64 and above) keeps them while it
+// is down: the keys down when it goes down and every key played until it
+// comes up; HOLD and the pedal each keep their own (2026-12-16, Nuno).
 // Faders 1-8 (the timbre is played on the faders, as on a west-coast panel):
 //   MOD RATIO, FM INDEX, MOD SHAPE, TIMBRE, SYMMETRY, RISE, FALL, LPG DECAY;
 //   fader 9: volume.
@@ -145,9 +148,12 @@ struct WestCtl {
     bool phys_known[8];
     int preset, fmode, fresp, lpg, range;
     bool track, snap, ping, hold;
+    bool pedal;                  // the sustain pedal is down (CC 64 >= 64)
     float bend, modwheel, fold_pad, fm_pad;
-    uint8_t down[128], latched[128];
-    int held;
+    // A key sounds while it is down, latched (by HOLD) or pedaled (by the
+    // pedal). latched is nonzero only while hold, pedaled only while pedal.
+    uint8_t down[128], latched[128], pedaled[128];
+    int held;                    // the keys n with is_held(n)
     uint8_t vnote[kWVoices];
     bool vgate[kWVoices];
     uint32_t vtrig[kWVoices], vstamp[kWVoices];
@@ -238,9 +244,9 @@ struct WestCtl {
         rhead = rtail = 0;
         for (int k = 0; k < 8; k++) { phys[k] = 0; phys_known[k] = false; picked[k] = true; anchor_phys[k] = -1; }
         for (int f = 0; f < NUM_WFD; f++) { fphys[f] = 0; fphys_known[f] = false; fpicked[f] = true; fanchor_phys[f] = -1; }
-        hold = false;
+        hold = pedal = false;
         bend = modwheel = fold_pad = fm_pad = 0.0f;
-        for (int n = 0; n < 128; n++) down[n] = latched[n] = 0;
+        for (int n = 0; n < 128; n++) down[n] = latched[n] = pedaled[n] = 0;
         held = 0;
         for (int i = 0; i < kWVoices; i++) { vnote[i] = 60; vgate[i] = false; vtrig[i] = 0; vstamp[i] = 0; vvel[i] = 0.8f; }
         stamp = ticks = restrike = reroll = 0;
@@ -268,7 +274,7 @@ struct WestCtl {
     }
 
     // ---- keys
-    bool is_held(int n) const { return down[n] || latched[n]; }
+    bool is_held(int n) const { return down[n] || latched[n] || pedaled[n]; }
     void voice_on(int i, int n, float vel) {
         vnote[i] = (uint8_t)n; vgate[i] = true; vtrig[i]++; vstamp[i] = ++stamp; vvel[i] = vel;
     }
@@ -277,6 +283,7 @@ struct WestCtl {
         if (!is_held(n)) held++;
         down[n] = 1;
         if (hold) latched[n] = 1;
+        if (pedal) pedaled[n] = 1;
         for (int i = 0; i < kWVoices; i++)
             if (vgate[i] && vnote[i] == n) { voice_on(i, n, vel); return; }
         int best = -1;
@@ -290,23 +297,40 @@ struct WestCtl {
     void key_off(int n) {
         if (!down[n]) return;
         down[n] = 0;
-        if (latched[n]) return;
+        if (latched[n] || pedaled[n]) return;  // HOLD or the pedal keeps it
         held--;
+        release_unheld();
+    }
+    void release_unheld() {
         for (int i = 0; i < kWVoices; i++)
             if (vgate[i] && !is_held(vnote[i])) voice_off(i);
+    }
+    void recount_held() {
+        held = 0;
+        for (int n = 0; n < 128; n++) held += is_held(n);
     }
     void set_hold(bool on) {
         hold = on;
         push_event(WEV_HOLD, on);
         for (int n = 0; n < 128; n++) latched[n] = on ? down[n] : 0;
         if (on) return;
-        held = 0;
-        for (int n = 0; n < 128; n++) held += down[n];
-        for (int i = 0; i < kWVoices; i++)
-            if (vgate[i] && !is_held(vnote[i])) voice_off(i);
+        recount_held();  // the keys down or pedaled
+        release_unheld();
+    }
+    // The sustain pedal. Only a change acts: re-taking the keys down at a
+    // repeated value would drop the keys it keeps. Going down it takes the
+    // keys down (pedaled was all 0, so held is unchanged); coming up it lets
+    // go of what neither a key nor HOLD still holds.
+    void set_pedal(bool on) {
+        if (on == pedal) return;
+        pedal = on;
+        for (int n = 0; n < 128; n++) pedaled[n] = on ? down[n] : 0;
+        if (on) return;
+        recount_held();
+        release_unheld();
     }
     void all_off() {
-        for (int n = 0; n < 128; n++) down[n] = latched[n] = 0;
+        for (int n = 0; n < 128; n++) down[n] = latched[n] = pedaled[n] = 0;
         held = 0;
         for (int i = 0; i < kWVoices; i++) voice_off(i);
     }
@@ -384,6 +408,7 @@ struct WestCtl {
             else if (d1 >= 71 && d1 <= 79) on_fader(d1 - 71, d2);
             else if (d1 >= 11 && d1 <= 19) on_button(d1 - 11);  // each press acts
             else if (d1 == 1) modwheel = w_unit(d2);
+            else if (d1 == 64) set_pedal(d2 >= 64);            // the sustain pedal
             else if (d1 == 123 || d1 == 120) all_off();
             else unmapped(ch, d1, d2);
         } else if (type == 0xE0 && ch == 0) {

@@ -1096,6 +1096,88 @@ static void test_keys() {
     CHECK(qbus().P.range == 1, "range above 4'");
 }
 
+// The sustain pedal (ch 1 CC 64, down at 64 and above; Nuno, 2026-12-16):
+// it keeps the keys down when it goes down and every key played until it
+// comes up; only a change across 64 acts; HOLD and the pedal keep their own
+// keys; in UNISON its release returns to the latest key still down,
+// legato; a key it keeps is held, so a key under it is not fresh (no
+// LFO-delay restart) and the next key after it is.
+static void ped(int v) { qc.midi(0xB0, 64, (uint8_t)v); qc.tick(); }
+static int gates() {
+    int c = 0;
+    for (int i = 0; i < kQVoices; i++) c += qbus().gate[i];
+    return c;
+}
+static void test_pedal() {
+    qc.init();
+    // POLY: a key down before the pedal and a key played during it both stay
+    kon(60);
+    const uint32_t r0 = qbus().restart;
+    ped(127);
+    koff(60);
+    kon(48); koff(48);  // 60 still sounds: 48 is not a fresh key
+    CHECK(sounding(60) == 1 && sounding(48) == 1, "pedal: released keys stopped");
+    CHECK(qbus().restart == r0, "pedal: a key under a kept key restarted the LFO delay");
+    ped(100); ped(127);  // a continuous pedal: values on one side change nothing
+    cc16(115); cc16(115);  // HOLD on and off: whatever is no longer held goes
+    CHECK(sounding(60) == 1 && sounding(48) == 1, "pedal: a repeated value dropped the kept keys");
+    kon(52);  // still down when the pedal comes up: keeps sounding
+    const uint32_t tr0 = qbus().trig[1];  // 48 is on voice B (POLY 1 from init: A 60, B 48, C 52)
+    kon(48);  // a kept key struck again restarts its own voice; not a fresh key
+    CHECK(sounding(48) == 1 && qbus().note[1] == 48 && qbus().trig[1] == tr0 + 1 && qbus().restart == r0,
+          "pedal: a kept key struck again");
+    koff(48);
+    ped(0);
+    CHECK(sounding(60) == 0 && sounding(48) == 0 && sounding(52) == 1, "pedal up: wrong voices");
+    koff(52);
+    CHECK(gates() == 0, "pedal: %d voices left on", gates());
+    // HOLD and the pedal keep their own keys
+    ped(127);
+    kon(52); koff(52);  // the pedal's alone
+    cc16(115);          // HOLD on
+    kon(48); koff(48);  // HOLD's (and the pedal's)
+    ped(0);             // 52 goes, 48 stays
+    CHECK(sounding(48) == 1 && sounding(52) == 0, "pedal up under HOLD: wrong voices");
+    cc16(115);          // HOLD off
+    CHECK(gates() == 0, "HOLD off: %d voices left on", gates());
+    ped(127);
+    kon(55); koff(55);
+    cc16(115); cc16(115);  // HOLD on and off: 55 stays (the pedal's)
+    CHECK(sounding(55) == 1, "HOLD off dropped a pedaled key");
+    const uint32_t r1 = qbus().restart;
+    kon(57);  // 55 still sounds: not a fresh key
+    CHECK(qbus().restart == r1, "pedal: a key under a kept key restarted the LFO delay");
+    koff(57);
+    ped(0);
+    CHECK(gates() == 0, "pedal up: %d voices left on", gates());
+    kon(59);  // all up: fresh
+    CHECK(qbus().restart == r1 + 1, "pedal: the first key after it did not restart the LFO delay");
+    koff(59);
+    // UNISON 1: kept keys count as held; on release, back to the latest key
+    // still down, without a new attack
+    pad(46);
+    kon(60);
+    ped(127);
+    kon(67); koff(67);
+    CHECK(sounding(67) == 4, "unison pedal: 67 not kept");
+    const uint32_t t0 = qbus().trig[0];
+    ped(0);
+    CHECK(sounding(60) == 4 && qbus().trig[0] == t0, "unison pedal up: not back to 60 legato");
+    koff(60);
+    CHECK(gates() == 0, "unison pedal: %d voices left on", gates());
+    // all notes off (CC 123) clears what the pedal keeps; the pedal, still
+    // down, keeps the next keys
+    pad(45);
+    ped(127);
+    kon(48); koff(48);
+    qc.midi(0xB0, 123, 0); qc.tick();
+    CHECK(gates() == 0, "all notes off left the pedal's keys");
+    kon(50); koff(50);
+    CHECK(sounding(50) == 1, "pedal after all notes off");
+    ped(0);
+    CHECK(gates() == 0, "pedal up after all notes off");
+}
+
 
 static void cc1(int n, int v) { qc.midi(0xB0, (uint8_t)n, (uint8_t)v); qc.tick(); }
 
@@ -1958,6 +2040,7 @@ int main() {
     test_input();
     test_assign_cards();
     test_keys();
+    test_pedal();
     test_controls();
     test_saved_presets();
     test_banks();

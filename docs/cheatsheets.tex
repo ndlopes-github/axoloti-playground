@@ -49,25 +49,25 @@
 \newcommand{\patchlist}{%
 \pp{1}{quartet}{analog-style poly, four voices}{four-voice analog-style poly; the startup patch}%
 \pp{2}{raw}{two-oscillator monosynth}{two-oscillator monosynth}%
-\pp{3}{dexed}{6-operator FM, 136 sounds}{6-operator FM, six voices, 136 sounds}%
-\pp{4}{groove}{looper: drums, chords, progressions}{looper: drums and a 4-voice chord synth}%
-\pp{5}{freak}{digital synth, 34 shapes}{3-voice digital synth, 34 shapes; in flash too}%
-\pp{6}{grains}{granular synth, samples on the card}{mono granular synth, samples on the card}%
-\pp{7}{aeolian}{wind harp: eight strings}{wind harp: eight strings in the wind}%
-\pp{8}{westcoast}{complex oscillators, low-pass gates}{complex oscillators into low-pass gates}%
-\pp{9}{pads}{spectral pads, five voices}{spectral pads: five voices}%
-\pp{10}{strings}{string ensemble}{divide-down string ensemble}%
-\pp{11}{duo}{duophonic, two oscillators}{duophonic two-oscillator synth}%
-\pp{12}{soliton}{fields under nonlinear equations}{fields under nonlinear equations}%
-\pp{13}{dream}{generative: it plays itself}{generative: it plays itself, slowly}%
-\pp{14}{plate}{resonant objects, struck or bowed}{resonant objects, struck or bowed}%
-\pp{15}{howl}{a feedback network that sings}{a feedback network that sings}%
-\pp{16}{colony}{a groovebox whose patterns live}{a groovebox whose patterns live}%
+\pp{3}{duo}{duophonic, two oscillators}{duophonic two-oscillator synth}%
+\pp{4}{strings}{string ensemble}{divide-down string ensemble}%
+\pp{5}{dexed}{6-operator FM, 136 sounds}{6-operator FM, six voices, 136 sounds}%
+\pp{6}{freak}{digital synth, 34 shapes}{3-voice digital synth, 34 shapes; in flash too}%
+\pp{7}{pads}{spectral pads, five voices}{spectral pads: five voices}%
+\pp{8}{grains}{granular synth, samples on the card}{mono granular synth, samples on the card}%
+\pp{9}{westcoast}{complex oscillators, low-pass gates}{complex oscillators into low-pass gates}%
+\pp{10}{howl}{a feedback network that sings}{a feedback network that sings}%
+\pp{11}{dream}{generative: it plays itself}{generative: it plays itself, slowly}%
+\pp{12}{aeolian}{wind harp: eight strings}{wind harp: eight strings in the wind}%
+\pp{13}{groove}{looper: drums, chords, progressions}{looper: drums and a 4-voice chord synth}%
+\pp{14}{colony}{a groovebox whose patterns live}{a groovebox whose patterns live}%
+\pp{15}{soliton}{fields under nonlinear equations}{fields under nonlinear equations}%
+\pp{16}{plate}{resonant objects, struck or bowed}{resonant objects, struck or bowed}%
 }
 
 % ---------------------------------------------------------------- the cards
 \newcommand{\cardcontents}{%
-\begin{card}{Contents: slot = PATCH pad (top 1--8, bottom 9--16)}
+\begin{card}{Contents: slot = PATCH pad (top: 1--4 analog emulations, 5--8 digital; bottom: 9--12 experimental, dreamy, drony, 13--16 grooveboxes)}
 \renewcommand{\arraystretch}{1.18}
 \def\pp##1##2##3##4{##1 & \sheet{sh:##2}{##2} & ##4 & \pageref{sh:##2} \\}%
 \begin{tabularx}{\linewidth}{@{}c>{\bfseries}lLr@{}}
@@ -160,20 +160,20 @@ its brightness and feedback stand in for timbre, its operator envelopes for the 
 \newcommand{\patchrows}{%
 \patchrow{quartet}{LFO rate, VCF<LFO, VCO<LFO, VCA<LFO, LFO delay, env > VCF, LPF cut, resonance}{MOD / MOD}{ADSR, HPF, INPUT, detune, portamento}{wave, sub, LFO wave, noise, ensemble, kybd, env polarity, portamento, next}
 \patchrow{raw}{MG rate, LPF<MG, VCO2 pitch, VCO2 level, HPF cut, HPF peak, LPF cut, LPF peak}{MOD / FX}{EG2 A D S R, hold, INPUT, EG1 attack, release}{VCO1 scale, VCO2 wave, MG S\&H, VCO2 scale, legato, key track, velocity, delay, next}
-\patchrow{dexed}{LFO rate, LFO depth, brightness, feedback, detune, velocity, cutoff, resonance}{FX / FX}{carrier ADSR, modulator ADSR}{--, --, LFO wave, --, glide, --, velocity, delay, next}
-\patchrow{groove}{LFO rate, LFO depth, detune, env amt, attack, release, cutoff, resonance}{PROGRESSION / GROOVE}{drum and chord levels, sends, crush}{mutes, sub, velocity > cutoff, chorus, next synth preset}
-\patchrow{freak}{LFO rate, LFO amount, timbre, color, spice, env amt, cutoff, resonance}{FX / FX}{amp ADSR, mod ADSR}{filter mode, LFO target, LFO wave, mod > timbre, glide, key track, velocity > cutoff, delay, next}
-\patchrow{grains}{LFO rate, LFO amount, position, size, spice, env amt, cutoff, resonance}{GRAIN / FX}{amp ADSR, mod ADSR}{as freak (4 = mod > position)}
-\patchrow{aeolian}{gust rate, gusts, wind, coupling, air, body, bright, ring}{FX / FX}{string diameters}{strings on/off, next}
-\patchrow{westcoast}{drift rate, drift > timbre, func > timbre, func > FM, uncertainty, glide, LPG bias, bend range}{same page}{ratio, FM, shape, timbre, symmetry, rise, fall, LPG decay}{LPG mode, snap, func mode, func response, --, MO track, ping, --, next}
-\patchrow{pads}{LFO rate, LFO > cutoff, vibrato, width, env > cutoff, low cut, cutoff, resonance}{BUILD / FX}{amp ADSR, filter ADSR}{filter mode, new take, LFO wave, --, glide, key track, velocity, delay, next}
-\patchrow{strings}{LFO rate, vibrato, ens depth, ens speed, split, env > cutoff, cutoff, resonance}{FX / FX}{key ADSR; bass, cello, viola, violin}{--, --, LFO wave, --, bass split/all, key track, velocity, ensemble, next}
 \patchrow{duo}{LFO freq, VCF S/H<>LFO, VCF AR<>ADSR, VCF mix<>kybd, VCA AR<>ADSR, VCA gain, VCF freq, resonance}{VCO 1 / VCO 2; MOD on pot 4}{ADSR; ring/noise, VCO 1, VCO 2; porta}{VCO 1 kybd/LF, S/H trig, sync, VCF type, ring/white/pink, saw/sq 1, saw/sq 2, porta, next}
-\patchrow{soliton}{LFO rate, LFO amount, timbre, color, spice, env amt, cutoff, resonance}{FIELD / FX}{amp ADSR, mod ADSR}{as freak}
-\patchrow{dream}{drift rate, drift, timbre, color, detune, width, cutoff, resonance}{GEN / FX}{key ADSR; deep, mid, high, air}{keys mode, glide, drift shape, delay, deep, mid, high, air (on/off), next}
-\patchrow{plate}{breath rate, breath, morph, material, position, crack, bright, ring}{OBJECT / FX}{ADSR; mallet, input, bow, feed}{keys pitch/place, release, breath wave, --, mallet, input, bow/scrape, feed +/--, next}
+\patchrow{strings}{LFO rate, vibrato, ens depth, ens speed, split, env > cutoff, cutoff, resonance}{FX / FX}{key ADSR; bass, cello, viola, violin}{--, --, LFO wave, --, bass split/all, key track, velocity, ensemble, next}
+\patchrow{dexed}{LFO rate, LFO depth, brightness, feedback, detune, velocity, cutoff, resonance}{FX / FX}{carrier ADSR, modulator ADSR}{--, --, LFO wave, --, glide, --, velocity, delay, next}
+\patchrow{freak}{LFO rate, LFO amount, timbre, color, spice, env amt, cutoff, resonance}{FX / FX}{amp ADSR, mod ADSR}{filter mode, LFO target, LFO wave, mod > timbre, glide, key track, velocity > cutoff, delay, next}
+\patchrow{pads}{LFO rate, LFO > cutoff, vibrato, width, env > cutoff, low cut, cutoff, resonance}{BUILD / FX}{amp ADSR, filter ADSR}{filter mode, new take, LFO wave, --, glide, key track, velocity, delay, next}
+\patchrow{grains}{LFO rate, LFO amount, position, size, spice, env amt, cutoff, resonance}{GRAIN / FX}{amp ADSR, mod ADSR}{as freak (4 = mod > position)}
+\patchrow{westcoast}{drift rate, drift > timbre, func > timbre, func > FM, uncertainty, glide, LPG bias, bend range}{same page}{ratio, FM, shape, timbre, symmetry, rise, fall, LPG decay}{LPG mode, snap, func mode, func response, --, MO track, ping, --, next}
 \patchrow{howl}{motion rate, motion, matrix, spread, spiral, width, cutoff, resonance}{NET / FX}{gain ADSR; feedback, breathe, input, drive}{flip, new seed, motion wave, delay, drone, breathe fast, input thru, saturator, next}
+\patchrow{dream}{drift rate, drift, timbre, color, detune, width, cutoff, resonance}{GEN / FX}{key ADSR; deep, mid, high, air}{keys mode, glide, drift shape, delay, deep, mid, high, air (on/off), next}
+\patchrow{aeolian}{gust rate, gusts, wind, coupling, air, body, bright, ring}{FX / FX}{string diameters}{strings on/off, next}
+\patchrow{groove}{LFO rate, LFO depth, detune, env amt, attack, release, cutoff, resonance}{PROGRESSION / GROOVE}{drum and chord levels, sends, crush}{mutes, sub, velocity > cutoff, chorus, next synth preset}
 \patchrow{colony}{a tone per track: kick, snare, clap, hat, open hat, perc, metal, bass}{LIFE / GROOVE (4: ANCHOR)}{the eight tracks' levels}{mute each track, next}
+\patchrow{soliton}{LFO rate, LFO amount, timbre, color, spice, env amt, cutoff, resonance}{FIELD / FX}{amp ADSR, mod ADSR}{as freak}
+\patchrow{plate}{breath rate, breath, morph, material, position, crack, bright, ring}{OBJECT / FX}{ADSR; mallet, input, bow, feed}{keys pitch/place, release, breath wave, --, mallet, input, bow/scrape, feed +/--, next}
 }
 \newcommand{\eachtitle}{Each patch on the common ground (SOUND = pot mode 1, MOD = pot mode 2, FX = pot mode 3)}
 
@@ -221,10 +221,11 @@ its brightness and feedback stand in for timbre, its operator envelopes for the 
 \hypertarget{patches}{}%
 {\fontsize{18}{20}\selectfont\bfseries axoloti-playground}\hspace{3mm}%
 {\fontsize{10}{12}\selectfont the sixteen patches}\hfill
-{\fontsize{7.5}{9}\selectfont\color{black!55} 2026-12-07 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}\par
+{\fontsize{7.5}{9}\selectfont\color{black!55} 2026-12-16 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}\par
 \vspace{1mm}
 {\fontsize{8.8}{10.6}\selectfont\color{black!65} The pads as in PATCH mode (Shift + bottom pad 5): tap the one you tapped on
-the Launchkey and its panel opens. \(\blacktriangleleft\) patches, bottom left of every page, comes back here.
+the Launchkey and its panel opens. Top row: 1--4 analog emulations, 5--8 digital; bottom row: 9--12 experimental,
+dreamy and drony, 13--16 grooveboxes. \(\blacktriangleleft\) patches, bottom left of every page, comes back here.
 \hfill\hyperlink{contents}{\color{black}\textbf{contents and the Launchkey set-up} \(\blacktriangleright\)}}\par
 \vspace{4mm}
 \begin{center}
@@ -239,7 +240,7 @@ the Launchkey and its panel opens. \(\blacktriangleleft\) patches, bottom left o
 \hypertarget{contents}{}%
 {\fontsize{18}{20}\selectfont\bfseries axoloti-playground}\hspace{3mm}%
 {\fontsize{10}{12}\selectfont cheat sheets \textperiodcentered{} sixteen slots}\hfill
-{\fontsize{7.5}{9}\selectfont\color{black!55} 2026-12-07 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}\par
+{\fontsize{7.5}{9}\selectfont\color{black!55} 2026-12-16 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}\par
 {\fontsize{8.4}{10}\selectfont\color{black!60} Axoloti Core + Launchkey 49 MK3 (standalone mode). Tap a patch's name to go there;
 \(\blacktriangleleft\) patches and contents, bottom left of every page, lead to the pads and back here.}\par
 \vspace{0.5mm}
@@ -273,7 +274,7 @@ the Launchkey and its panel opens. \(\blacktriangleleft\) patches, bottom left o
 \pdfbookmark[1]{Contents and the Launchkey set-up}{cover}
 {\fontsize{18}{20}\selectfont\bfseries axoloti-playground}\hspace{3mm}%
 {\fontsize{10}{12}\selectfont cheat sheets \textperiodcentered{} Axoloti Core + Launchkey 49 MK3 (standalone mode) \textperiodcentered{} sixteen slots}\hfill
-{\fontsize{7.5}{9}\selectfont\color{black!55} 2026-12-07 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}
+{\fontsize{7.5}{9}\selectfont\color{black!55} 2026-12-16 \textperiodcentered{} github.com/ndlopes-github/axoloti-playground}
 
 \vspace{3mm}
 \begin{minipage}[t]{88mm}\vspace{0pt}
@@ -308,18 +309,18 @@ the Launchkey and its panel opens. \(\blacktriangleleft\) patches, bottom left o
 
 \bindsheet{quartet_cheatsheet}{1 quartet}{sh:quartet}
 \bindsheet{raw_cheatsheet}{2 raw}{sh:raw}
-\bindsheet{dexed_cheatsheet}{3 dexed}{sh:dexed}
-\bindsheet{groove_cheatsheet}{4 groove}{sh:groove}
-\bindsheet{cheatsheet}{5 freak}{sh:freak}
-\bindsheet{grains_cheatsheet}{6 grains}{sh:grains}
-\bindsheet{aeolian_cheatsheet}{7 aeolian}{sh:aeolian}
-\bindsheet{westcoast_cheatsheet}{8 westcoast}{sh:westcoast}
-\bindsheet{pads_cheatsheet}{9 pads}{sh:pads}
-\bindsheet{strings_cheatsheet}{10 strings}{sh:strings}
-\bindsheet{duo_cheatsheet}{11 duo}{sh:duo}
-\bindsheet{soliton_cheatsheet}{12 soliton}{sh:soliton}
-\bindsheet{dream_cheatsheet}{13 dream}{sh:dream}
-\bindsheet{plate_cheatsheet}{14 plate}{sh:plate}
-\bindsheet{howl_cheatsheet}{15 howl}{sh:howl}
-\bindsheet{colony_cheatsheet}{16 colony}{sh:colony}
+\bindsheet{duo_cheatsheet}{3 duo}{sh:duo}
+\bindsheet{strings_cheatsheet}{4 strings}{sh:strings}
+\bindsheet{dexed_cheatsheet}{5 dexed}{sh:dexed}
+\bindsheet{cheatsheet}{6 freak}{sh:freak}
+\bindsheet{pads_cheatsheet}{7 pads}{sh:pads}
+\bindsheet{grains_cheatsheet}{8 grains}{sh:grains}
+\bindsheet{westcoast_cheatsheet}{9 westcoast}{sh:westcoast}
+\bindsheet{howl_cheatsheet}{10 howl}{sh:howl}
+\bindsheet{dream_cheatsheet}{11 dream}{sh:dream}
+\bindsheet{aeolian_cheatsheet}{12 aeolian}{sh:aeolian}
+\bindsheet{groove_cheatsheet}{13 groove}{sh:groove}
+\bindsheet{colony_cheatsheet}{14 colony}{sh:colony}
+\bindsheet{soliton_cheatsheet}{15 soliton}{sh:soliton}
+\bindsheet{plate_cheatsheet}{16 plate}{sh:plate}
 \end{document}

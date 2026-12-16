@@ -1,5 +1,5 @@
 # colony: a groovebox whose patterns live (Nuno, 2026-12-05: "think the last
-# patch as a new kind of groovebox"), switcher slot 16; its sheet is in the
+# patch as a new kind of groovebox"), switcher slot 14 (16 until 2026-12-16); its sheet is in the
 # Makefile's SHEETS, so in the binder. Included by the Makefile.
 #   make test_colony      host tests
 #   make render_colony    host render of the eight presets (tests/render_colony out.wav)

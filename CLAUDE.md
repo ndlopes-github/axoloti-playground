@@ -866,12 +866,22 @@ papers) as they are.
 
 - patch switcher (2026-11-12, Nuno's request; gesture changed 2026-11-13,
   Nuno asked for another): `objects/patch_switch.axo` in every patch.
-  **Order since 2026-12-03 (Nuno): 1 quartet, 2 raw, 3 dexed, 4 groove,
-  5 freak, 6 grains, 7 aeolian, 8 westcoast; since 2026-12-05 sixteen
-  slots, the bottom row 9 pads, 10 strings, 11 duo, 12 soliton, 13 dream,
-  14-16 free** (`kSwitchSlots`; `tests/test_switch.cpp` checks it; the
-  cheat-sheet binder, the overlays and the README's instruments follow
-  it). The slot list on the card (Nuno, 2026-12-05): at each switch the
+  **Order since 2026-12-16 (Nuno: analog emulations first, then the
+  others grouped): 1-4 analog emulations quartet, raw, duo, strings;
+  5-8 digital dexed, freak, pads, grains; 9-12 experimental, dreamy,
+  drony westcoast, howl, dream, aeolian; 13-16 grooveboxes groove,
+  colony, then soliton and plate as placeholders** until two new
+  grooveboxes replace them (Nuno chose soliton and plate to leave; they
+  stay in the repo as prism did). Before: 2026-12-03 1 quartet, 2 raw,
+  3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast;
+  2026-12-05 9 pads, 10 strings, 11 duo, 12 soliton, 13 dream, 14 plate,
+  15 howl, 16 colony. (`kSwitchSlots`; `tests/test_switch.cpp` checks
+  it against `patches/slots.txt`; the cheat-sheet binder (\patchlist,
+  \patchrows, \bindsheet), each sheet's slot list, the overlays, the
+  README's instruments, the listening page's DATA and the banner follow
+  it.) A reorder needs only `/slots.txt` on the card (any patch's upload
+  writes it, or copy it in card reader mode); the compiled table only
+  matters without the file. The slot list on the card (Nuno, 2026-12-05): at each switch the
   object reads `/slots.txt` (one folder name per slot line, `-` or blank
   = free, `#` comments; `patches/slots.txt` is the source, a file-depends
   of `objects/patch_switch.axo`, so any patch's Upload to SD Card or Live
@@ -1071,6 +1081,57 @@ papers) as they are.
   (2026-12-15 00:10, Upload to SD Card and as Startup, from a freshly
   started patcher; the same SRAM1, CCM and SRAM3 bytes). To do: Nuno
   plays both modes.
+
+- quartet's sustain pedal (2026-12-16; Nuno: "the sustain pedal should
+  work as such"; CC 64 was unmapped there): duo's and dream's pattern, a
+  `pedaled[]` set beside HOLD's `latched[]`: the keys down when it goes
+  down and every key played until it comes up; only a change across 64
+  acts (a continuous pedal's repeated values would re-take only the keys
+  down); HOLD and the pedal each keep their own; `held` stays the count
+  of is_held keys (recount_held at HOLD off and pedal up), so a key under
+  a kept one is no fresh key (no LFO-delay restart). test_pedal; seven
+  mutations fail. Without CC 64 every changed expression reduces to the
+  old one: both quartet demo renders byte-identical to HEAD's. Board
+  (-runTest 2026-12-16): SRAM1 24,200 B (+144), CCM 6,180 B (+128),
+  atexit 0, idle 15.5 %. To do: Nuno uploads quartet (and as Startup)
+  and tries the pedal.
+  The other patches (same day; Nuno: "check the other patches about the
+  sustain pedal, and update as well"): raw (a `pedal` flag beside
+  `hold`: the gate closes only with both off and no key down) and
+  westcoast (quartet's pattern) added, each with a test that fails on
+  five or six mutations; raw's and westcoast's demos byte-identical to
+  HEAD's. Already right: dexed and pads (voice-level: release_free on
+  pedal up, repeated values harmless), dream, strings, plate, howl
+  (polls any_held), groove (deferred note-offs), grains, duo. freak and
+  soliton get it from the polyphonic subpatch's generated allocator
+  (Patch.java in Ksoloti.jar: note-offs withheld while CC 64 > 0, the
+  unpressed voices released at 0; read in the source, not tried on the
+  board). No pedal: aeolian (releases do nothing, the harp keeps its
+  tuning) and colony (to be rethought). raw and westcoast compiled for
+  the board not yet (the patcher held the USB connection).
+
+- groove's BPM LOCK (2026-12-16; Nuno: "have something like a bpm lock,
+  so one can switch pattern preserving the bpm"; styles stay on their
+  pads, his choice): Loop (ch 16 CC 118, unused until then) toggles it,
+  off at power-on, logged. On, STYLE + a pad writes the style (swing and
+  drunk from it) and puts the tempo back: set_bpm writes only bpm and
+  inc, both functions of its argument, so the clock is exactly as before
+  (tested: bpm, inc and the TEMPO knob unchanged; off again, a style sets
+  its own tempo; two mutations fail). No renderer sends CC 118 (the
+  "118" in render_groove is a beat time), so the demos cannot change.
+  The sheet's iPad build overflowed with BPM LOCK in the Transport row
+  and the quick start too: it is on the panel, in the looper section and
+  in the MIDI reference. Not compiled for the board yet; the running
+  patcher caches the old groove_ctl.axo (restart it before uploading).
+
+- Two new grooveboxes and colony rethought (2026-12-16, Nuno): "Think of
+  two machines for drum and bass and broken beat. Think of Boss DR-202
+  as classic dirty one, and an elektron box as modern reference" (his
+  brief: genre framing allowed in their briefs as for groove; names
+  only in the README and the listening page, as inspirations). colony:
+  "hard to steer" and "wrong concept": a new concept. They take slots
+  15 and 16 (soliton, plate leave the switcher then) and colony keeps
+  14. Not started: designs to put to Nuno first.
 
 - groove's PROGRESSION page (2026-12-07, pushed 1bcbd2c): Nuno re-uploads
   groove from a freshly started patcher (axo cache) and tries it on the

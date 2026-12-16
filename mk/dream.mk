@@ -1,5 +1,5 @@
 # dream: a generative patch that plays by itself (Nuno, 2026-12-05: "add a
-# generative dreamy patch somehow"), switcher slot 13; its sheet is in the
+# generative dreamy patch somehow"), switcher slot 11 (13 until 2026-12-16); its sheet is in the
 # Makefile's SHEETS, so in the binder. Included by the Makefile.
 #   make test_dream       host tests
 #   make render_dream     host render of the eight presets (tests/render_dream out.wav)

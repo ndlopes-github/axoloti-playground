@@ -393,6 +393,62 @@ static void test_ctl() {
     }
 }
 
+// The sustain pedal (ch 1 CC 64, down at 64 and above; 2026-12-16): the
+// keys down when it goes down and every key played until it comes up; only
+// a change across 64 acts; HOLD and the pedal keep their own keys; held
+// stays the count of the keys that sound (down, latched or pedaled).
+static int w_sounding(int n) {
+    int c = 0;
+    for (int i = 0; i < kWVoices; i++) c += wbus().gate[i] && wbus().note[i] == n;
+    return c;
+}
+static int w_gates() {
+    int c = 0;
+    for (int i = 0; i < kWVoices; i++) c += wbus().gate[i];
+    return c;
+}
+static void w_ped(int v) { ev(0xB0, 64, (uint8_t)v); }
+static void w_play() { ev(0xBF, 115, 127); ev(0xBF, 115, 0); }  // HOLD on or off
+static void test_pedal() {
+    wc.init();
+    ev(0x90, 60, 100);
+    w_ped(127);
+    ev(0x80, 60, 0);
+    ev(0x90, 48, 100); ev(0x80, 48, 0);
+    CHECK(w_sounding(60) == 1 && w_sounding(48) == 1 && wc.held == 2, "pedal: released keys stopped (held %d)", wc.held);
+    w_ped(100); w_ped(127);  // a continuous pedal: values on one side change nothing
+    w_play(); w_play();      // HOLD on and off: whatever is no longer held goes
+    CHECK(w_sounding(60) == 1 && w_sounding(48) == 1 && wc.held == 2, "pedal: a repeated value dropped the kept keys");
+    ev(0x90, 52, 100);  // still down when the pedal comes up
+    w_ped(0);
+    CHECK(w_sounding(60) == 0 && w_sounding(48) == 0 && w_sounding(52) == 1 && wc.held == 1, "pedal up: wrong voices");
+    ev(0x80, 52, 0);
+    CHECK(w_gates() == 0 && wc.held == 0, "pedal: %d voices left on, held %d", w_gates(), wc.held);
+    // HOLD and the pedal keep their own keys
+    w_ped(127);
+    ev(0x90, 52, 100); ev(0x80, 52, 0);  // the pedal's alone
+    w_play();                            // HOLD on
+    ev(0x90, 48, 100); ev(0x80, 48, 0);  // HOLD's (and the pedal's)
+    w_ped(0);                            // 52 goes, 48 stays
+    CHECK(w_sounding(48) == 1 && w_sounding(52) == 0 && wc.held == 1, "pedal up under HOLD: wrong voices");
+    w_play();                            // HOLD off
+    CHECK(w_gates() == 0 && wc.held == 0, "HOLD off: %d voices left on", w_gates());
+    w_ped(127);
+    ev(0x90, 55, 100); ev(0x80, 55, 0);
+    w_play(); w_play();  // HOLD on and off: 55 stays (the pedal's)
+    CHECK(w_sounding(55) == 1 && wc.held == 1, "HOLD off dropped a pedaled key (held %d)", wc.held);
+    // all notes off (CC 123) clears what the pedal keeps; the pedal, still
+    // down, keeps the next keys
+    ev(0xB0, 123, 0);
+    int left = 0;
+    for (int n = 0; n < 128; n++) left += wc.is_held(n);
+    CHECK(w_gates() == 0 && wc.held == 0 && left == 0, "all notes off left the pedal's keys (%d held)", left);
+    ev(0x90, 50, 100); ev(0x80, 50, 0);
+    CHECK(w_sounding(50) == 1, "pedal after all notes off");
+    w_ped(0);
+    CHECK(w_gates() == 0 && wc.held == 0, "pedal up after all notes off");
+}
+
 // Saved presets (lib/preset_store.h): the gesture over MIDI, the round trip
 // of random panels, and coverage: the records of preset i laid over preset j
 // give preset i's bus, for every pair (a field load() sets but the records
@@ -623,6 +679,7 @@ int main() {
     test_aliasing();
     test_bounds();
     test_ctl();
+    test_pedal();
     test_presets_audible(0.8f, 0.1);
     test_presets_audible(0.5f, 0.0);
     test_presets_audible(0.3f, 0.05);  // a soft key: -26 dBFS at least
