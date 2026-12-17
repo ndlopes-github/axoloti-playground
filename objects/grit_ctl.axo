@@ -1,0 +1,144 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="grit_ctl" uuid="491ca73f-b2ea-4547-910e-b1ad326b235d">
+      <sDescription>Launchkey 49 MK3 control hub and sequencer of the grit patch, a dirty drum-and-bass box: two-bar patterns of 16 drum rows, a mono bass line (accent, slide) and a motion lane for every BASS and DRUMS knob, exact to the sample, 40-180 BPM, swing. Keys play the bass two octaves down (the lowest octave transposes the pattern's line), pads the 16 drums (pressure rolls them); Record overdubs pads, keys and knob moves to the nearest step. PATTERN (upper button right of the pads) + a pad: pattern 1-16 at the next bar line; ERASE (lower) + a pad, a key, Record or a knob clears it. Knobs BASS (pot mode 1), DRUMS (2), FX (3), GRIT (4, CC 81-88: TEMPO, SWING, CRUSH, RATE, LOW BOOST, ROLL, SUB, KIT TUNE); faders the mix (KICK, SNARE, HATS, PERC, BASS, DRUM SEND, BASS SEND, DIRT, volume); fader buttons mute 1-5, MOTION, HALF TIME, DIRT, NEXT PRESET; Loop BPM LOCK, Capture MIDI FILL, Quantise tap tempo, Click metronome, Undo. Saved presets: Device Lock + NEXT PRESET keeps the sound on the SD card (/presets/grit.bin), Device Select + NEXT PRESET gives the built-in back (lib/preset_store.h). It publishes on the bus grit_engine reads. The mapping lives in lib/grit_ctl.h; docs/grit_cheatsheet.pdf documents it. Use one per patch.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets/>
+      <displays/>
+      <params/>
+      <attribs>
+         <combo name="startpreset">
+            <MenuEntries>
+               <string>1 sub</string>
+               <string>2 reese</string>
+               <string>3 acid</string>
+               <string>4 wobble</string>
+               <string>5 pluck</string>
+               <string>6 dirty saw</string>
+               <string>7 deep</string>
+               <string>8 growl</string>
+            </MenuEntries>
+            <CEntries>
+               <string>0</string>
+               <string>1</string>
+               <string>2</string>
+               <string>3</string>
+               <string>4</string>
+               <string>5</string>
+               <string>6</string>
+               <string>7</string>
+            </CEntries>
+         </combo>
+         <combo name="test">
+            <MenuEntries>
+               <string>off</string>
+               <string>running at power-on</string>
+               <string>the costliest: four pads rolling in 32nds, every effect</string>
+               <string>stress: all 16 pads held hard (four roll), every effect</string>
+               <string>a palm: all 16 pads struck together every 8th, four held hard, every effect</string>
+            </MenuEntries>
+            <CEntries>
+               <string>0</string>
+               <string>1</string>
+               <string>2</string>
+               <string>3</string>
+               <string>4</string>
+            </CEntries>
+         </combo>
+         <combo name="presets">
+            <MenuEntries>
+               <string>saved on the SD card (/presets/grit.bin)</string>
+               <string>built-in only</string>
+               <string>test file (/presets/_tgrit.bin)</string>
+            </MenuEntries>
+            <CEntries>
+               <string>"grit"</string>
+               <string>0</string>
+               <string>"_tgrit"</string>
+            </CEntries>
+         </combo>
+      </attribs>
+      <includes>
+         <include>../lib/grit_ctl.h</include>
+         <include>../lib/preset_board.h</include>
+      </includes>
+      <code.declaration><![CDATA[freak::GritCtl cc;
+freak::PsBoard psb;  // saved presets (lib/preset_board.h)]]></code.declaration>
+      <code.init><![CDATA[psb.start(attr_presets);  // before cc.init(): it recalls a saved preset 1
+cc.init();
+if (attr_startpreset) cc.apply_preset(attr_startpreset);
+// test aids for -runTest: running from the start; the costliest settings
+// (a pattern step has at most 3 hits: four held pads rolling on top of it
+// is the busiest a player makes), or all 16 pads rolling (a stress figure)
+if (attr_test >= 2) {
+   for (int f = 0; f < freak::NUM_GFADERS; f++) cc.fader[f] = 127;
+   uint8_t *t = cc.knob[freak::GPG_GRIT];
+   t[freak::GT_TEMPO] = 127; t[freak::GT_CRUSH] = 100; t[freak::GT_RATE] = 60;
+   t[freak::GT_BOOST] = 127; t[freak::GT_ROLL] = 127; t[freak::GT_SUB] = 127;
+   uint8_t *x = cc.knob[freak::GPG_FX];
+   x[freak::GX_DFB] = 100; x[freak::GX_DLEVEL] = 100; x[freak::GX_RLEVEL] = 100; x[freak::GX_FLANGER] = 127;
+   cc.knob[freak::GPG_BASS][freak::GK_RESO] = 120;
+   cc.knob[freak::GPG_BASS][freak::GK_LFODEPTH] = 100;
+   cc.wave = freak::GW_REESE;
+   cc.tap_b10 = 0;
+   if (attr_test == 3)
+      for (int p = 0; p < freak::kGPads; p++) cc.seq.pressure[p] = 127;
+   else {
+      static const int roll[4] = {freak::GP_KICK, freak::GP_SNARE, freak::GP_CRASH, freak::GP_RIDE};
+      for (int k = 0; k < 4; k++) cc.seq.pressure[roll[k]] = 127;
+   }
+}
+if (attr_test) cc.start();
+cc.publish();]]></code.init>
+      <code.dispose><![CDATA[psb.stop();  // writes a pending save first]]></code.dispose>
+      <code.krate><![CDATA[// test 4: a palm on all 16 pads at once (the most a hand strikes in one
+// block), every 8th at 180 BPM; the bench has no MIDI in, so the ring has
+// one writer
+if (attr_test == 4 && cc.ticks % 500 == 250)
+   for (int n = 36; n <= 51; n++) cc.midi(0x99, (uint8_t)n, 127);
+cc.tick();
+psb.report(cc.ticks);
+// Events to the patcher log, at most one per 64 ticks (the log keeps one
+// message per burst). No-op when no patcher is connected.
+if ((cc.ticks & 63) == 0) {
+   freak::GEvent e;
+   if (cc.pop_event(e)) {
+      switch (e.type) {
+      case freak::GEV_PAGE: LogTextMessage("grit: knob page %s (CC %d)", freak::kGPageNames[e.a % freak::NUM_GPAGES], e.b); break;
+      case freak::GEV_PRESET: LogTextMessage("grit: preset %d %s", e.a + 1, freak::kGPresets[e.a % freak::kNumGPresets].name); break;
+      case freak::GEV_PATTERN:
+         if (e.a < freak::kGNumPats) LogTextMessage("grit: pattern %d %s, %d.%d BPM", e.a + 1, freak::kGPats[e.a].name, cc.tempo10() / 10, cc.tempo10() % 10);
+         else LogTextMessage("grit: pattern back (undo)");
+         break;
+      case freak::GEV_QUEUED: LogTextMessage("grit: pattern %d at the next bar line", e.a + 1); break;
+      case freak::GEV_RUN: LogTextMessage("grit: %s", e.a ? "playing" : "stopped"); break;
+      case freak::GEV_REC: LogTextMessage("grit: record %s", e.a ? "on" : "off"); break;
+      case freak::GEV_MUTE: LogTextMessage("grit: %s %s", freak::kGGroupNames[e.a % 5], e.b ? "muted" : "on"); break;
+      case freak::GEV_MOTION: LogTextMessage("grit: motion %s", e.a ? "on" : "off"); break;
+      case freak::GEV_HALF: LogTextMessage("grit: half time %s%s", e.a ? "on" : "off", e.b ? " at the next bar line" : ""); break;
+      case freak::GEV_DIRT: LogTextMessage("grit: dirt %s", e.a ? "on" : "off"); break;
+      case freak::GEV_WAVE: LogTextMessage("grit: bass wave %s", freak::kGWaveNames[e.a % freak::NUM_GWAVES]); break;
+      case freak::GEV_BPMLOCK: LogTextMessage("grit: BPM lock %s", e.a ? "on" : "off"); break;
+      case freak::GEV_TAP: LogTextMessage("grit: tempo %d BPM (tap)", e.a); break;
+      case freak::GEV_CLICK: LogTextMessage("grit: metronome %s", e.a ? "on" : "off"); break;
+      case freak::GEV_UNDO: LogTextMessage("grit: %s", e.a ? "undo" : "nothing to undo"); break;
+      case freak::GEV_ERASE:
+         if (e.a == freak::GER_PAD) LogTextMessage("grit: pad %d cleared", e.b + 1);
+         else if (e.a == freak::GER_BASS) LogTextMessage("grit: bass line cleared");
+         else if (e.a == freak::GER_ALL) LogTextMessage("grit: pattern cleared");
+         else LogTextMessage("grit: motion of %s knob %d cleared", freak::kGPageNames[(e.b >> 3) & 1], (e.b & 7) + 1);
+         break;
+      case freak::GEV_FILL: LogTextMessage("grit: fill"); break;
+      case freak::GEV_TRANSPOSE: LogTextMessage("grit: transpose %d", (int)e.a - 12); break;
+      case freak::GEV_PICKED:
+         if (e.a == freak::kGPickedFader) LogTextMessage("grit: fader %d caught up at %d", e.b + 1, e.c);
+         else LogTextMessage("grit: knob %d caught up on page %s at %d", e.b + 1, freak::kGPageNames[e.a % freak::NUM_GPAGES], e.c);
+         break;
+      case freak::GEV_UNMAPPED: LogTextMessage("grit: unmapped CC %d on ch %d (value %d)", e.b, e.a, e.c); break;
+      }
+   }
+}]]></code.krate>
+      <code.midihandler><![CDATA[cc.midi(status, data1, data2);]]></code.midihandler>
+   </obj.normal>
+</objdefs>

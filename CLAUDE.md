@@ -851,6 +851,61 @@ papers) as they are.
   a tick drops messages (it looked like stuck notes); make the first
   arrival after a preset strike for sure, or a probabilistic generator can
   stay silent for its first cycle.
+- grit (slot 15 since 2026-12-17; Nuno: "Think of Boss DR-202 as classic
+  dirty one", then "go ahead with the DR-202 box first"): `lib/grit_seq.h`
+  (two-bar patterns of 16ths: 16 drum rows, a 303-style bass line, a
+  motion lane per BASS/DRUMS knob; colony's sample-exact clock; 16 patterns
+  in SRAM3, 1-8 drum and bass and jungle, 9-16 broken beat; recording,
+  HALF TIME, FILL, TRANSPOSE from the lowest octave), `lib/grit_voice.h`
+  (a 16-pad sampler with fade slots, one kit low-pass for all pads
+  (superposition), CRUSH/RATE, a flanger; a band-limited bass through
+  quartet's Ladder4 and DRIVE; LOW BOOST, DIRT, GDelay2 (one stereo delay
+  with freak::Delay's slew) and the Elements reverb), `lib/grit_ctl.h`,
+  `lib/grit_kit_loader.h` (the kit `objects/kit_grit`, TR-8 CC0, to
+  `/grit`), rules in `mk/grit.mk`, `tests/render_grit.cpp` (presets,
+  tour; the demos include its own delay, reverb, flanger). Board
+  (2026-12-17, trace peaks): idle 46.5 %, playing 52 %, four pads rolling
+  in 32nds with every effect 80 %, a palm on all 16 pads every 8th 84 %;
+  SRAM1 36.4 KB, CCM 14.5 KB, SRAM3 11.3 KB, atexit 0. Nuno uploaded it
+  (2026-12-17 01:22, Upload to SD Card from a freshly started patcher;
+  /slots.txt with grit in slot 15 went with it). Lessons:
+  - First compile 101.5 % worst (estimate far lower). The cuts, each
+    bit-identical to a frozen copy in `tests/grit_ref.h`: the bass's
+    oscillator one plain loop per wave, compare-free twins of quartet's
+    helpers (g_tanh, g_knee, g_saw: integer bit compares, exact on 4 M
+    inputs), the bass silent once its level is below 1e-5 after the gate
+    (a paused voice costs nothing), the drum loop split four ways (plain
+    and interpolating, with or without a fade), the publish cached on its
+    inputs (memcmp; tick mean 2,970 -> 2,205), the flanger's sweep linear
+    within a block, one stereo delay instead of two.
+  - Copying a voice's SDRAM span to a local buffer first was slower than
+    reading SDRAM per sample (784 vs 651 cycles a voice-block); the first
+    try was worse still (1,056): GCC's loop-idiom recognition turned the
+    word-copy loop into a newlib memcpy call through a flash veneer.
+  - The cycles bench's minimum misled (blocks where voices start mid-block
+    render fewer samples); time the code inside the patch
+    (`objects/dev/grit_engine_prof.axo`, marks in GRIT_MARK, a no-op
+    unless GRIT_PROFILE is defined).
+  - Click scenes passed by phase luck: RESONANCE and DRIVE moved per
+    block (k into a zero-delay loop steps its output at once). k now moves
+    per sample through GRamp2 (two poles: the slope starts at 0); every
+    scene runs at four start phases and keeps the worst.
+  - Polyphony (Nuno, 2026-12-17: "why are you testing 16 pads at once,
+    reduce the voice number"): at most 4 pads roll (the hardest pressed),
+    6 sound and 6 fade; a steal fades the quietest over 2 ms, a stolen hit
+    that never sounded stops. Enforced once a block in GritDrums::limit():
+    checked in every trigger (three scans each) a palm's 16 triggers cost
+    26,146 cycles in one block, once a block 5,169. 8 + 8 voices: palm 95 %;
+    16 + 16: 108-117 %. `patches/bench_grit/grit_palm_*` (grit_ctl test
+    mode 4) is the palm.
+  - `objects/dev/load_trace.axo` (any patch): the peak dspLoad200 per 50 ms
+    through the first second; a single -runTest reading misses the spikes.
+  - The click metric flags REESE at F1 (each saw drops once per 23 ms
+    period: no other edge within 20 ms) and an accent's 6 kHz resonant
+    ring: both checked on the waveform, both the sound.
+  To do: Nuno plays it; presets, patterns and the voice limits by ear.
+  Patterns edited on the board are not saved (v1).
+
 - Launchkey and the board, learned 2026-11-13:
   - **Shift sends no MIDI** in standalone mode, and while it is held the keys
     send nothing either (the Launchkey keeps Shift + key for itself).
@@ -870,9 +925,11 @@ papers) as they are.
   others grouped): 1-4 analog emulations quartet, raw, duo, strings;
   5-8 digital dexed, freak, pads, grains; 9-12 experimental, dreamy,
   drony westcoast, howl, dream, aeolian; 13-16 grooveboxes groove,
-  colony, then soliton and plate as placeholders** until two new
-  grooveboxes replace them (Nuno chose soliton and plate to leave; they
-  stay in the repo as prism did). Before: 2026-12-03 1 quartet, 2 raw,
+  colony, grit (since 2026-12-17, in soliton's place), then plate as a
+  placeholder** until the second new groovebox replaces it (Nuno chose
+  soliton and plate to leave; they stay in the repo as prism did:
+  soliton's sheet and demos built apart, off the binder and the
+  listening page). Before: 2026-12-03 1 quartet, 2 raw,
   3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast;
   2026-12-05 9 pads, 10 strings, 11 duo, 12 soliton, 13 dream, 14 plate,
   15 howl, 16 colony. (`kSwitchSlots`; `tests/test_switch.cpp` checks
@@ -1124,6 +1181,16 @@ papers) as they are.
   in the MIDI reference. Not compiled for the board yet; the running
   patcher caches the old groove_ctl.axo (restart it before uploading).
 
+- groove's scenes (2026-12-17; Nuno: "I can't make them work"): the code
+  is STYLE (CC 104) held + a bottom PERFORM pad (pad mode 2, ch 12) =
+  store the loop (drums and recorded notes, its style and kit; not knobs,
+  mutes, tempo, progression), a tap = recall at the next bar line (at once
+  when stopped), empty scenes do nothing, nothing is saved to the card.
+  The sheet now says all that, with a "try" recipe and the set-up (pad
+  Custom Mode 2, Momentary: Toggle acts on every other tap). Unverified:
+  that CC 104 reaches the patch while the pads are in a custom mode (a
+  log with aseqdump would settle it). Nuno to try again.
+
 - Two new grooveboxes and colony rethought (2026-12-16, Nuno): "Think of
   two machines for drum and bass and broken beat. Think of Boss DR-202
   as classic dirty one, and an elektron box as modern reference" (his
@@ -1131,7 +1198,9 @@ papers) as they are.
   only in the README and the listening page, as inspirations). colony:
   "hard to steer" and "wrong concept": a new concept. They take slots
   15 and 16 (soliton, plate leave the switcher then) and colony keeps
-  14. Not started: designs to put to Nuno first.
+  14. grit (the DR-202 one) built 2026-12-17, below; the Elektron one
+  and colony's new concept (my proposal: a breakbeat cutter): designs
+  to put to Nuno first.
 
 - groove's PROGRESSION page (2026-12-07, pushed 1bcbd2c): Nuno re-uploads
   groove from a freshly started patcher (axo cache) and tries it on the

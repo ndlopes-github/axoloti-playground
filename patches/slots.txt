@@ -20,9 +20,8 @@ westcoast_v1
 howl_v1
 dream_v1
 aeolian_v1
-# 13-16 grooveboxes (soliton and plate hold 15 and 16 until two new
-# grooveboxes take them)
+# 13-16 grooveboxes (plate holds 16 until the second new groovebox takes it)
 groove_v1
 colony_v1
-soliton_v1
+grit_v1
 plate_v1

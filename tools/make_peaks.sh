@@ -16,7 +16,10 @@ out="$R/docs/audio/peaks.js"
 names=()
 for f in "$R"/docs/audio/*.mp3; do
     n=$(basename "$f" .mp3)
-    [ "$n" = prism ] || names+=("$n")  # prism left the switcher (make demo_prism)
+    case "$n" in  # prism (make demo_prism) and soliton (2026-12-17) left the switcher
+        prism | soliton | soliton_tour) ;;
+        *) names+=("$n") ;;
+    esac
 done
 {
     printf 'window.PEAKS = {\n'

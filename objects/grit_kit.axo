@@ -1,0 +1,108 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="grit_kit" uuid="3d06fc42-5d98-42aa-a429-30e4ff5a14b3">
+      <sDescription>Drum kit of the grit patch: 16 one-shots, /grit/NN_name.wav on the SD card (NN = 01..16 is the pad; 16, 24 or 32-bit or float, any rate, stereo mixed to mono), loaded into SDRAM by a background thread while the patch already plays; a pad is silent until its file is in. The kit in objects/kit_grit (CC0) goes to /grit when the patch is uploaded to the SD card or goes live with a card inserted. Your own sound for pad NN: replace its file in /grit on the card (an upload writes the kit's files again, by name). Use one per patch.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets/>
+      <displays/>
+      <params/>
+      <attribs>
+         <combo name="bench">
+            <MenuEntries>
+               <string>off</string>
+               <string>a synthetic kit in SDRAM (benches: -runTest copies no files)</string>
+            </MenuEntries>
+            <CEntries>
+               <string>0</string>
+               <string>1</string>
+            </CEntries>
+         </combo>
+      </attribs>
+      <file-depends>
+         <file-depend localFilename="kit_grit/01_kick.wav" targetPath="/grit/01_kick.wav"/>
+         <file-depend localFilename="kit_grit/02_snare.wav" targetPath="/grit/02_snare.wav"/>
+         <file-depend localFilename="kit_grit/03_ghost.wav" targetPath="/grit/03_ghost.wav"/>
+         <file-depend localFilename="kit_grit/04_clap.wav" targetPath="/grit/04_clap.wav"/>
+         <file-depend localFilename="kit_grit/05_chat.wav" targetPath="/grit/05_chat.wav"/>
+         <file-depend localFilename="kit_grit/06_ohat.wav" targetPath="/grit/06_ohat.wav"/>
+         <file-depend localFilename="kit_grit/07_rim.wav" targetPath="/grit/07_rim.wav"/>
+         <file-depend localFilename="kit_grit/08_shake.wav" targetPath="/grit/08_shake.wav"/>
+         <file-depend localFilename="kit_grit/09_boom.wav" targetPath="/grit/09_boom.wav"/>
+         <file-depend localFilename="kit_grit/10_snr2.wav" targetPath="/grit/10_snr2.wav"/>
+         <file-depend localFilename="kit_grit/11_crash.wav" targetPath="/grit/11_crash.wav"/>
+         <file-depend localFilename="kit_grit/12_bell.wav" targetPath="/grit/12_bell.wav"/>
+         <file-depend localFilename="kit_grit/13_chat7.wav" targetPath="/grit/13_chat7.wav"/>
+         <file-depend localFilename="kit_grit/14_bongo.wav" targetPath="/grit/14_bongo.wav"/>
+         <file-depend localFilename="kit_grit/15_tom.wav" targetPath="/grit/15_tom.wav"/>
+         <file-depend localFilename="kit_grit/16_ride.wav" targetPath="/grit/16_ride.wav"/>
+      </file-depends>
+      <includes>
+         <include>../lib/grit_kit_loader.h</include>
+      </includes>
+      <code.declaration><![CDATA[THD_WORKING_AREA(waLoader, 2048);  // FatFs with long names keeps a 512-byte buffer on the stack
+thread_t *thd;
+uint32_t ticks;
+bool reported;
+
+// The loader thread: waits for the first DSP tick (after every object's
+// init, so it never races them for the SDRAM allocator), then loads.
+static void loader(void *arg) {
+   freak::GritKit &k = freak::grit_kit();
+   while (!k.go) {
+      if (chThdShouldTerminateX()) return;
+      chThdSleepMilliseconds(5);
+   }
+   freak::grit_load_all(k, (uint8_t *)arg);
+}]]></code.declaration>
+      <code.init><![CDATA[freak::GritKit &k = freak::grit_kit();
+for (int p = 0; p < freak::kGPads; p++) k.ok[p] = 0;
+k.state = freak::BANK_IDLE;
+k.go = false;
+k.status = freak::BANK_OK;
+k.found = k.loaded = k.failed = 0;
+k.bytes = k.ms = 0;
+thd = 0;
+if (attr_bench) {
+   // a bench without the card's kit: every pad a 1 s decaying noise burst
+   const int32_t n = 48000;
+   int16_t *mem = 0;
+   if (sdram_get_free() > n * 2 * freak::kGPads + 65536) mem = (int16_t *)sdram_malloc(n * 2 * freak::kGPads);
+   if (mem) {
+      uint32_t s = 22222u;
+      for (int p = 0; p < freak::kGPads; p++) {
+         float env = 0.9f;
+         for (int32_t i = 0; i < n; i++) {
+            s ^= s << 13; s ^= s >> 17; s ^= s << 5;
+            mem[p * n + i] = (int16_t)(((float)(int32_t)((s >> 16) & 0xFFFFu) - 32768.0f) * env);
+            env *= 0.99995f;
+         }
+         freak::GrainSource src = {mem + p * n, n, 1.0f};
+         freak::grit_kit_publish(k, p, src);
+      }
+   }
+   k.state = freak::BANK_DONE;
+   k.loaded = mem ? freak::kGPads : 0;
+} else {
+   thd = chThdCreateStatic(waLoader, sizeof(waLoader), NORMALPRIO, loader, freak::grit_stage());
+}
+ticks = 0;
+reported = false;]]></code.init>
+      <code.dispose><![CDATA[if (thd) {
+   chThdTerminate(thd);
+   chThdWait(thd);
+   thd = 0;
+}]]></code.dispose>
+      <code.krate><![CDATA[freak::GritKit &k = freak::grit_kit();
+k.go = true;
+ticks++;
+if (!reported && k.state == freak::BANK_DONE && (ticks & 63) == 32) {
+   reported = true;
+   if (attr_bench) LogTextMessage("grit: synthetic kit, %d pads (bench)", k.loaded);
+   else if (k.status == freak::BANK_NO_CARD) LogTextMessage("grit: no SD card, no drums");
+   else if (k.status == freak::BANK_NO_DIR) LogTextMessage("grit: no /grit folder on the card, no drums (upload the patch to the SD card)");
+   else LogTextMessage("grit: kit %d of 16 pads from /grit (%u KB) in %u ms, %d skipped, SDRAM free %d KB",
+                       k.loaded, k.bytes >> 10, k.ms, k.failed, sdram_get_free() >> 10);
+}]]></code.krate>
+   </obj.normal>
+</objdefs>

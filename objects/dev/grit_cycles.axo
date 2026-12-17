@@ -1,0 +1,122 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="grit_cycles" uuid="5b0e8f3a-6c1d-4f7e-9a2b-3c4d5e6f7a81">
+      <sDescription>Development aid: CPU cycles (DWT cycle counter) of the grit engine for one 16-sample block, minimum over 500 blocks: the whole render stopped (delay and reverb on), the reverb alone, the bass voice holding a note, the drums with no voice and with all 32 voices sounding, the whole render with everything on, and the controller's tick. One line to the patcher log, for -runTest. A synthetic kit (1 s noise per pad) in SDRAM.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets/>
+      <displays/>
+      <params/>
+      <attribs/>
+      <includes>
+         <include>./grit_profile.h</include>
+      </includes>
+      <code.declaration><![CDATA[freak::GritCtl cc, cr;
+freak::GritEngine eng, efull;
+freak::GritBass bass;
+freak::GritDrums d0, dall;
+freak::GritBus b0, bfull;
+elements::Reverb rev;
+float l[16], r[16], rl[16], rr[16];
+volatile float sink;
+uint32_t blocks, c_idle, c_rev, c_bass, c_d0, c_dall, c_full, c_tick, c_mix;
+uint32_t st[10], c_run, c_run_sum, n_run;
+bool ok;]]></code.declaration>
+      <code.init><![CDATA[CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+ok = false;
+const int32_t n = 48000;
+const int32_t dbytes = freak::kGDelayLen * sizeof(float);
+int16_t *mem = 0;
+float *ml = 0, *mr = 0;
+uint16_t *rbuf = 0;
+if (sdram_get_free() > n * 2 * freak::kGPads + 4 * dbytes + (int32_t)freak::kGReverbBytes + 65536) {
+   mem = (int16_t *)sdram_malloc(n * 2 * freak::kGPads);
+   ml = (float *)sdram_malloc(dbytes);
+   mr = (float *)sdram_malloc(dbytes);
+   rbuf = (uint16_t *)sdram_malloc(freak::kGReverbBytes);
+}
+if (mem && ml && mr && rbuf) {
+   ok = true;
+   uint32_t s = 22222u;
+   freak::GritKit &k = freak::grit_kit();
+   for (int p = 0; p < freak::kGPads; p++) {
+      for (int32_t i = 0; i < n; i++) {
+         s ^= s << 13; s ^= s >> 17; s ^= s << 5;
+         mem[p * n + i] = (int16_t)((int32_t)((s >> 16) & 0xFFFFu) - 32768);
+      }
+      freak::GrainSource src = {mem + p * n, n, 1.0f};
+      freak::grit_kit_publish(k, p, src);
+   }
+   rev.Init(rbuf);
+   eng.init(ml, mr, &rev);
+   efull.init(ml, mr, &rev);  // shares the lines: timing only
+   cc.init();
+   for (int f = 0; f < freak::NUM_GFADERS; f++) cc.fader[f] = 127;
+   uint8_t *t = cc.knob[freak::GPG_GRIT];
+   t[freak::GT_CRUSH] = 100; t[freak::GT_RATE] = 60; t[freak::GT_BOOST] = 127; t[freak::GT_SUB] = 127;
+   uint8_t *x = cc.knob[freak::GPG_FX];
+   x[freak::GX_DFB] = 100; x[freak::GX_DLEVEL] = 100; x[freak::GX_RLEVEL] = 100; x[freak::GX_FLANGER] = 127;
+   cc.knob[freak::GPG_BASS][freak::GK_RESO] = 120;
+   cc.wave = freak::GW_REESE;
+   cc.publish();
+   bfull = freak::gbus_grit();
+   b0 = bfull;
+   b0.P.flanger = 0.0f; b0.P.crush_bits = 0.0f; b0.P.crush_hold = 1.0f;
+   b0.out.clear();
+   bass.init();
+   d0.init(); dall.init();
+}
+blocks = 0;
+c_idle = c_rev = c_bass = c_d0 = c_dall = c_full = c_tick = c_mix = 0xFFFFFFFFu;
+for (int s = 0; s < 10; s++) st[s] = 0xFFFFFFFFu;
+c_run = c_run_sum = n_run = 0;
+// a running controller at the stress settings: 180 BPM, every pad rolling in 32nds
+cr.init();
+cr.knob[freak::GPG_GRIT][freak::GT_TEMPO] = 127;
+cr.knob[freak::GPG_GRIT][freak::GT_ROLL] = 127;
+cr.tap_b10 = 0;
+for (int p = 0; p < freak::kGPads; p++) cr.seq.pressure[p] = 127;
+cr.start();]]></code.init>
+      <code.krate><![CDATA[blocks++;
+#define MINC(var, code) { const uint32_t t0 = DWT->CYCCNT; code; const uint32_t d = DWT->CYCCNT - t0; if (d < var) var = d; }
+if (ok && blocks < 500) {
+   MINC(c_idle, eng.render(freak::grit_kit(), b0, l, r));
+   for (int i = 0; i < 16; i++) { rl[i] = l[i]; rr[i] = r[i]; }
+   MINC(c_rev, rev.Process(rl, rr, 16));
+   // the bass holding a note, REESE, sub, drive
+   freak::GBlock nb;
+   nb.clear();
+   if (blocks == 1) nb.bass(freak::GN_ON, 36, 1, 0);
+   MINC(c_bass, bass.render(bfull.P, nb, l));
+   MINC(c_d0, d0.render());
+   // every pad and its fade slot sounding: retrigger all 16 every 4th block
+   if ((blocks & 3) == 0)
+      for (int p = 0; p < freak::kGPads; p++) dall.trigger(freak::grit_kit(), p, 127, p, 1.0f, 1.0f);
+   if (blocks > 8) { MINC(c_dall, dall.render()); }
+   // the whole render with everything: 16 hits every 4th block, a held bass
+   bfull.out.clear();
+   if ((blocks & 3) == 0)
+      for (int p = 0; p < freak::kGPads; p++) bfull.out.drum(p, 127, p);
+   if (blocks == 1) bfull.out.bass(freak::GN_ON, 36, 1, 0);
+   if (blocks > 8) {
+      MINC(c_full, efull.render(freak::grit_kit(), bfull, l, r));
+      for (int s = 0; s < 10; s++) { const uint32_t d = freak::grit_prof[s + 1] - freak::grit_prof[s]; if (d < st[s]) st[s] = d; }
+   }
+   else efull.render(freak::grit_kit(), bfull, l, r);
+   MINC(c_tick, cc.tick());
+   { const uint32_t t0 = DWT->CYCCNT; cr.tick(); const uint32_t d = DWT->CYCCNT - t0; if (d > c_run) c_run = d; c_run_sum += d; n_run++; }
+   sink = l[3] + r[5];
+}
+if (blocks == 520) {
+   if (!ok) LogTextMessage("grit cycles: no SDRAM");
+   else LogTextMessage("grit cycles/block: render stopped %d (reverb alone %d) | bass note %d | drums idle %d, 32 voices %d | render full %d | tick %d",
+                       c_idle, c_rev, c_bass, c_d0, c_dall, c_full, c_tick);
+}
+if (blocks == 560) LogTextMessage("grit running tick (all pads rolling, 180 BPM): max %d, mean %d cycles", c_run, n_run ? c_run_sum / n_run : 0);
+if (blocks == 600) {
+   if (ok) LogTextMessage("grit full render by stage (min): drums %d | groups %d | kit filter %d | crush %d | flanger %d | bass %d | sends+delay %d | boost+dirt+wet %d | reverb %d | click+master %d",
+                          st[0], st[1], st[2], st[3], st[4], st[5], st[6], st[7], st[8], st[9]);
+}]]></code.krate>
+   </obj.normal>
+</objdefs>

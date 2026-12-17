@@ -1,0 +1,385 @@
+% grit manual: three landscape A4 pages on the sheet template (as colony's).
+% Slot 15, in the binder:  make grit_sheet or make cheatsheet
+% Every number here comes from lib/grit_ctl.h, lib/grit_seq.h and
+% lib/grit_voice.h (values computed from that code; measurements from
+% tests/test_grit.cpp and the board).
+\documentclass{article}
+\newcommand{\sheetname}{grit}
+\newcommand{\sheetdate}{v1 \textperiodcentered{} 2026-12-17}
+\newcommand{\sheetpages}{3}
+\input{sheet_layout}% A4 landscape, or the iPad page: make grit_sheet
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[default]{sourcesanspro}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.2mm}
+
+\definecolor{ink}{RGB}{30,30,30}
+\definecolor{bassc}{RGB}{20,20,20}     % BASS page (pot mode 1)
+\definecolor{drmc}{RGB}{200,60,40}     % DRUMS page (pot mode 2)
+\definecolor{fxc}{RGB}{0,130,120}      % FX page (pot mode 3)
+\definecolor{gritc}{RGB}{200,110,20}   % GRIT page (pot mode 4)
+\definecolor{trkc}{RGB}{40,110,190}    % the mix
+\definecolor{patc}{RGB}{130,60,160}    % patterns
+\definecolor{freec}{RGB}{170,170,170}  % unassigned
+\definecolor{padc}{RGB}{120,170,230}
+
+\newcommand{\DR}[1]{\textcolor{drmc}{#1}}
+\newcommand{\FX}[1]{\textcolor{fxc}{#1}}
+\newcommand{\GT}[1]{\textcolor{gritc}{#1}}
+\newcommand{\TR}[1]{\textcolor{trkc}{#1}}
+\newcommand{\PT}[1]{\textcolor{patc}{#1}}
+\newcommand{\FR}[1]{\textcolor{freec}{#1}}
+\newcommand{\cc}[1]{\textcolor{black!45}{\fontsize{4.6}{5}\selectfont #1}}
+\newcommand{\st}[1]{\\[-0.5mm]{\fontsize{4.4}{5}\selectfont\color{patc}#1}}
+
+% a section: a coloured bar and a title
+\newcommand{\sect}[2][black!75]{%
+  \par\vspace{1.2mm}{\color{#1}\rule[-0.4mm]{1.2mm}{3.6mm}}\hspace{1.5mm}{\fontsize{10.5}{12}\selectfont\bfseries #2}\par\vspace{0.4mm}}
+% the body text and table style
+\newcommand{\body}{\fontsize{9.2}{11.6}\selectfont}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newenvironment{ctl}{\renewcommand{\arraystretch}{1.18}\tabularx{\linewidth}{@{}>{\raggedright\arraybackslash\bfseries}p{27mm} L@{}}}{\endtabularx}
+\setlist{nosep, leftmargin=4.5mm, itemsep=0.6mm}
+
+% panel pieces
+% \knob{x}{BASS}{DRUMS}{FX}{GRIT}: pot modes 1 and 2 above, 3 and 4 below
+\newcommand{\knob}[5]{%
+  \draw[fill=black!8, draw=black!60, line width=0.4pt] (#1,62) circle (3.6);
+  \draw[black!60, line width=0.5pt] (#1,62) -- ++(110:3.1);
+  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, text=bassc, align=center] at (#1,72.6) {#2};
+  \node[font=\fontsize{5.2}{5.8}\selectfont, text=drmc, align=center] at (#1,68.4) {#3};
+  \node[font=\fontsize{5.2}{5.8}\selectfont, text=fxc, align=center] at (#1,55.6) {#4};
+  \node[font=\fontsize{5.2}{5.8}\selectfont, text=gritc, align=center] at (#1,51.4) {#5};}
+\newcommand{\pad}[3]{%
+  \draw[rounded corners=0.8mm, fill=padc!35!white, draw=padc!80!black, line width=0.4pt]
+    (36+#1*13.2, 21+#2*13.2) rectangle ++(12,12);
+  \node[font=\fontsize{5.2}{5.8}\selectfont, text=ink, align=center, text width=11.5mm]
+    at (36+#1*13.2+6, 21+#2*13.2+6) {#3};}
+\newcommand{\fader}[3]{%
+  \draw[fill=black!12, draw=black!50] (#1-0.7,26) rectangle (#1+0.7,52);
+  \draw[fill=#3!60!white, draw=#3!70!black, rounded corners=0.4mm] (#1-2.6,36) rectangle (#1+2.6,40);
+  \node[font=\fontsize{5.2}{5.8}\selectfont\bfseries, text=#3!70!black, align=center] at (#1,56) {#2};}
+\newcommand{\btn}[5]{%
+  \draw[rounded corners=0.6mm, fill=#4!25!white, draw=#4!70!black, line width=0.4pt]
+    (#1-#5/2,#2-2.6) rectangle (#1+#5/2,#2+2.6);
+  \node[font=\fontsize{4.9}{5.4}\selectfont, text=ink, align=center] at (#1,#2) {#3};}
+
+\begin{document}
+%=========================================================================== 1
+\head{a dirty drum-and-bass box: the controls}{1}
+\panel{\begin{tikzpicture}[x=1mm,y=1mm]
+  \draw[rounded corners=3mm, fill=black!3, draw=black!40, line width=0.6pt] (0,0) rectangle (278,80);
+
+  \draw[fill=black!70, draw=black!80, rounded corners=0.8mm] (4,62) rectangle (30,72);
+  \node[font=\fontsize{5}{6}\selectfont, text=white] at (17,67) {Launchkey screen};
+  \btn{10.5}{54}{\(\blacktriangleleft\) WAVE}{black}{12}
+  \btn{23.5}{54}{WAVE \(\blacktriangleright\)}{black}{12}
+  \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (6,8) rectangle (13,40);
+  \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (20,8) rectangle (27,40);
+  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center] at (9.5,4.2) {BEND\\[-0.6mm]bass};
+  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center] at (23.5,4.2) {MOD\\[-0.6mm]LFO depth};
+
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,78) {KNOBS: \textbf{BASS} (Shift + top
+     pad 5), \DR{DRUMS} (6) above; \FX{FX} (7), \GT{GRIT} (8) below};
+  \knob{42}{LFO RATE}{CUTOFF}{GLIDE}{TEMPO}
+  \knob{55.2}{LFO DEPTH}{RESONANCE}{DELAY TIME}{SWING}
+  \knob{68.4}{ENV MOD}{DECAY}{DELAY FB}{CRUSH}
+  \knob{81.6}{DECAY}{KICK TUNE}{DELAY LEVEL}{RATE}
+  \knob{94.8}{ACCENT}{KICK DECAY}{REVERB}{LOW BOOST}
+  \knob{108}{DRIVE}{SNARE TUNE}{REV TIME}{ROLL}
+  \knob{121.2}{CUTOFF}{SNR DECAY}{FLANGER}{SUB}
+  \knob{134.4}{RESONANCE}{HAT DECAY}{FLANGE RATE}{KIT TUNE}
+  \btn{148}{65.5}{\textbf{BUILT-IN}\\[-0.4mm]\cc{Device Select}}{padc}{12}
+  \btn{148}{58.5}{\textbf{SAVE}\\[-0.4mm]\cc{Device Lock}}{padc}{12}
+
+  % pads: the 16 drums; with PATTERN held, the 16 patterns
+  \pad{0}{0}{\textbf{KICK}\st{1 two step}} \pad{1}{0}{\textbf{SNARE}\st{2 amen chop}}
+  \pad{2}{0}{\textbf{GHOST}\st{3 rollers}} \pad{3}{0}{\textbf{CLAP}\st{4 half time}}
+  \pad{4}{0}{\textbf{HAT}\st{5 jungle bounce}} \pad{5}{0}{\textbf{OPEN HAT}\st{6 techstep}}
+  \pad{6}{0}{\textbf{RIM}\st{7 liquid}} \pad{7}{0}{\textbf{SHAKER}\st{8 jungle roll}}
+  \pad{0}{1}{\textbf{BOOM}\st{9 broken}} \pad{1}{1}{\textbf{SNARE 2}\st{10 bruk}}
+  \pad{2}{1}{\textbf{CRASH}\st{11 swing broken}} \pad{3}{1}{\textbf{BELL}\st{12 bounce}}
+  \pad{4}{1}{\textbf{HAT 2}\st{13 deep broken}} \pad{5}{1}{\textbf{BONGO}\st{14 stutter}}
+  \pad{6}{1}{\textbf{TOM}\st{15 dirty broken}} \pad{7}{1}{\textbf{RIDE}\st{16 electro broken}}
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,15) {PADS: the 16 drums (harder: a roll)
+     \quad \PT{purple: the 16 patterns, with PATTERN held}};
+  \draw[fill=patc!20!white, draw=patc!70!black, rounded corners=0.8mm] (141.6,34.2) rectangle ++(12,12);
+  \draw[fill=black!8, draw=black!50, rounded corners=0.8mm] (141.6,21) rectangle ++(12,12);
+  \node[font=\fontsize{4.8}{5.4}\selectfont\bfseries, align=center, text=patc!80!black] at (147.6,40.2) {PATTERN\\hold};
+  \node[font=\fontsize{4.8}{5.4}\selectfont\bfseries, align=center, text=black!70] at (147.6,27) {ERASE\\hold};
+
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,78) {FADERS \quad
+     \TR{\textbf{the mix}} \quad buttons: \TR{mute}, MOTION, HALF, DIRT};
+  \fader{164}{KICK}{trkc} \fader{172}{SNARE}{trkc} \fader{180}{HATS}{trkc} \fader{188}{PERC}{trkc}
+  \fader{198}{BASS}{trkc} \fader{206}{DRUM\\[-0.6mm]SEND}{fxc} \fader{214}{BASS\\[-0.6mm]SEND}{fxc} \fader{222}{DIRT}{gritc}
+  \fader{233}{VOL}{black}
+  \btn{164}{17}{\TR{mute}}{trkc}{7.4}
+  \btn{172}{17}{\TR{mute}}{trkc}{7.4}
+  \btn{180}{17}{\TR{mute}}{trkc}{7.4}
+  \btn{188}{17}{\TR{mute}}{trkc}{7.4}
+  \btn{198}{17}{\TR{mute}}{trkc}{7.4}
+  \btn{206}{17}{MOTION}{black}{7.4}
+  \btn{214}{17}{HALF\\TIME}{black}{7.4}
+  \btn{222}{17}{\GT{DIRT}\\on/off}{gritc}{7.4}
+  \btn{233}{17}{\textbf{NEXT}\\PRESET}{black}{7.4}
+
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60] at (259,62) {TRANSPORT};
+  \btn{245}{54}{\textbf{FILL}\\\cc{Capture}}{black}{8.5}
+  \btn{254.5}{54}{\GT{TAP}\\\cc{Quantise}}{gritc}{8.5}
+  \btn{264}{54}{CLICK\\\cc{Click}}{black}{8.5}
+  \btn{273.5}{54}{\textbf{UNDO}\\\cc{Undo}}{black}{8.5}
+  \btn{245}{45}{\textbf{PLAY}\\\cc{Play}}{black}{8.5}
+  \btn{254.5}{45}{\textbf{STOP}\\\cc{Stop}}{black}{8.5}
+  \btn{264}{45}{\textbf{REC}\\\cc{Record}}{black}{8.5}
+  \btn{273.5}{45}{BPM LOCK\\\cc{Loop}}{black}{8.5}
+\end{tikzpicture}}
+
+\vspace{1mm}\body
+\begin{blk}{86mm}
+\sect[patc]{Quick start}
+\begin{enumerate}
+\item \textbf{PLAY}: pattern 1 (two step) plays with preset 1, at its own tempo.
+\item Hold \PT{PATTERN} (the upper button right of the pads) and tap a pad: that pattern takes over at the next bar
+      line, with its tempo and swing. Pads 1--8 drum and bass and jungle, 9--16 broken beat.
+\item Play the keys: the bass, two octaves down; hard (velocity 100 or more) is an accent, legato slides.
+      The lowest octave transposes the pattern's bass line instead.
+\item Tap pads on top of the pattern; press one harder and it rolls.
+\item \textbf{REC} records pads, keys and knob moves into the pattern; \textbf{UNDO} takes the take back.
+\end{enumerate}
+\end{blk}\nextblk
+\begin{blk}{86mm}
+\sect[padc!80!black]{What plays}
+\begin{ctl}
+A pattern & two bars of 16ths: 16 drum rows, a bass line (notes, accents, slides) and the moves of every BASS and
+  \DR{DRUMS} knob. \\
+Drums & 16 pads of drum-machine samples, at most 6 sounding at once (a 7th takes the quietest one's place, fading it
+  over 2 ms); a closed hat cuts the open one. \\
+Bass & one voice: \textbf{SAW}, \textbf{SQUARE}, \textbf{SINE} or \textbf{REESE} (two detuned saws), a \GT{SUB} an
+  octave down, a 4-pole resonant low-pass, \textbf{DRIVE}. \\
+The dirt & \GT{CRUSH} and \GT{RATE} on the drums; \GT{LOW BOOST} and the \GT{DIRT} fader on everything. \\
+Rolls & a pad pressed harder plays at \GT{ROLL}'s rate (1/8, 1/16, 1/32); at most 4 pads roll at once, the hardest
+  pressed. \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{86mm}
+\sect[black!60]{Faders, buttons, transport}
+\begin{ctl}
+Faders 1--8 & KICK, SNARE, HATS, PERC, BASS levels; DRUM and BASS SEND (to the delay and the reverb); \GT{DIRT}.
+  Fader 9: volume. \\
+Buttons 1--9 & mute KICK, SNARE, HATS, PERC, BASS; MOTION (the recorded knob moves play, on/off); HALF TIME (at the
+  next bar line); \GT{DIRT} on/off; next preset. \\
+Transport & \textbf{PLAY} start / stop, \textbf{STOP}, \textbf{REC} (overdub; from stopped it starts), \textbf{FILL}
+  (a snare roll to the bar line, then a crash), \GT{TAP} (tap twice or more: the tempo), CLICK (metronome),
+  \textbf{UNDO} (and redo), BPM LOCK (a new pattern keeps the tempo; off at power-on). \\
+Wheels & bend: the bass \(\pm\)2 semitones; MOD: more LFO depth (up to +3 octaves). \\
+\end{ctl}
+Every press of a fader button acts; its light only alternates.
+\end{blk}
+
+%=========================================================================== 2
+\pg
+\head{the knob pages, presets, patterns}{2}
+\body
+The page is the Launchkey's pot mode: Shift + top pad 5 for BASS, 6 for DRUMS, 7 for FX, 8 for GRIT. After a preset
+or a pattern, a knob or fader takes over smoothly as you turn it. Page 3 has the values between the ends.
+
+\begin{blk}{134mm}
+\sect[bassc]{BASS \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5}}
+\begin{ctl}
+LFO RATE, DEPTH & a sine on the beat, 4 bars to a 1/16 triplet (ten steps); its depth on the cutoff, 0--3 octaves
+  (the MOD wheel adds up to 3). \\
+ENV MOD, DECAY & how far each note opens the cutoff (0--6 octaves) and how fast it closes (30 ms -- 2.5 s). \\
+ACCENT & an accented note opens the cutoff up to 3 octaves more and plays up to 1.7 x louder; accents in a row build
+  up. \\
+DRIVE & the bass into a saturator after the filter. \\
+CUTOFF, RESONANCE & the low-pass, 30 Hz -- 19 kHz; the resonance rings into self-oscillation at the top. \\
+\end{ctl}
+\sect[drmc]{DRUMS \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 6: the kit}}
+\begin{ctl}
+\DR{CUTOFF, RESONANCE} & one low-pass on all the drums, 200 Hz -- 18 kHz. \\
+\DR{DECAY} & every drum shortened (full = as sampled); \DR{KICK, SNARE, HAT DECAY} each group again. \\
+\DR{KICK, SNARE TUNE} & an octave down to an octave up (centre: as sampled). \\
+\end{ctl}
+Turned while recording, a BASS or DRUMS knob writes its move into the pattern; turned while not, it takes over its
+move until the pattern starts again. \textbf{ERASE} + the knob: its move cleared.
+\end{blk}\nextblk
+\begin{blk}{134mm}
+\sect[fxc]{FX \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 7}}
+\begin{ctl}
+\FX{GLIDE} & the slide time, 10 -- 500 ms. \\
+\FX{DELAY TIME, FB, LEVEL} & 1, 2, 3, 4, 6, 8, 12 or 16 sixteenths (at most 1.95 s); feedback 0 -- 0.95; level. \\
+\FX{REVERB, REV TIME} & level; time. Fed by the two SEND faders. \\
+\FX{FLANGER, RATE} & a flanger on the drums: amount; sweep 0.05 -- 6.4 Hz. \\
+\end{ctl}
+\sect[gritc]{GRIT \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 8 (pot mode 4, as groove's BEAT page)}}
+\begin{ctl}
+\GT{TEMPO, SWING} & 40 -- 180 BPM (or TAP); the off-beat 16ths late by up to half a step. A pattern sets both. \\
+\GT{CRUSH, RATE} & the drums at fewer bits (off, then 12 down to 3) and a lower sample rate (off, then 47 kHz down to
+  2 kHz). \\
+\GT{LOW BOOST} & a low shelf at 90 Hz on drums and bass, 0 -- +12 dB. \\
+\GT{ROLL} & the rate of a pressed pad's roll: 1/8, 1/16, 1/32. \\
+\GT{SUB, KIT TUNE} & the bass's sub level; every drum an octave down to an octave up. \\
+\end{ctl}
+\end{blk}
+
+\begin{blk}{134mm}
+\sect[black!60]{Presets \quad\textmd{\fontsize{8}{9}\selectfont NEXT PRESET (fader button 9) steps; the sound, not the pattern}}
+{\fontsize{8.2}{10}\selectfont
+\begin{ctl}
+1 sub & a sine, low and round, a little boost. Power-on. \\
+2 reese & REESE, the LFO slow on the cutoff, some drive and sub. \\
+3 acid & a saw, resonant, the envelope and accents squelching, a short delay. \\
+4 wobble & a saw, the LFO on the 1/8 deep on the cutoff, sub, some dirt. \\
+5 pluck & a square, short and bright, delay and reverb, the drums shorter. \\
+6 dirty saw & a saw driven hard; the drums crushed and flanged; dirt. \\
+7 deep & a sine, the LFO over 2 bars; delay and reverb on drums and bass; boost. \\
+8 growl & REESE, resonant and driven, the LFO on the 1/8 triplet; flanger, dirt. \\
+\end{ctl}}
+\textbf{Your own:} \textbf{Device Lock} held + NEXT PRESET: the panel saved into the current preset, on the card
+(\texttt{/presets/grit.bin}); \textbf{Device Select} held + NEXT PRESET: its built-in back.
+{\fontsize{7.8}{9.4}\selectfont\color{black!60}A preset sets the BASS, DRUMS and FX pages, GRIT knobs 3--8, faders
+1--8, the wave, MOTION and DIRT on; the volume, the pattern, tempo and swing stay. Set from the parameter meanings,
+not yet tuned by ear.}
+\end{blk}\nextblk
+\begin{blk}{134mm}
+\sect[patc]{Patterns \quad\textmd{\fontsize{8}{9}\selectfont PATTERN + pad, at the next bar line (swing in \%
+of a step)}}
+{\fontsize{8.2}{10}\selectfont
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}[t]{@{}r l r r@{}}
+pad & pattern & BPM & sw. \\ \midrule
+1 & two step & 174 & 0 \\
+2 & amen chop & 165 & 0 \\
+3 & rollers & 174 & 0 \\
+4 & half time & 172 & 0 \\
+5 & jungle bounce & 162 & 6 \\
+6 & techstep & 172 & 0 \\
+7 & liquid & 174 & 0 \\
+8 & jungle roll & 166 & 0 \\
+\end{tabular}\hfill
+\begin{tabular}[t]{@{}r l r r@{}}
+pad & pattern & BPM & sw. \\ \midrule
+9 & broken & 124 & 14 \\
+10 & bruk & 126 & 10 \\
+11 & swing broken & 120 & 24 \\
+12 & bounce & 128 & 8 \\
+13 & deep broken & 118 & 16 \\
+14 & stutter & 125 & 12 \\
+15 & dirty broken & 122 & 6 \\
+16 & electro broken & 128 & 0 \\
+\end{tabular}}
+
+Written for this patch from the genres' conventions. Edits live until you leave the patch (not on the card):
+\textbf{ERASE} + a pad clears that drum, + a key the bass line, + \textbf{REC} the whole pattern. HALF TIME plays each
+step for two 16ths. The lowest octave of keys transposes the bass line: C none, C\(\sharp\) +1 \dots{} F\(\sharp\) +6,
+G $-$5 \dots{} B $-$1.
+\end{blk}
+
+%=========================================================================== 3
+\pg\ipadnewpage
+\head{how it plays, reference}{3}
+\body
+\panel{\begin{tikzpicture}[x=1mm,y=1mm,
+  blk/.style={draw=#1!70!black, fill=#1!10!white, rounded corners=0.8mm, minimum height=7mm, minimum width=17mm,
+              inner sep=0.8mm, font=\fontsize{8.5}{9.5}\selectfont\bfseries, text=#1!75!black, align=center},
+  nt/.style={font=\fontsize{6.8}{8}\selectfont, text=black!60, align=center},
+  ar/.style={-{Stealth[length=1.6mm]}, black!55, line width=0.6pt}]
+  \node[blk=patc] (pat) at (12,7.5) {pattern};
+  \node[blk=padc] (drm) at (48,15) {16 pads};
+  \node[blk=drmc] (flt) at (82,15) {kit filter};
+  \node[blk=gritc] (cr) at (116,15) {CRUSH,\\[-0.5mm]RATE};
+  \node[blk=fxc] (fl) at (150,15) {FLANGER};
+  \node[blk=bassc] (bs) at (48,0) {bass};
+  \node[blk=bassc] (lp) at (82,0) {low-pass};
+  \node[blk=bassc] (dv) at (116,0) {DRIVE};
+  \node[blk=gritc] (dt) at (190,7.5) {BOOST,\\[-0.5mm]DIRT};
+  \node[blk=fxc] (fx) at (228,7.5) {DELAY,\\[-0.5mm]REVERB};
+  \node[blk=black] (vol) at (262,7.5) {VOL};
+  \draw[ar] (pat.east) -- (drm.west); \draw[ar] (pat.east) -- (bs.west);
+  \draw[ar] (drm) -- (flt); \draw[ar] (flt) -- (cr); \draw[ar] (cr) -- (fl); \draw[ar] (fl.east) -- (dt.west);
+  \draw[ar] (bs) -- (lp); \draw[ar] (lp) -- (dv); \draw[ar] (dv.east) -- (dt.west);
+  \draw[ar] (dt) -- (fx); \draw[ar] (fx) -- (vol);
+  \node[nt] at (228,-1) {the SENDs feed it};
+\end{tikzpicture}}
+
+\begin{blk}{100mm}\raggedright
+\sect[black!60]{Where the values fall \quad\textmd{\fontsize{8}{9}\selectfont knob at \dots}}
+{\fontsize{8}{9.8}\selectfont\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l r r r r r@{}}
+\toprule
+ & 0 & 1/4 & 1/2 & 3/4 & full \\ \midrule
+\textbf{CUTOFF} bass (Hz) & 30 & 150 & 750 & 3770 & 18900 \\
+\textbf{ENV MOD} (octaves) & 0 & 1.5 & 3 & 4.5 & 6 \\
+\textbf{DECAY} bass (s) & 0.03 & 0.09 & 0.27 & 0.83 & 2.5 \\
+\DR{\textbf{CUTOFF}} kit (Hz) & 200 & 610 & 1900 & 5800 & 18000 \\
+\DR{\textbf{DECAY}}s (s) & 0.02 & 0.07 & 0.23 & 0.76 & as sampled \\
+\FX{\textbf{GLIDE}} (ms) & 10 & 27 & 71 & 190 & 500 \\
+\FX{\textbf{DELAY TIME}} (16ths) & 1 & 3 & 6 & 8 & 16 \\
+\FX{\textbf{FLANGE RATE}} (Hz) & 0.05 & 0.17 & 0.57 & 1.9 & 6.4 \\
+\GT{\textbf{TEMPO}} (BPM) & 40 & 75 & 110 & 145 & 180 \\
+\GT{\textbf{SWING}} (step) & 0 & 0.13 & 0.25 & 0.38 & 0.5 \\
+\GT{\textbf{CRUSH}} (bits) & off & 9.8 & 7.5 & 5.3 & 3 \\
+\GT{\textbf{RATE}} (kHz) & 48 & 21.7 & 9.8 & 4.4 & 2 \\
+\GT{\textbf{LOW BOOST}} (dB) & 0 & 3 & 6 & 9 & 12 \\ \bottomrule
+\end{tabular}}
+
+\sect[black!60]{Inside}
+{\fontsize{8}{9.8}\selectfont
+The clock counts in tenths of a BPM: 16th \(k\) falls exactly on sample \(\lceil 7{,}200{,}000\,k/b\rceil\)
+(\(b\) = 10 x BPM), and every hit and note starts at its own sample within the block. The bass is band-limited (no
+aliasing buzz on its edges) and its filter self-oscillates exactly at the cutoff. One kit filter serves all 16 pads
+(the same as a filter per pad: a linear filter of a sum is the sum of the filtered voices). A retriggered pad fades its
+last sound over 2 ms, a choked hat over 4 ms, a stolen voice over 2 ms; every level moves over milliseconds: no clicks.
+Code: \texttt{lib/grit\_seq.h}, \texttt{lib/grit\_voice.h}, \texttt{lib/grit\_ctl.h}; patch:
+\texttt{patches/grit/grit\_v1.axp}; kit: \texttt{objects/kit\_grit} (CC0), on the card as \texttt{/grit}.
+
+\textbf{Load} (board, 2026-12-17): idle 46.5\,\%, a pattern playing 52\,\%; the busiest (four pads rolling in 32nds,
+every effect at its costliest, the bass sounding) peaks at 80\,\%, a palm on all 16 pads at once at 84\,\%; patch RAM
+36.4 of 44 KB.}
+\end{blk}\nextblk
+\begin{blk}{82mm}\raggedright
+\sect[black!60]{Something seems wrong?}
+\begin{ctl}
+Silence & stopped: PLAY; every group muted or down; VOL down; the kit not on the card (\texttt{/grit}). \\
+No bass & BASS muted or down; a key held silences the pattern's line; CUTOFF at 0. \\
+A pattern does not change & it waits for the bar line. \\
+A pad plays nothing & ERASE was held (it cleared that drum: UNDO). \\
+Knob does nothing & check the pot mode: BASS 1, DRUMS 2, FX 3, GRIT 4; or it has not caught up yet; a recorded move
+  plays over it (MOTION off). \\
+Too clean / too dirty & \GT{DIRT} fader and button, \GT{CRUSH}, \GT{RATE}, DRIVE. \\
+A button's light is off & the light only alternates; each press acts. \\
+\end{ctl}
+
+\sect[black!60]{Another patch}
+PATCH pad mode (Shift + bottom pad 5) and a pad, or hold both buttons left of the pads and tap a pad: top
+1 quartet, 2 raw, 3 duo, 4 strings, 5 dexed, 6 freak, 7 pads, 8 grains; bottom 9 westcoast,
+10 howl, 11 dream, 12 aeolian, 13 groove, 14 colony, 15 grit, 16 plate. grit is slot 15.
+\end{blk}\nextblk
+\begin{blk}{86mm}\raggedright
+\sect[black!60]{MIDI reference \quad\textmd{\fontsize{8}{9}\selectfont Axoloti Core + Launchkey 49 MK3, standalone}}
+{\fontsize{8}{9.6}\selectfont\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{29mm} L@{}}
+\toprule
+keys, bend, mod, pedal & ch 1: notes (the bass; below 48: TRANSPOSE), pitch bend, CC 1, CC 64 (holds the bass) \\
+knobs: BASS / DRUMS / FX / GRIT & ch 1 CC 21--28 / 41--48 / 51--58 / 81--88 (pot modes 1 / 2 / 3 / 4) \\
+faders / fader buttons & ch 1 CC 71--79 / 11--19 \\
+pads (Drum mode) & ch 10: bottom 36--39, 44--47 (pads 1--8); top 40--43, 48--51 (9--16); pressure: rolls \\
+PATCH pads: top / bottom & ch 15 / ch 14 notes 60--72, white keys (the patch switcher) \\
+PATTERN / ERASE & ch 16 CC 104 / 105, held \\
+\(\blacktriangleleft\) \(\blacktriangleright\) WAVE (Track) & ch 16 CC 102 / 103 \\
+transport & ch 16 CC 74 FILL, 75 TAP, 76 CLICK, 77 UNDO, 115 PLAY, 116 STOP, 117 REC, 118 BPM LOCK \\
+Device Select / Lock & ch 16 CC 51 / 52 + NEXT PRESET: BUILT-IN / SAVE \\
+patch switch (both buttons left of the pads) & ch 16 CC 106 / 107 (107 held arms it) \\ \bottomrule
+\end{tabularx}}
+\end{blk}
+\end{document}

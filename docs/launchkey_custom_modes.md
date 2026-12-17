@@ -21,7 +21,7 @@ Components shows them.
 | | bottom row, pads 1-8 | the same notes | **14** | velocity | Momentary |
 | Faders 1 | faders 1-9, buttons 1-9 | leave the factory mode (faders CC 71-79, buttons CC 11-19, ch 1) | | | buttons stay **Toggle** |
 | **Pots 4** (groove's BEAT 2026-12-03, duo's MOD and colony's ANCHOR 2026-12-05) | pots 1-8 | CC **81-88** | 1 | 0-127 | not 61-68: CC 64 is the sustain pedal |
-| **Pads 2** (PERFORM, groove only; 2026-12-03) | top row, pads 1-8 | notes **C3 D3 E3 F3 G3 A3 B3 C4** (MIDI 60 62 64 65 67 69 71 72) | **13** | velocity | **Momentary** (the pads act while held) |
+| **Pads 2** (PERFORM, groove only; 2026-12-03) | top row, pads 1-8 | notes **C3 D3 E3 F3 G3 A3 B3 C4** (MIDI 60 62 64 65 67 69 71 72) | **13** | velocity | **Momentary** (the pads act while held; with Toggle the scenes and VARIATION act on every other tap only) |
 | | bottom row, pads 1-8 | the same notes | **12** | velocity | Momentary |
 
 Pads are numbered left to right. Suggested pad colours for the PATCH mode,

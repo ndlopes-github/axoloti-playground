@@ -2,9 +2,9 @@
 % cut out (outline and grey windows) and lay over the controller.
 %   block 1: the knobs, the 16 pads and the buttons on either side of them;
 %   block 2: the nine faders and their buttons, with the transport legend.
-% Pages 1-2 quartet, 3-4 raw, 5-6 dexed, 7-8 groove, 9-10 freak, 11-12 grains, 13-14 aeolian, 15-16 westcoast,
-% 17-18 pads, 19-20 strings, 21-22 duo, 23-24 soliton, 25-26 dream, 27-28 plate, 29-30 howl,
-% 31-32 colony (the switcher's order).
+% Two pages per patch in the switcher's order (patches/slots.txt): 1-2 quartet, 3-4 raw,
+% 5-6 duo, 7-8 strings, 9-10 dexed, 11-12 freak, 13-14 pads, 15-16 grains, 17-18 westcoast,
+% 19-20 howl, 21-22 dream, 23-24 aeolian, 25-26 groove, 27-28 colony, 29-30 grit, 31-32 plate.
 % Build: make overlays.
 % The labels and colours are in docs/overlay_labels.tex (one macro per
 % patch, shared with the label strips, docs/overlays_strips.tex); they come
@@ -251,9 +251,10 @@
 %======================================================================== colony
 \Labcolony
 \pages
-%======================================================================== soliton
-\Labsoliton
+%======================================================================== grit
+\Labgrit
 \pages
+\def\Ptopy{0.62}\def\Ptoplead{}\def\Pknobsup{}\def\Ppotsy{1.80}
 %======================================================================== plate
 \Labplate
 \pages

@@ -1,0 +1,61 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="grit_engine_prof" uuid="9d3e1b7a-4c2f-4a86-8e15-6b0f2d9c3a74">
+      <sDescription>Development aid: grit_engine with its stage marks on: the largest cycles per block of each stage over the first second, and of the whole render and the controller-to-engine gap, logged at 1 s, for -runTest.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets>
+         <frac32buffer name="l"/>
+         <frac32buffer name="r"/>
+      </outlets>
+      <displays/>
+      <params/>
+      <attribs/>
+      <includes>
+         <include>./grit_profile.h</include>
+      </includes>
+      <code.declaration><![CDATA[freak::GritEngine eng;
+elements::Reverb reverb;
+float bl[BUFSIZE], br[BUFSIZE];
+uint32_t smax[10], tmax, trmax, blocks, nv, nvmax;
+uint64_t dsum, nvsum;
+uint32_t hi_n, hi_sum, lo_n, lo_sum, nfade, fsum;]]></code.declaration>
+      <code.init><![CDATA[float *ml = 0, *mr = 0;
+const int32_t dbytes = freak::kGDelayLen * sizeof(float);
+if (sdram_get_free() > 2 * dbytes + 65536) {
+   ml = (float *)sdram_malloc(dbytes);
+   mr = (float *)sdram_malloc(dbytes);
+}
+uint16_t *rbuf = 0;
+if (sdram_get_free() > (int32_t)freak::kGReverbBytes + 65536) rbuf = (uint16_t *)sdram_malloc(freak::kGReverbBytes);
+if (rbuf) reverb.Init(rbuf);
+eng.init(ml, mr, rbuf ? &reverb : 0);
+CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+for (int s = 0; s < 10; s++) smax[s] = 0;
+tmax = blocks = nvmax = trmax = 0;
+dsum = nvsum = 0; hi_n = hi_sum = lo_n = lo_sum = nfade = fsum = 0;]]></code.init>
+      <code.krate><![CDATA[{
+   const uint32_t t0 = DWT->CYCCNT;
+   eng.render(freak::grit_kit(), freak::gbus_grit(), bl, br);
+   const uint32_t d = DWT->CYCCNT - t0;
+   if (d > tmax) tmax = d;
+   for (int s = 0; s < 10; s++) { const uint32_t e = freak::grit_prof[s + 1] - freak::grit_prof[s]; if (e > smax[s]) smax[s] = e; }
+   { const uint32_t e = freak::grit_prof[0] - freak::grit_prof[11]; if (e > trmax) trmax = e; }
+   nv = 0;
+   for (int v = 0; v < 2 * freak::kGPads; v++) nv += eng.drums.v[v].on;
+   if (nv > nvmax) nvmax = nv;
+   { const uint32_t dd = freak::grit_prof[1] - freak::grit_prof[0];
+     uint32_t nf = 0; for (int v = freak::kGPads; v < 2 * freak::kGPads; v++) nf += eng.drums.v[v].on;
+     if (blocks > 30) { dsum += dd; nvsum += nv; if (nv >= 28) { hi_n++; hi_sum += dd; } if (nv <= 18 && nf == 0) { lo_n++; lo_sum += dd; } nfade += nf; } }
+   blocks++;
+   if (blocks == 2700) LogTextMessage("grit drums: mean %d cycles a voice-block over %d voice-blocks; blocks with >= 28 voices %d at mean %d; blocks with <= 18 voices, no fade %d at mean %d; fade-blocks %d",
+                                      nvsum ? (int)(dsum / nvsum) : 0, (int)nvsum, hi_n, hi_n ? hi_sum / hi_n : 0, lo_n, lo_n ? lo_sum / lo_n : 0, nfade);
+   if (blocks == 2900) LogTextMessage("grit engine max per block: render %d | triggers %d | drums %d (voices up to %d) | groups %d | kit filter %d | crush %d | flanger %d | bass %d | sends+delay %d | boost+dirt+wet %d | reverb %d | master %d", tmax, trmax, smax[0], nvmax, smax[1], smax[2], smax[3], smax[4], smax[5], smax[6], smax[7], smax[8], smax[9]);
+}
+for (int i = 0; i < BUFSIZE; i++) {
+   outlet_l[i] = (int32_t)(bl[i] * (1 << 27));
+   outlet_r[i] = (int32_t)(br[i] * (1 << 27));
+}]]></code.krate>
+   </obj.normal>
+</objdefs>

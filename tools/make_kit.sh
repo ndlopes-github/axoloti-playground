@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# make_kit.sh: builds the groove patch's drum kit, objects/kit_bb/NN_name.wav,
-# from CC0 sample libraries at pinned commits (credits: objects/kit_bb/CREDITS.md).
-#   tools/make_kit.sh [out_dir]      (make kit)
+# make_kit.sh: builds a drum kit, NN_name.wav, from CC0 sample libraries at
+# pinned commits: groove's (bb, objects/kit_bb, credits in its CREDITS.md) or
+# grit's (grit, objects/kit_grit, the same).
+#   tools/make_kit.sh [out_dir] [bb|grit]      (make kit, make grit_kit)
 # Needs curl, ffmpeg, ffprobe, od and awk.
 #
 # Each pad: decode to 48 kHz mono (stereo averaged), find the onset (the
@@ -14,7 +15,8 @@
 set -euo pipefail
 export LC_ALL=C  # decimal points in printf and awk
 
-out=${1:-objects/kit_bb}
+kit=${2:-bb}
+out=${1:-objects/kit_$kit}
 mkdir -p "$out"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -50,6 +52,32 @@ pads=(
   "15_tom|$F8/lt8/LT50.WAV|0.6|-3"
   "16_ride|$MK/HATS/027_909_Ride_Cymbal_Short.wav|1.0|-11"
 )
+if [ "$kit" = grit ]; then
+  # grit (2026-12-16): picked for drum and bass and broken beat; lengths as
+  # above (measured -30 dB times x 1.5 or more), levels from each sound's
+  # role. The 808 boom is the long one (-30 dB after 1.92 s).
+  pads=(
+    "01_kick|$MK/BD/012_909_AttackBD_1.wav|0.4|0"
+    "02_snare|$MK/SD/011_909_AttackSD_1.wav|0.3|-1"
+    "03_ghost|$MK/SD/002_808_Snare_Drum_2.wav|0.25|-9"
+    "04_clap|$MK/PERC/019_909_Hand_Clap.wav|0.15|-3"
+    "05_chat|$MK/HATS/014_606_Closed_HiHat.wav|0.1|-8"
+    "06_ohat|$MK/HATS/009_909_Open_HiHat_Short.wav|0.35|-9"
+    "07_rim|$MK/PERC/008_808_Rim_Shot.wav|0.05|-6"
+    "08_shake|$MK/PERC/026_808_Maracas.wav|0.05|-11"
+    "09_boom|$MK/BD/007_808_Bass_Drum_Long_1.wav|2.9|-1"
+    "10_snr2|$MK/SD/015_606_Snare_Drum_3.wav|0.2|-3"
+    "11_crash|$MK/HATS/021_909_Crash_Cymbal_Short.wav|0.6|-10"
+    "12_bell|$MK/PERC/033_808_Cowbell.wav|0.35|-8"
+    "13_chat7|$MK/HATS/012_707_Closed_HiHat.wav|0.1|-9"
+    "14_bongo|$MK/PERC/007_727_High_Bongo.wav|0.15|-6"
+    "15_tom|$MK/TOMS/010_909_Low_Tom.wav|0.55|-3"
+    "16_ride|$MK/HATS/028_707_Ride_Cymbal.wav|1.5|-11"
+  )
+elif [ "$kit" != bb ]; then
+  echo "make_kit.sh: unknown kit '$kit' (bb or grit)" >&2
+  exit 1
+fi
 
 for p in "${pads[@]}"; do
   IFS='|' read -r name url len mix <<< "$p"

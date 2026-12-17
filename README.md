@@ -45,8 +45,8 @@
 
 | | |
 |---|---|
-| 🎛️ **Rehearsal**<br>Power on and play: quartet starts from the card; the other fifteen are one gesture away on the PATCH pads. | 🧪 **Experiments**<br>dream composes by itself, howl sings through feedback, colony's patterns live, plate, soliton and aeolian are physics you play. |
-| 🎤 **Live**<br>One layout for every instrument, presets on the Drum pads, HOLD on Play, two grooveboxes that loop and vary what you play. | 🎚️ **Studio**<br>The audio input runs through quartet's and raw's filters and into plate's and howl's resonances; 136 FM voices, spectral pads, string ensembles. |
+| 🎛️ **Rehearsal**<br>Power on and play: quartet starts from the card; the other fifteen are one gesture away on the PATCH pads. | 🧪 **Experiments**<br>dream composes by itself, howl sings through feedback, colony's patterns live, plate and aeolian are physics you play. |
+| 🎤 **Live**<br>One layout for every instrument, presets on the Drum pads, HOLD on Play, three grooveboxes that loop, vary and dirty what you play. | 🎚️ **Studio**<br>The audio input runs through quartet's and raw's filters and into plate's and howl's resonances; 136 FM voices, spectral pads, string ensembles. |
 
 ## The sixteen instruments
 
@@ -73,7 +73,7 @@ Pads 1–8 are the top row of the PATCH pads, 9–16 the bottom row, in four gro
 | | **Grooveboxes** | | |
 | **13** | **groove**: real-time looper, a drum-machine kit in 16 broken-beat styles, three more banks of 16 (jungle and drum and bass; soul, funk, hip-hop and broken beat; hip-hop and trip-hop) on kits of your own, and a chord synth<br><sub>Inspired by MPC-style pads, swing and loop recording, broken beat, jungle and drum and bass, soul, funk, hip-hop and trip-hop; the chord synth after the Juno and the Prophet</sub> | 4 + drums | [▶](https://ndlopes-github.github.io/axoloti-playground/#groove) [loop](docs/audio/groove_demo.mp3) · [16 styles](docs/audio/groove_tour.mp3) · [bank 2](docs/audio/groove_jungle.mp3) · [bank 3](docs/audio/groove_soul.mp3) · [bank 4](docs/audio/groove_hiphop.mp3) · [perform](docs/audio/groove_perform.mp3) · [jazz](docs/audio/groove_jazz.mp3) |
 | **14** | **colony**: a groovebox whose patterns live, a cellular automaton plays eight synthesized tracks<br><sub>Inspired by Conway's Game of Life and its relatives (HighLife, Seeds, Day & Night) as a sequencer, Euclidean rhythms (Toussaint) as anchors, and the groovebox</sub> | 8 tracks | [▶](https://ndlopes-github.github.io/axoloti-playground/#colony) [presets](docs/audio/colony.mp3) · [tour](docs/audio/colony_tour.mp3) |
-| **15** | **soliton**: three voices, each a wave field under a nonlinear equation<br><sub>Inspired by soliton physics: the Korteweg–de Vries, Burgers, Kuramoto–Sivashinsky and nonlinear Schrödinger equations</sub> | 3 | [▶](https://ndlopes-github.github.io/axoloti-playground/#soliton) [presets](docs/audio/soliton.mp3) · [tour](docs/audio/soliton_tour.mp3) |
+| **15** | **grit**: a dirty drum-and-bass box: 16 pads of drum-machine samples and a mono bass in two-bar patterns, crushed, flanged and driven<br><sub>Inspired by the Boss DR-202 (drums and a bass in patterns, with a lo-fi edge); drum and bass, jungle and broken beat</sub> | mono bass + 6 drums | [â¶](https://ndlopes-github.github.io/axoloti-playground/#grit) [presets](docs/audio/grit.mp3) Â· [tour](docs/audio/grit_tour.mp3) |
 | **16** | **plate**: resonant objects by modal synthesis, struck, bowed, scraped, fed the input or fed back<br><sub>Inspired by modal synthesis (an object as a sum of ringing modes) and sound sculpture</sub> | 3 | [▶](https://ndlopes-github.github.io/axoloti-playground/#plate) [presets](docs/audio/plate.mp3) · [tour](docs/audio/plate_tour.mp3) |
 
 The printed reference is [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf): a
@@ -157,7 +157,7 @@ MK3 and open **Custom Modes**. Set every control's channel explicitly, not
 | Pots 1 (SOUND) | knobs 1–8 | CC 21–28 (the factory mode: check, don't change) | 1 |
 | Pots 2 (MOD) | knobs 1–8 | CC 41–48 | 1 |
 | Pots 3 (FX) | knobs 1–8 | CC 51–58 | 1 |
-| Pots 4 (groove's BEAT, duo's MOD, colony's ANCHOR) | knobs 1–8 | CC 81–88 (not 61–68: CC 64 is the pedal) | 1 |
+| Pots 4 (groove's BEAT, duo's MOD, colony's ANCHOR, grit's GRIT) | knobs 1–8 | CC 81–88 (not 61–68: CC 64 is the pedal) | 1 |
 | Pads 1 (PATCH) | top row, momentary | notes C3 D3 E3 F3 G3 A3 B3 C4 (MIDI 60–72, the white keys) | 15 |
 | | bottom row, momentary | the same notes | 14 |
 | Faders | leave the factory mode | faders CC 71–79, buttons CC 11–19 (Toggle) | 1 |
@@ -608,7 +608,8 @@ Tour (host render): [`docs/audio/duo_tour.mp3`](docs/audio/duo_tour.mp3) (0:52):
 > **Inspired by** soliton physics: the Korteweg–de Vries, Burgers, Kuramoto–Sivashinsky and nonlinear Schrödinger equations.
 
 `patches/soliton/soliton_v1.axp` (slot 4 until 2026-12-02, back as slot 12 on
-2026-12-05). Three voices whose oscillator is a wave field on a ring
+2026-12-05, slot 15 from 2026-12-16; out of the switcher since 2026-12-17, see
+the end of this chapter). Three voices whose oscillator is a wave field on a ring
 evolving under a nonlinear PDE (Burgers, KdV, Kuramoto–Sivashinsky or
 focusing NLS); the field's time moves the timbre, and pads freeze, rewind,
 speed up or strike it. Track ◀ ▶ picks the equation; the FIELD page sets
@@ -710,11 +711,51 @@ presets from their top pads, 9 s each, dry.
 
 Tour (host render): [`docs/audio/colony_tour.mp3`](docs/audio/colony_tour.mp3) (1:18): one groove living for 38 bars: 0:00 first colony from its top pad, GENERATION every bar; 0:12 DICE (a new colony) and LIFE up on six tracks; 0:25 RULE ▶ HIGHLIFE, SEEDS, DAY & NIGHT; 0:37 gliders into SNARE and CLAP (bottom pads), FREEZE, KICK and BASS muted for two bars; 0:50 back in, more ANCHOR hits, new bass notes from the keys (A1 C2 E2 G2), the BASS tone opening; 1:02 FREEZE off, TEMPO up to 140, SWING, RULE to SPARSE, then PULSE with the MOD wheel up.
 
+### 17 grit
+
+> **Inspired by** the Boss DR-202 (drums and a bass in patterns, with a lo-fi edge); drum and bass, jungle and broken beat.
+
+`patches/grit/grit_v1.axp`. A dirty drum-and-bass box. A pattern is two
+bars of 16ths: 16 drum rows, a bass line (notes, accents, slides) and the
+moves of every BASS and DRUMS knob. Sixteen patterns written for it (PATTERN
+held + a pad, at the next bar line, with their tempo and swing; BPM LOCK
+keeps the tempo): 1–8 drum and bass and jungle (162–174 BPM), 9–16 broken
+beat (118–128 BPM). The drums: 16 pads of TR-8 samples (CC0, `objects/kit_grit`,
+on the card as `/grit`), up to 6 sounding at once, one low-pass on the kit,
+CRUSH and RATE (fewer bits, a lower sample rate), a flanger; a pad pressed
+harder rolls at 1/8, 1/16 or 1/32. The bass: one voice, SAW, SQUARE, SINE or
+REESE (two saws 14 cents apart), a sub an octave down, a resonant 4-pole
+low-pass (quartet's ladder) with its envelope, accents that build up, an LFO
+on the beat, DRIVE; the keys play it two octaves down (velocity 100 or more
+an accent, legato a slide) and the lowest octave transposes the pattern's
+line. Then LOW BOOST and DIRT on everything, a tempo-synced delay and the
+reverb on two sends. Record overdubs pads, keys and knob moves; Undo takes
+a take back; ERASE + a pad, a key, Record or a knob clears. Four knob pages
+(BASS, DRUMS, FX, GRIT on pot mode 4), the faders the mix. Presets are the
+sound (NEXT PRESET), patterns are chosen apart; edited patterns are not
+saved to the card. Presets and patterns not tuned by ear. Measured on the
+board: idle 46.5 %, a pattern playing 52 %, the busiest (four pads rolling
+in 32nds, every effect at its costliest, the bass sounding) 80 % at its
+peak, a palm on all 16 pads at once 84 %.
+
+Listen (host render): [`docs/audio/grit.mp3`](docs/audio/grit.mp3) (0:46): the eight
+presets on pattern 1 (two step), four bars each, changed on the bar line, with the
+patch's own delay, reverb and flanger as the presets set them.
+
+Tour (host render): [`docs/audio/grit_tour.mp3`](docs/audio/grit_tour.mp3) (1:42): one take from power-on: 0:00 two step with preset sub; 0:05 Track ▶ REESE, CUTOFF opening, RESONANCE and ENV MOD up; 0:11 LFO RATE 1/8 and the MOD wheel: a wobble; 0:16 CLAP and BONGO played on top, a pressed SNARE rolls in 1/16, then ROLL 1/32; 0:22 PATTERN + pad 2: amen chop on the bar line, KICK TUNE down, SNARE DECAY short; 0:33 GRIT page: CRUSH and RATE on the drums, LOW BOOST, the DIRT fader up and down; 0:45 DELAY LEVEL and FEEDBACK, the FLANGER on the drums, FILL; 0:57 a bass line from the keys (accents, slides), TRANSPOSE +3 and back; 1:08 HALF TIME, KICK and BASS muted for a break; 1:20 PATTERN + pad 9: broken at 124 BPM, NEXT PRESET reese; 1:28 claps recorded into the pattern, then UNDO.
+
 prism (slot 16 until 2026-12-05, a spectral sculpture: an STFT that pulls
 noise and the input onto the keys' harmonics) left the switcher: to Nuno it
 was "almost all noise". Its sources, tests, sheet and demo stay
 (`patches/prism/`, `make prism_sheet`, `docs/audio/prism.mp3`); open it in
 the patcher to play it.
+
+soliton (slot 15 until 2026-12-17) left the switcher for grit (Nuno chose
+soliton and plate to make room for two new grooveboxes; plate keeps slot 16
+until the second). Its sources, tests, sheet and demos stay
+(`patches/soliton/`, `make docs/soliton_cheatsheet.pdf`,
+`docs/audio/soliton*.mp3`, off the listening page); open it in the patcher, or
+upload it and give it a line in `/slots.txt`.
 
 ---
 
@@ -756,7 +797,7 @@ make render           # host render of freak's voice (needs the Ksoloti firmware
 ```
 
 There are host renderers for most instruments (`make render_grains`,
-`render_groove`, `render_soliton`, `render_aeolian`, `render_raw`,
+`render_groove`, `render_grit`, `render_soliton`, `render_aeolian`, `render_raw`,
 `render_quartet`); see the `Makefile`.
 
 ### 6.2 Measuring on the board
@@ -797,6 +838,8 @@ count CPU cycles with the DWT counter.
 | `howl_v1`, droning / the costliest settings (`bench_howl`, 2026-12-05) | 69.5 % / 84.5 % (the controller recomputes only what changed: 3730 -> 1822 cycles a tick) | 28.9 KB |
 | `colony_v1`, stopped / preset 1 playing / every track on every step at 180 BPM, delay on (`bench_colony`, 2026-12-05) | 37 % / 58.5 % / 67.5 % (the first engine: 47.5 / 71 / 79.5 %, state in members and float compares) | 32.3 KB |
 | colony engine, per block (`bench_colony/cycles`) | silent 1,222; every track sounding and retriggered (two instances each) 31,731 at most; controller tick 2,646 at most; one generation 2,477 | |
+| `grit_v1`, idle / a pattern playing / the costliest (four pads rolling in 32nds, every effect, the bass sounding) / a palm on all 16 pads every 8th (`bench_grit`, trace peaks, 2026-12-17) | 46.5 % / 52 % / 80 % / 84 % (before the cuts: 67.5 / 76.5 / 101.5 %; all 16 pads rolling, uncapped: 116 %) | 36.4 KB; CCM 14.5 KB, SRAM3 11.3 KB, SRAM2 4.2 KB |
+| grit engine, per block (`bench_grit/cycles`, `grit_palm_prof`) | stopped 20,780; a bass note 7,407; a drum voice 650â710 a block in the patch (a fade in its plain loop costs about the same); a palm's 16 triggers 5,169 (26,146 when each trigger scanned the voices); controller tick mean 2,205 | |
 | `prism_v1` (out of the switcher since 2026-12-05) | not measured (estimate 72–77 %) | 36.8 KB (offline) |
 | `dream_v1`, idle / densest / every voice sounding, delay (`bench_dream`, 2026-12-05) | 48 % / 57 % / 79–81 % (sixteen voices: 91.5 %) | 24.0 KB |
 | `dexed_v1`, idle (delay + reverb) / six voices held + delay (`bench_dexed/held8`, Mark I; `held8_modern`) | 34 % / 84.5 % Mark I, 82 % Modern (eight voices on Modern: 95.5 %; without the reverb, idle 12 %) | 39.0 KB |
@@ -854,7 +897,8 @@ count CPU cycles with the DWT counter.
 | `lib/strings_ctl.h`, `lib/strings_voice.h`, `objects/strings_*.axo`, `objects/dev/strings_cycles.axo`, `tests/test_strings.cpp`, `tests/render_strings.cpp`, `patches/bench_strings/`, `mk/strings.mk` | The strings patch: the divide-down clocks, the per-key envelopes, the sections, the three-phase ensemble; tests and the demo render. |
 | `lib/duo_voice.h`, `lib/duo_ctl.h`, `lib/ladder_nl.h`, `objects/duo_*.axo`, `tests/test_duo.cpp`, `tests/duo_ctl_ref.h`, `tests/duo_osc_ref.h`, `tests/render_duo.cpp`, `mk/duo.mk` | The duo patch: two oscillators with time-ordered BLEP events (saw, pulse, sync, the XOR ring), noise, sample and hold, the two filter types (lib/ladder_nl.h: the 2-pole OTA filter and the transistor ladder, shared with quartet's OTA cascade), AR and ADSR, the duophonic keyboard and portamento memory; tests (with frozen copies of the controller and the oscillators, which the current ones must match bit for bit) and the demo render. |
 | `lib/plate_voice.h`, `lib/plate_ctl.h`, `objects/plate_*.axo`, `objects/dev/plate_cycles.axo`, `tests/test_plate.cpp`, `tests/render_plate.cpp`, `patches/bench_plate/`, `mk/plate.mk` | The plate patch: three voices of twelve modes as decaying phasors (geometries, morph, the exciters: mallet, bow, scrape, input, feedback), its controller; tests and the demo render. |
-| `lib/colony_seq.h`, `lib/colony_voice.h`, `lib/colony_ctl.h`, `objects/colony_*.axo`, `objects/dev/colony_cycles.axo`, `tests/test_colony.cpp`, `tests/render_colony.cpp`, `patches/bench_colony/`, `mk/colony.mk` | The colony groovebox (slot 16): the cellular automaton (bit-sliced, eight rules, the guard), the Euclidean anchors and the sample-exact clock; the eight synthesized tracks, declicked by construction; the controller (Launchkey mapping, presets, the bass from the keys); tests and the demo render. |
+| `lib/colony_seq.h`, `lib/colony_voice.h`, `lib/colony_ctl.h`, `objects/colony_*.axo`, `objects/dev/colony_cycles.axo`, `tests/test_colony.cpp`, `tests/render_colony.cpp`, `patches/bench_colony/`, `mk/colony.mk` | The colony groovebox (slot 14): the cellular automaton (bit-sliced, eight rules, the guard), the Euclidean anchors and the sample-exact clock; the eight synthesized tracks, declicked by construction; the controller (Launchkey mapping, presets, the bass from the keys); tests and the demo render. |
+| `lib/grit_seq.h`, `lib/grit_voice.h`, `lib/grit_ctl.h`, `lib/grit_kit_loader.h`, `objects/grit_*.axo`, `objects/kit_grit/`, `objects/dev/grit_*`, `objects/dev/load_trace.axo`, `tests/test_grit.cpp`, `tests/grit_ref.h`, `tests/render_grit.cpp`, `patches/bench_grit/`, `mk/grit.mk` | The grit box (slot 15): the patterns, the sample-exact clock, recording and knob motion; the drum sampler (per-block voice limits, fades), the band-limited bass through quartet's ladder, the dirt, delay and reverb; the controller; frozen references for the optimised loops (bit-identical tests); the kit loader; the DSP benches (`load_trace` logs the peak load per 50 ms in any patch) and the demo render. |
 | `lib/prism_fft.h`, `lib/prism_engine.h`, `lib/prism_ctl.h`, `objects/prism_*.axo`, `objects/dev/prism_cycles.axo`, `tests/test_prism.cpp`, `tests/render_prism.cpp`, `patches/bench_prism/`, `mk/prism.mk` | The prism patch (out of the switcher since 2026-12-05): the STFT (1024 points, hop 256), the bin-by-bin engine (tune to the comb, freeze, blur, smear, gate, shift, stretch), the sources and controller; tests and the demo render. |
 | `lib/howl_net.h`, `lib/howl_ctl.h`, `objects/howl_*.axo`, `objects/dev/howl_cycles.axo`, `tests/test_howl.cpp`, `tests/render_howl.cpp`, `patches/bench_howl/`, `mk/howl.mk` | The howl patch: six feedback channels (delay line, damping, band-pass at the note, saturator) coupled by a morphing matrix, the output limiter and DC blocker; its controller; tests and the demo render. |
 | `lib/dream_gen.h`, `lib/dream_voice.h`, `lib/dream_ctl.h`, `objects/dream_*.axo`, `tests/test_dream.cpp`, `tests/render_dream.cpp`, `mk/dream.mk` | The dream patch: the generator (eight loops in four layers, the harmony mask), sixteen phase-modulation voices, the controller; tests (note rate, gaps, determinism) and the demo render (with the Elements reverb: needs the firmware tree). |

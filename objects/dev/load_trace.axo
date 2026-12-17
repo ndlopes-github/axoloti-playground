@@ -1,0 +1,37 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="load_trace" uuid="2f6b9c1e-7a3d-4e58-b0c4-91d2e7f3a6b5">
+      <sDescription>Development aid, for any patch: the firmware's DSP load (dspLoad200, a 2 ms moving average) traced through a -runTest run: the highest value in each 50 ms from the start to 1.0 s, and the highest of all, logged at 1.0 s (-runTest stops the patch at about 1.25 s). A single -runTest reading catches a short spike only by luck (groove, 2026-12-14).</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets/>
+      <displays/>
+      <params/>
+      <attribs/>
+      <code.declaration><![CDATA[static const int kBins = 20, kBinTicks = 150;  // 50 ms at 3 kHz
+uint8_t bmax[kBins];
+uint32_t ticks;]]></code.declaration>
+      <code.init><![CDATA[for (int b = 0; b < kBins; b++) bmax[b] = 0;
+ticks = 0;]]></code.init>
+      <code.krate><![CDATA[const int b = (int)(ticks / kBinTicks);
+if (b < kBins) {
+   const uint32_t v = dspLoad200 > 255 ? 255 : dspLoad200;
+   if (v > bmax[b]) bmax[b] = (uint8_t)v;
+}
+if (ticks == 3000) {
+   char s[120];
+   int n = 0, top = 0;
+   for (int k = 0; k < kBins && n < 110; k++) {
+      const int v = bmax[k] / 2;
+      if (v > top) top = v;
+      if (v >= 100) s[n++] = (char)('0' + v / 100);
+      if (v >= 10) s[n++] = (char)('0' + (v / 10) % 10);
+      s[n++] = (char)('0' + v % 10);
+      s[n++] = ' ';
+   }
+   s[n] = 0;
+   LogTextMessage("trace: DSP max %d %%; per 50 ms from 0: %s", top, s);
+}
+ticks++;]]></code.krate>
+   </obj.normal>
+</objdefs>

@@ -161,6 +161,43 @@
 \def\Ppotkeyup{SYNTH \sm{(pot 1)}}
 }
 
+%======================================================================== grit
+\newcommand{\Labgrit}{%
+\def\Pname{grit}
+\def\Ppots{KNOBS by pot mode (Shift + top pad 5--8): \quad black = BASS (1) \quad \textcolor{fltc}{red = DRUMS (2)} \quad \FX{blue = FX (3)} \quad \CKo{gold = GRIT (4)}}
+\def\Ppotsy{1.875}
+\def\Pknobsup{\textcolor{lfoc}{LFO RATE}, \textcolor{lfoc}{LFO DEPTH}, \textcolor{fltc}{ENV MOD}, DECAY, ACCENT, DRIVE, \textcolor{fltc}{CUTOFF}, \textcolor{fltc}{RESO}}
+\def\Pknobs{%
+  {\textcolor{fltc}{CUTOFF}\\\FX{GLIDE}\\\CKo{TEMPO}}, {\textcolor{fltc}{RESO}\\\FX{DLY TIME}\\\CKo{SWING}},
+  {\textcolor{fltc}{DECAY}\\\FX{DLY FDBK}\\\CKo{CRUSH}}, {\textcolor{fltc}{KICK TUNE}\\\FX{DLY LEVEL}\\\CKo{RATE}},
+  {\textcolor{fltc}{KICK DEC}\\\FX{REVERB}\\\CKo{LOW BOOST}}, {\textcolor{fltc}{SNR TUNE}\\\FX{REV TIME}\\\CKo{ROLL}},
+  {\textcolor{fltc}{SNR DEC}\\\FX{FLANGER}\\\CKo{SUB}}, {\textcolor{fltc}{HAT DEC}\\\FX{FL RATE}\\\CKo{KIT TUNE}}}
+\def\Ptop{%
+  {BOOM\\\sm{9 broken}}, {SNARE 2\\\sm{10 bruk}}, {CRASH\\\sm{11 swing broken}}, {BELL\\\sm{12 bounce}},
+  {HAT 2\\\sm{13 deep broken}}, {BONGO\\\sm{14 stutter}}, {TOM\\\sm{15 dirty broken}}, {RIDE\\\sm{16 electro broken}}}
+\def\Pbottom{%
+  {KICK\\\sm{1 two step}}, {SNARE\\\sm{2 amen chop}}, {GHOST\\\sm{3 rollers}}, {CLAP\\\sm{4 half time}},
+  {HAT\\\sm{5 jungle bounce}}, {OPEN HAT\\\sm{6 techstep}}, {RIM\\\sm{7 liquid}}, {SHAKER\\\sm{8 jungle roll}}}
+\def\Ptopcap{drums 9--16}
+\def\Pbotcap{drums 1--8 (press hard: a roll); small type: the pattern, with PATTERN held}
+\def\Ppatchrow{patches 9--16}
+\def\Pupper{\GR{PATTERN}\\\sm{hold}}
+\def\Plower{\textcolor{modc}{ERASE} \sm{hold}}
+\def\Ptrack{bass wave}
+\def\Pbend{bend \(\pm\)2 st}
+\def\Pmodw{\textcolor{lfoc}{LFO depth}}
+\def\Pfaders{%
+  \textcolor{modc}{KICK}, \textcolor{modc}{SNARE}, \textcolor{modc}{HATS}, \textcolor{modc}{PERC},
+  BASS, \FX{D.SEND}, \FX{B.SEND}, \CKo{DIRT}, VOL}
+\def\Pfadercap{\textcolor{modc}{drum groups}, bass, \FX{effect sends}, \CKo{dirt}, volume}
+\def\Pbuttons{%
+  {mute\\\sm{kick}}, {mute\\\sm{snare}}, {mute\\\sm{hats}}, {mute\\\sm{perc}}, {mute\\\sm{bass}},
+  {MOTION}, {HALF\\\sm{time}}, {\CKo{DIRT}\\\sm{on/off}}, {NEXT\\\sm{preset}}}
+\def\Ptransport{{\GR{FILL}}{\CKo{TAP}}{\GR{CLICK}}{\GR{UNDO}/redo}{\GR{PLAY}}{\GR{STOP}}{\GR{RECORD}}{\GR{BPM LOCK}}}
+\def\Ppotkey{\textcolor{fltc}{DRUMS \sm{(pot 2)}}\\\FX{FX \sm{(pot 3)}}\\\CKo{GRIT \sm{(pot 4)}}}
+\def\Ppotkeyup{BASS \sm{(pot 1)}}
+}
+
 %======================================================================== freak
 \newcommand{\Labfreak}{%
 \def\Pname{freak}

@@ -1,0 +1,36 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="grit_engine" uuid="872a69ed-d2c4-4319-ba3e-9bcd586ad8c8">
+      <sDescription>The grit patch's sound: the 16-pad drum sampler (tune and decay per pad, a 2 ms fade on retrigger, the closed hats choke the open one), the kit's low-pass, CRUSH (bits and sample rate) and a flanger on the drums; a mono bass (SAW, SQUARE, SINE, REESE, a sub an octave down, a four-pole low-pass with envelope, accent sweep and an LFO on the beat, drive, glide); LOW BOOST and DIRT on the mix; a tempo-synced stereo delay and the Elements reverb on two sends; a soft knee on the output (below 0.999 always). Stereo out, the volume included. The events and settings come from grit_ctl, so it only works next to one; the samples from grit_kit. The code is lib/grit_voice.h, shared with the host tests and renderer.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets>
+         <frac32buffer name="l"/>
+         <frac32buffer name="r"/>
+      </outlets>
+      <displays/>
+      <params/>
+      <attribs/>
+      <includes>
+         <include>../lib/grit_ctl.h</include>
+      </includes>
+      <code.declaration><![CDATA[freak::GritEngine eng;
+elements::Reverb reverb;
+float bl[BUFSIZE], br[BUFSIZE];]]></code.declaration>
+      <code.init><![CDATA[float *ml = 0, *mr = 0;
+const int32_t dbytes = freak::kGDelayLen * sizeof(float);
+if (sdram_get_free() > 2 * dbytes + 65536) {
+   ml = (float *)sdram_malloc(dbytes);
+   mr = (float *)sdram_malloc(dbytes);
+}
+uint16_t *rbuf = 0;
+if (sdram_get_free() > (int32_t)freak::kGReverbBytes + 65536) rbuf = (uint16_t *)sdram_malloc(freak::kGReverbBytes);
+if (rbuf) reverb.Init(rbuf);
+eng.init(ml, mr, rbuf ? &reverb : 0);]]></code.init>
+      <code.krate><![CDATA[eng.render(freak::grit_kit(), freak::gbus_grit(), bl, br);
+for (int i = 0; i < BUFSIZE; i++) {
+   outlet_l[i] = (int32_t)(bl[i] * (1 << 27));
+   outlet_r[i] = (int32_t)(br[i] * (1 << 27));
+}]]></code.krate>
+   </obj.normal>
+</objdefs>
