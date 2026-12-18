@@ -73,6 +73,16 @@ papers) as they are.
   only hands the file over; stop the java child (or ask Nuno to close the
   window). A new `> patcher.log` while the old instance still writes leaves
   NUL bytes in the log: read it with `tr -d '\000'`.
+- **Upload to SD Card without the GUI** (2026-12-18): `tools/sd_upload.sh
+  <file.axp> ...` (`start:<file.axp>` also writes /start.bin) runs the
+  patcher's own Patch.UploadToSDCard after the start-up of its -runTest
+  mode (a class in package axoloti, `tools/sd_upload/`, compiled with the
+  bundled JDK against Ksoloti.jar): patch.bin, patch.bin_sram3, the
+  file-depends unless size and date match, the .axp backup, as the GUI
+  writes them; then it reads the card's list back and compares each
+  binary's size with the build's (exit 1 on a mismatch). Close the GUI
+  first. An upload stops the running patch: the board plays again after
+  a power cycle (it boots /start.bin) or a patch switch.
 - **SD card from the laptop:** Board > Enter Card Reader Mode (only Nuno
   can click it) mounts the card at /media/nuno/0021-0000; copy, `sync`,
   `udisksctl unmount -b /dev/sda1` and `power-off -b /dev/sda`: the board
@@ -1262,8 +1272,9 @@ papers) as they are.
   A4 pages: page 1 had spilled onto an unnumbered page since 2026-12-11),
   overlays, README, listening page, set-up doc. Offline board build (after
   2b): SRAM1 24,748 B (54.9 %), CCM 6,184 B, SRAM3 7,593 B, atexit 0;
-  DSP not measured. To do: Nuno uploads quartet (Upload to SD Card and as Startup,
-  from a freshly started patcher: the axo cache) and plays the ranges.
+  DSP not measured. Uploaded 2026-12-18 18:14 (tools/sd_upload.sh, with
+  the common ground: also as /start.bin, /quartet/set1.bin updated; sizes
+  checked on the card). To do: Nuno plays the ranges.
 - The common ground (2026-12-18; Nuno: "Update the common ground interface
   for the other patches. The sliders are preferable to edit in realtime
   than pots"): quartet's panel carried to freak, grains, dexed, pads, raw,
@@ -1317,8 +1328,10 @@ papers) as they are.
   (CC 11 the wave and nothing else, CC 13 the other job) that fails
   with the buttons swapped back; every demo byte-identical. README's grit row and an en dash in its table had double-
   encoded characters since 462ef5c: repaired.
-  To do: Nuno uploads the ten patches (from a freshly started patcher: the
-  axo cache).
+  Uploaded 2026-12-18 18:13-18:14 with tools/sd_upload.sh: the ten and
+  duo (its faders moved in the first commit), quartet also as /start.bin;
+  every patch.bin and patch.bin_sram3 on the card has the build's size.
+  To do: Nuno plays them.
 - groove's BPM LOCK (2026-12-16; Nuno: "have something like a bpm lock,
   so one can switch pattern preserving the bpm"; styles stay on their
   pads, his choice): Loop (ch 16 CC 118, unused until then) toggles it,
