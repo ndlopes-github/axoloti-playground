@@ -142,7 +142,7 @@ SOUND knobs 1--2 & LFO rate, LFO depth \\
 SOUND knobs 7--8 & cutoff, resonance \\
 FX knobs 1--6 & glide, delay time, feedback, mix, reverb, reverb time \\
 faders 1--4 & the amplitude envelope: attack, decay, sustain, release \\
-fader 6 & INPUT, the audio input through the filters (quartet, raw) \\
+fader 6 & INPUT, the audio input through the filters (raw; quartet: fader 8) \\
 fader 9 & volume \\
 buttons 3, 5, 6 & LFO wave, glide / portamento / legato, key track \\
 buttons 7, 8, 9 & velocity, the effect on/off, next preset \\
@@ -152,13 +152,14 @@ Play, Quantise, Loop & HOLD, freeze, cycling envelope \\
 \end{tabularx}\\[1mm]
 Where an instrument has no such control, the nearest one stands in: raw's MG, aeolian's gusts, brightness and
 ring, westcoast's drift and LPG bias. groove (a looper), aeolian's strings on the faders and buttons, and
-westcoast's timbre faders are the exceptions; quartet's portamento switch sits under its time fader
-(button 8; the effect on 5). dexed's knobs and faders edit the FM voice (centre = the preset):
+westcoast's timbre faders are the exceptions. quartet has the next common ground (to come to the others): the played
+controls on faders 1--4 (LFO rate, LFO depth, cutoff, resonance), the envelope on SOUND knobs 1--4, INPUT and volume
+on faders 8, 9 (unity at 119, gain above); its portamento switch sits under its time fader (button 7). dexed's knobs and faders edit the FM voice (centre = the preset):
 its brightness and feedback stand in for timbre, its operator envelopes for the ADSR.
 \end{card}}
 % each patch on the common ground: name, SOUND knobs, pot modes 2 / 3, faders, fader buttons
 \newcommand{\patchrows}{%
-\patchrow{quartet}{LFO rate, VCF<LFO, VCO<LFO, VCA<LFO, LFO delay, env > VCF, LPF cut, resonance}{MOD / MOD}{ADSR, HPF, INPUT, detune, portamento}{wave, sub, LFO wave, noise, ensemble, kybd, env polarity, portamento, next}
+\patchrow{quartet}{A, D, S, R, detune, VCA<LFO, LFO delay, env > VCF}{MOD / MOD}{LFO rate, VCF<LFO, cutoff, resonance, HPF, VCO<LFO, portamento, INPUT, volume}{wave, sub, LFO wave, noise, ensemble, kybd, portamento, env polarity, next}
 \patchrow{raw}{MG rate, LPF<MG, VCO2 pitch, VCO2 level, HPF cut, HPF peak, LPF cut, LPF peak}{MOD / FX}{EG2 A D S R, hold, INPUT, EG1 attack, release}{VCO1 scale, VCO2 wave, MG S\&H, VCO2 scale, legato, key track, velocity, delay, next}
 \patchrow{duo}{LFO freq, VCF S/H<>LFO, VCF AR<>ADSR, VCF mix<>kybd, VCA AR<>ADSR, VCA gain, VCF freq, resonance}{VCO 1 / VCO 2; MOD on pot 4}{ADSR; ring/noise, VCO 1, VCO 2; porta}{VCO 1 kybd/LF, S/H trig, sync, VCF type, ring/white/pink, saw/sq 1, saw/sq 2, porta, next}
 \patchrow{strings}{LFO rate, vibrato, ens depth, ens speed, split, env > cutoff, cutoff, resonance}{FX / FX}{key ADSR; bass, cello, viola, violin}{--, --, LFO wave, --, bass split/all, key track, velocity, ensemble, next}

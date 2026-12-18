@@ -49,12 +49,15 @@ static int dump(const char *path) {
                     kQRangeNames[c.range], kQSubNames[c.sub], kQKybdNames[c.kybd], kQLfoNames[c.lfo_wave],
                     c.noise ? ", noise" : "", c.env_inv ? ", env inverted" : "", c.vca_gate ? ", VCA gate" : "",
                     c.porta ? ", portamento" : "", c.ensemble ? ", ensemble" : "", c.sh_on ? ", S&H" : "");
-        std::printf("  SOUND  lfo rate %d, vcf<lfo %d, vco<lfo %d, vca<lfo %d, lfo delay %d, env->vcf %d, lpf %d, res %d\n",
-                    c.knob[0][0], c.knob[0][1], c.knob[0][2], c.knob[0][3], c.knob[0][4], c.knob[0][5], c.knob[0][6], c.knob[0][7]);
-        std::printf("  MOD    trig %d, s&h %d, bend->vco %d, bend->vcf %d, bend->vca %d, vibrato %d\n", c.knob[1][0],
-                    c.knob[1][1], c.knob[1][4], c.knob[1][5], c.knob[1][6], c.knob[1][7]);
-        std::printf("  faders A %d, D %d, S %d, R %d, HPF %d, detune %d, portamento %d\n", c.fader[0], c.fader[1],
-                    c.fader[2], c.fader[3], c.fader[4], c.fader[6], c.fader[7]);
+        // by the panel of 2026-12-18 (lib/quartet_ctl.h kQPanel*)
+        const uint8_t *sk = c.knob[QPAGE_SOUND], *m = c.knob[QPAGE_MOD];
+        std::printf("  SOUND knobs  attack %d, decay %d, sustain %d, release %d, detune %d, vca<lfo %d, lfo delay %d, env->vcf %d\n",
+                    c.fader[QF_A], c.fader[QF_D], c.fader[QF_S], c.fader[QF_R], c.fader[QF_DETUNE], sk[QK_VCALFO],
+                    sk[QK_LFODELAY], sk[QK_ENV]);
+        std::printf("  MOD knobs    trig %d, s&h %d, feedback %d, bend->vco %d, bend->vcf %d, bend->vca %d, vibrato %d\n",
+                    m[QM_TRIG], m[QM_SH], m[QM_FB], m[QM_BENDVCO], m[QM_BENDVCF], m[QM_BENDVCA], m[QM_VIB]);
+        std::printf("  faders       lfo rate %d, vcf<lfo %d, lpf %d, res %d, hpf %d, vco<lfo %d, portamento %d\n", sk[QK_LFORATE],
+                    sk[QK_VCFLFO], sk[QK_LPF], sk[QK_RES], c.fader[QF_HPF], sk[QK_VCOLFO], c.fader[QF_GLIDE]);
     }
     return 0;
 }

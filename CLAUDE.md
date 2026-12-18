@@ -539,8 +539,35 @@ papers) as they are.
     pulse derived from it (width depends on range), the sub through an RC
     low-pass at 482 Hz. Done: voice cards (kQEnvCard 1.00-1.35, kQCutCard
     +-0.012 octave, by voice), POLY 2 and UNISON 2 on bottom pads 4 and 5.
-    Proposed to Nuno, not done: two ADSRs, the 50/40/20/10 widths, 6-bit
-    steps, the stepped saw and the sub's RC, a LEVEL overload.
+    Proposed to Nuno, not done: two ADSRs, the 50/40/20/10 widths (done
+    2026-12-18), 6-bit steps, the stepped saw and the sub's RC, a LEVEL
+    overload.
+  - 2026-12-18 (Nuno: "look for the jupiter 4 service manual ... closer to
+    the original"): the Service Notes' OCR (`JP-4_SERVICE_NOTES_djvu.txt`)
+    read through by a fetch agent (OCR text, garbled in places; quotes in
+    the session, not re-checked by me). Facts beyond the list above: spec
+    table "PORTAMENTO (1 sec/8va.)" and adjustment sec. 3, C0 -> C4 steady
+    in "4-5 sec" (so a constant rate, about 1 s an octave: inferred; quartet
+    glided in a constant time, 0-2 s, until the same day: now the rate); "CONTROLLER: VCO over +-1 Oct., VCF
+    over +-2 Oct. (RESONANCE PITCH), VCA over +12 dB" are the bender's
+    ranges (quartet's BEND>VCO/VCF/VCA tops match), not a LEVEL overload;
+    VCO RANGE 16', 8', 4' (quartet adds 32'); TUNING +-50 cents. VCF:
+    four vari-gm OTAs, BA662 selected, from Feb 1981 an IR3109; IC17 sets
+    the Q; sec. 11-A: all modules "begin resonating simultaneously when RES
+    is raised to 7-8"; sec. 12 tunes the filter by its oscillation at RES
+    10 (A2 = 880 Hz; tracking within 10 beats a second). Envelopes: two
+    per voice, made by counting pulses (IC25 flip-flop, IC22 switch, C20);
+    calibrated (the slider setting not reported) the shortest module 5 s
+    attack, 4 s decay / release (to 1/10 of the peak), the others 0 to +40 % (quartet's
+    cards 1.00-1.35). The saw: a 555 one-shot, a divider (IC6), a
+    multiplexer (IC7) and a saw generator synchronised to the selected
+    division, its level held by switched resistors (R18-R24): the text does
+    not say it is stepped (AMSynths' stepped saw is not confirmed). Ensemble:
+    two MN3004 BBDs, trimmed so that "distortions occur at the same time and
+    symmetrically to both peaks" as LEVEL rises (the overload: symmetric,
+    in the chorus); its clock and rate not given. Sliders: 6-bit A/D, a
+    setting between two steps "jitters". Not found: curves, the VCF's slope
+    and cutoff range, the ensemble's rate and depth.
   - 2026-12-05 (Nuno: "improve the filters ... capture the character"):
     the board low-pass is `OtaCascade` (`lib/ladder_nl.h`): stage 1 an OTA
     (cubic tanh stand-in) solved together with the limited feedback (one
@@ -1167,6 +1194,69 @@ papers) as they are.
   tuning) and colony (to be rethought). raw and westcoast compiled for
   the board not yet (the patcher held the USB connection).
 
+- quartet's concert panel (2026-12-18; Nuno, preparing a concert, board
+  unplugged): (1) the ADSR (and DETUNE) on SOUND knobs 1-5, the played
+  controls on the faders: 1 LFO RATE, 2 VCF<LFO, 3 CUTOFF, 4 RESONANCE,
+  5 HPF, 6 VCO<LFO, 7 PORTA time, 8 INPUT, 9 VOLUME; buttons 7 PORTA
+  (under its fader), 8 ENV POLARITY. The values keep their storage groups
+  (knob[2][8], fader[9]); kQPanelKnob / kQPanelFader say which control
+  moves which value, pickup is per value id (QV_*), so presets, SET1 and
+  saves keep their meaning. Nuno: this layout is to become every patch's
+  common ground later (not done; launchkey_ctl.h, the README and the
+  set-up doc say so). (2) Ranges ("small changes ... produce a very big
+  difference in sound ... make tests on the ranges"): CUTOFF 20 Hz - 10
+  kHz at C4 (was 20 kHz); RESONANCE even in dB of the peak at the cutoff,
+  E = (1+k)/(4-k) exact for four poles, -12 to +24 dB over 0-119 (k up
+  to 3.70, 0.30 dB a step); the old law self-oscillated from 96 (k =
+  5.33 v/127 >= 4 iff v >= 95.25), with steps up to 14 dB of emphasis
+  just below. Later that day (Nuno chose it after the JP-4 notes):
+  120-127 the self-oscillation zone, k = 4 + (kQResMax - 4)(v - 119)/8,
+  4.17 to 5.33 (the original's RES from its onset 7-8 to 10); host, C3,
+  sources off: 119 -109 dB rms, 120 -27.2, 127 -21.4 (level rising with
+  k, the same at any cutoff); from the -80 dB floor alone, at a 130 Hz
+  cutoff, -6 dB of the final level after 1.08 s (120) / 0.18 s (127),
+  0.1 s or less at 1.2 kHz; VCF<LFO +-1.5 octaves (was 4). Measured
+  (test_ranges, one saw voice): old cutoff steps up to 1.85 dB and 0.71
+  st of centroid, new 1.66 dB / 0.64 st (7-bit MIDI bounds what a range
+  can do: only 10 % finer); resonance steps 0.87 dB / 0.89 st -> 0.18 /
+  0.25 (below self-oscillation, 0-95 old, 0-119 new). Old values convert
+  through kQOldLpf/Res/VcfLfo (nearest in octaves / dB / depth; an old
+  RES with k >= 4 the zone value nearest in k; recomputed in double by
+  the test); saves carry tag 18 (laws 2), older saves convert on load.
+  Laws 2 was redefined the same day (the zone, the widths): no laws-2
+  save existed (never uploaded). Built-ins converted; preset 7 (resonance
+  keys) is again sources off, self-oscillating (RES 123, k 4.67; 4.62 in
+  HEAD): within 0.53 dB per third octave of HEAD's render.
+  (2b) Also from the JP-4 notes (Nuno: "build the portamento and the
+  self-oscillation zone, set the pulse widths to the original"):
+  PORTAMENTO at a constant rate, kQPortaMax q_sq(v) s an octave (1 s at
+  the top, the spec's "1 sec/8va", assumed to be the top), per block,
+  never past the note, landing exactly (test_porta: n octaves in n T to a
+  block, up and down); the fader values kept (the mean pitch lag equals
+  the old one-pole's at 10.4 semitones). Pulse widths 50 (SQUARE), 40,
+  20, 10 %: NUM_QWS 9 -> 8; a laws-1 save's wave step converts through
+  kQOldWave (30 % -> 40 %, the nearer in log width; old OFF 8 -> 7). Twelve
+  mutations each fail the tests. (3) VOLUME and INPUT: 0-119 square law, unity
+  exactly at 119 (kQUnity), 120-127 gain (+18 / +12 dB, 2.26 / 1.51 dB a
+  step); kQVolumeInit 93 = the old level within 0.01 dB. (4) BYPASS on at
+  power-on with INPUT at 119, and moved after the output stage: with the
+  voices silent every 24-bit input word comes out unchanged through the
+  patch's own conversions (test_bypass, all 2^24; codec words assumed
+  left-justified 24-bit); QBypass now lands exactly on its target (it
+  stalled 4e-6 below 1). (5) Power-on bank SET1 (kQStartBank 1) once the
+  banks are loaded (start_wait; a pad, bank button or NEXT PRESET before
+  that cancels it; RESET = SET1 pad 1); its LPF/RES converted (102/31 ->
+  113/35, 86/48 -> 96/52), set1.bin regenerated. Nine mutations each fail
+  the tests. Demos: only quartet.mp3 (presets 1-5 within 0.6 dB per third
+  octave of the morning's, which were within 0.35 dB of HEAD's; preset 7
+  HEAD's sound again) and quartet_tour.mp3 changed (scene 2's RES top, old
+  99, is 120: it sings as in HEAD; scene 5's portamento); the renderer now
+  runs the output stage (identity below the knee). Sheet v5 (back to 4
+  A4 pages: page 1 had spilled onto an unnumbered page since 2026-12-11),
+  overlays, README, listening page, set-up doc. Offline board build (after
+  2b): SRAM1 24,748 B (54.9 %), CCM 6,184 B, SRAM3 7,593 B, atexit 0;
+  DSP not measured. To do: Nuno uploads quartet (Upload to SD Card and as Startup,
+  from a freshly started patcher: the axo cache) and plays the ranges.
 - groove's BPM LOCK (2026-12-16; Nuno: "have something like a bpm lock,
   so one can switch pattern preserving the bpm"; styles stay on their
   pads, his choice): Loop (ch 16 CC 118, unused until then) toggles it,

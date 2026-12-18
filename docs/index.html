@@ -173,11 +173,11 @@ footer p { margin: 0 0 8px; max-width: 60rem; }
 const P = (per, names, extra) => names.map((n, i) => [Math.round(i * per * 100) / 100, n]).concat(extra || []);
 const DATA = [
   { slot: 1, id: "quartet", voices: "4 voices", insp: "the Roland Jupiter-4 (four voices, its ensemble, S&H and assign modes), with the VCA gate switch of the Juno",
-    line: "Warm four-voice analog-style polysynth: a resonant four-pole filter, an ensemble, the audio input through its filters. The startup patch.",
+    line: "Warm four-voice analog-style polysynth: a resonant four-pole filter, an ensemble, the audio input straight out or through its filters. The startup patch.",
     demos: [{ file: "quartet", title: "Presets", note: "Each preset plays C minor 7, F minor 7 and a four-note line, with the ensemble where the preset has it.",
       ch: P(5.6, ["power-on chord", "sweep pad", "pwm strings", "unison lead", "s&h burble", "pluck bass", "resonance keys", "gate stabs"]) },
       { file: "quartet_tour", title: "Tour", note: "One take from power-on: the controls named move as a hand moves them, with the MIDI the Launchkey sends. Dry.",
-        ch: [[0, "WAVE through the waves, then SUB"], [10, "LPF, RES into self-oscillation, ENV>VCF, DECAY"], [23, "ENSEMBLE off and on, VCF<LFO, LFO RATE"], [34, "S&H: TRIG RATE, S&H DEPTH"], [45, "UNISON 1, DETUNE, PORTA"], [55, "UNISON 2: a line in fifths"], [62, "stabs on VCA GATE, ENV flipped, HPF up"]] }] },
+        ch: [[0, "WAVE through the waves, then SUB"], [10, "CUTOFF, RES to its top, ENV>VCF, DECAY"], [23, "ENSEMBLE off and on, VCF<LFO, LFO RATE"], [34, "S&H: TRIG RATE, S&H DEPTH"], [45, "UNISON 1, DETUNE, PORTA"], [55, "UNISON 2: a line in fifths"], [62, "stabs on VCA GATE, ENV flipped, HPF up"]] }] },
   { slot: 2, id: "raw", voices: "mono", insp: "the Korg MS-20: its two screaming filters, after T. E. Stinchcombe's study of the MS-10/MS-20 circuits",
     line: "Two-oscillator monosynth with a high-pass and a low-pass that scream at high resonance; filters the audio input.",
     demos: [{ file: "raw", title: "Presets", note: "Each preset plays eight overlapping keys and a held one.",

@@ -206,7 +206,8 @@ int main(int argc, char **argv) {
         Rig r;
         r.P.res = 0.45f; r.P.lp_oct = oct_for(700); r.P.env_vcf = 2.5f; r.P.kybd = 0.7f;
         r.P.a = 0.01f; r.P.d = 0.4f; r.P.s = 0.6f; r.P.r = 0.3f;
-        r.P.glide = 0.12f; r.P.vco_lfo = 0.25f; r.P.lfo_hz = 5.5f; r.P.lfo_delay = 0.6f;
+        r.P.glide_spo = 0.18f;  // s an octave: the mean lag of the old 0.12 s (99 %) at 3.5 semitones
+        r.P.vco_lfo = 0.25f; r.P.lfo_hz = 5.5f; r.P.lfo_delay = 0.6f;
         const float det[] = {-0.09f, -0.03f, 0.03f, 0.09f};
         for (int i = 0; i < 4; i++) r.v[i].detune = det[i];
         const int mel[] = {60, 63, 67, 70, 72, 70, 67, 65};

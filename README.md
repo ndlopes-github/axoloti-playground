@@ -56,7 +56,7 @@ Pads 1–8 are the top row of the PATCH pads, 9–16 the bottom row, in four gro
 | Pad | Instrument | Voices | Listen |
 |:-:|---|:-:|---|
 | | **Analog emulations** | | |
-| **1** | **quartet**: four-voice analog-style polysynth; filters the audio input; the startup patch<br><sub>Inspired by the Roland Jupiter-4 (four voices, its ensemble, S&H and assign modes), with the VCA gate switch of the Juno</sub> | 4 | [▶](https://ndlopes-github.github.io/axoloti-playground/#quartet) [presets](docs/audio/quartet.mp3) · [tour](docs/audio/quartet_tour.mp3) |
+| **1** | **quartet**: four-voice analog-style polysynth; the audio input straight out or through its filters; the startup patch<br><sub>Inspired by the Roland Jupiter-4 (four voices, its ensemble, S&H and assign modes), with the VCA gate switch of the Juno</sub> | 4 | [▶](https://ndlopes-github.github.io/axoloti-playground/#quartet) [presets](docs/audio/quartet.mp3) · [tour](docs/audio/quartet_tour.mp3) |
 | **2** | **raw**: two-oscillator monosynth with a high-pass and a low-pass that scream; filters the audio input<br><sub>Inspired by the Korg MS-20: its two filters, after T. E. Stinchcombe's study of the MS-10/MS-20 circuits</sub> | mono | [▶](https://ndlopes-github.github.io/axoloti-playground/#raw) [presets](docs/audio/raw.mp3) · [tour](docs/audio/raw_tour.mp3) |
 | **3** | **duo**: duophonic two-oscillator synth, sync, a ring modulator, sample and hold, a filter in two types<br><sub>Inspired by the ARP Odyssey: its duophonic keyboard, sync, ring modulator, S/H and both filter revisions, after Paul Till's notes on them</sub> | 2 | [▶](https://ndlopes-github.github.io/axoloti-playground/#duo) [presets](docs/audio/duo.mp3) · [tour](docs/audio/duo_tour.mp3) |
 | **4** | **strings**: divide-down string ensemble, every key sounds, four sections as drawbars, a three-phase ensemble<br><sub>Inspired by the divide-down string ensembles of the 1970s as a family (the Solina, the Korg Delta and their kin), not one machine</sub> | 12 keys | [▶](https://ndlopes-github.github.io/axoloti-playground/#strings) [presets](docs/audio/strings.mp3) · [tour](docs/audio/strings_tour.mp3) |
@@ -233,8 +233,8 @@ nearest one stands in (see its cheat sheet).
 | SOUND knobs 1–2, 7–8 | LFO rate and depth; cutoff and resonance |
 | FX knobs 1–6 | glide, delay time, feedback, mix, reverb, reverb time |
 | Faders 1–4 | the amplitude envelope: attack, decay, sustain, release |
-| Fader 6 | INPUT, the board's audio input through the filters (raw, quartet; on quartet half is full, above half gain to +12 dB, and bottom pad 1 sends it straight out) |
-| Fader 9 | volume (on quartet half is full; above half it drives the output into a soft overload, up to +18 dB) |
+| Fader 6 | INPUT, the board's audio input through the filters (raw; quartet's is fader 8) |
+| Fader 9 | volume |
 | Fader buttons | 3 LFO wave, 5 glide, 6 key track, 7 velocity, 8 the effect on/off, 9 (Arm/Select) next preset. Every press acts; the light only alternates. |
 | Track ◀ ▶ | the instrument's main selector (shape, source, algorithm, tuning, wave, range) |
 | Capture MIDI, Click, Undo | dice (random sound), tap tempo, back to preset 1 |
@@ -245,8 +245,12 @@ nearest one stands in (see its cheat sheet).
 
 The exceptions: groove is a looper (its transport runs the loop); aeolian's
 faders and buttons are its eight strings; westcoast plays its timbre on the
-faders; dexed's controls edit the FM voice; quartet's portamento switch sits
-under its time fader (button 8; the Ensemble on 5).
+faders; dexed's controls edit the FM voice. quartet has the next layout,
+meant to become everyone's (2026-12-18): the played controls on the faders
+(1 LFO rate, 2 LFO depth on the cutoff, 3 cutoff, 4 resonance, 5 HPF,
+6 vibrato depth, 7 portamento time, 8 INPUT, 9 volume), the envelope and
+detune on SOUND knobs 1–5, the portamento switch under its time (button 7),
+INPUT and volume level up to 119 (unity) and gain from 120 to 127.
 
 **Pickup.** After a preset or page change, a knob or fader keeps the stored
 value until you move it past that value; then it follows. Nothing jumps.
@@ -317,16 +321,24 @@ Each instrument has a full map on its cheat-sheet pages. Presets marked
 > **Inspired by** the Roland Jupiter-4 (four voices, its ensemble, S&H and assign modes), with the VCA gate switch of the Juno. Not a replica.
 
 `patches/quartet/quartet_v1.axp`, the startup patch. A four-voice
-analog-style polysynth: a VCO (triangle at power-on, square, pulse in four widths,
-PWM, saw), a sub-oscillator in four levels, noise and the audio input (the
+analog-style polysynth: a VCO (triangle at power-on, square, pulses of 40, 20
+and 10 % as the original's, PWM, saw), a sub-oscillator in four levels, noise and the audio input (the
 INPUT fader: each held key filters the input through its voice), a 1-pole
-high-pass and a 4-pole low-pass (it self-oscillates from RESONANCE 3/4, as the
-service notes calibrate it, on its cutoff). An OTA first stage that slews loud
-edges is in the code but off: four voices with it took 90.5-93.5 % DSP.
+high-pass and a 4-pole low-pass. The original's resonance self-oscillates
+from 7-8 of 10 (its service notes); here the RESONANCE fader is an even
+rise of the peak at the cutoff to +24 dB at 119, and its top steps,
+120-127, are the original's from that onset to the top: the filter sings
+on its own. CUTOFF ends at 10 kHz (2026-12-18: the controls were too touchy
+to play). An OTA first
+stage that slews loud edges is in the code but off: four voices with it took
+90.5-93.5 % DSP. At power-on the audio input goes straight out, unchanged
+(INPUT BYPASS, bottom pad 1), so the board works as a mixer for an external
+instrument, and the presets are the card's bank SET1.
 One ADSR per voice drives the cutoff (either polarity) and the VCA, or the
 VCA follows the gate. One LFO with a delay, a sample-and-hold on the cutoff,
 the Ensemble (a stereo chorus), POLY or UNISON (a solo, all four voices on the
-last key; UNISON 2 in fifths), portamento. No arpeggiator
+last key; UNISON 2 in fifths), portamento at a steady rate as the
+original's (up to 1 s an octave). No arpeggiator
 (the Launchkey has one) and no delay or reverb (an external pedal). Presets
 2–8 not tuned by ear.
 
@@ -334,7 +346,7 @@ Listen (host render): [`docs/audio/quartet.mp3`](docs/audio/quartet.mp3) (0:45):
 presets, each C minor 7, F minor 7 and a four-note line, with the Ensemble
 where the preset has it.
 
-Tour (host render): [`docs/audio/quartet_tour.mp3`](docs/audio/quartet_tour.mp3) (1:12): 0:00 WAVE stepped through triangle, square, pulse, PWM and saw, then SUB; 0:10 LPF, RES into self-oscillation, ENV>VCF and DECAY on a bass line; 0:23 ENSEMBLE off, then on, with VCF<LFO and LFO RATE; 0:34 S&H: TRIG RATE slower and faster, S&H DEPTH deeper, then S&H off; 0:45 UNISON 1 with DETUNE wider and PORTA longer; 0:55 UNISON 2: a line in fifths, returning to a held C; 1:02 stabs on VCA GATE, ENV polarity flipped, VCA GATE off, HPF up.
+Tour (host render): [`docs/audio/quartet_tour.mp3`](docs/audio/quartet_tour.mp3) (1:12): 0:00 WAVE stepped through triangle, square, pulse, PWM and saw, then SUB; 0:10 CUTOFF, RES to its top, ENV>VCF and DECAY on a bass line; 0:23 ENSEMBLE off, then on, with VCF<LFO and LFO RATE; 0:34 S&H: TRIG RATE slower and faster, S&H DEPTH deeper, then S&H off; 0:45 UNISON 1 with DETUNE wider and PORTA longer; 0:55 UNISON 2: a line in fifths, returning to a held C; 1:02 stabs on VCA GATE, ENV polarity flipped, VCA GATE off, HPF up.
 
 ### 2 raw
 

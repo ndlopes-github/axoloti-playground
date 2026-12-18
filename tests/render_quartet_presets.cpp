@@ -1,8 +1,9 @@
 // Host renderer for the quartet patch as it plays: every preset in turn
 // through the same controller, voices, modulators and Ensemble as the board
 // (lib/quartet_ctl.h, lib/quartet_voice.h; the code of
-// objects/quartet_voices.axo), the audio input silent, no delay or reverb
-// (quartet has none). One stereo WAV:
+// objects/quartet_voices.axo, the output stage included), the audio input
+// silent, no delay or reverb (quartet has none); bank 0 (the built-ins: the
+// host has no card, so the board's power-on bank SET1 never loads here). One stereo WAV:
 //   make render_quartet_presets && ./tests/render_quartet_presets out.wav
 // The phrase per preset: C minor 7 for 1.6 s, F minor 7 for 1.6 s, then
 // G4 B flat4 C5 E flat5, 0.3 s each; 1.2 s of tail. Printed per preset:
@@ -66,6 +67,10 @@ struct Scene { double t; const char *name; };
 
 static void write_wav2(const char *path, const std::vector<float> &l, const std::vector<float> &r);
 
+// The volume fader's value for a level the tour set before 2026-12-18:
+// unity moved from 64 to kQUnity, with the square law below it.
+static int V(int old) { return (int)std::lround((double)kQUnity * old / 64.0); }
+
 // The tour (72 s). Chords: Cm7, Abmaj7, Fm7, G7sus4 voiced for four voices.
 static int tour(const char *path) {
     const std::vector<int> c0 = {48, 55, 58, 63}, c1 = {44, 55, 60, 63}, c2 = {41, 56, 60, 63},
@@ -75,24 +80,28 @@ static int tour(const char *path) {
     std::vector<Scene> scenes;
     double T = 0.0;
     // 1. WAVE and SUB: the power-on sound (preset 1), one chord per wave:
-    // triangle, square, pulse 3 (20 %), PWM, saw, saw + SUB at MID.
+    // triangle, square, pulse 2 (20 %), PWM, saw, saw + SUB at MID.
     scenes.push_back({T, "WAVE: triangle, square, pulse, PWM, saw; SUB"});
     for (int k = 0; k < 6; k++) {
         const double t = T + 1.5 * k;
         if (k == 1 || k == 4) S.button(t - 0.15, 1);
-        if (k == 2) for (int i = 0; i < 3; i++) S.button(t - 0.3 + 0.08 * i, 1);
+        if (k == 2) for (int i = 0; i < 2; i++) S.button(t - 0.22 + 0.08 * i, 1);
         if (k == 3) for (int i = 0; i < 2; i++) S.button(t - 0.25 + 0.08 * i, 1);
         if (k == 5) for (int i = 0; i < 2; i++) S.button(t - 0.25 + 0.08 * i, 2);
         S.chord(t, prog[k % 4], 1.2);
     }
     // 2. LPF, RES and ENV>VCF on a bass line: pluck bass (preset 6), 120 BPM
-    // in eighths; LPF closes, opens with RES past self-oscillation, then
-    // ENV>VCF less and more, DECAY longer. Volume (fader 9) moves between
-    // scenes to match the sounds' levels, as a player would, below half
-    // travel (half is full; above it the output stage overdrives, 2026-12-11).
+    // in eighths; LPF closes, opens with RES to its top, then ENV>VCF less
+    // and more, DECAY longer. Volume (fader 9) moves between scenes to match
+    // the sounds' levels, as a player would, up to unity (kQUnity; above it
+    // the output stage overdrives). The panel and laws are 2026-12-18's
+    // (LPF, RES on faders 3, 4; ENV>VCF, DECAY on SOUND knobs 8, 2); the
+    // values the moves had before are converted (kQOld*, V), so they sound
+    // as before (the move's top, old 99, k 4.16, is the zone's first step, 120,
+    // k 4.17: it sings again).
     T = 10.0;
     S.pad(T - 0.3, 49);
-    S.fader_to(T - 0.6, T - 0.35, 9, 50, 64);  // volume: the plucks up to the chords' level
+    S.fader_to(T - 0.6, T - 0.35, 9, V(50), V(64));  // volume: the plucks up to the chords' level
     scenes.push_back({T, "LPF, RES, ENV>VCF, DECAY: pluck bass"});
     {
         static const int A[8] = {48, 48, 60, 48, 51, 48, 46, 48}, B[8] = {44, 44, 56, 44, 46, 46, 58, 46},
@@ -100,32 +109,32 @@ static int tour(const char *path) {
         const int *bars[6] = {A, B, A, C, A, B};
         for (int b = 0; b < 6; b++)
             for (int i = 0; i < 8; i++) S.note(T + 2.0 * b + 0.25 * i, bars[b][i], 0.18);
-        S.knob_to(T + 0.2, T + 4.0, 27, 45, 22);   // LPF
-        S.knob_to(T + 0.2, T + 4.0, 28, 66, 88);   // RES
-        S.knob_to(T + 4.0, T + 8.0, 27, 45, 70);
-        S.knob_to(T + 4.0, T + 7.0, 28, 66, 99);   // past 96: it sings
-        S.knob_to(T + 8.0, T + 10.0, 26, 90, 40);  // ENV>VCF
-        S.knob_to(T + 10.0, T + 12.0, 26, 90, 115);
-        S.knob_to(T + 8.0, T + 12.0, 27, 45, 50);
-        S.knob_to(T + 8.0, T + 11.0, 28, 66, 80);
-        S.fader_to(T + 8.0, T + 10.0, 2, 56, 84);   // DECAY longer
+        S.fader_to(T + 0.2, T + 4.0, 3, kQOldLpf[45], kQOldLpf[22]);  // LPF
+        S.fader_to(T + 0.2, T + 4.0, 4, kQOldRes[66], kQOldRes[88]);  // RES
+        S.fader_to(T + 4.0, T + 8.0, 3, kQOldLpf[45], kQOldLpf[70]);
+        S.fader_to(T + 4.0, T + 7.0, 4, kQOldRes[66], kQOldRes[99]);  // to the top
+        S.knob_to(T + 8.0, T + 10.0, 28, 90, 40);  // ENV>VCF
+        S.knob_to(T + 10.0, T + 12.0, 28, 90, 115);
+        S.fader_to(T + 8.0, T + 12.0, 3, kQOldLpf[45], kQOldLpf[50]);
+        S.fader_to(T + 8.0, T + 11.0, 4, kQOldRes[66], kQOldRes[80]);
+        S.knob_to(T + 8.0, T + 10.0, 22, 56, 84);  // DECAY longer
     }
     // 3. ENSEMBLE, VCF<LFO, LFO RATE: pwm strings (preset 3), ENSEMBLE off for
     // two chords, on for two; the LFO comes in on the cutoff and speeds up.
     T = 23.0;
     S.pad(T - 0.4, 42);
     S.button(T - 0.25, 5);  // ENSEMBLE off
-    S.fader_to(T - 0.7, T - 0.5, 9, 50, 43);  // volume
+    S.fader_to(T - 0.7, T - 0.5, 9, V(50), V(43));  // volume
     scenes.push_back({T, "ENSEMBLE off, then on; VCF<LFO, LFO RATE: pwm strings"});
     for (int k = 0; k < 4; k++) S.chord(T + 2.5 * k, prog[k], 2.2, 100);
     S.button(T + 4.9, 5);   // ENSEMBLE on
-    S.knob_to(T + 5.0, T + 9.0, 22, 0, 70);   // VCF<LFO
-    S.knob_to(T + 5.0, T + 9.0, 21, 37, 55);  // LFO RATE
+    S.fader_to(T + 5.0, T + 9.0, 2, 0, kQOldVcfLfo[70]);  // VCF<LFO
+    S.fader_to(T + 5.0, T + 9.0, 1, 37, 55);              // LFO RATE
     // 4. S&H: s&h burble (preset 5); TRIG RATE slower, then faster, S&H
     // DEPTH deeper (MOD page); the last chord with S&H off (bottom pad 8).
     T = 34.0;
     S.pad(T - 0.3, 48);
-    S.fader_to(T - 0.6, T - 0.4, 9, 50, 50);  // volume
+    S.fader_to(T - 0.6, T - 0.4, 9, V(50), V(50));  // volume
     scenes.push_back({T, "S&H: TRIG RATE, S&H DEPTH, S&H off: s&h burble"});
     for (int k = 0; k < 4; k++) S.chord(T + 2.5 * k, prog[k], 2.2, 100);
     S.knob_to(T + 0.5, T + 3.0, 41, 82, 40);   // TRIG RATE
@@ -136,7 +145,7 @@ static int tour(const char *path) {
     // DETUNE wider, then a longer PORTA for the last four notes.
     T = 45.0;
     S.pad(T - 0.3, 43);
-    S.fader_to(T - 0.6, T - 0.4, 9, 50, 64);  // volume
+    S.fader_to(T - 0.6, T - 0.4, 9, V(50), V(64));  // volume
     scenes.push_back({T, "UNISON 1: DETUNE wider, PORTA longer: unison lead"});
     {
         struct N { double b, d; int n; };
@@ -144,15 +153,15 @@ static int tour(const char *path) {
                                  {5, .5, 70}, {5.5, .5, 67}, {6, 1, 68},    {7, .5, 67},  {7.5, .5, 65}, {8, 2, 67},
                                  {10, 1, 72}, {11, 1, 79},  {12, 1, 75},   {13, 2, 72}};
         for (const N &x : line) S.note(T + 0.6 * x.b, x.n, 0.6 * x.d);
-        S.fader_to(T + 0.3, T + 5.0, 7, 60, 120);  // DETUNE
-        S.fader_to(T + 5.2, T + 5.9, 8, 40, 90);   // PORTA time
+        S.knob_to(T + 0.3, T + 5.0, 25, 60, 120);  // DETUNE (SOUND knob 5)
+        S.fader_to(T + 5.2, T + 5.9, 7, 40, 90);   // PORTA time
     }
     // 6. UNISON 2 (bottom pad 5; 2026-12-14: two voices on the key, two a
     // fifth up): a line at 100 BPM, PORTA back to short; under its last
     // notes C stays held, and the line returns to it without a new attack.
     T = 55.0;
     S.pad(T - 0.35, 44);
-    S.fader_to(T - 0.5, T - 0.1, 8, 40, 40);  // PORTA time back down
+    S.fader_to(T - 0.5, T - 0.1, 7, 40, 40);  // PORTA time back down
     scenes.push_back({T, "UNISON 2: a line in fifths"});
     {
         struct N { double b, d; int n; };
@@ -171,7 +180,7 @@ static int tour(const char *path) {
         static const int hits[] = {0, 3, 6, 8, 11, 14, 16, 19, 22, 24, 26, 28};
         for (int bar = 0; bar < 4; bar += 2)
             for (int h : hits) S.chord(T + 32 * s16 * (bar / 2) + s16 * h, h < 16 ? (bar ? c2 : c0) : (bar ? c3 : c1), 0.1);
-        S.button(T + 32 * s16 - 0.05, 7);       // ENV polarity
+        S.button(T + 32 * s16 - 0.05, 8);       // ENV polarity
         S.transport(T + 48 * s16 - 0.05, 116);  // Stop: VCA GATE off
         S.fader_to(T + 32 * s16, T + 64 * s16, 5, 0, 62);  // HPF
     }
@@ -207,6 +216,7 @@ static int tour(const char *path) {
             qv[i].render(B.P, qm, ext, buf);
         }
         ens.process(B.ensemble, buf, bl, br);
+        q_out_stage(bl, br, kBlock);  // as objects/quartet_voices.axo (the identity below the knee)
         for (int i = 0; i < kBlock; i++)
             for (float *x : {&bl[i], &br[i]}) {
                 if (!std::isfinite(*x)) { nan++; *x = 0.0f; }
@@ -293,6 +303,7 @@ int main(int argc, char **argv) {
                 qv[i].render(B.P, qm, ext, buf);
             }
             ens.process(B.ensemble, buf, bl, br);
+        q_out_stage(bl, br, kBlock);  // as objects/quartet_voices.axo (the identity below the knee)
             for (int i = 0; i < kBlock; i++) { L.push_back(clampf(bl[i], -1.0f, 1.0f)); R.push_back(clampf(br[i], -1.0f, 1.0f)); }
         }
         double s2 = 0;

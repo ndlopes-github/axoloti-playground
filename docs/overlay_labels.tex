@@ -28,14 +28,14 @@
 \def\Pname{quartet}
 \def\Ppots{KNOBS by pot mode (Shift + top pad 5, 6, 7): \quad black = SOUND (pot 1) \quad \GR{green = MOD (pot 2, 3)}}
 \def\Pknobs{%
-  {\textcolor{lfoc}{LFO RATE}\\\GR{TRIG RATE}}, {\textcolor{lfoc}{VCF<LFO}\\\GR{S\&H DEPTH}}, {VCO<LFO\\\GR{FEEDBACK}}, {VCA<LFO\\\textcolor{freec}{--}},
-  {LFO DELAY\\\GR{BEND>VCO}}, {\textcolor{fltc}{ENV>VCF}\\\GR{BEND>VCF}}, {\textcolor{fltc}{LPF CUTOFF}\\\GR{BEND>VCA}}, {\textcolor{fltc}{RESONANCE}\\\GR{VIBRATO}}}
-\def\Ptop{{\sm{1}\\power-on chord}, {\sm{2}\\sweep pad}, {\sm{3}\\pwm strings}, {\sm{4}\\unison lead}, {\sm{5}\\s\&h burble},
-  {\sm{6}\\pluck bass}, {\sm{7}\\resonance keys}, {\sm{8}\\gate stabs}}
+  {\textcolor{ampc}{ATTACK}\\\GR{TRIG RATE}}, {\textcolor{ampc}{DECAY}\\\GR{S\&H DEPTH}}, {\textcolor{ampc}{SUSTAIN}\\\GR{FEEDBACK}}, {\textcolor{ampc}{RELEASE}\\\textcolor{freec}{--}},
+  {DETUNE\\\GR{BEND>VCO}}, {VCA<LFO\\\GR{BEND>VCF}}, {LFO DELAY\\\GR{BEND>VCA}}, {\textcolor{fltc}{ENV>VCF}\\\GR{VIBRATO}}}
+\def\Ptop{{\sm{1}\\unison thin}, {\sm{2}\\poly saw}, {\sm{3}\\unison 3}, {\sm{4}\\unison 4}, {\sm{5}\\unison sq LFO},
+  {\sm{6}\\unison 6}, {\sm{7}\\resonance keys}, {\sm{8}\\gate stabs}}
 \def\Pbottom{%
-  {BYPASS\\\sm{input out}}, {FEEDBACK\\\sm{on / off}}, {\textcolor{freec}{--}}, {POLY 2\\\sm{from A}}, {UNISON 2\\\sm{key + fifth}},
+  {BYPASS\\\sm{on at power-on}}, {FEEDBACK\\\sm{on / off}}, {\textcolor{freec}{--}}, {POLY 2\\\sm{from A}}, {UNISON 2\\\sm{key + fifth}},
   {POLY 1\\\sm{4 voices}}, {UNISON 1\\\sm{4 on last key}}, {\textcolor{fltc}{S\&H}\\\sm{on / off}}}
-\def\Ptopcap{presets}
+\def\Ptopcap{presets (SET1, the power-on bank)}
 \def\Pbotcap{input BYPASS, FEEDBACK, voice mode, the S\&H switch}
 \def\Ppatchrow{patches 9--16}
 \def\Pupper{BANK \(-\)\\\sm{same pad}}
@@ -44,12 +44,12 @@
 \def\Pbend{bend}
 \def\Pmodw{vibrato}
 \def\Pfaders{%
-  \textcolor{ampc}{ATK}, \textcolor{ampc}{DEC}, \textcolor{ampc}{SUS}, \textcolor{ampc}{REL},
-  \textcolor{fltc}{HPF}, INPUT, DETUNE, PORTA, VOL}
-\def\Pfadercap{\textcolor{ampc}{ADSR (cutoff and VCA)}; \textcolor{fltc}{HPF}; INPUT: the audio input, through the filters; PORTA: time; volume}
+  \textcolor{lfoc}{LFO RATE}, \textcolor{lfoc}{VCF<LFO}, \textcolor{fltc}{CUTOFF}, \textcolor{fltc}{RES},
+  \textcolor{fltc}{HPF}, VCO<LFO, PORTA, INPUT, VOL}
+\def\Pfadercap{\textcolor{lfoc}{LFO}; \textcolor{fltc}{the low-pass}; \textcolor{fltc}{HPF}; PORTA: time; INPUT, volume: unity at 119, gain above}
 \def\Pbuttons{%
   {WAVE\\\sm{tri, sq, pulse\,1--4,}\\\sm{PWM, saw, off}}, {SUB\\\sm{off/low/mid/high}}, {\textcolor{lfoc}{LFO}\\\sm{wave}}, {NOISE},
-  {\FX{ENSEMBLE}}, {\textcolor{fltc}{KYBD}\\\sm{follow}}, {\textcolor{fltc}{ENV}\\\sm{polarity}}, {PORTA\\\sm{on/off}}, {NEXT\\\sm{preset}}}
+  {\FX{ENSEMBLE}}, {\textcolor{fltc}{KYBD}\\\sm{follow}}, {PORTA\\\sm{on/off}}, {\textcolor{fltc}{ENV}\\\sm{polarity}}, {NEXT\\\sm{preset}}}
 \def\Ptransport{{\free}{\free}{\GR{TAP S\&H}}{RESET}{HOLD}{VCA GATE}{\free}{\free}}
 \def\Ppotkey{SOUND \sm{(pot 1)}\\\GR{MOD \sm{(pot 2, 3)}}}
 }

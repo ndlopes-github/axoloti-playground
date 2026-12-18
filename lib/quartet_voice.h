@@ -214,20 +214,20 @@ static const float kQSubLevels[4] = {0.0f, 0.2f, kQLvlSub, 0.6f};  // OFF, LOW, 
 // twice the oscillator's level, so a quiet source can still drive the
 // filter; each voice filters its own copy, so four held keys sum four.
 const float kQLvlInputMax = 1.0f;
-// Above half travel the INPUT fader is gain, up to kQInGainMax (+12 dB) at
-// the top (Nuno, 2026-12-11: "from half to top it could work as gain for
-// input"); half is the old full level, kQLvlInputMax.
+// Above unity (INPUT at 120-127; 2026-12-11 above half travel, 2026-12-18
+// Nuno: "gain only at 120-127") the INPUT fader is gain, up to kQInGainMax
+// (+12 dB) at the top; unity (119) is kQLvlInputMax.
 const float kQInGainMax = 4.0f;
-// Above half travel the VOLUME fader drives the output stage, up to
-// kQDriveMax (+18 dB) over the old full level (Nuno, 2026-12-11, after the
+// Above unity (VOLUME at 120-127) the VOLUME fader drives the output stage,
+// up to kQDriveMax (+18 dB) over unity (Nuno, 2026-12-11, after the
 // Jupiter-4's "VCA Out Level with an Overload Indicator"; no indicator here,
 // he asked for none). +18 dB takes a chord that peaks at the knee (below)
 // to 5.6 times the knee: deep in the clipping region.
 const float kQDriveMax = 8.0f;
-// The output stage (QOutStage): linear up to kQOutKnee, then a soft knee to
-// the ceiling kQOutCeil, the codec's full scale, so the output never clips
+// The output stage (q_out_stage): linear up to kQOutKnee, then a soft knee to
+// the ceiling kQOutCeil, the codec's full scale, so the voices never clip
 // hard. 0.7 (-3.1 dB): the built-in presets' four-note chords at VOLUME
-// half peak below it (tests/test_quartet.cpp test_drive), so up to half
+// unity peak below it (tests/test_quartet.cpp test_drive), so up to unity
 // the stage leaves what they play alone.
 const float kQOutKnee = 0.7f, kQOutCeil = 1.0f;
 // FEEDBACK (QuartetVoice): each voice's output after its VCA envelope (not
@@ -281,7 +281,7 @@ struct QuartetParams {
     float sh_vcf;        // octaves at S&H +-1
     float a, d, s, r;    // ADSR: s, s, level, s
     bool vca_gate;       // VCA follows the gate, not the ADSR
-    float glide;         // s for 99 % of an interval, 0 = off
+    float glide_spo;     // portamento, s an octave (a constant rate), 0 = off
     float bend_st;       // pitch wheel: semitones
     float bend_oct;      // pitch wheel: octaves on the low-pass
     float bend_db;       // pitch wheel: dB on the VCA
@@ -866,11 +866,19 @@ struct QuartetVoice {
         if (!gate && env_gate && stage != IDLE) stage = RELEASE;
         env_gate = gate;
 
-        // glide and drift, per block
+        // glide and drift, per block. The glide moves at a constant rate,
+        // 12 / glide_spo semitones a second (the JP-4's portamento: "1
+        // sec/8va" in its spec table, C0 to C4 steady in 4-5 s in its
+        // Service Notes, sec. 3), so an interval of n octaves takes n
+        // glide_spo seconds; the sample loop interpolates pitch0 -> pitch,
+        // so the pitch is linear in time and lands on the note exactly.
         const float target = (float)note;
-        if (!primed || P.glide <= 0.0f) { pitch = target; primed = true; }
+        if (!primed || P.glide_spo <= 0.0f) { pitch = target; primed = true; }
         const float pitch0 = pitch;
-        if (P.glide > 0.0f) pitch += one_pole_coef(P.glide, kControlRate, kLog2_100) * (target - pitch);
+        if (P.glide_spo > 0.0f) {
+            const float step = 12.0f / (P.glide_spo * kControlRate), d = target - pitch;
+            pitch = d > step ? pitch + step : d < -step ? pitch - step : target;
+        }
         if (drift_n == 0) {
             drift_target = drift_rng.uni() * (kQDriftCents * 0.01f);
             drift_n = (uint32_t)(kControlRate * 1.5f);
@@ -992,30 +1000,44 @@ struct QuartetVoice {
 // added to the output at a gain that follows its target in 3 ms, as the
 // sustain level does (kQSusSlew, per sample): neither the switch nor the
 // INPUT fader steps the output; with a full-scale input no sample moves more
-// than kQSusSlew (0.7 %) of full scale because of the gain.
+// than kQSusSlew (0.7 %) of full scale because of the gain. Within 2e-5 of
+// its target (-94 dB) the gain lands on it exactly, so at unity (INPUT at
+// kQUnity) each input sample is added exactly as it came (2026-12-18: the
+// geometric approach alone stalled about 4e-6 below 1, a float rounding).
+// It comes after the output stage (objects/quartet_voices.axo): the input is
+// never shaped by it.
 struct QBypass {
     float g;  // the gain now
     void init() { g = 0.0f; }
     // target: the bus's bypass_gain (0 = off); in*: the input in units of the
     // codec's full scale (+-1).
     void add(float target, const float *inl, const float *inr, float *outl, float *outr, int n) {
-        if (g == 0.0f && target == 0.0f) return;
+        if (g == target) {  // settled: the gain is exact (0: nothing to add)
+            if (g == 0.0f) return;
+            for (int i = 0; i < n; i++) {
+                outl[i] += g * inl[i];
+                outr[i] += g * inr[i];
+            }
+            return;
+        }
         float x = g;
         for (int i = 0; i < n; i++) {
             x += (target - x) * kQSusSlew;
             outl[i] += x * inl[i];
             outr[i] += x * inr[i];
         }
-        g = (target == 0.0f && x < 1e-6f) ? 0.0f : x;  // off: settles to exactly 0 (below -120 dB), then costs nothing
+        const float d = target - x;
+        g = (d < 2e-5f && d > -2e-5f) ? target : x;  // a last step of at most 2e-5: below -94 dB
     }
 };
 
-// The output stage, after the Ensemble and the bypass, per channel: the
-// soft knee kQOutKnee -> kQOutCeil (q_knee), so whatever VOLUME (above half:
-// drive) and INPUT (above half: gain) push into it, the output stays within
-// the codec's full scale and never clips hard. The Ensemble can raise a peak
-// 1.4 times (QEnsemble), so the stage comes after it. Below the knee it
-// passes every sample unchanged; it returns whether one went over.
+// The output stage, after the Ensemble, per channel: the soft knee
+// kQOutKnee -> kQOutCeil (q_knee), so whatever VOLUME (above unity: drive)
+// pushes into it, the voices stay within the codec's full scale and never
+// clip hard. The Ensemble can raise a peak 1.4 times (QEnsemble), so the
+// stage comes after it; the bypassed input is added after the stage (since
+// 2026-12-18). Below the knee it passes every sample unchanged; it returns
+// whether one went over.
 inline bool q_out_stage(float *l, float *r, int n) {
     const float W = kQOutCeil - kQOutKnee, iW = 1.0f / (kQOutCeil - kQOutKnee);
     bool over = false;

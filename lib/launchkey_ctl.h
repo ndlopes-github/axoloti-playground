@@ -26,6 +26,11 @@
 //   Loop: cycling mod envelope. Pads: top presets, bottom performance.
 //   Device Lock + a top pad: the panel saved as that preset (on the SD card);
 //   Device Select + a top pad: its built-in back.
+// The next common ground (Nuno, 2026-12-18: to be carried to the other
+// patches later) is quartet's panel, lib/quartet_ctl.h: the played controls
+// on faders 1-4 (LFO rate, LFO depth on the cutoff, cutoff, resonance), the
+// envelope on SOUND knobs 1-4, INPUT and volume on faders 8-9 with unity at
+// 119 and gain from 120 to 127.
 //
 // The result goes on a control bus (freak::bus()) read by the voices and the
 // effects. Header-only, C++11, no allocation; every type is a POD.

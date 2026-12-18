@@ -79,7 +79,7 @@ What a control means, as far as the patch has it.
 | Pot mode 1, knobs 7-8 | filter cutoff, resonance |
 | Pot mode 3, knobs 1-6 | glide, delay time, delay feedback, delay mix, reverb, reverb time |
 | Faders 1-4 | the amplitude envelope: attack, decay, sustain, release |
-| Fader 6 (quartet, raw) | INPUT: the board's audio input through the filters (not part of a preset) |
+| Fader 6 (raw; quartet fader 8) | INPUT: the board's audio input through the filters (not part of a preset) |
 | Fader 9 | volume |
 | Fader buttons 3, 5, 6, 7, 8, 9 | LFO wave, glide / portamento / legato, key track, velocity, the effect on/off, next preset |
 | Track < > | the patch's main selector (shape, source, engine, tuning, wave, range) |
@@ -100,7 +100,7 @@ Per patch (pot mode 1 = SOUND knobs 1-8; "same" = the common ground):
 | dexed | LFO rate, LFO depth, brightness, feedback, detune, velocity, cutoff, resonance (they edit the FM voice) | FX | FX (as freak) | carriers' A D S R, modulators' A D S R (centre = the preset) | -, -, LFO wave, -, glide, -, velocity, delay, next preset |
 | aeolian | gust rate, gusts, wind, coupling, air, body, bright, ring | FX | FX (as freak) | string diameters | strings on/off, next preset |
 | raw | MG rate, LPF<MG, VCO2 pitch, VCO2 level, HPF cutoff, HPF peak, LPF cutoff, LPF peak | MOD: MG shape, pitch<MG, VCO1 level, PW, HPF<MG, HPF<EG2, pitch<EG1, LPF<EG2 | FX: glide, delay time, fb, mix, reverb, time, drive, noise | EG2 A D S R, EG2 hold, INPUT, EG1 attack, release | VCO1 scale, VCO2 wave, MG S&H, VCO2 scale, legato, key track, velocity, delay, next preset |
-| quartet | LFO rate, VCF<LFO, VCO<LFO, VCA<LFO, LFO delay, env > VCF, LPF cutoff, resonance | MOD: trig rate, S&H depth, -, -, bend > VCO, VCF, VCA, vibrato | MOD | ADSR, HPF, INPUT, detune, portamento time | wave, sub, LFO wave, noise, ensemble, kybd follow, env polarity, portamento (under its time fader), next preset |
+| quartet | attack, decay, sustain, release, detune, VCA<LFO, LFO delay, env > VCF | MOD: trig rate, S&H depth, feedback, -, bend > VCO, VCF, VCA, vibrato | MOD | LFO rate, VCF<LFO, cutoff, resonance, HPF, VCO<LFO, portamento time, INPUT, volume (8-9: unity at 119, gain above) | wave, sub, LFO wave, noise, ensemble, kybd follow, portamento (under its time fader), env polarity, next preset |
 | pads | LFO rate, LFO > cutoff, vibrato, width, env > cutoff, low cut, cutoff, resonance | BUILD: bandwidth, bw scale, stretch, brightness, odd/even, formant, formant depth, harmonics | FX (as freak) | amp ADSR, filter ADSR | filter mode, new take, LFO wave, -, glide, key track, velocity, delay, next preset |
 | strings | LFO rate, vibrato, ensemble depth, ensemble speed, split, env > cutoff, cutoff, resonance | FX: width, delay time, fb, mix, reverb, time, diffusion, lowpass | FX | key ADSR; bass, cello, viola, violin | -, -, LFO wave, -, bass split / all, key track, velocity, ensemble, next preset |
 | duo | LFO freq, VCF S/H<>LFO, VCF AR<>ADSR, VCF mix<>kybd, VCA AR<>ADSR, VCA gain, VCF freq, resonance (<> = two-sided knob) | VCO 1: coarse, fine, sin<>sq, S/H<>ADSR, PW, PWM LFO<>ADSR | VCO 2: the same, S/H mix; pot mode 4 MOD: saw1<>sq1, noise<>sq2, lag, AR attack, AR release, HPF, INPUT | ADSR; ring/noise, VCO 1, VCO 2; porta | VCO 1 kybd/LF, S/H trig, sync, VCF type, ring/white/pink, saw/sq 1, saw/sq 2, porta, next preset |
@@ -114,8 +114,11 @@ Per patch (pot mode 1 = SOUND knobs 1-8; "same" = the common ground):
 Where a patch departs from the common ground, it is because the instrument
 has no such control: aeolian's faders and buttons are its eight strings, and
 westcoast plays its timbre on the faders, as a west-coast panel does.
-quartet's portamento switch is button 8, under the portamento time fader
-(the Ensemble on 5): a switch sits under the slider it modifies. The
+quartet has the next common ground (2026-12-18, to be carried to the other
+patches later): the played controls on the faders, the envelope on SOUND
+knobs 1-4, INPUT and volume on faders 8 and 9 (0-119 level, unity at 119,
+120-127 gain); its portamento switch is button 7, under the portamento
+time fader (the Ensemble on 5): a switch sits under the slider it modifies. The
 LFO-like controls stand in where there is no LFO: aeolian's gusts, raw's MG,
 westcoast's drift; aeolian's brightness and ring, and westcoast's LPG bias,
 stand in for cutoff and resonance.
