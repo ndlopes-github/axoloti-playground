@@ -15,22 +15,34 @@
 //         102/103 track < >, 104/105 buttons right of the pads, 106/107 left of the pads,
 //         74-77 and 115-118 the two transport rows
 //
-// freak's layout, the common ground of every patch:
-//   SOUND (pot mode 1): LFO RATE, LFO AMOUNT, TIMBRE, COLOR, SPICE, ENV AMT,
-//     CUTOFF, RESONANCE. FX (pot modes 2 and 3): GLIDE, DELAY TIME, DELAY
-//     FB, DELAY MIX, REVERB, REVERB TIME, DIFFUSION, LOWPASS.
-//   Faders: amp A D S R, mod A D S R, volume.
+// The common ground of every patch (2026-12-18, quartet's panel carried to
+// the others; Nuno: "The sliders are preferable to edit in realtime than
+// pots"): the played controls on the faders, what is set and left on the
+// knobs.
+//   Faders 1-4: LFO RATE, LFO DEPTH (on the cutoff), CUTOFF, RESONANCE.
+//   SOUND knobs 1-4 (pot mode 1): the amplitude envelope, A D S R.
+//   Faders 5-8: the patch's other played controls (levels, exciters,
+//     portamento, timbre, ...); a second envelope goes on SOUND knobs 5-8.
+//     INPUT, where a patch has it, on fader 8.
+//   Fader 9: volume. Fader buttons, pot modes 2-4, the transport and the
+//     pads as before; a button stays under the fader it modifies.
+//   The values keep their storage (presets, saves on the card, the bus): a
+//   panel map says which control moves which value, and pickup follows the
+//   value, as in quartet (kQPanelKnob, kQPanelFader).
+// Not changed: the grooveboxes (groove, colony, grit: the faders are the
+// mix), aeolian (the faders are its strings) and westcoast (its timbre is on
+// the faders, as on a west-coast panel).
+// freak's layout:
+//   Faders: LFO RATE, LFO AMOUNT, CUTOFF, RESONANCE, TIMBRE, COLOR, SPICE,
+//     ENV AMT, volume. SOUND (pot mode 1): amp A D S R, mod A D S R.
+//   FX (pot modes 2 and 3): GLIDE, DELAY TIME, DELAY FB, DELAY MIX, REVERB,
+//     REVERB TIME, DIFFUSION, LOWPASS.
 //   Fader buttons: 1 FILTER MODE, 2 LFO TARGET, 3 LFO WAVE, 4 MOD > TIMBRE,
 //     5 GLIDE, 6 KEY TRACK, 7 VELOCITY > CUTOFF, 8 DELAY, 9 next preset.
 //   Track < >: shape. Capture MIDI: dice. Click: tap tempo. Undo: preset 1.
 //   Loop: cycling mod envelope. Pads: top presets, bottom performance.
 //   Device Lock + a top pad: the panel saved as that preset (on the SD card);
 //   Device Select + a top pad: its built-in back.
-// The next common ground (Nuno, 2026-12-18: to be carried to the other
-// patches later) is quartet's panel, lib/quartet_ctl.h: the played controls
-// on faders 1-4 (LFO rate, LFO depth on the cutoff, cutoff, resonance), the
-// envelope on SOUND knobs 1-4, INPUT and volume on faders 8-9 with unity at
-// 119 and gain from 120 to 127.
 //
 // The result goes on a control bus (freak::bus()) read by the voices and the
 // effects. Header-only, C++11, no allocation; every type is a POD.
@@ -64,7 +76,7 @@ struct Bus {
     float delay_t, delay_fb, delay_mix;  // s; 0..0.95; 0..1
     float rev_amount, rev_time, rev_diff, rev_lp;  // 0..1, to fx/lmnts/reverb
     float master;         // 0..1 gain
-    float spice;          // 0..1: per-note random variation in the voices (knob 1)
+    float spice;          // 0..1: per-note random variation in the voices (SPICE)
 };
 
 // One bus per patch. A namespace-scope POD in a header that every object of
@@ -99,15 +111,36 @@ inline int pot_cc(uint8_t cc) {
 // press sends 127, the next 0. Every patch acts on every message, so each
 // press acts (Nuno asked, 2026-12-01); the button's light only alternates.
 
+// The values by their storage, as presets, saves and the bus have them
+// (the names of the panel before 2026-12-18); which control moves each is
+// the panel map below (kFPanelKnob, kFPanelFader). Other controllers share
+// these names.
 // Knob pages
 enum { PAGE_SOUND, PAGE_FX, NUM_PAGES };
-// PAGE_SOUND knobs. In every patch knobs 1-2 are the LFO's rate and depth
-// and knobs 7-8 the filter's cutoff and resonance, where the patch has them.
+// knob[PAGE_SOUND]: the sound values (in freak on faders 1-8)
 enum { K_LFORATE, K_LFOAMT, K_TIMBRE, K_COLOR, K_SPICE, K_ENVAMT, K_CUTOFF, K_RESO };
-// PAGE_FX knobs
+// knob[PAGE_FX]: the FX knobs
 enum { K_GLIDE, K_DTIME, K_DFB, K_DMIX, K_RAMOUNT, K_RTIME, K_RDIFF, K_RLP };
-// Faders 1..9
+// fader[]: the envelopes (in freak on the SOUND knobs) and the volume (fader 9)
 enum { F_AA, F_AD, F_AS, F_AR, F_MA, F_MD, F_MS, F_MR, F_MASTER, NUM_FADERS };
+// Value ids: every value the knobs and faders set, by its storage, so
+// presets, saves and the bus do not depend on which control moves it.
+// FV_SOUND + K_* = knob[PAGE_SOUND][*], FV_FX + K_* = knob[PAGE_FX][*],
+// FV_FADER + F_* = fader[*].
+enum { FV_SOUND = 0, FV_FX = 8, FV_FADER = 16, NUM_FV = FV_FADER + NUM_FADERS };
+// The panel (the common ground, above): which value each physical control
+// moves. A SOUND knob k moves the envelope stored as fader k; fader f the
+// SOUND value below; the FX knobs and the volume fader their own values.
+// Every value is on exactly one control (tests/test_freak.cpp, test_panel).
+static const uint8_t kFPanelKnob[NUM_PAGES][8] = {
+    {FV_FADER + F_AA, FV_FADER + F_AD, FV_FADER + F_AS, FV_FADER + F_AR,
+     FV_FADER + F_MA, FV_FADER + F_MD, FV_FADER + F_MS, FV_FADER + F_MR},
+    {FV_FX + 0, FV_FX + 1, FV_FX + 2, FV_FX + 3, FV_FX + 4, FV_FX + 5, FV_FX + 6, FV_FX + 7},
+};
+static const uint8_t kFPanelFader[NUM_FADERS] = {
+    FV_SOUND + K_LFORATE, FV_SOUND + K_LFOAMT, FV_SOUND + K_CUTOFF, FV_SOUND + K_RESO,
+    FV_SOUND + K_TIMBRE, FV_SOUND + K_COLOR, FV_SOUND + K_SPICE, FV_SOUND + K_ENVAMT, FV_FADER + F_MASTER,
+};
 // Fader buttons 1..9 (button 9 steps through the presets)
 enum { B_FMODE, B_LFOTGT, B_LFOWAVE, B_MODTIMBRE, B_GLIDE, B_KEYTRACK, B_VELCUT, B_DELAY, B_PRESET };
 
@@ -123,7 +156,7 @@ static const uint8_t kFaderInit[NUM_FADERS] = {10, 70, 90, 70, 0, 70, 0, 70, 100
 const int kInitShape = 1;  // saw swarm
 
 // Presets (fader button 9 steps through them, Undo returns to 0). A preset
-// sets both knob pages, the 8 envelope faders, the shape and the toggles; the
+// sets both knob pages, the 8 envelope values, the shape and the toggles; the
 // volume fader is not part of a preset. These are the cheat sheet's
 // starting points: chosen from the parameter meanings, not yet tuned by ear.
 enum { P_MODTIMBRE = 1, P_GLIDE = 2, P_KEYTRACK = 4, P_VELCUT = 8, P_DELAY = 16, P_CYCLE = 32 };
@@ -175,16 +208,15 @@ const float kVibratoHz = 6.0f;
 
 struct Launchkey {
     uint8_t knob[NUM_PAGES][8];
-    bool picked[NUM_PAGES][8];
-    int16_t anchor_phys[NUM_PAGES][8];  // knob position when pickup started, -1 = not yet seen
-    uint8_t anchor_val[NUM_PAGES][8];   // stored value at that moment
+    uint8_t fader[NUM_FADERS];
+    // Scaled pickup, per value id (FV_*): the control that moves the value
+    // (kFPanelKnob, kFPanelFader) follows it once caught up.
+    bool picked[NUM_FV];
+    int16_t anchor_phys[NUM_FV];  // control position when pickup started, -1 = not yet seen
+    uint8_t anchor_val[NUM_FV];   // stored value at that moment
     uint8_t phys[8];     // last position of each physical knob
     bool phys_known[8];
-    uint8_t fader[NUM_FADERS];          // faders use the same scaled pickup
-    bool fpicked[NUM_FADERS];
-    int16_t fanchor_phys[NUM_FADERS];
-    uint8_t fanchor_val[NUM_FADERS];
-    uint8_t fphys[NUM_FADERS];
+    uint8_t fphys[NUM_FADERS];   // last position of each fader
     bool fphys_known[NUM_FADERS];
     int page;
     int preset;
@@ -193,7 +225,7 @@ struct Launchkey {
     bool modtimbre, glide, keytrack, velcut, delay_on, cycle;
     float bend;          // -1..1
     float modwheel;      // 0..1
-    float lfo_hz;        // set by knob 7 or by tap tempo, whichever was last
+    float lfo_hz;        // set by LFO RATE (fader 1) or by tap tempo, whichever was last
     uint32_t ticks, last_tap;
     uint32_t rng;        // dice
     Lfo lfo;
@@ -226,7 +258,7 @@ struct Launchkey {
         push_event(EV_UNMAPPED, (uint8_t)(ch + 1), num, v);
     }
 
-    // The sound part of a preset: knob values, envelope faders, shape, toggles.
+    // The sound part of a preset: knob values, envelope values, shape, toggles.
     void load(const Preset &p) {
         for (int g = 0; g < NUM_PAGES; g++)
             for (int k = 0; k < 8; k++) knob[g][k] = p.knob[g][k];
@@ -238,28 +270,25 @@ struct Launchkey {
         lfo_hz = lfo_rate(knob[PAGE_SOUND][K_LFORATE]);
     }
 
+    // The value with id FV_*.
+    uint8_t &val(int id) { return id < FV_FADER ? knob[id >> 3][id & 7] : fader[id - FV_FADER]; }
+
     void init() {
-        for (int g = 0; g < NUM_PAGES; g++)
-            for (int k = 0; k < 8; k++) {
-                picked[g][k] = (g == PAGE_SOUND);  // power-on page: knobs jump
-                anchor_phys[g][k] = -1;
-            }
-        for (int k = 0; k < 8; k++) { phys[k] = 0; phys_known[k] = false; }
-        for (int f = 0; f < NUM_FADERS; f++) {
-            fpicked[f] = true;  // power-on: faders jump
-            fanchor_phys[f] = -1;
-            fphys[f] = 0;
-            fphys_known[f] = false;
+        for (int id = 0; id < NUM_FV; id++) {
+            // power-on: the values on the SOUND knobs and on the faders jump
+            // (the SOUND values are on the faders, the envelopes on the knobs)
+            picked[id] = id < FV_FX || id >= FV_FADER;
+            anchor_phys[id] = -1;
         }
+        for (int k = 0; k < 8; k++) { phys[k] = 0; phys_known[k] = false; }
+        for (int f = 0; f < NUM_FADERS; f++) { fphys[f] = 0; fphys_known[f] = false; }
         fader[F_MASTER] = kFaderInit[F_MASTER];
         preset = 0;
         load(kPresets[0]);
         recall_saved(0);  // power-on: preset 1 as saved
         psg.init();
         ps_req = 0;
-        for (int g = 0; g < NUM_PAGES; g++)
-            for (int k = 0; k < 8; k++) anchor_val[g][k] = knob[g][k];
-        for (int f = 0; f < NUM_FADERS; f++) fanchor_val[f] = fader[f];
+        for (int id = 0; id < NUM_FV; id++) anchor_val[id] = val(id);
         page = PAGE_SOUND;
         for (int i = 0; i < NUM_PERF; i++) perf[i] = 0.0f;
         vib_phase = 0.0f;
@@ -274,28 +303,26 @@ struct Launchkey {
 
     // After values change under the controls (page switch, preset, dice,
     // reset): a control more than 2 steps from its value is "not caught up"
-    // and uses scaled pickup, anchored where it physically is.
+    // and uses scaled pickup, anchored where it physically is. Per value id,
+    // with the position of the control that moves it (kFPanelKnob, kFPanelFader).
+    void anchor(int id, bool known, uint8_t pos) {
+        const int d = (int)pos - (int)val(id);
+        picked[id] = known && d >= -2 && d <= 2;
+        anchor_phys[id] = known ? pos : -1;
+        anchor_val[id] = val(id);
+    }
     void reanchor_knobs(int g) {
-        for (int k = 0; k < 8; k++) {
-            const int d = (int)phys[k] - (int)knob[g][k];
-            picked[g][k] = phys_known[k] && d >= -2 && d <= 2;
-            anchor_phys[g][k] = phys_known[k] ? phys[k] : -1;
-            anchor_val[g][k] = knob[g][k];
-        }
+        for (int k = 0; k < 8; k++) anchor(kFPanelKnob[g][k], phys_known[k], phys[k]);
     }
     void reanchor_faders() {
-        for (int f = 0; f < 8; f++) {  // not the volume fader: presets keep it
-            const int d = (int)fphys[f] - (int)fader[f];
-            fpicked[f] = fphys_known[f] && d >= -2 && d <= 2;
-            fanchor_phys[f] = fphys_known[f] ? fphys[f] : -1;
-            fanchor_val[f] = fader[f];
-        }
+        for (int f = 0; f < 8; f++) anchor(kFPanelFader[f], fphys_known[f], fphys[f]);  // not the volume: presets keep it
     }
 
     // Saved presets (preset_store.h): what load() sets, as the panel has it.
     // Not saved: the volume (as in a preset), a tapped LFO rate (a recall
-    // sets the rate from knob 1, as a preset does), dice and pad state.
-    // Tags (never reused): 1-2 the SOUND and FX knob pages, 3 the faders 1-8,
+    // sets the rate from the LFO RATE value, as a preset does), dice and pad
+    // state. Tags (never reused), by storage: 1-2 knob[PAGE_SOUND],
+    // knob[PAGE_FX], 3 fader[0..7] (the envelopes),
     // 4 shape, 5 filter mode, 6 LFO target, 7 LFO wave, 8-13 MOD > TIMBRE,
     // GLIDE, KEY TRACK, VELOCITY > CUTOFF, DELAY, cycling mod envelope.
     PS_COLD(lk_save_fields) void save_fields(PsWriter &w) const {
@@ -374,8 +401,9 @@ struct Launchkey {
         push_event(EV_PRESET, (uint8_t)preset, 0, 0);
     }
 
-    // Dice (Capture MIDI button): a random SOUND page within musical ranges.
-    // Amp envelope, FX page and volume are left alone, so it stays playable;
+    // Dice (Capture MIDI button): random sound values (faders 1-8) within
+    // musical ranges. Envelopes, FX page and volume are left alone, so it
+    // stays playable;
     // Undo gets the power-on sound back. Seeded by the press time.
     uint32_t rnd() {
         rng ^= rng << 13;
@@ -405,7 +433,7 @@ struct Launchkey {
         velcut = rnd_in(0, 1);
         cycle = rnd_in(0, 3) == 0;
         lfo_hz = lfo_rate(s[K_LFORATE]);
-        if (page == PAGE_SOUND) reanchor_knobs(PAGE_SOUND);
+        reanchor_faders();  // the SOUND values are on faders 1-8, all eight diced
         push_event(EV_DICE, (uint8_t)shape, 0, 0);
     }
 
@@ -449,13 +477,20 @@ struct Launchkey {
         return false;
     }
 
+    // A control moved to v: the value id it moves, through its pickup.
+    // Returns true at the step it catches up. The LFO RATE value (fader 1)
+    // sets the rate, as tap tempo does; whichever was last holds.
+    bool move(int id, uint8_t v) {
+        uint8_t &x = val(id);
+        const bool caught = follow(x, picked[id], anchor_phys[id], anchor_val[id], v);
+        if (id == FV_SOUND + K_LFORATE) lfo_hz = lfo_rate(x);
+        return caught;
+    }
     void on_knob(int k, uint8_t v) {
-        const int p = page;
-        if (follow(knob[p][k], picked[p][k], anchor_phys[p][k], anchor_val[p][k], v))
-            push_event(EV_PICKED, (uint8_t)p, (uint8_t)k, knob[p][k]);
+        const int p = page, id = kFPanelKnob[p][k];
+        if (move(id, v)) push_event(EV_PICKED, (uint8_t)p, (uint8_t)k, val(id));
         phys[k] = v;
         phys_known[k] = true;
-        if (p == PAGE_SOUND && k == K_LFORATE) lfo_hz = lfo_rate(knob[p][k]);
     }
 
     void on_pot(int mode, int k, uint8_t v, uint8_t cc) {
@@ -465,8 +500,8 @@ struct Launchkey {
     }
 
     void on_fader(int f, uint8_t v) {
-        if (follow(fader[f], fpicked[f], fanchor_phys[f], fanchor_val[f], v))
-            push_event(EV_PICKED, kPickedFader, (uint8_t)f, fader[f]);
+        const int id = kFPanelFader[f];
+        if (move(id, v)) push_event(EV_PICKED, kPickedFader, (uint8_t)f, val(id));
         fphys[f] = v;
         fphys_known[f] = true;
     }

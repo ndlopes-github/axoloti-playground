@@ -53,30 +53,43 @@ static void write_wav2(const char *path, const std::vector<float> &l, const std:
 // messages the panel sends.
 struct TMsg { uint8_t s, d1, d2; };
 
-// The CC values a hand sends to bring a knob (or fader) from its value to
-// target, from the controller's live pickup state: it starts at the
-// control's physical position if the controller has seen it (else at the
-// value, so it picks up at once) and steps through Launchkey::follow until
-// the value reaches or passes the target. The first CC of another pot mode
-// switches the page (set_page re-anchors its knobs): mirrored here.
+// The physical control that moves value id (HV_*; the panel of
+// lib/howl_ctl.h, kHPanelKnob and kHPanelFader): a fader, or knob k of page.
+struct HCtl { bool fader; int page, k; };
+static HCtl h_control(int id) {
+    for (int f = 0; f < NUM_HF; f++)
+        if (kHPanelFader[f] == id) return HCtl{true, 0, f};
+    for (int g = 0; g < NUM_HPAGES; g++)
+        for (int k = 0; k < 8; k++)
+            if (kHPanelKnob[g][k] == id) return HCtl{false, g, k};
+    return HCtl{true, 0, -1};
+}
+static uint8_t h_value(const HowlCtl &c, int id) { return id < HV_FADER ? c.knob[id >> 3][id & 7] : c.fader[id - HV_FADER]; }
+
+// The CC values a hand sends to bring value id from where it is to target,
+// on the control that moves it, from the controller's live pickup state
+// (per value): it starts at the control's physical position if the
+// controller has seen it (else at the value, so it picks up at once) and
+// steps through Launchkey::follow until the value reaches or passes the
+// target. The first CC of another pot mode switches the page (set_page
+// re-anchors its knobs): mirrored here.
 template <class C>
-static std::vector<uint8_t> tour_hand(const C &c, bool fader, int page, int k, int target) {
-    uint8_t val, aval;
-    bool picked;
-    int16_t anchor;
+static std::vector<uint8_t> tour_hand(const C &c, int id, int target) {
+    const HCtl h = h_control(id);
+    uint8_t val = h_value(c, id), aval = c.anchor_val[id];
+    bool picked = c.picked[id];
+    int16_t anchor = c.anchor_phys[id];
     int p;
-    if (fader) {
-        val = c.fader[k]; picked = c.fpicked[k]; anchor = c.fanchor_phys[k]; aval = c.fanchor_val[k];
-        p = c.fphys_known[k] ? c.fphys[k] : val;
+    if (h.fader) {
+        p = c.fphys_known[h.k] ? c.fphys[h.k] : val;
     } else {
-        val = c.knob[page][k]; picked = c.picked[page][k]; anchor = c.anchor_phys[page][k]; aval = c.anchor_val[page][k];
-        if (page != c.page) {
-            const int d = (int)c.phys[k] - (int)val;
-            picked = c.phys_known[k] && d >= -2 && d <= 2;
-            anchor = c.phys_known[k] ? (int16_t)c.phys[k] : (int16_t)-1;
+        if (h.page != c.page) {
+            const int d = (int)c.phys[h.k] - (int)val;
+            picked = c.phys_known[h.k] && d >= -2 && d <= 2;
+            anchor = c.phys_known[h.k] ? (int16_t)c.phys[h.k] : (int16_t)-1;
             aval = val;
         }
-        p = c.phys_known[k] ? c.phys[k] : val;
+        p = c.phys_known[h.k] ? c.phys[h.k] : val;
     }
     std::vector<uint8_t> path;
     const int dir = target > val ? 1 : -1;
@@ -91,7 +104,7 @@ static std::vector<uint8_t> tour_hand(const C &c, bool fader, int page, int k, i
 
 template <class C>
 struct Tour {
-    struct Ramp { double t0, t1; bool fader; int page, k, target; };
+    struct Ramp { double t0, t1; int id, target; };  // id: the value (HV_*)
     std::vector<Ramp> ramps, live;
     size_t next;
     std::multimap<double, TMsg> q;  // equal times keep their order
@@ -107,8 +120,10 @@ struct Tour {
         q.insert(std::make_pair(t, m));
     }
     void key(double t, double len, uint8_t n, uint8_t v) { msg(t, 0x90, n, v); msg(t + len, 0x80, n, 0); }
-    void knob(double t0, double t1, int page, int k, int target) { const Ramp r = {t0, t1, false, page, k, target}; ramps.push_back(r); }
-    void fader(double t0, double t1, int f, int target) { const Ramp r = {t0, t1, true, 0, f, target}; ramps.push_back(r); }
+    // a value of knob page `page` (HK_*, HN_*, HX_*) or of the fader group
+    // (HF_*), moved on whichever control the panel gives it
+    void knob(double t0, double t1, int page, int k, int target) { const Ramp r = {t0, t1, page * 8 + k, target}; ramps.push_back(r); }
+    void fader(double t0, double t1, int f, int target) { const Ramp r = {t0, t1, HV_FADER + f, target}; ramps.push_back(r); }
     // fader button b (0-8): the factory toggle sends 127, then 0; each message acts
     void button(double t, int b) { btn[b] = btn[b] ? 0 : 127; msg(t, 0xB0, (uint8_t)(11 + b), btn[b]); }
     void transport(double t, uint8_t cc) { msg(t, 0xBF, cc, 127); msg(t + 0.1, 0xBF, cc, 0); }
@@ -133,9 +148,11 @@ struct Tour {
     void prepare() {
         std::stable_sort(ramps.begin(), ramps.end(), [](const Ramp &a, const Ramp &b) { return a.t0 < b.t0; });
         for (size_t i = 0; i < ramps.size(); i++)
-            for (size_t j = i + 1; j < ramps.size() && ramps[j].t0 < ramps[i].t1; j++)
-                if (!ramps[i].fader && !ramps[j].fader && ramps[i].page != ramps[j].page)
-                    std::printf("tour: WARNING knob ramps on pages %d and %d overlap at %.2f s\n", ramps[i].page, ramps[j].page, ramps[j].t0);
+            for (size_t j = i + 1; j < ramps.size() && ramps[j].t0 < ramps[i].t1; j++) {
+                const HCtl a = h_control(ramps[i].id), b = h_control(ramps[j].id);
+                if (!a.fader && !b.fader && a.page != b.page)
+                    std::printf("tour: WARNING knob ramps on pages %d and %d overlap at %.2f s\n", a.page, b.page, ramps[j].t0);
+            }
     }
     // Up to time t: start the ramps due (their CCs from the live state),
     // check the ramps that ended (their last CC handled by the last tick),
@@ -144,8 +161,9 @@ struct Tour {
     void run(C &c, double t, F deliver) {
         while (next < ramps.size() && ramps[next].t0 <= t) {
             const Ramp r = ramps[next++];
-            const std::vector<uint8_t> path = tour_hand(c, r.fader, r.page, r.k, r.target);
-            const uint8_t cc = (uint8_t)(r.fader ? 71 + r.k : base[r.page] + r.k);
+            const std::vector<uint8_t> path = tour_hand(c, r.id, r.target);
+            const HCtl h = h_control(r.id);
+            const uint8_t cc = (uint8_t)(h.fader ? 71 + h.k : base[h.page] + h.k);
             for (size_t i = 0; i < path.size(); i++)
                 msg(r.t0 + (r.t1 - r.t0) * (double)(i + 1) / (double)path.size(), 0xB0, cc, path[i]);
             live.push_back(r);
@@ -153,9 +171,10 @@ struct Tour {
         for (size_t i = 0; i < live.size();) {
             const Ramp r = live[i];
             if (t < r.t1 + 2.0 / kControlRate) { i++; continue; }
-            const int v = r.fader ? c.fader[r.k] : c.knob[r.page][r.k];
+            const int v = h_value(c, r.id);
             if (v != r.target) {
-                std::printf("tour: %s %d (page %d) landed on %d, not %d (%.2f s)\n", r.fader ? "fader" : "knob", r.k + 1, r.page, v, r.target, r.t1);
+                const HCtl h = h_control(r.id);
+                std::printf("tour: %s %d (page %d) landed on %d, not %d (%.2f s)\n", h.fader ? "fader" : "knob", h.k + 1, h.page, v, r.target, r.t1);
                 misses++;
             }
             live.erase(live.begin() + (long)i);
@@ -238,7 +257,7 @@ static void tour_report(const std::vector<float> &L, const std::vector<float> &R
 //  4  0:44 SPREAD to a fifth (each note's second channel), SPIRAL to the
 //          right (a stair that keeps rising), WARP up (it bends and
 //          tears), SPIRAL back off.
-//  5  0:57 WARP lower, DRIVE up; SATURATOR (button 8) DIODE, FOLD, HARD,
+//  5  0:57 WARP lower, DRIVE up; SATURATOR (button 7) DIODE, FOLD, HARD,
 //          SOFT; BREATHE up: it pumps; BREATHE back down.
 //  6  1:09 FEEDBACK higher, a new gesture E2 B2 G3 struck; the pads FLIP
 //          (an octave down, hollow, while held), SHORT (harder: shorter

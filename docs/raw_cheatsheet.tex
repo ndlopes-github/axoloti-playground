@@ -5,7 +5,7 @@
 % and the board).
 \documentclass{article}
 \newcommand{\sheetname}{raw}
-\newcommand{\sheetdate}{v2 \textperiodcentered{} 2026-12-04}
+\newcommand{\sheetdate}{v3 \textperiodcentered{} 2026-12-18}
 \newcommand{\sheetpages}{4}
 \input{sheet_layout}% A4 landscape, or the iPad page: make cheatsheet
 \usepackage[T1]{fontenc}
@@ -90,14 +90,14 @@
 
   \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,76) {KNOBS: three pages (Shift + top pad 5 / 6 / 7) \quad
      \textbf{\textcolor{snd}{1 SOUND}} above each knob \quad \MD{2 MOD} and \FX{3 FX} below};
-  \knob{42}{\MD{MG RATE}}{MG SHAPE}{GLIDE}
-  \knob{55.2}{\MD{LPF<MG}}{PITCH<MG}{DLY TIME}
-  \knob{68.4}{\VC{VCO2 PITCH}}{VCO1 LVL}{DLY FDBK}
-  \knob{81.6}{\VC{VCO2 LVL}}{PW}{DLY MIX}
-  \knob{94.8}{\FL{HPF CUT}}{HPF<MG}{REVERB}
-  \knob{108}{\FL{HPF PEAK}}{HPF<EG2}{REV TIME}
-  \knob{121.2}{\FL{LPF CUT}}{PITCH<EG1}{DRIVE}
-  \knob{134.4}{\FL{LPF PEAK}}{LPF<EG2}{NOISE}
+  \knob{42}{\EG{EG2 ATK}}{MG SHAPE}{GLIDE}
+  \knob{55.2}{\EG{DECAY}}{PITCH<MG}{DLY TIME}
+  \knob{68.4}{\EG{SUSTAIN}}{VCO1 LVL}{DLY FDBK}
+  \knob{81.6}{\EG{RELEASE}}{PW}{DLY MIX}
+  \knob{94.8}{\EG{HOLD}}{HPF<MG}{REVERB}
+  \knob{108}{\EG{EG1 ATK}}{HPF<EG2}{REV TIME}
+  \knob{121.2}{\EG{EG1 REL}}{PITCH<EG1}{DRIVE}
+  \knob{134.4}{\VC{VCO2 LVL}}{LPF<EG2}{NOISE}
   \btn{148}{65.5}{\textbf{BUILT-IN}\\[-0.4mm]\cc{Device Select}}{padc}{12}
   \btn{148}{58.5}{\textbf{SAVE}\\[-0.4mm]\cc{Device Lock}}{padc}{12}
 
@@ -115,12 +115,15 @@
   \node[font=\fontsize{5}{5.6}\selectfont, text=freec] at (147.6,40.2) {--};
   \node[font=\fontsize{5}{5.6}\selectfont, text=freec] at (147.6,27) {--};
 
-  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,76) {FADERS \quad
-     \EG{\textbf{EG2}} level and cutoffs \quad \VC{\textbf{INPUT}} audio in \quad \EG{\textbf{EG1}} pitch sweep};
-  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=egc] at (180,61) {EG2};
-  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=egc] at (218,61) {EG1};
-  \fader{164}{ATK}{egc} \fader{172}{DEC}{egc} \fader{180}{SUS}{egc} \fader{188}{REL}{egc} \fader{196}{HOLD}{egc}
-  \fader{206}{INPUT}{vcoc} \fader{214}{ATK}{egc} \fader{222}{REL}{egc}
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,76) {FADERS: played \quad
+     \MD{\textbf{MG}} \quad \FL{\textbf{LOW-PASS}} \quad \VC{\textbf{VCO2}} pitch \quad \FL{\textbf{HIGH-PASS}} \quad
+     \VC{\textbf{INPUT}} audio in};
+  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=modc] at (168,61) {MG};
+  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=fltc] at (184,61) {LOW-PASS};
+  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=vcoc] at (196,61) {VCO2};
+  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=fltc] at (210,61) {HIGH-PASS};
+  \fader{164}{RATE}{modc} \fader{172}{LPF<}{modc} \fader{180}{CUT}{fltc} \fader{188}{PEAK}{fltc} \fader{196}{PITCH}{vcoc}
+  \fader{206}{CUT}{fltc} \fader{214}{PEAK}{fltc} \fader{222}{INPUT}{vcoc}
   \fader{233}{VOL}{black}
   \btn{164}{17}{\VC{VCO1}\\\VC{scale}}{vcoc}{7.4}
   \btn{172}{17}{\VC{VCO2}\\\VC{wave}}{vcoc}{7.4}
@@ -149,8 +152,8 @@
 \begin{enumerate}
 \item Play a key. raw is mono: one note at a time, the last key you hold. At power-on it plays preset 0, round lead.
 \item Tap a top pad for another preset, or press NEXT PRESET (fader button 9).
-\item Turn \FL{LPF CUT} and \FL{LPF PEAK}, knobs 7 and 8 on the SOUND page (Shift + top pad 5). Past 91 \% the peak
-      sings on its own.
+\item Move \FL{LPF CUT} and \FL{LPF PEAK}, faders 3 and 4. Past 91 \% the peak sings on its own. The \EG{envelopes}
+      are on knobs 1--7 (SOUND page, Shift + top pad 5).
 \item Hold a bottom pad while you play: it acts only while held; press harder for more.
 \item \textbf{DICE} (Capture) makes a random sound; \textbf{RESET} (Undo) brings preset 0 back.
 \end{enumerate}
@@ -174,10 +177,10 @@ PATCH mode & Shift + bottom pad 5: top row loads patch 1--8, bottom row patch 9-
 \begin{blk}{86mm}
 \sect[black!60]{Faders, buttons, transport}
 \begin{ctl}
-Faders 1--5 & \EG{EG2}: attack, decay, sustain, release, hold. EG2 is the note's level. \\
-Fader 6 & \VC{INPUT}: the audio input into the filters (0 at power-on). \\
-Faders 7--8 & \EG{EG1}: attack, release (for PITCH<EG1). \\
+Faders 1--4 & \MD{MG RATE}, \MD{LPF<MG}, \FL{LPF CUT}, \FL{LPF PEAK}. \\
+Faders 5--8 & \VC{VCO2 PITCH}, \FL{HPF CUT}, \FL{HPF PEAK}, \VC{INPUT} (the audio input, 0 at power-on). \\
 Fader 9 & volume. \\
+SOUND knobs & 1--5 \EG{EG2} (the note's level), 6--7 \EG{EG1}, 8 \VC{VCO2 LVL}. \\
 Buttons 1, 2, 4 & step on: \VC{VCO1 scale} 32'--4', \VC{VCO2 wave}, \VC{VCO2 scale} 16'--2'. \\
 Buttons 3, 5--8 & on/off: \MD{MG S\&H}, LEGATO, \FL{KEY TRACK}, VELOCITY, \FX{DELAY}. \\
 Button 9 & next preset. \\
@@ -190,24 +193,24 @@ Every press of a fader button acts; its light only alternates.
 
 %=========================================================================== 2
 \pg
-\head{the three knob pages, the presets}{2}
+\head{the faders, the three knob pages, the presets}{2}
 \body
-Turn a knob on the page you are on: the page is the Launchkey's pot mode (Shift + top pad 5, 6 or 7). After a
-preset or DICE changes a value, the knob takes over smoothly as you turn it. Ranges run from fully left to fully right;
-page 4 has the values in between.
+The faders are what you play; the knobs set the sound. Turn a knob on the page you are on: the page is the
+Launchkey's pot mode (Shift + top pad 5, 6 or 7). After a preset or DICE changes a value, its knob or fader takes
+over smoothly as you move it. Ranges run from fully left (down) to fully right (up); page 4 has the values in
+between.
 
 \begin{blk}{134mm}
-\sect[snd]{1 \quad SOUND \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5: the MG, VCO2 and the filters}}
+\sect[fltc]{Faders \quad\textmd{\fontsize{8}{9}\selectfont played: the MG, the filters, VCO2's pitch}}
 \begin{ctl}
-\MD{MG RATE} & the modulation generator's speed: 0.1 -- 51 Hz. \\
-\MD{LPF<MG} & how far the MG moves the low-pass cutoff: 0 -- 5 octaves. \\
-\VC{VCO2 PITCH} & \(\pm\)12 semitones, fine near the centre; centre: in tune. \\
-\VC{VCO2 LVL} & VCO2's level in the mixer. \\
-\FL{HPF CUT} & the high-pass cutoff: 20 Hz -- 20 kHz. \\
-\FL{HPF PEAK} & the high-pass resonance; past 91 \% (knob at 116) it self-oscillates. \\
-\FL{LPF CUT} & the low-pass cutoff: 20 Hz -- 20 kHz (at middle C, when KEY TRACK is on). \\
-\FL{LPF PEAK} & the low-pass resonance, from Q 0.43; past 91 \% it self-oscillates. \\
-\VC{\(\blacktriangleleft\) \(\blacktriangleright\) VCO1 WAVE} & the Track buttons: triangle, saw, pulse, noise, and round again. \\
+1 \MD{MG RATE} & the modulation generator's speed: 0.1 -- 51 Hz. \\
+2 \MD{LPF<MG} & how far the MG moves the low-pass cutoff: 0 -- 5 octaves. \\
+3 \FL{LPF CUT} & the low-pass cutoff: 20 Hz -- 20 kHz (at middle C, when KEY TRACK is on). \\
+4 \FL{LPF PEAK} & the low-pass resonance, from Q 0.43; past 91 \% (fader at 116) it self-oscillates. \\
+5 \VC{VCO2 PITCH} & \(\pm\)12 semitones, fine near the centre; centre: in tune. \\
+6 \FL{HPF CUT} & the high-pass cutoff: 20 Hz -- 20 kHz. \\
+7 \FL{HPF PEAK} & the high-pass resonance; past 91 \% it self-oscillates. \\
+8 \VC{INPUT}, 9 VOL & the audio input into the filters (0 at power-on), the volume: neither is in a preset. \\
 \end{ctl}
 \end{blk}\nextblk
 \begin{blk}{134mm}
@@ -226,6 +229,14 @@ page 4 has the values in between.
 \end{blk}
 
 \begin{blk}{134mm}
+\sect[snd]{1 \quad SOUND \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5: the envelopes, VCO2's level}}
+\begin{ctl}
+\EG{EG2} 1--4 & attack, decay, sustain, release: the note's level (the VCA). Times 1 ms -- 10 s. \\
+\EG{EG2 HOLD} & the key stays ``down'' that long after you let go: 0 -- 2 s. \\
+\EG{EG1 ATK, REL} & EG1's rise and fall, for PITCH<EG1: 1 ms -- 10 s. \\
+\VC{VCO2 LVL} & VCO2's level in the mixer. \\
+\VC{\(\blacktriangleleft\) \(\blacktriangleright\) VCO1 WAVE} & the Track buttons: triangle, saw, pulse, noise, and round again. \\
+\end{ctl}
 \sect[fxc]{3 \quad FX \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 7: glide, effects, drive, noise}}
 \begin{ctl}
 \FX{GLIDE} & from note to note: 0 -- 2 s. \\
@@ -252,8 +263,7 @@ page 4 has the values in between.
 \end{ctl}
 \textbf{Your own:} \textbf{Device Lock} held + a top pad: the panel becomes that preset, on the card (\texttt{/presets/raw.bin}); \textbf{Device Select} held + the pad: the built-in again.
 {\fontsize{7.8}{9.4}\selectfont\color{black!60}All eight: KEY TRACK and LEGATO on, a short glide, no reverb, the delay off;
-cutoffs at middle C. A preset sets the waves, scales, switches, the three knob pages and the seven envelope faders;
-the volume and INPUT stay. Chosen from the parameter meanings, not yet tuned by ear.}
+cutoffs at middle C. A preset sets the waves, scales, switches and every knob and fader but INPUT and the volume. Chosen from the parameter meanings, not yet tuned by ear.}
 \end{blk}
 
 %=========================================================================== 3
@@ -305,7 +315,7 @@ starts a new note. \textbf{VELOCITY} (button 7): softer keys play quieter, down 
   (button 1; 8' is the key's pitch). \\
 \VC{VCO2} & saw, square, narrow pulse (15 \%), ring (button 2); 16', 8', 4', 2' (button 4); VCO2 PITCH. \\
 \VC{Ring} & VCO1's square \(\times\) VCO2's square. It sounds at VCO2's level, even with VCO1 at 0. \\
-\VC{Mixer} & VCO1 LVL (MOD 3), VCO2 LVL (SOUND 4), NOISE (FX 8), INPUT (fader 6). \\
+\VC{Mixer} & VCO1 LVL (MOD 3), VCO2 LVL (SOUND 8), NOISE (FX 8), INPUT (fader 8). \\
 \end{ctl}
 \end{blk}\nextblk
 \begin{blk}{86mm}\raggedright
@@ -318,9 +328,9 @@ hollow band-pass. \FL{KEY TRACK} (button 6): both cutoffs follow the keys an oct
 self-oscillating filter plays in tune.
 
 \sect[egc]{Envelopes}
-\EG{\textbf{EG2}} (faders 1--5): attack, decay, sustain, release; HOLD keeps the key ``down'' that long after you let
-go. EG2 is the VCA, and it opens the cutoffs by HPF<EG2 and LPF<EG2. \EG{\textbf{EG1}} (faders 7--8) rises in ATTACK,
-stays up while the key is held and falls in RELEASE: no decay, and no delay (fader 6 is INPUT). It moves only the
+\EG{\textbf{EG2}} (SOUND knobs 1--5): attack, decay, sustain, release; HOLD keeps the key ``down'' that long after you let
+go. EG2 is the VCA, and it opens the cutoffs by HPF<EG2 and LPF<EG2. \EG{\textbf{EG1}} (SOUND knobs 6--7) rises in ATTACK,
+stays up while the key is held and falls in RELEASE: no decay, and no delay. It moves only the
 pitch, by PITCH<EG1: the note starts off and arrives as EG1 rises, so held notes stay in tune. Times: 1 ms -- 10 s.
 \end{blk}\nextblk
 \begin{blk}{86mm}\raggedright
@@ -331,13 +341,13 @@ level, new each MG cycle. It moves the pitch, the HPF and the LPF (PITCH<MG, HPF
 a semitone of it on the pitch. The \FL{S\&H} pad steps the LPF on the same clock, whatever the MG does.
 
 \sect[vcoc]{Audio input}
-\VC{\textbf{INPUT}} (fader 6): the board's audio input (line level, left + right summed) joins the mixer, so it goes
+\VC{\textbf{INPUT}} (fader 8): the board's audio input (line level, left + right summed) joins the mixer, so it goes
 through both filters (DRIVE: how hard) and the VCA. A key opens it (EG2), KEY TRACK and the EG2 amounts move its
 cutoffs, HOLD keeps it open. Not part of a preset; 0 at power-on.
 
 \sect[black!60]{DICE}
-\textbf{DICE} (Capture) rolls the waves (never VCO1's noise), the scales, MG S\&H and the SOUND and MOD pages within
-playable ranges. The envelopes, the FX page and the volume stay. \textbf{RESET} (Undo): preset 0.
+\textbf{DICE} (Capture) rolls the waves (never VCO1's noise), the scales, MG S\&H, faders 1--7, VCO2 LVL and the MOD
+page within playable ranges. The envelopes, the FX page, INPUT and the volume stay. \textbf{RESET} (Undo): preset 0.
 \end{blk}
 
 \vspace{1mm}
@@ -405,7 +415,7 @@ Silence & VCO levels and NOISE at 0; LPF CUT at the bottom (or HPF CUT at the to
 A note will not stop & HOLD is latched (Play), or the sustain pedal is down. \\
 Out of tune & VCO2 PITCH off centre, or PITCH<EG1 off centre with a long EG1 ATTACK (the note arrives late). \\
 No echo, no reverb & DELAY (button 8) is off and REVERB at 0 in every preset. \\
-A knob does nothing & it has not caught up since a preset: keep turning. \\
+A knob or fader does nothing & it has not caught up since a preset: keep moving it. \\
 Knobs on the wrong page & the page is the pot mode: Shift + top pad 5 SOUND, 6 MOD, 7 FX. Modes 2, 3 and the PATCH
   pads need the set-up in \texttt{docs/launchkey\_custom\_modes.md}. \\
 Lost & RESET (Undo). \\

@@ -290,8 +290,8 @@ static void test_keys() {
 static void test_controls() {
     dc.init();
     // pot modes 1, 2, 3 are the SOUND, GEN and FX pages
-    cc1(21 + DK_TIMBRE, 100);
-    CHECK(dc.page == DPAGE_SOUND && dc.knob[DPAGE_SOUND][DK_TIMBRE] == 100, "SOUND knob 3 jumps at power-on");
+    cc1(25, 100);  // SOUND knob 5: TIMBRE (since 2026-12-18)
+    CHECK(dc.page == DPAGE_SOUND && dc.knob[DPAGE_SOUND][DK_TIMBRE] == 100, "SOUND knob 5 (TIMBRE) jumps at power-on");
     cc1(41 + DG_DENSITY, 30);
     CHECK(dc.page == DPAGE_GEN, "pot mode 2 is GEN");
     cc1(51 + DX_GLIDE, 30);
@@ -314,7 +314,7 @@ static void test_controls() {
     }
     // faders 5-8: the layers' levels
     cc1(75, 10);
-    CHECK(std::fabs(dc.gp.layer[DLAYER_DEEP] - 10 / 127.0f) < 1e-6f || !dc.fpicked[DF_DEEP], "fader 5 is DEEP");
+    CHECK(std::fabs(dc.gp.layer[DLAYER_DEEP] - 10 / 127.0f) < 1e-6f || !dc.picked[DV_FADER + DF_DEEP], "fader 5 is DEEP");
     // transport: Stop pauses, Quantise freezes, Capture rolls
     cc16(116);
     CHECK(dc.paused && !dc.gp.run, "Stop pauses");
@@ -449,6 +449,73 @@ static void render_ctl(double seconds, std::vector<float> &L, std::vector<float>
     }
 }
 
+// The panel (2026-12-18, the common ground: the played controls on the
+// faders, the envelope on SOUND knobs 1-4): every value has exactly one
+// control, each CC moves the value the layout names, and pickup follows the
+// value (its own control's position), not the control that held it before.
+static void test_panel() {
+    {
+        int seen[NUM_DV] = {0};
+        for (int g = 0; g < NUM_DPAGES; g++)
+            for (int k = 0; k < 8; k++) seen[kDPanelKnob[g][k]]++;
+        for (int f = 0; f < NUM_DF; f++) seen[kDPanelFader[f]]++;
+        int bad = 0;
+        for (int id = 0; id < NUM_DV; id++) bad += seen[id] != 1;
+        CHECK(bad == 0, "the panel: %d values without exactly one control", bad);
+    }
+    // each control at power-on (it jumps) to a distinct value: the value the layout names
+    struct C { uint8_t cc; uint8_t *v; const char *name; };
+    dc.init();
+    const C cs[] = {
+        {21, &dc.fader[DF_A], "SOUND knob 1 ATTACK"},       {22, &dc.fader[DF_D], "SOUND knob 2 DECAY"},
+        {23, &dc.fader[DF_S], "SOUND knob 3 SUSTAIN"},      {24, &dc.fader[DF_R], "SOUND knob 4 RELEASE"},
+        {25, &dc.knob[DPAGE_SOUND][DK_TIMBRE], "SOUND knob 5 TIMBRE"},
+        {26, &dc.knob[DPAGE_SOUND][DK_COLOR], "SOUND knob 6 COLOR"},
+        {27, &dc.knob[DPAGE_SOUND][DK_DETUNE], "SOUND knob 7 DETUNE"},
+        {28, &dc.knob[DPAGE_SOUND][DK_WIDTH], "SOUND knob 8 WIDTH"},
+        {71, &dc.knob[DPAGE_SOUND][DK_DRIFTHZ], "fader 1 DRIFT RATE"},
+        {72, &dc.knob[DPAGE_SOUND][DK_DRIFT], "fader 2 DRIFT"},
+        {73, &dc.knob[DPAGE_SOUND][DK_CUT], "fader 3 CUTOFF"},
+        {74, &dc.knob[DPAGE_SOUND][DK_RES], "fader 4 RESONANCE"},
+        {75, &dc.fader[DF_DEEP], "fader 5 DEEP"},            {76, &dc.fader[DF_MID], "fader 6 MID"},
+        {77, &dc.fader[DF_HIGH], "fader 7 HIGH"},            {78, &dc.fader[DF_AIR], "fader 8 AIR"},
+        {79, &dc.fader[DF_VOL], "fader 9 volume"}};
+    int i = 0;
+    for (const C &c : cs) {
+        const uint8_t v = (uint8_t)(3 + 7 * i++);
+        cc1(c.cc, v);
+        CHECK(*c.v == v, "%s: CC %d to %d left it at %d", c.name, c.cc, v, *c.v);
+    }
+    // pickup by value: fader 3 (CUTOFF) left at 10, SOUND knob 7 (DETUNE,
+    // where the cutoff was before) at 120; after a preset the cutoff, moved
+    // one step from 10, stays within a step of the preset's value, and the
+    // knob moves DETUNE from where it is (no jump of the cutoff either way)
+    dc.init();
+    cc1(73, 10); cc1(27, 120);
+    dc.apply_preset(1);
+    const uint8_t cut0 = dc.knob[DPAGE_SOUND][DK_CUT], det0 = dc.knob[DPAGE_SOUND][DK_DETUNE];
+    cc1(73, 11);
+    CHECK(std::abs((int)dc.knob[DPAGE_SOUND][DK_CUT] - (int)cut0) <= 2,
+          "pickup: the cutoff jumped from %d to %d (its fader moved one step)", cut0, dc.knob[DPAGE_SOUND][DK_CUT]);
+    cc1(27, 119);
+    CHECK(std::abs((int)dc.knob[DPAGE_SOUND][DK_DETUNE] - (int)det0) <= 2 && dc.knob[DPAGE_SOUND][DK_CUT] != 119,
+          "pickup: DETUNE jumped from %d to %d (its knob moved one step)", det0, dc.knob[DPAGE_SOUND][DK_DETUNE]);
+    // a page change re-anchors the page's knob values, not the faders'
+    cc1(41, 64); cc1(21, 64);
+    const uint8_t dhz0 = dc.knob[DPAGE_SOUND][DK_DRIFTHZ];
+    cc1(21, 65);
+    CHECK(dc.knob[DPAGE_SOUND][DK_DRIFTHZ] == dhz0, "SOUND knob 1 moved the DRIFT RATE");
+    // a value on a knob re-anchors at a preset and a page change: knob 1
+    // left at 100 on the GEN page, preset 2 (attack 20), back on SOUND one
+    // step down: the attack moves from 20 (scaled: 20 x 99/100), it does not
+    // jump to 99
+    dc.init();
+    cc1(41, 100);
+    dc.apply_preset(1);
+    cc1(21, 99);
+    CHECK(std::abs((int)dc.fader[DF_A] - 20) <= 1, "pickup: ATTACK jumped from 20 to %d (its knob moved one step)", dc.fader[DF_A]);
+}
+
 // Saved presets (lib/preset_store.h): the gesture over MIDI, the round trip
 // of random panels, and coverage: preset i's records saved in slot j make a
 // pad on j play what preset i plays from its start, bus for bus over 2 s
@@ -569,14 +636,14 @@ static void test_saved_presets() {
         pstest::ready();
         dc.init();
     }
-    cc1(27, 5);                           // SOUND knob 7 (cutoff) jumps at power-on
+    cc1(73, 5);                           // fader 3 (cutoff) jumps at power-on
     lock(127); top_pad(4); lock(0); dc.tick();
     CHECK(ps_saved(4), "slot 5 not saved");
     top_pad(0);
     select_(127); top_pad(4); select_(0); dc.tick();
     CHECK(!ps_saved(4) && dream_panel() == builtin && dc.preset == 4, "Select + pad: not the built-in");
     // power-on and Undo recall a saved preset 1
-    cc1(27, 9);
+    cc1(73, 9);
     kon(50); kon(53); koff(50); koff(53);  // a chord, saved with it
     lock(127); top_pad(0); lock(0); dc.tick();
     const std::vector<uint8_t> w = dream_panel();
@@ -675,6 +742,7 @@ int main() {
     test_generator();
     test_keys();
     test_controls();
+    test_panel();
     test_saved_presets();
     test_no_stuck();
     test_engine();

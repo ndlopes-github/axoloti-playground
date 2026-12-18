@@ -218,9 +218,9 @@ static void test_controls() {
     CHECK(c.page == GPAGE_GRAIN, "pot mode 2 = GRAIN page");
     c.midi(0xB0, 41, 0, 9);
     CHECK(c.knob[GPAGE_GRAIN][GK_DENSITY] == 0, "density follows to 0: %d", c.knob[GPAGE_GRAIN][GK_DENSITY]);
-    CHECK(c.knob[GPAGE_SOUND][K_LFORATE] == kGrainPresets[0].knob[GPAGE_SOUND][K_LFORATE], "SOUND knob 1 untouched");
+    CHECK(c.knob[GPAGE_SOUND][K_LFORATE] == kGrainPresets[0].knob[GPAGE_SOUND][K_LFORATE], "LFO RATE untouched");
     c.midi(0xB0, 23, 64, 9);
-    CHECK(c.page == GPAGE_SOUND && GK_POSITION == 2 && GK_SIZE == 3 && GK_SPICE == 4, "pot mode 1 = SOUND page; knob 3 POSITION, 4 SIZE, 5 SPICE");
+    CHECK(c.page == GPAGE_SOUND && GK_POSITION == 2 && GK_SIZE == 3 && GK_SPICE == 4, "pot mode 1 = SOUND page; POSITION, SIZE, SPICE stored in TIMBRE's, COLOR's, SPICE's places");
     c.midi(0xB0, 58, 64, 9);
     CHECK(c.page == GPAGE_FX, "pot mode 3 = FX page");
     cc16(c, 51); cc16(c, 104); cc16(c, 106);
@@ -451,7 +451,7 @@ static void test_saved_presets() {
     builtin.take();
     pstest::ready();
     sgc.init();
-    midi(0xB0, 27, 5); sgc.tick();     // SOUND knob 7 (cutoff) jumps at power-on
+    midi(0xB0, 73, 5); sgc.tick();     // fader 3 (cutoff) jumps at power-on
     lock(127); top_pad(4); lock(0); sgc.tick();
     CHECK(ps_saved(4), "slot 5 not saved");
     top_pad(0);
@@ -461,7 +461,7 @@ static void test_saved_presets() {
     select_(0);
     CHECK(!ps_saved(4) && builtin.same() && sgc.preset == 4, "Select + pad: not the built-in");
     // power-on, Undo and NEXT PRESET recall a saved preset 1
-    midi(0xB0, 27, 9); sgc.tick();
+    midi(0xB0, 73, 9); sgc.tick();
     lock(127); top_pad(0); lock(0); sgc.tick();
     want.take();
     sgc.init();
@@ -481,11 +481,107 @@ static void test_saved_presets() {
     pstest::absent();
 }
 
+// The panel (2026-12-18, the common ground): every value on exactly one
+// control; each CC moves the value written out here (independently of
+// kGPanelKnob / kGPanelFader); power-on jumps; pickup follows the value
+// after a preset and after dice; LFO RATE (fader 1) sets the LFO's rate.
+static void test_panel() {
+    int seen[NUM_GV] = {0};
+    for (int g = 0; g < NUM_GPAGES; g++)
+        for (int k = 0; k < 8; k++) seen[kGPanelKnob[g][k]]++;
+    for (int f = 0; f < NUM_FADERS; f++) seen[kGPanelFader[f]]++;
+    int bad = 0;
+    for (int id = 0; id < NUM_GV; id++) bad += seen[id] != 1;
+    CHECK(bad == 0, "panel: %d values not on exactly one control", bad);
+
+    struct Want { int cc; uint8_t *(*at)(GrainsCtl &); const char *name; };
+    static const Want want[] = {
+        {71, [](GrainsCtl &c) { return &c.knob[GPAGE_SOUND][K_LFORATE]; }, "fader 1 LFO RATE"},
+        {72, [](GrainsCtl &c) { return &c.knob[GPAGE_SOUND][K_LFOAMT]; }, "fader 2 LFO AMOUNT"},
+        {73, [](GrainsCtl &c) { return &c.knob[GPAGE_SOUND][K_CUTOFF]; }, "fader 3 CUTOFF"},
+        {74, [](GrainsCtl &c) { return &c.knob[GPAGE_SOUND][K_RESO]; }, "fader 4 RESONANCE"},
+        {75, [](GrainsCtl &c) { return &c.knob[GPAGE_SOUND][GK_POSITION]; }, "fader 5 POSITION"},
+        {76, [](GrainsCtl &c) { return &c.knob[GPAGE_SOUND][GK_SIZE]; }, "fader 6 SIZE"},
+        {77, [](GrainsCtl &c) { return &c.knob[GPAGE_SOUND][GK_SPICE]; }, "fader 7 SPICE"},
+        {78, [](GrainsCtl &c) { return &c.knob[GPAGE_SOUND][K_ENVAMT]; }, "fader 8 ENV AMT"},
+        {79, [](GrainsCtl &c) { return &c.fader[F_MASTER]; }, "fader 9 volume"},
+        {21, [](GrainsCtl &c) { return &c.fader[F_AA]; }, "knob 1 amp A"},
+        {22, [](GrainsCtl &c) { return &c.fader[F_AD]; }, "knob 2 amp D"},
+        {23, [](GrainsCtl &c) { return &c.fader[F_AS]; }, "knob 3 amp S"},
+        {24, [](GrainsCtl &c) { return &c.fader[F_AR]; }, "knob 4 amp R"},
+        {25, [](GrainsCtl &c) { return &c.fader[F_MA]; }, "knob 5 mod A"},
+        {26, [](GrainsCtl &c) { return &c.fader[F_MD]; }, "knob 6 mod D"},
+        {27, [](GrainsCtl &c) { return &c.fader[F_MS]; }, "knob 7 mod S"},
+        {28, [](GrainsCtl &c) { return &c.fader[F_MR]; }, "knob 8 mod R"},
+    };
+    for (const Want &w : want) {
+        static GrainsCtl c, ref;
+        c.init();
+        ref = c;
+        c.midi(0xB0, (uint8_t)w.cc, 37, 9);  // power-on: the SOUND knobs and the faders jump
+        CHECK(*w.at(c) == 37, "%s: CC %d did not set its value (%d)", w.name, w.cc, *w.at(c));
+        *w.at(ref) = 37;
+        bool same = true;
+        for (int g = 0; g < NUM_GPAGES; g++)
+            for (int i = 0; i < 8; i++) same = same && c.knob[g][i] == ref.knob[g][i];
+        for (int f = 0; f < NUM_FADERS; f++) same = same && c.fader[f] == ref.fader[f];
+        CHECK(same, "%s: CC %d moved another value", w.name, w.cc);
+    }
+    for (int i = 0; i < 8; i++) {  // GRAIN (pot mode 2) and FX (pot mode 3) knobs: their own values, picked up
+        static GrainsCtl c;
+        c.init();
+        c.midi(0xB0, (uint8_t)(41 + i), 127, 9); c.midi(0xB0, (uint8_t)(41 + i), 0, 9);
+        CHECK(c.knob[GPAGE_GRAIN][i] == 0, "pot mode 2 knob %d: not GRAIN value %d", i + 1, i);
+        c.init();
+        c.midi(0xB0, (uint8_t)(51 + i), 127, 9); c.midi(0xB0, (uint8_t)(51 + i), 0, 9);
+        CHECK(c.knob[GPAGE_FX][i] == 0, "pot mode 3 knob %d: not FX value %d", i + 1, i);
+    }
+    {   // LFO RATE is fader 1; SOUND knob 1 (amp attack) leaves the rate
+        static GrainsCtl c;
+        c.init();
+        const float hz0 = c.lfo_hz;
+        c.midi(0xB0, 21, 127, 9);
+        CHECK(c.lfo_hz == hz0, "knob 1 changed the LFO rate");
+        c.midi(0xB0, 71, 127, 9);
+        CHECK(std::fabs(c.lfo_hz - 20.0f) < 0.05f, "fader 1 did not set the LFO rate (%g)", c.lfo_hz);
+    }
+    {   // pickup per value after a preset: fader 6 at 0 and knob 6 at 127
+        static GrainsCtl c;
+        c.init();
+        c.midi(0xB0, 76, 0, 9); c.midi(0xB0, 26, 127, 9);
+        c.apply_preset(1);
+        const int p1 = kGrainPresets[1].knob[GPAGE_SOUND][GK_SIZE], d1 = kGrainPresets[1].fader[F_MD];
+        CHECK(p1 > 0 && !c.picked[GV_SOUND + GK_SIZE] && c.anchor_phys[GV_SOUND + GK_SIZE] == 0,
+              "preset: size not re-anchored on fader 6");
+        CHECK(d1 > 0 && !c.picked[GV_FADER + F_MD] && c.anchor_phys[GV_FADER + F_MD] == 127, "preset: mod decay not re-anchored on knob 6");
+        c.midi(0xB0, 76, 1, 9);
+        CHECK(c.knob[GPAGE_SOUND][GK_SIZE] > p1, "fader 6 one step up: size %d, not scaled up from %d", c.knob[GPAGE_SOUND][GK_SIZE], p1);
+        c.midi(0xB0, 26, 126, 9);
+        CHECK(c.fader[F_MD] < d1 && c.knob[GPAGE_SOUND][GK_SIZE] > p1, "knob 6 one step down: mod decay %d (from %d)", c.fader[F_MD], d1);
+    }
+    {   // dice on the GRAIN page: the sound values are on the faders, which
+        // re-anchor; the GRAIN knobs re-anchor too
+        static GrainsCtl c;
+        c.init();
+        c.midi(0xB0, 73, 0, 9);   // cutoff fader at 0, value 0
+        c.midi(0xB0, 42, 0, 9);   // GRAIN page, knob 2 (SCAN) at 0
+        for (int t = 0; t < 77; t++) c.tick();
+        cc16(c, 74);              // dice: cutoff 60..120
+        const int cut = c.knob[GPAGE_SOUND][K_CUTOFF];
+        CHECK(!c.picked[GV_SOUND + K_CUTOFF] && c.anchor_phys[GV_SOUND + K_CUTOFF] == 0, "dice: cutoff not re-anchored on fader 3");
+        c.midi(0xB0, 73, 1, 9);
+        CHECK(c.knob[GPAGE_SOUND][K_CUTOFF] > cut, "after dice fader 3 one step up jumped to %d (was %d)", c.knob[GPAGE_SOUND][K_CUTOFF], cut);
+        CHECK(c.anchor_phys[GV_GRAIN + GK_SCAN] == 0 && c.anchor_val[GV_GRAIN + GK_SCAN] == c.knob[GPAGE_GRAIN][GK_SCAN],
+              "dice: the GRAIN page not re-anchored");
+    }
+}
+
 int main() {
     test_wav();
     test_fallback();
     test_keys();
     test_controls();
+    test_panel();
     test_saved_presets();
     test_maps();
     test_voice();

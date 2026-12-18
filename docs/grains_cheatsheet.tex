@@ -5,7 +5,7 @@
 % from that code, at knob values 32, 64, 95 and 127).
 \documentclass{article}
 \newcommand{\sheetname}{grains}
-\newcommand{\sheetdate}{v2 \textperiodcentered{} 2026-12-04}
+\newcommand{\sheetdate}{v3 \textperiodcentered{} 2026-12-18}
 \newcommand{\sheetpages}{4}
 \input{sheet_layout}% A4 landscape, or the iPad page: make cheatsheet
 \usepackage[T1]{fontenc}
@@ -89,14 +89,14 @@
 
   \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,76) {KNOBS: three pages (Shift + top pad 5 / 6 / 7) \quad
      \textbf{\textcolor{snd}{SOUND}} above each knob \quad \textbf{\GR{GRAIN}} and \FX{FX} below};
-  \knob{42}{\LFO{LFO RATE}}{DENSITY}{\FX{GLIDE}}
-  \knob{55.2}{\LFO{LFO AMT}}{SCAN}{\FX{DLY TIME}}
-  \knob{68.4}{POSITION}{SPRAY}{\FX{DLY FDBK}}
-  \knob{81.6}{SIZE}{SCATTER}{\FX{DLY MIX}}
-  \knob{94.8}{SPICE}{STEREO}{\FX{REV AMT}}
-  \knob{108}{\MOD{ENV AMT}}{SHAPE}{\FX{REV TIME}}
-  \knob{121.2}{\FLT{CUTOFF}}{REVERSE}{\FX{REV DIFF}}
-  \knob{134.4}{\FLT{RESO}}{OCTAVE}{\FX{REV LP}}
+  \knob{42}{\AMP{AMP A}}{DENSITY}{\FX{GLIDE}}
+  \knob{55.2}{\AMP{AMP D}}{SCAN}{\FX{DLY TIME}}
+  \knob{68.4}{\AMP{AMP S}}{SPRAY}{\FX{DLY FDBK}}
+  \knob{81.6}{\AMP{AMP R}}{SCATTER}{\FX{DLY MIX}}
+  \knob{94.8}{\MOD{MOD A}}{STEREO}{\FX{REV AMT}}
+  \knob{108}{\MOD{MOD D}}{SHAPE}{\FX{REV TIME}}
+  \knob{121.2}{\MOD{MOD S}}{REVERSE}{\FX{REV DIFF}}
+  \knob{134.4}{\MOD{MOD R}}{OCTAVE}{\FX{REV LP}}
   \btn{148}{65.5}{\textbf{BUILT-IN}\\[-0.4mm]\cc{Device Select}}{padc}{12}
   \btn{148}{58.5}{\textbf{SAVE}\\[-0.4mm]\cc{Device Lock}}{padc}{12}
 
@@ -111,10 +111,9 @@
   \node[font=\fontsize{4.8}{5.4}\selectfont, align=center, text=freec] at (147.6,40.2) {--};
   \node[font=\fontsize{4.8}{5.4}\selectfont, align=center, text=freec] at (147.6,27) {--};
 
-  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,76) {FADERS \quad
-     \AMP{\textbf{amp envelope}} \quad \MOD{\textbf{mod envelope}}};
-  \fader{164}{A}{ampc} \fader{172}{D}{ampc} \fader{180}{S}{ampc} \fader{188}{R}{ampc}
-  \fader{198}{A}{modc} \fader{206}{D}{modc} \fader{214}{S}{modc} \fader{222}{R}{modc}
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,76) {FADERS: the sound, played};
+  \fader{164}{LFO\\RATE}{lfoc} \fader{172}{LFO\\AMT}{lfoc} \fader{180}{CUTOFF}{fltc} \fader{188}{RESO}{fltc}
+  \fader{198}{{\fontsize{5}{6}\selectfont POSITION}}{snd} \fader{206}{SIZE}{snd} \fader{214}{SPICE}{snd} \fader{222}{ENV\\AMT}{modc}
   \fader{233}{VOL}{black}
   \btn{164}{17}{\FLT{FILTER}\\{\fontsize{4.2}{5}\selectfont LP/BP/HP}}{fltc}{7.4}
   \btn{172}{17}{\LFO{LFO}\\TARGET}{lfoc}{7.4}
@@ -145,7 +144,7 @@
 \item Tap a top pad for presets 0--7 (page 3), or press \textbf{NEXT PRESET} (fader button 9).
 \item Press \GR{MODE} (Stop) for the grain mode: SCAN, CLOUD, HIT. Track \(\blacktriangleleft\) \(\blacktriangleright\)
       picks the source.
-\item POSITION and SIZE (knobs 3, 4): where in the source, how long the grains. The \GR{GRAIN} page
+\item POSITION and SIZE (faders 5, 6): where in the source, how long the grains. The \GR{GRAIN} page
       (Shift + top pad 6) shapes them.
 \item \textbf{HOLD} (Play) keeps the note sounding; then hold a bottom pad, such as \GR{FREEZE} or \GR{SCRUB}.
 \item \textbf{DICE} (Capture) rolls a random sound; \textbf{RESET} (Undo) brings back preset 0.
@@ -163,9 +162,10 @@ Left of the pads & hold both and tap a top pad: another patch (page 4). \\
 \begin{blk}{86mm}
 \sect[black!60]{Faders, buttons, transport}
 \begin{ctl}
-Faders 1--4 & the \AMP{amp envelope}: attack, decay, sustain, release. \\
-Faders 5--8 & the \MOD{mod envelope}: to the cutoff (ENV AMT), to the position (button 4). \\
+Faders 1--4 & \LFO{LFO RATE}, \LFO{LFO AMT}, \FLT{CUTOFF}, \FLT{RESO}. \\
+Faders 5--8 & POSITION, SIZE, SPICE, \MOD{ENV AMT} (page 2). \\
 Fader 9 & volume. \\
+Knobs 1--8 & SOUND page: the \AMP{amp} and \MOD{mod envelopes}, A~D~S~R. \\
 Buttons 1--3 & step: filter LP \(\to\) BP \(\to\) HP; LFO target; LFO wave. \\
 Buttons 4--8 & on/off: mod \(\to\) position, glide, key track, velocity \(\to\) cutoff, delay. \\
 Button 9 & the next preset. \\
@@ -176,25 +176,26 @@ Transport & \textbf{HOLD}, \GR{MODE}, \GR{FREEZE}, \textbf{DICE}, \LFO{TAP LFO},
 
 %=========================================================================== 2
 \pg
-\head{the knob pages and the transport}{2}
+\head{faders, knob pages, transport}{2}
 \body
-The page is the Launchkey's pot mode: Shift + top pad 5 = SOUND, 6 = GRAIN, 7 = FX. After a page change, a preset,
-DICE or RESET, a knob that is not at its value still works: the value moves the way you turn, in proportion, and meets
-the knob at an end of travel at the latest. No jumps, no dead knobs. At power-on the SOUND knobs and the faders take
-their position at the first move.
+The faders play the sound; the knob page is the pot mode: Shift + top pad 5 = SOUND (the envelopes), 6 = GRAIN, 7 =
+FX. After a page change, a preset, DICE or RESET, a control not at its value still works: the value moves the way you
+move it, in proportion, and meets it at an end of travel at the latest. No jumps, no dead controls. At power-on the
+SOUND knobs and the faders take their position at the first move.
 
 \begin{blk}{134mm}
-\sect[snd]{SOUND \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5}}
+\sect[snd]{FADERS 1--8 \quad\textmd{\fontsize{8}{9}\selectfont in this order; the SOUND knobs: Shift + top pad 5}}
 \begin{ctl}
 \LFO{LFO RATE} & 0.05 -- 20 Hz. TAP LFO sets it too: the last one used counts. \\
 \LFO{LFO AMT} & the LFO's depth, 0 -- 1. The mod wheel adds to it. \\
+\FLT{CUTOFF} & 20 Hz -- 20 kHz (at middle C, following the keys). \\
+\FLT{RESO} & Q 0.5 -- 20, exponential. \\
 POSITION & where in the source the grains come from, 0 -- 1 (start to end). In SCAN: where a phrase starts. \\
 SIZE & the grains' length, 5 ms -- 1 s, exponential. \\
 SPICE & chaos. Each phrase gets its own position (\(\pm\)0.25), pitch (\(\pm\)0.5 st) and cutoff (\(\pm\)1.5 oct);
   every grain gets more spray (+0.1 s), scatter (+3 st), reversal (+0.3) and width (+0.5). \\
 \MOD{ENV AMT} & mod envelope \(\to\) cutoff, \(-5\) to +5 octaves; 0 at the centre. \\
-\FLT{CUTOFF} & 20 Hz -- 20 kHz (at middle C, following the keys). \\
-\FLT{RESO} & Q 0.5 -- 20, exponential. \\
+SOUND knobs & 1--4 the \AMP{amp envelope}, 5--8 the \MOD{mod envelope}: A, D, S, R (below). \\
 \GR{\(\blacktriangleleft\) SOURCE \(\blacktriangleright\)} & Track buttons: the sample the grains read (page 3). \\
 \end{ctl}
 
@@ -225,7 +226,7 @@ SPICE & chaos. Each phrase gets its own position (\(\pm\)0.25), pitch (\(\pm\)0.
 HOLD \textmd{(Play)} & latch: the note keeps sounding after release. Press again to let go. \\
 \GR{MODE} \textmd{(Stop)} & the next grain mode: SCAN \(\to\) CLOUD \(\to\) HIT (page 3). \\
 \GR{FREEZE} \textmd{(Quantise)} & latch: the position stops, the SCAN head too. Press again to let go. \\
-DICE \textmd{(Capture)} & a random mode, SOUND and GRAIN pages, filter mode, LFO target and wave, mod \(\to\)
+DICE \textmd{(Capture)} & a random mode, faders 1--8, the GRAIN page, filter mode, LFO target and wave, mod \(\to\)
   position and CYCLE. Source, envelopes, FX page, the other buttons and volume stay. \\
 \LFO{TAP LFO} \textmd{(Click)} & two taps 0.1 -- 4 s apart set the LFO's period. \\
 RESET \textmd{(Undo)} & preset 0, the power-on sound; page and volume stay. \\
@@ -237,7 +238,7 @@ RESET \textmd{(Undo)} & preset 0, the power-on sound; page and volume stay. \\
 \sect[ampc]{Envelopes, filter, LFO}
 \begin{blk}{134mm}
 \begin{ctl}
-\AMP{Envelopes} & faders 1--4 amp, 5--8 mod. A, D, R: 1 ms -- 10 s, a decade per quarter of travel. S: level 0 -- 1.
+\AMP{Envelopes} & SOUND knobs 1--4 amp, 5--8 mod. A, D, R: 1 ms -- 10 s, a decade per quarter of travel. S: level 0 -- 1.
   Grains keep coming while the amp envelope is open, its release included. \\
 \MOD{Mod envelope} & \(\to\) cutoff by ENV AMT; \(\to\) position, up to +0.5, with MOD \(\to\) POSITION (button 4). \\
 \end{ctl}

@@ -2,6 +2,10 @@
 // published every tick). tests/test_duo.cpp checks that the current
 // DuoCtl, which publishes only after a change, puts the same bytes on the
 // bus after every tick. Not built into any patch.
+// 2026-12-18: its controls moved to the panel DuoCtl has since then
+// (kDPanelKnob, kDPanelFader, pickup per value), as DuoCtl's were: the
+// test compares publishing, so both must move the same values; publish()
+// and the rest stay frozen.
 #ifndef DUO_CTL_REF_H
 #define DUO_CTL_REF_H
 #include "../lib/duo_ctl.h"
@@ -10,15 +14,12 @@ struct DuoCtlRef {
     DMidi ring[kDRing];
     volatile uint8_t rhead, rtail;
     uint8_t knob[NUM_DPAGES][8];
-    bool picked[NUM_DPAGES][8];
-    int16_t anchor_phys[NUM_DPAGES][8];
-    uint8_t anchor_val[NUM_DPAGES][8];
+    uint8_t fader[NUM_DF];
+    bool picked[NUM_DI];
+    int16_t anchor_phys[NUM_DI];
+    uint8_t anchor_val[NUM_DI];
     uint8_t phys[8];
     bool phys_known[8];
-    uint8_t fader[NUM_DF];
-    bool fpicked[NUM_DF];
-    int16_t fanchor_phys[NUM_DF];
-    uint8_t fanchor_val[NUM_DF];
     uint8_t fphys[NUM_DF];
     bool fphys_known[NUM_DF];
     int page, preset, nr_src, repeat, vcf_type, transpose;  // transpose in octaves
@@ -61,21 +62,19 @@ struct DuoCtlRef {
         vcf_type = (p.flags & DP_TYPE2) ? DUO_TYPE2 : DUO_TYPE1;
         tap_hz = 0.0f;
     }
+    uint8_t &val(int id) { return id < DI_FADER ? knob[id >> 3][id & 7] : fader[id - DI_FADER]; }
+    void anchor(int id, bool known, uint8_t pos) {
+        const int d = (int)pos - (int)val(id);
+        picked[id] = known && d >= -2 && d <= 2;
+        anchor_phys[id] = known ? pos : -1;
+        anchor_val[id] = val(id);
+    }
     void reanchor_knobs(int g) {
-        for (int k = 0; k < 8; k++) {
-            const int d = (int)phys[k] - (int)knob[g][k];
-            picked[g][k] = phys_known[k] && d >= -2 && d <= 2;
-            anchor_phys[g][k] = phys_known[k] ? phys[k] : -1;
-            anchor_val[g][k] = knob[g][k];
-        }
+        for (int k = 0; k < 8; k++) anchor(kDPanelKnob[g][k], phys_known[k], phys[k]);
     }
     void reanchor_faders() {
-        for (int f = 0; f < 8; f++) {
-            const int d = (int)fphys[f] - (int)fader[f];
-            fpicked[f] = fphys_known[f] && d >= -2 && d <= 2;
-            fanchor_phys[f] = fphys_known[f] ? fphys[f] : -1;
-            fanchor_val[f] = fader[f];
-        }
+        for (int f = 0; f < NUM_DF; f++)
+            if (kDPanelFader[f] != DI_FADER + DF_VOL) anchor(kDPanelFader[f], fphys_known[f], fphys[f]);
     }
     void reanchor_all() {
         for (int g = 0; g < NUM_DPAGES; g++) reanchor_knobs(g);
@@ -94,8 +93,6 @@ struct DuoCtlRef {
         for (int f = 0; f < NUM_DF; f++) {
             fphys[f] = 0;
             fphys_known[f] = false;
-            fpicked[f] = true;  // power-on: faders jump
-            fanchor_phys[f] = -1;
         }
         page = DPAGE_SOUND;
         hold = pedal = false;
@@ -112,13 +109,11 @@ struct DuoCtlRef {
         knob[DPAGE_MOD][DM_INPUT] = 0;  // the input is off at power-on
         load(kDPresets[0]);
         fader[DF_VOL] = kDVolumeInit;
-        for (int g = 0; g < NUM_DPAGES; g++)
-            for (int k = 0; k < 8; k++) {
-                picked[g][k] = (g == DPAGE_SOUND);  // power-on page: knobs jump
-                anchor_phys[g][k] = -1;
-                anchor_val[g][k] = knob[g][k];
-            }
-        for (int f = 0; f < NUM_DF; f++) fanchor_val[f] = fader[f];
+        for (int id = 0; id < NUM_DI; id++) {
+            picked[id] = id < DI_VCO1 || id >= DI_FADER;  // the SOUND page and the faders jump at power-on
+            anchor_phys[id] = -1;
+            anchor_val[id] = val(id);
+        }
         publish();
     }
 
@@ -170,17 +165,20 @@ struct DuoCtlRef {
     }
     void on_knob(int p, int k, uint8_t v, uint8_t cc) {
         if (p != page) set_page(p, cc);
-        if (Launchkey::follow(knob[p][k], picked[p][k], anchor_phys[p][k], anchor_val[p][k], v))
-            push_event(DEV_PICKED, (uint8_t)p, (uint8_t)k, knob[p][k]);
+        const int id = kDPanelKnob[p][k];
+        if (Launchkey::follow(val(id), picked[id], anchor_phys[id], anchor_val[id], v))
+            push_event(DEV_PICKED, (uint8_t)p, (uint8_t)k, val(id));
         phys[k] = v;
         phys_known[k] = true;
-        if (p == DPAGE_SOUND && k == DK_LFO) tap_hz = 0.0f;
+        if (id == DI_SOUND + DK_LFO) tap_hz = 0.0f;
     }
     void on_fader(int f, uint8_t v) {
-        if (Launchkey::follow(fader[f], fpicked[f], fanchor_phys[f], fanchor_val[f], v))
-            push_event(DEV_PICKED, kDPickedFader, (uint8_t)f, fader[f]);
+        const int id = kDPanelFader[f];
+        if (Launchkey::follow(val(id), picked[id], anchor_phys[id], anchor_val[id], v))
+            push_event(DEV_PICKED, kDPickedFader, (uint8_t)f, val(id));
         fphys[f] = v;
         fphys_known[f] = true;
+        if (id == DI_SOUND + DK_LFO) tap_hz = 0.0f;
     }
     void toggle(bool &x, uint8_t which) { x = !x; push_event(DEV_TOGGLE, which, x); }
     void on_button(int b) {  // fader buttons, on every message (each press)

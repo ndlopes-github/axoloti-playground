@@ -4,7 +4,7 @@
 % (values printed from that code; measurements from tests/test_strings.cpp).
 \documentclass{article}
 \newcommand{\sheetname}{strings}
-\newcommand{\sheetdate}{v1 \textperiodcentered{} 2026-12-05}
+\newcommand{\sheetdate}{v2 \textperiodcentered{} 2026-12-18}
 \newcommand{\sheetpages}{3}
 \input{sheet_layout}% A4 landscape, or the iPad page: make strings_sheet
 \usepackage[T1]{fontenc}
@@ -88,14 +88,14 @@
 
   \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,76) {KNOBS: two pages \quad
      \textbf{\textcolor{snd}{SOUND}} (Shift + top pad 5) above each knob \quad \FX{FX} (Shift + top pad 6 or 7) below};
-  \knob{42}{LFO RATE}{WIDTH}
-  \knob{55.2}{VIBRATO}{DELAY TIME}
-  \knob{68.4}{\EN{ENS DEPTH}}{DELAY FB}
-  \knob{81.6}{\EN{ENS SPEED}}{DELAY MIX}
-  \knob{94.8}{\SC{SPLIT}}{REVERB}
-  \knob{108}{\FL{ENV>CUT}}{REV TIME}
-  \knob{121.2}{\FL{CUTOFF}}{DIFFUSION}
-  \knob{134.4}{\FL{RES}}{LOWPASS}
+  \knob{42}{\EG{ATTACK}}{WIDTH}
+  \knob{55.2}{\EG{DECAY}}{DELAY TIME}
+  \knob{68.4}{\EG{SUSTAIN}}{DELAY FB}
+  \knob{81.6}{\EG{RELEASE}}{DELAY MIX}
+  \knob{94.8}{\EN{ENS DEPTH}}{REVERB}
+  \knob{108}{\EN{ENS SPEED}}{REV TIME}
+  \knob{121.2}{\SC{SPLIT}}{DIFFUSION}
+  \knob{134.4}{\FL{ENV>CUT}}{LOWPASS}
   \btn{148}{65.5}{\textbf{BUILT-IN}\\[-0.4mm]\cc{Device Select}}{padc}{12}
   \btn{148}{58.5}{\textbf{SAVE}\\[-0.4mm]\cc{Device Lock}}{padc}{12}
 
@@ -115,10 +115,11 @@
   \node[font=\fontsize{5}{5.6}\selectfont, text=freec] at (147.6,27) {--};
 
   \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,76) {FADERS \quad
-     \EG{\textbf{ADSR}} every key \quad \SC{\textbf{SECTIONS}} as drawbars};
-  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=egc] at (176,61) {ADSR};
+     the vibrato and the \FL{\textbf{low-pass}}, played \quad \SC{\textbf{SECTIONS}} as drawbars};
+  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=black] at (168,61) {LFO};
+  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=fltc] at (184,61) {FILTER};
   \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=secc] at (210,61) {SECTIONS};
-  \fader{164}{ATK}{egc} \fader{172}{DEC}{egc} \fader{180}{SUS}{egc} \fader{188}{REL}{egc}
+  \fader{164}{LFO\\RATE}{black} \fader{172}{VIB-\\RATO}{black} \fader{180}{CUT-\\OFF}{fltc} \fader{188}{RES}{fltc}
   \fader{198}{BASS}{secc} \fader{206}{CELLO}{secc} \fader{214}{VIOLA}{secc} \fader{222}{VIOLIN}{secc}
   \fader{233}{VOL}{black}
   \btn{164}{17}{\FR{--}}{freec}{7.4}
@@ -148,7 +149,7 @@
 \begin{enumerate}
 \item Play: every key sounds, up to 12 at once (releases included). Preset 1, the full ensemble, plays at power-on.
 \item Faders 5--8 are the \SC{sections}: \SC{BASS}, \SC{CELLO}, \SC{VIOLA}, \SC{VIOLIN}. Pull one down to take it out.
-\item \EG{ATK} and \EG{REL} (faders 1, 4) set how each key swells in and dies away.
+\item \FL{CUTOFF} and \FL{RES} (faders 3, 4) shape the tone; \EG{ATTACK} and \EG{RELEASE} (SOUND knobs 1, 4) how each key swells in and dies away.
 \item \EN{ENSEMBLE} (fader button 8) is the swirl; \(\blacktriangleleft\) \(\blacktriangleright\) (Track) pick its
       mode: SLOW, FULL, FAST.
 \item Tap a top pad for another preset, or press NEXT PRESET (fader button 9); \textbf{RESET} (Undo) brings preset 1
@@ -171,7 +172,7 @@ PATCH mode & Shift + bottom pad 5: top row loads patch 1--8, bottom row patch 9-
 \begin{blk}{86mm}
 \sect[black!60]{Faders, buttons, transport}
 \begin{ctl}
-Faders 1--4 & \EG{ADSR} of every key: attack, decay, sustain, release. \\
+Faders 1--4 & LFO RATE, VIBRATO, \FL{CUTOFF}, \FL{RES} (page 2). \\
 Faders 5--8 & \SC{BASS} (16', the keys below SPLIT), \SC{CELLO} (16'), \SC{VIOLA} (8'), \SC{VIOLIN} (4'). \\
 Fader 9 & volume. \\
 Buttons 3, 5 & LFO WAVE: sine, triangle, saw, square, random; \SC{BASS}: below SPLIT or on every key. \\
@@ -189,21 +190,22 @@ Every press of a fader button acts; its light only alternates.
 \head{the two knob pages, presets, recipes}{2}
 \body
 Turn a knob on the page you are on: the page is the Launchkey's pot mode (Shift + top pad 5 for SOUND, 6 or 7 for
-FX). After a preset changes a value, the knob or fader takes over smoothly as you turn it; it catches up by the end
+FX); faders 1--4 play the vibrato and the low-pass. After a preset changes a value, the knob or fader takes over smoothly as you turn it; it catches up by the end
 of its travel at the latest. Page 3 has the values between the ends.
 
 \begin{blk}{134mm}
-\sect[snd]{SOUND \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5: vibrato, the ensemble, the low-pass}}
+\sect[snd]{SOUND \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5: the envelope, the ensemble; faders 1--4}}
 \begin{ctl}
-LFO RATE & the vibrato's rate: 0.1 -- 10 Hz (5.4 Hz in most presets). \\
-VIBRATO & its depth on every key: 0 -- 1 semitone (the MOD wheel adds up to 0.5). \\
+\EG{ATTACK, DECAY} & knobs 1, 2: every key's envelope: attack 2 ms -- 5 s; decay 10 ms -- 10 s. \\
+\EG{SUSTAIN, RELEASE} & knobs 3, 4: its level, 0 -- 1; release 10 ms -- 10 s. \\
 \EN{ENS DEPTH} & how far the ensemble's three delays swing: 0 -- \(\pm\)1.6 ms (slow) and \(\pm\)0.18 ms (fast). \\
 \EN{ENS SPEED} & the ensemble's rates: 1/4 -- 4 times (centre: 0.6 and 6 Hz). \\
 \SC{SPLIT} & the top of the \SC{BASS} section: C2 -- C5 (C3 in every preset). \\
-\FL{ENV>CUT} & a shared envelope (the first key after all were up starts it; faders 1--4 shape it) moves the
+\FL{ENV>CUT} & a shared envelope (the first key after all were up starts it; knobs 1--4 shape it) moves the
   cutoff: \(\pm\)5 octaves, centre 0. \\
-\FL{CUTOFF} & the low-pass: 20 Hz -- 20 kHz. \\
-\FL{RES} & its resonance: Q 0.5 -- 12. \\
+LFO RATE & fader 1: the vibrato's rate: 0.1 -- 10 Hz (5.4 Hz in most presets). \\
+VIBRATO & fader 2: its depth on every key: 0 -- 1 semitone (the MOD wheel adds up to 0.5). \\
+\FL{CUTOFF}, \FL{RES} & faders 3, 4: the low-pass, 20 Hz -- 20 kHz; its resonance, Q 0.5 -- 12. \\
 \EN{\(\blacktriangleleft\) \(\blacktriangleright\) ENS MODE} & the Track buttons: SLOW (the slow swing alone), FULL
   (slow and fast), FAST (the fast one, deeper). \\
 \end{ctl}
@@ -240,9 +242,9 @@ faders 1--8; the volume stays. Presets are set from the parameter meanings, not 
 \begin{blk}{134mm}
 \sect[black!60]{Recipes}
 \begin{ctl}
-Bowed attack & ATK at 1/2 (0.1 s), REL at 2/3, ENSEMBLE FULL. \\
-Swell & ATK at 3/4 or more, ENV>CUT at 3/4, CUTOFF at 1/2: each new phrase opens the low-pass. \\
-Organ-like & ENSEMBLE off, SUS at the top, short ATK and REL: the bare divide-down saws. \\
+Bowed attack & ATTACK at 1/2 (0.1 s), RELEASE at 2/3, ENSEMBLE FULL. \\
+Swell & ATTACK at 3/4 or more, ENV>CUT at 3/4, CUTOFF at 1/2: each new phrase opens the low-pass. \\
+Organ-like & ENSEMBLE off, SUSTAIN at the top, short ATTACK and RELEASE: the bare divide-down saws. \\
 Chorus only & ENS MODE SLOW, ENS DEPTH at 1/2, WIDTH at the top. \\
 Shimmer & ENS MODE FAST, ENS SPEED at 3/4, VIOLIN and VIOLA only. \\
 Split bass & BASS up, the others down to taste; SPLIT where your left hand ends. \\

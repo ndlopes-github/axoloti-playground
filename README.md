@@ -73,7 +73,7 @@ Pads 1–8 are the top row of the PATCH pads, 9–16 the bottom row, in four gro
 | | **Grooveboxes** | | |
 | **13** | **groove**: real-time looper, a drum-machine kit in 16 broken-beat styles, three more banks of 16 (jungle and drum and bass; soul, funk, hip-hop and broken beat; hip-hop and trip-hop) on kits of your own, and a chord synth<br><sub>Inspired by MPC-style pads, swing and loop recording, broken beat, jungle and drum and bass, soul, funk, hip-hop and trip-hop; the chord synth after the Juno and the Prophet</sub> | 4 + drums | [▶](https://ndlopes-github.github.io/axoloti-playground/#groove) [loop](docs/audio/groove_demo.mp3) · [16 styles](docs/audio/groove_tour.mp3) · [bank 2](docs/audio/groove_jungle.mp3) · [bank 3](docs/audio/groove_soul.mp3) · [bank 4](docs/audio/groove_hiphop.mp3) · [perform](docs/audio/groove_perform.mp3) · [jazz](docs/audio/groove_jazz.mp3) |
 | **14** | **colony**: a groovebox whose patterns live, a cellular automaton plays eight synthesized tracks<br><sub>Inspired by Conway's Game of Life and its relatives (HighLife, Seeds, Day & Night) as a sequencer, Euclidean rhythms (Toussaint) as anchors, and the groovebox</sub> | 8 tracks | [▶](https://ndlopes-github.github.io/axoloti-playground/#colony) [presets](docs/audio/colony.mp3) · [tour](docs/audio/colony_tour.mp3) |
-| **15** | **grit**: a dirty drum-and-bass box: 16 pads of drum-machine samples and a mono bass in two-bar patterns, crushed, flanged and driven<br><sub>Inspired by the Boss DR-202 (drums and a bass in patterns, with a lo-fi edge); drum and bass, jungle and broken beat</sub> | mono bass + 6 drums | [â¶](https://ndlopes-github.github.io/axoloti-playground/#grit) [presets](docs/audio/grit.mp3) Â· [tour](docs/audio/grit_tour.mp3) |
+| **15** | **grit**: a dirty drum-and-bass box: 16 pads of drum-machine samples and a mono bass in two-bar patterns, crushed, flanged and driven<br><sub>Inspired by the Boss DR-202 (drums and a bass in patterns, with a lo-fi edge); drum and bass, jungle and broken beat</sub> | mono bass + 6 drums | [▶](https://ndlopes-github.github.io/axoloti-playground/#grit) [presets](docs/audio/grit.mp3) · [tour](docs/audio/grit_tour.mp3) |
 | **16** | **plate**: resonant objects by modal synthesis, struck, bowed, scraped, fed the input or fed back<br><sub>Inspired by modal synthesis (an object as a sum of ringing modes) and sound sculpture</sub> | 3 | [▶](https://ndlopes-github.github.io/axoloti-playground/#plate) [presets](docs/audio/plate.mp3) · [tour](docs/audio/plate_tour.mp3) |
 
 The printed reference is [`docs/cheatsheets.pdf`](docs/cheatsheets.pdf): a
@@ -230,11 +230,11 @@ nearest one stands in (see its cheat sheet).
 | Control | What it does |
 |---|---|
 | **Knob pages** | the pot mode is the page: Shift + top pad **5** = SOUND, **6** = MOD, **7** = FX. An instrument without a MOD page puts FX on pot mode 2 too. The Launchkey's screen shows the mode. |
-| SOUND knobs 1–2, 7–8 | LFO rate and depth; cutoff and resonance |
-| FX knobs 1–6 | glide, delay time, feedback, mix, reverb, reverb time |
-| Faders 1–4 | the amplitude envelope: attack, decay, sustain, release |
-| Fader 6 | INPUT, the board's audio input through the filters (raw; quartet's is fader 8) |
+| Faders 1–4 | LFO rate, LFO depth, cutoff, resonance: the controls played most are on sliders |
+| Faders 5–8 | the instrument's other played controls (levels, timbre, portamento); fader 8 INPUT, the board's audio input, where the instrument has one |
 | Fader 9 | volume |
+| SOUND knobs 1–4 | the amplitude envelope: attack, decay, sustain, release (a second envelope on knobs 5–8) |
+| FX knobs 1–6 | glide, delay time, feedback, mix, reverb, reverb time |
 | Fader buttons | 3 LFO wave, 5 glide, 6 key track, 7 velocity, 8 the effect on/off, 9 (Arm/Select) next preset. Every press acts; the light only alternates. |
 | Track ◀ ▶ | the instrument's main selector (shape, source, algorithm, tuning, wave, range) |
 | Capture MIDI, Click, Undo | dice (random sound), tap tempo, back to preset 1 |
@@ -243,14 +243,15 @@ nearest one stands in (see its cheat sheet).
 | Device Lock / Device Select, held + a top pad | save the panel as that preset / give the preset its built-in back |
 | Mod wheel, pitch bend | more LFO (or vibrato), bend ±2 semitones |
 
-The exceptions: groove is a looper (its transport runs the loop); aeolian's
-faders and buttons are its eight strings; westcoast plays its timbre on the
-faders; dexed's controls edit the FM voice. quartet has the next layout,
-meant to become everyone's (2026-12-18): the played controls on the faders
-(1 LFO rate, 2 LFO depth on the cutoff, 3 cutoff, 4 resonance, 5 HPF,
-6 vibrato depth, 7 portamento time, 8 INPUT, 9 volume), the envelope and
-detune on SOUND knobs 1–5, the portamento switch under its time (button 7),
-INPUT and volume level up to 119 (unity) and gain from 120 to 127.
+The layout came from quartet (2026-12-18): sliders are easier to play in
+real time than knobs, so the faders carry what moves during a piece and the
+knobs what is set and left. A switch sits under the fader it modifies.
+The exceptions: the grooveboxes (groove, colony, grit) keep the mix on the
+faders and groove's transport runs its loop; aeolian's faders and buttons
+are its eight strings; westcoast plays its timbre on the faders; dexed's
+controls edit the FM voice. quartet's VOLUME and INPUT are level up to 119
+(unity) and gain from 120 to 127; the other instruments' volume is as it
+was.
 
 **Pickup.** After a preset or page change, a knob or fader keeps the stored
 value until you move it past that value; then it follows. Nothing jumps.
@@ -359,8 +360,9 @@ dB/oct), both a Sallen-Key circuit with diodes in its signal path, so loud input
 distorts and holds the resonance down; DRIVE sets how hard the mixer drives
 them; self-oscillating from 91 % of PEAK. Then the VCA. An MG, EG1 and EG2
 modulate pitch and both cutoffs. The audio input joins the mixer at the
-INPUT fader (6), so it goes through both filters. Mono keys with last-note
-priority, legato and hold. Three knob pages (SOUND, MOD, FX); the pads are
+INPUT fader (8), so it goes through both filters. Mono keys with last-note
+priority, legato and hold. The faders play the MG, both filters and VCO2's
+pitch; three knob pages (SOUND: the envelopes and VCO2's level, MOD, FX); the pads are
 presets and gestures (scream, open, dive, S&H). The presets are eight round
 leads (2026-12-03), three of them with the LPF on the MG's sample and hold,
 all without reverb and with the delay off; not tuned by ear.
@@ -389,10 +391,10 @@ Dexed, with two engines to choose from (**fader button 1**, for new notes):
   buttons right of the pads = previous / next group; bottom pads 5–8
   = the first voice of each cartridge; Arm/Select = the next voice, through
   all 136; Undo = favourite 1.
-- **Editing the voice** (a new voice undoes the edits): SOUND knobs LFO
-  rate, LFO depth, brightness (the modulators' levels), feedback, detune,
-  velocity sensitivity, cutoff and resonance of an output low-pass (open
-  and 0 = bypassed). Faders 1–4 the carriers' envelope, 5–8 the
+- **Editing the voice** (a new voice undoes the edits): faders 1–8 LFO
+  rate, LFO depth, cutoff and resonance of an output low-pass (open and
+  0 = bypassed), brightness (the modulators' levels), feedback, detune,
+  velocity sensitivity. SOUND knobs 1–4 the carriers' envelope, 5–8 the
   modulators'; the centre is the voice as stored. Track ◀ ▶ steps through
   the 32 algorithms; Capture MIDI rolls algorithm, feedback, brightness and
   detune.
@@ -406,7 +408,7 @@ Dexed, with two engines to choose from (**fader button 1**, for new notes):
 Listen (host render): [`docs/audio/dexed.mp3`](docs/audio/dexed.mp3) (0:42): the eight
 favourites (top pads), each Fm9, Bb13 and a short line, on the Modern engine (the power-on engine).
 
-Tour (host render): [`docs/audio/dexed_tour.mp3`](docs/audio/dexed_tour.mp3) (0:57): cartridge voices beyond the favourites: 0:00 WURLIZER 1 (E-PIANOS) comping with a bass and a line, 0:11 'Rhodes!!! (E-PIANOS 2) with BRIGHT up, then down, 0:22 "PROPHET 5" (POLY BRASS) stabs, then the carriers' ATTACK and RELEASE faders up for swells, 0:34 SYN.BASS 1 (FM BASSES): a bass line, then the modulators' DECAY fader and BRIGHT up, 0:45 "Prophet 8" (POLY BRASS) chords under the output filter: RESONANCE up, CUTOFF down and up again.
+Tour (host render): [`docs/audio/dexed_tour.mp3`](docs/audio/dexed_tour.mp3) (0:57): cartridge voices beyond the favourites: 0:00 WURLIZER 1 (E-PIANOS) comping with a bass and a line, 0:11 'Rhodes!!! (E-PIANOS 2) with BRIGHT up, then down, 0:22 "PROPHET 5" (POLY BRASS) stabs, then the carriers' ATTACK and RELEASE knobs up for swells, 0:34 SYN.BASS 1 (FM BASSES): a bass line, then the modulators' DECAY knob and BRIGHT up, 0:45 "Prophet 8" (POLY BRASS) chords under the output filter: RESONANCE up, CUTOFF down and up again.
 
 ### 4 groove
 
@@ -483,11 +485,11 @@ chords):
 
 `patches/freak/freak_v1.axp`. Three voices, each a digital
 oscillator with 34 shapes (Track ◀ ▶) into a state-variable filter (low,
-band or high pass) with an amplitude envelope (faders 1–4), a modulation
-envelope (faders 5–8, to cutoff and timbre) and glide. One LFO with five
-waves and four targets, a delay and a reverb. SOUND knobs: LFO
-rate, LFO amount, timbre, colour, spice (per-note variation), envelope
-amount, cutoff, resonance. Also stored in the board's flash.
+band or high pass) with an amplitude envelope (SOUND knobs 1–4), a
+modulation envelope (SOUND knobs 5–8, to cutoff and timbre) and glide. One
+LFO with five waves and four targets, a delay and a reverb. Faders 1–8: LFO
+rate, LFO amount, cutoff, resonance, timbre, colour, spice (per-note
+variation), envelope amount. Also stored in the board's flash.
 
 Listen (host render): [`docs/audio/freak.mp3`](docs/audio/freak.mp3) (0:45): the eight
 presets, each two three-note chords and a line; dry, so the presets made for
@@ -501,7 +503,8 @@ Tour (host render): [`docs/audio/freak_tour.mp3`](docs/audio/freak_tour.mp3) (1:
 
 `patches/grains/grains_v1.axp`. A mono granular synth: up to 20 grains (SCAN, CLOUD or HIT) from a sample in SDRAM,
 into a stereo filter and amp, with freak's envelopes, LFO and effects and a
-GRAIN knob page. Sources: a built-in one plus the WAV files in `/grains`. A
+GRAIN knob page; freak's panel, with POSITION and SIZE on faders 5 and 6
+in TIMBRE's and COLOR's places. Sources: a built-in one plus the WAV files in `/grains`. A
 starter bank of 8, rendered with freak's oscillators, is in
 `objects/grains_wav/` and goes to the card with the patch. Presets not
 tuned by ear.
@@ -559,7 +562,10 @@ players on one note (the PADsynth algorithm). The BUILD knob page
 (bandwidth, its growth up the spectrum, stretch, brightness, odd/even, a
 formant, harmonics) rebuilds the sound in the background a quarter second
 after the knobs rest; held notes morph into it. Track ◀ ▶ picks the profile
-(saw, soft, hollow, organ, choir, bell). Stereo delay and reverb. No files
+(saw, soft, hollow, organ, choir, bell). The played controls are on the
+faders (LFO rate, LFO > cutoff, cutoff, resonance, vibrato, width, env >
+cutoff, low cut), the amp and filter envelopes on SOUND knobs 1–8.
+Stereo delay and reverb. No files
 on the card. Presets not tuned by ear. Board (2026-12-05): idle 38.5 %, five
 voices held 64 %, all five struck again together 85 % (a crossfading voice
 reads two tables; six voices took 68.5 % and 95 %, eight would pass 100 %);
@@ -581,7 +587,9 @@ free-running clocks, one per pitch class, give every key a 16', 8' and 4'
 saw, octaves locked as on a top-octave generator. Four sections on faders
 5–8 as drawbars (bass below a split key, cello, viola, violin), one resonant
 low-pass with a shared swell envelope, and a three-phase ensemble (SLOW,
-FULL, FAST on Track ◀ ▶) into the delay and reverb. Presets not tuned by
+FULL, FAST on Track ◀ ▶) into the delay and reverb. The played controls
+are on faders 1–4 (LFO rate, vibrato, cutoff, resonance), every key's
+envelope on SOUND knobs 1–4. Presets not tuned by
 ear. Board (2026-12-05): idle 49.5 %, a chord 59.5 %, 8 keys 72 %, all 12
 key slots with every section, the deepest ensemble and the delay 83 % (16
 slots took 93.5 %).
@@ -604,9 +612,10 @@ is the first module's 2-pole OTA filter, two saturating OTA integrators that
 keep the bass and whistle loudly, and TYPE II a 4-pole transistor ladder whose
 bass thins with resonance; both whistle from RESONANCE 1/2), a fixed high-pass, the
 AR or the ADSR on the VCA, an LFO that restarts at each key, a sample and
-hold with lag, portamento on the low key. Four knob pages (the fourth on
-pot mode 4, CC 81–88, as groove's BEAT page); two-sided knobs replace the
-original's slider switches. No effects, no velocity. Presets not tuned by
+hold with lag, portamento on the low key. The faders play the LFO, the VCF
+and the mixer; four knob pages (SOUND: the ADSR, then what moves the VCF and opens the VCA;
+the fourth on pot mode 4, CC 81–88, as groove's BEAT page); two-sided
+controls replace the original's slider switches. No effects, no velocity. Presets not tuned by
 ear. Board (2026-12-05, the new filters): idle and two keys 57 %, the
 costliest settings 71–71.5 %.
 
@@ -643,7 +652,8 @@ each return to one note on their own long cycle; the cycles never quite
 line up, so the music hardly repeats. Touch a chord and it plays those
 notes; touch one key and it plays a scale on it (Track ◀ ▶ picks the
 scale); the harmony stays until the next touch. Faders 5–8 set the layers
-like drawbars; the GEN knob page (pot mode 2) sets density, cycle length,
+like drawbars, faders 1–4 the drift and the low-pass (the envelope is on
+SOUND knobs 1–4); the GEN knob page (pot mode 2) sets density, cycle length,
 spread, range, register, how often notes wander, dynamics and shimmer.
 Twelve soft phase-modulation voices with slow drift, a low-pass, delay and
 reverb. Stop pauses it; Quantise freezes it. Presets not tuned by ear.
@@ -685,8 +695,8 @@ mixing desk patched back into its own inputs. Six channels, each a delay
 line tuned by the keys, a band-pass and a saturator (soft, diode, fold,
 hard), feed themselves and, through a coupling that morphs from pairs to a
 ring to all-to-all to random, each other. Up to three keys set the notes
-(two channels each, the second SPREAD away) and strike them. Faders 1–4
-shape the feedback, not the level, so a held key blooms into a howl and
+(two channels each, the second SPREAD away) and strike them. SOUND knobs
+1–4 shape the feedback, not the level, so a held key blooms into a howl and
 dies away when released; DRONE lets it sing alone. A spiral (a frequency
 shift in one loop), warp, breathing (it chokes when loud and swells back),
 FLIP (an octave down, hollow), the audio input through the loops. No
@@ -851,7 +861,7 @@ count CPU cycles with the DWT counter.
 | `colony_v1`, stopped / preset 1 playing / every track on every step at 180 BPM, delay on (`bench_colony`, 2026-12-05) | 37 % / 58.5 % / 67.5 % (the first engine: 47.5 / 71 / 79.5 %, state in members and float compares) | 32.3 KB |
 | colony engine, per block (`bench_colony/cycles`) | silent 1,222; every track sounding and retriggered (two instances each) 31,731 at most; controller tick 2,646 at most; one generation 2,477 | |
 | `grit_v1`, idle / a pattern playing / the costliest (four pads rolling in 32nds, every effect, the bass sounding) / a palm on all 16 pads every 8th (`bench_grit`, trace peaks, 2026-12-17) | 46.5 % / 52 % / 80 % / 84 % (before the cuts: 67.5 / 76.5 / 101.5 %; all 16 pads rolling, uncapped: 116 %) | 36.4 KB; CCM 14.5 KB, SRAM3 11.3 KB, SRAM2 4.2 KB |
-| grit engine, per block (`bench_grit/cycles`, `grit_palm_prof`) | stopped 20,780; a bass note 7,407; a drum voice 650â710 a block in the patch (a fade in its plain loop costs about the same); a palm's 16 triggers 5,169 (26,146 when each trigger scanned the voices); controller tick mean 2,205 | |
+| grit engine, per block (`bench_grit/cycles`, `grit_palm_prof`) | stopped 20,780; a bass note 7,407; a drum voice 650–710 a block in the patch (a fade in its plain loop costs about the same); a palm's 16 triggers 5,169 (26,146 when each trigger scanned the voices); controller tick mean 2,205 | |
 | `prism_v1` (out of the switcher since 2026-12-05) | not measured (estimate 72–77 %) | 36.8 KB (offline) |
 | `dream_v1`, idle / densest / every voice sounding, delay (`bench_dream`, 2026-12-05) | 48 % / 57 % / 79–81 % (sixteen voices: 91.5 %) | 24.0 KB |
 | `dexed_v1`, idle (delay + reverb) / six voices held + delay (`bench_dexed/held8`, Mark I; `held8_modern`) | 34 % / 84.5 % Mark I, 82 % Modern (eight voices on Modern: 95.5 %; without the reverb, idle 12 %) | 39.0 KB |

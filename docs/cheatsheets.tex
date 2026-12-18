@@ -138,12 +138,12 @@ fader button & every press acts (the light only alternates) \\
 \begin{card}{The common ground: what a control means}
 \renewcommand{\arraystretch}{1.15}
 \begin{tabularx}{\linewidth}{@{}>{\bfseries}l L@{}}
-SOUND knobs 1--2 & LFO rate, LFO depth \\
-SOUND knobs 7--8 & cutoff, resonance \\
-FX knobs 1--6 & glide, delay time, feedback, mix, reverb, reverb time \\
-faders 1--4 & the amplitude envelope: attack, decay, sustain, release \\
-fader 6 & INPUT, the audio input through the filters (raw; quartet: fader 8) \\
+faders 1--4 & LFO rate, LFO depth, cutoff, resonance \\
+faders 5--8 & the other played controls; fader 8 INPUT where there is one \\
 fader 9 & volume \\
+SOUND knobs 1--4 & the amplitude envelope: attack, decay, sustain, release \\
+SOUND knobs 5--8 & a second envelope, or what is set and left \\
+FX knobs 1--6 & glide, delay time, feedback, mix, reverb, reverb time \\
 buttons 3, 5, 6 & LFO wave, glide / portamento / legato, key track \\
 buttons 7, 8, 9 & velocity, the effect on/off, next preset \\
 Track \(\blacktriangleleft\blacktriangleright\) & the main selector: shape, source, algorithm, tuning, wave, range \\
@@ -151,30 +151,30 @@ Capture, Click, Undo & dice, tap tempo, back to preset 1 \\
 Play, Quantise, Loop & HOLD, freeze, cycling envelope \\
 \end{tabularx}\\[1mm]
 Where an instrument has no such control, the nearest one stands in: raw's MG, aeolian's gusts, brightness and
-ring, westcoast's drift and LPG bias. groove (a looper), aeolian's strings on the faders and buttons, and
-westcoast's timbre faders are the exceptions. quartet has the next common ground (to come to the others): the played
-controls on faders 1--4 (LFO rate, LFO depth, cutoff, resonance), the envelope on SOUND knobs 1--4, INPUT and volume
-on faders 8, 9 (unity at 119, gain above); its portamento switch sits under its time fader (button 7). dexed's knobs and faders edit the FM voice (centre = the preset):
+ring, westcoast's drift and LPG bias. Sliders play better than knobs (2026-12-18): what moves during a piece is
+on the faders, a switch under the fader it modifies. The exceptions: the grooveboxes (groove, colony, grit) keep the
+mix on the faders; aeolian's faders and buttons are its strings; westcoast plays its timbre on the faders. quartet's
+INPUT and volume are level to 119 (unity), gain above. dexed's knobs and faders edit the FM voice (centre = the preset):
 its brightness and feedback stand in for timbre, its operator envelopes for the ADSR.
 \end{card}}
 % each patch on the common ground: name, SOUND knobs, pot modes 2 / 3, faders, fader buttons
 \newcommand{\patchrows}{%
 \patchrow{quartet}{A, D, S, R, detune, VCA<LFO, LFO delay, env > VCF}{MOD / MOD}{LFO rate, VCF<LFO, cutoff, resonance, HPF, VCO<LFO, portamento, INPUT, volume}{wave, sub, LFO wave, noise, ensemble, kybd, portamento, env polarity, next}
-\patchrow{raw}{MG rate, LPF<MG, VCO2 pitch, VCO2 level, HPF cut, HPF peak, LPF cut, LPF peak}{MOD / FX}{EG2 A D S R, hold, INPUT, EG1 attack, release}{VCO1 scale, VCO2 wave, MG S\&H, VCO2 scale, legato, key track, velocity, delay, next}
-\patchrow{duo}{LFO freq, VCF S/H<>LFO, VCF AR<>ADSR, VCF mix<>kybd, VCA AR<>ADSR, VCA gain, VCF freq, resonance}{VCO 1 / VCO 2; MOD on pot 4}{ADSR; ring/noise, VCO 1, VCO 2; porta}{VCO 1 kybd/LF, S/H trig, sync, VCF type, ring/white/pink, saw/sq 1, saw/sq 2, porta, next}
-\patchrow{strings}{LFO rate, vibrato, ens depth, ens speed, split, env > cutoff, cutoff, resonance}{FX / FX}{key ADSR; bass, cello, viola, violin}{--, --, LFO wave, --, bass split/all, key track, velocity, ensemble, next}
-\patchrow{dexed}{LFO rate, LFO depth, brightness, feedback, detune, velocity, cutoff, resonance}{FX / FX}{carrier ADSR, modulator ADSR}{--, --, LFO wave, --, glide, --, velocity, delay, next}
-\patchrow{freak}{LFO rate, LFO amount, timbre, color, spice, env amt, cutoff, resonance}{FX / FX}{amp ADSR, mod ADSR}{filter mode, LFO target, LFO wave, mod > timbre, glide, key track, velocity > cutoff, delay, next}
-\patchrow{pads}{LFO rate, LFO > cutoff, vibrato, width, env > cutoff, low cut, cutoff, resonance}{BUILD / FX}{amp ADSR, filter ADSR}{filter mode, new take, LFO wave, --, glide, key track, velocity, delay, next}
-\patchrow{grains}{LFO rate, LFO amount, position, size, spice, env amt, cutoff, resonance}{GRAIN / FX}{amp ADSR, mod ADSR}{as freak (4 = mod > position)}
+\patchrow{raw}{EG2 A, D, S, R, EG2 hold, EG1 attack, EG1 release, VCO2 level}{MOD / FX}{MG rate, LPF<MG, LPF cut, LPF peak, VCO2 pitch, HPF cut, HPF peak, INPUT, volume}{VCO1 scale, VCO2 wave, MG S\&H, VCO2 scale, legato, key track, velocity, delay, next}
+\patchrow{duo}{A, D, S, R, VCF AR<>ADSR, VCF mix<>kybd, VCA AR<>ADSR, VCA gain}{VCO 1 / VCO 2; MOD on pot 4}{LFO freq, VCF S/H<>LFO, VCF freq, resonance, ring/noise, VCO 1, VCO 2, porta, volume}{VCO 1 kybd/LF, S/H trig, sync, VCF type, ring/white/pink, saw/sq 1, saw/sq 2, porta, next}
+\patchrow{strings}{A, D, S, R, ens depth, ens speed, split, env > cutoff}{FX / FX}{LFO rate, vibrato, cutoff, resonance, bass, cello, viola, violin}{--, --, LFO wave, --, bass split/all, key track, velocity, ensemble, next}
+\patchrow{dexed}{carrier A, D, S, R, modulator A, D, S, R}{FX / FX}{LFO rate, LFO depth, cutoff, resonance, brightness, feedback, detune, velocity, volume}{--, --, LFO wave, --, glide, --, velocity, delay, next}
+\patchrow{freak}{amp A, D, S, R, mod A, D, S, R}{FX / FX}{LFO rate, LFO amount, cutoff, resonance, timbre, color, spice, env amt, volume}{filter mode, LFO target, LFO wave, mod > timbre, glide, key track, velocity > cutoff, delay, next}
+\patchrow{pads}{amp A, D, S, R, filter A, D, S, R}{BUILD / FX}{LFO rate, LFO > cutoff, cutoff, resonance, vibrato, width, env > cutoff, low cut, volume}{filter mode, new take, LFO wave, --, glide, key track, velocity, delay, next}
+\patchrow{grains}{amp A, D, S, R, mod A, D, S, R}{GRAIN / FX}{LFO rate, LFO amount, cutoff, resonance, position, size, spice, env amt, volume}{as freak (4 = mod > position)}
 \patchrow{westcoast}{drift rate, drift > timbre, func > timbre, func > FM, uncertainty, glide, LPG bias, bend range}{same page}{ratio, FM, shape, timbre, symmetry, rise, fall, LPG decay}{LPG mode, snap, func mode, func response, --, MO track, ping, --, next}
-\patchrow{howl}{motion rate, motion, matrix, spread, spiral, width, cutoff, resonance}{NET / FX}{gain ADSR; feedback, breathe, input, drive}{flip, new seed, motion wave, delay, drone, breathe fast, input thru, saturator, next}
-\patchrow{dream}{drift rate, drift, timbre, color, detune, width, cutoff, resonance}{GEN / FX}{key ADSR; deep, mid, high, air}{keys mode, glide, drift shape, delay, deep, mid, high, air (on/off), next}
+\patchrow{howl}{gain A, D, S, R, matrix, spread, spiral, width}{NET / FX}{motion rate, motion, cutoff, resonance, feedback, breathe, drive, INPUT, volume}{flip, new seed, motion wave, delay, drone, breathe fast, saturator, input thru, next}
+\patchrow{dream}{A, D, S, R, timbre, color, detune, width}{GEN / FX}{drift rate, drift, cutoff, resonance, deep, mid, high, air}{keys mode, glide, drift shape, delay, deep, mid, high, air (on/off), next}
 \patchrow{aeolian}{gust rate, gusts, wind, coupling, air, body, bright, ring}{FX / FX}{string diameters}{strings on/off, next}
 \patchrow{groove}{LFO rate, LFO depth, detune, env amt, attack, release, cutoff, resonance}{PROGRESSION / GROOVE}{drum and chord levels, sends, crush}{mutes, sub, velocity > cutoff, chorus, next synth preset}
 \patchrow{colony}{a tone per track: kick, snare, clap, hat, open hat, perc, metal, bass}{LIFE / GROOVE (4: ANCHOR)}{the eight tracks' levels}{mute each track, next}
 \patchrow{grit}{LFO rate, LFO depth, env mod, decay, accent, drive, cutoff, resonance}{DRUMS / FX (4: GRIT)}{drum and bass levels, sends, dirt}{mutes, motion, half time, dirt, next}
-\patchrow{plate}{breath rate, breath, morph, material, position, crack, bright, ring}{OBJECT / FX}{ADSR; mallet, input, bow, feed}{keys pitch/place, release, breath wave, --, mallet, input, bow/scrape, feed +/--, next}
+\patchrow{plate}{A, D, S, R, morph, material, position, crack}{OBJECT / FX}{breath rate, breath, bright, ring, mallet, feed, bow, INPUT, volume}{keys pitch/place, release, breath wave, --, mallet, feed +/--, bow/scrape, input, next}
 }
 \newcommand{\eachtitle}{Each patch on the common ground (SOUND = pot mode 1, MOD = pot mode 2, FX = pot mode 3)}
 

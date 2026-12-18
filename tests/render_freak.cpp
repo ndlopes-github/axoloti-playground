@@ -6,7 +6,7 @@
 //     (the polyphonic subpatch: a free voice, else the oldest), dry (no
 //     delay or reverb); per preset C minor for 1.6 s, F minor for 1.6 s, then
 //     G4 B flat4 C5 E flat5, 0.3 s each, and 1.2 s of tail.
-//   ./tests/render_freak out.wav tour     a second demo, played: the knobs,
+//   ./tests/render_freak out.wav tour     a second demo, played: the faders,
 //     buttons and pads moving while it plays, every one a message the
 //     Launchkey sends (lib/launchkey_ctl.h), the keys on three voices as
 //     above, dry, 65 s. Scenes: 0:00 saw swarm (the power-on sound): TIMBRE
@@ -18,7 +18,7 @@
 //     0:54 chaotic drone, a low chord: LFO RATE up, the DIVE pad pressed
 //     harder and back, the VIBRATO pad. Shapes change in silence (Braids
 //     switches its shape at once). Printed: presets,
-//     shapes and knob moves as they happen; per scene peak, rms, samples
+//     shapes and fader moves as they happen; per scene peak, rms, samples
 //     past +-1 (clamped in the WAV), non-finite samples, the click measure
 //     (tests/click_metric.h); every click flag over 4.
 // Every render repeats from run to run and build to build: each voice seeds
@@ -292,8 +292,8 @@ static int tour(const char *path) {
     // pads (Drum mode): top 1-8 = notes 40-43, 48-51 (presets 0-7); bottom 1-8 = 36-39, 44-47 (performance)
     const int kTop[8] = {40, 41, 42, 43, 48, 49, 50, 51};
 
-    // 1. init, the power-on sound (saw swarm): chords; TIMBRE (knob 3, CC 23: the
-    // swarm's detune) up; RESONANCE (knob 8) up, CUTOFF (knob 7) down and up
+    // 1. init, the power-on sound (saw swarm): chords; TIMBRE (fader 5, CC 75: the
+    // swarm's detune) up; RESONANCE (fader 4) up, CUTOFF (fader 3) down and up
     double t0 = 0.0;
     T.scene(t0, "saw swarm: TIMBRE (detune), CUTOFF, RESONANCE");
     {
@@ -303,13 +303,13 @@ static int tour(const char *path) {
             T.chord(t0 + 0.2 + 1.2 * k, 1.1, {c[0], c[1], c[2]}, 92);
         }
     }
-    T.sweep(t0 + 0.6, t0 + 3.6, 0xB0, 23, 115);
-    T.sweep(t0 + 4.0, t0 + 5.0, 0xB0, 28, 75);
-    T.sweep(t0 + 4.5, t0 + 7.0, 0xB0, 27, 55);
-    T.sweep(t0 + 7.4, t0 + 9.6, 0xB0, 27, 100);
+    T.sweep(t0 + 0.6, t0 + 3.6, 0xB0, 75, 115);
+    T.sweep(t0 + 4.0, t0 + 5.0, 0xB0, 74, 75);
+    T.sweep(t0 + 4.5, t0 + 7.0, 0xB0, 73, 55);
+    T.sweep(t0 + 7.4, t0 + 9.6, 0xB0, 73, 100);
 
     // 2. vowel pad (top pad 2, shape vowel FOF): a held fifth and a line; TIMBRE
-    // through the vowels, COLOR (knob 4, the formant shift) up
+    // through the vowels, COLOR (fader 6, the formant shift) up
     t0 = 11.0;
     T.scene(t0, "vowel pad: TIMBRE through the vowels, COLOR");
     T.pad(t0 - 0.3, 0.08, kTop[1], 100);
@@ -319,10 +319,10 @@ static int tour(const char *path) {
         static const M mel[] = {{0.6, 1.1, 63}, {1.8, 1.1, 65}, {3.0, 1.7, 67}, {4.8, 1.1, 70}, {6.0, 1.1, 67}, {7.2, 1.6, 65}};
         for (const M &m : mel) T.note(t0 + m.t, m.dur, m.n, 92);
     }
-    T.sweep(t0 + 1.0, t0 + 3.0, 0xB0, 23, 0);
-    T.sweep(t0 + 3.4, t0 + 7.0, 0xB0, 23, 127);
-    T.sweep(t0 + 7.2, t0 + 8.4, 0xB0, 23, 64);
-    T.sweep(t0 + 5.0, t0 + 8.0, 0xB0, 24, 100);
+    T.sweep(t0 + 1.0, t0 + 3.0, 0xB0, 75, 0);
+    T.sweep(t0 + 3.4, t0 + 7.0, 0xB0, 75, 127);
+    T.sweep(t0 + 7.2, t0 + 8.4, 0xB0, 75, 64);
+    T.sweep(t0 + 5.0, t0 + 8.0, 0xB0, 76, 100);
 
     // 3. FM bass (top pad 3): a line; then MOD > TIMBRE (button 4) on, TIMBRE (the FM
     // amount) up and COLOR (the ratio) up
@@ -341,10 +341,10 @@ static int tour(const char *path) {
         }
     }
     T.fbutton(t0 + 4.7, 4);
-    T.sweep(t0 + 4.8, t0 + 7.0, 0xB0, 23, 72);
-    T.sweep(t0 + 7.2, t0 + 9.0, 0xB0, 24, 88);
+    T.sweep(t0 + 4.8, t0 + 7.0, 0xB0, 75, 72);
+    T.sweep(t0 + 7.2, t0 + 9.0, 0xB0, 76, 88);
 
-    // 4. glass mallets (top pad 4, shape bell): an arpeggio; SPICE (knob 5, CC 25) up:
+    // 4. glass mallets (top pad 4, shape bell): an arpeggio; SPICE (fader 7, CC 77) up:
     // each note its own pitch, timbre, color and cutoff
     t0 = 32.4;
     T.scene(t0, "glass mallets: an arpeggio, SPICE up");
@@ -353,26 +353,26 @@ static int tour(const char *path) {
         static const int arp[8] = {60, 63, 67, 70, 74, 70, 67, 63};
         for (int i = 0; i < 32; i++) T.note(t0 + 0.3 * i, 0.26, arp[i % 8] - (i >= 16 ? 4 : 0), i % 4 == 0 ? 127 : 108);
     }
-    T.sweep(t0 + 3.0, t0 + 5.0, 0xB0, 25, 110);
+    T.sweep(t0 + 3.0, t0 + 5.0, 0xB0, 77, 110);
 
     // 5. Track > five times: shape wavetables (24), on the glass mallets settings
     // (COLOR 32: table 6 of 20). Chords, softer (the full sustain makes them loud);
-    // TIMBRE sweeps the table, the LFO (knobs 1-2) on it. Braids sets the waves
+    // TIMBRE sweeps the table, the LFO (faders 1-2) on it. Braids sets the waves
     // once per block (third_party/braids/digital_oscillator.cc, RenderWavetables):
     // COLOR switches the table at once, and TIMBRE steps between unlike waves; on
     // table 14 (COLOR 83) this sweep scored 18 on the click measure, here under 4.
     t0 = 43.2;
     T.scene(t0, "Track > to wavetables: TIMBRE, LFO");
     for (int k = 0; k < 5; k++) T.tbutton(t0 - 0.5 + 0.08 * k, 103);
-    T.sweep(t0 - 0.6, t0 - 0.4, 0xB0, 25, 0);  // SPICE off (a key that takes a ringing voice would jump its timbre and color)
+    T.sweep(t0 - 0.6, t0 - 0.4, 0xB0, 77, 0);  // SPICE off (a key that takes a ringing voice would jump its timbre and color)
     {
         static const int ch[4][3] = {{48, 55, 63}, {46, 53, 62}, {44, 51, 60}, {43, 50, 58}};
         for (int k = 0; k < 4; k++) T.chord(t0 + 2.4 * k, 2.3, {ch[k][0], ch[k][1], ch[k][2]}, 50);
     }
-    T.sweep(t0 + 0.5, t0 + 3.5, 0xB0, 23, 127);
-    T.sweep(t0 + 3.8, t0 + 6.0, 0xB0, 23, 30);
-    T.sweep(t0 + 6.0, t0 + 6.6, 0xB0, 21, 70);
-    T.sweep(t0 + 6.4, t0 + 7.4, 0xB0, 22, 60);
+    T.sweep(t0 + 0.5, t0 + 3.5, 0xB0, 75, 127);
+    T.sweep(t0 + 3.8, t0 + 6.0, 0xB0, 75, 30);
+    T.sweep(t0 + 6.0, t0 + 6.6, 0xB0, 71, 70);
+    T.sweep(t0 + 6.4, t0 + 7.4, 0xB0, 72, 60);
 
     // 6. chaotic drone (top pad 8): a low chord held; the LFO (on CUTOFF) faster;
     // the DIVE pad (bottom 2), its pressure up and back; the VIBRATO pad (bottom 3)
@@ -380,7 +380,7 @@ static int tour(const char *path) {
     T.scene(t0, "chaotic drone: LFO RATE, DIVE and VIBRATO pads");
     T.pad(t0 - 0.3, 0.08, kTop[7], 100);
     T.chord(t0, 8.0, {36, 43, 51}, 100);
-    T.sweep(t0 + 1.5, t0 + 3.5, 0xB0, 21, 70);
+    T.sweep(t0 + 1.5, t0 + 3.5, 0xB0, 71, 70);
     T.add(t0 + 4.0, 0x99, 37, 10);  // DIVE: strike, then pressure up and back
     for (int k = 1; k <= 16; k++) T.add(t0 + 4.0 + 0.1 * k, 0xA9, 37, 10 + 5 * (k <= 8 ? k : 16 - k));
     T.add(t0 + 5.8, 0x99, 37, 0);
@@ -405,22 +405,24 @@ static int tour(const char *path) {
         }
         lk.midi(s, d1, d2);
     };
-    // the control as Launchkey holds it; a knob of the other page re-anchors when its first CC switches the page
+    // the control as Launchkey holds it (the value it moves: kFPanelKnob,
+    // kFPanelFader); a knob of the other page re-anchors when its first CC
+    // switches the page
     auto state = [&](uint8_t s, uint8_t num) -> TourState {
         TourState t = {0, 0, true, -1, 0};
         if (s != 0xB0) return t;
         const int pc = pot_cc(num);
         if (pc >= 0) {
-            const int k = pc & 7, p = (pc >> 3) == POT_SOUND ? PAGE_SOUND : PAGE_FX;
-            t.value = lk.knob[p][k];
+            const int k = pc & 7, p = (pc >> 3) == POT_SOUND ? PAGE_SOUND : PAGE_FX, id = kFPanelKnob[p][k];
+            t.value = lk.val(id);
             t.phys = lk.phys_known[k] ? lk.phys[k] : t.value;
             if (p != lk.page) { t.follows = !lk.phys_known[k] || std::abs(lk.phys[k] - t.value) <= 2; t.anchor = lk.phys_known[k] ? lk.phys[k] : -1; t.aval = t.value; }
-            else { t.follows = lk.picked[p][k]; t.anchor = lk.anchor_phys[p][k]; t.aval = lk.anchor_val[p][k]; }
+            else { t.follows = lk.picked[id]; t.anchor = lk.anchor_phys[id]; t.aval = lk.anchor_val[id]; }
         } else if (num >= 71 && num <= 79) {
-            const int f = num - 71;
-            t.value = lk.fader[f];
+            const int f = num - 71, id = kFPanelFader[f];
+            t.value = lk.val(id);
             t.phys = lk.fphys_known[f] ? lk.fphys[f] : t.value;
-            t.follows = lk.fpicked[f]; t.anchor = lk.fanchor_phys[f]; t.aval = lk.fanchor_val[f];
+            t.follows = lk.picked[id]; t.anchor = lk.anchor_phys[id]; t.aval = lk.anchor_val[id];
         }
         return t;
     };

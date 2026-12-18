@@ -251,17 +251,17 @@ static int tour(const char *path) {
     Tour Tr;  // (T is the tables)
     const int kTop[8] = {40, 41, 42, 43, 48, 49, 50, 51};  // top pads (presets); bottom: 36-39, 44-47
 
-    // 1. warm pad (the power-on preset): chords; CUTOFF (SOUND knob 7, CC 27) down and
-    // up, RESONANCE (knob 8) up
+    // 1. warm pad (the power-on preset): chords; CUTOFF (fader 3, CC 73) down and
+    // up, RESONANCE (fader 4) up
     double t0 = 0.0;
     Tr.scene(t0, "warm pad: chords, CUTOFF, RESONANCE");
     {
         static const int ch[4][5] = {{48, 55, 58, 62, 63}, {44, 51, 55, 58, 60}, {41, 48, 51, 56, 63}, {43, 50, 53, 58, 60}};  // Cm9, Abmaj9, Fm11, G7sus
         for (int k = 0; k < 4; k++) Tr.chord(t0 + 0.2 + 2.4 * k, 2.3, {ch[k][0], ch[k][1], ch[k][2], ch[k][3], ch[k][4]}, 92);
     }
-    Tr.sweep(t0 + 0.8, t0 + 3.8, 0xB0, 27, 52);
-    Tr.sweep(t0 + 3.0, t0 + 4.0, 0xB0, 28, 56);
-    Tr.sweep(t0 + 4.5, t0 + 8.5, 0xB0, 27, 100);
+    Tr.sweep(t0 + 0.8, t0 + 3.8, 0xB0, 73, 52);
+    Tr.sweep(t0 + 3.0, t0 + 4.0, 0xB0, 74, 56);
+    Tr.sweep(t0 + 4.5, t0 + 8.5, 0xB0, 73, 100);
 
     // 2. BANDWIDTH (BUILD knob 1, CC 41: pot mode 2) narrow, then very wide; each
     // time the board rebuilds the sound a quarter second after the knob rests and
@@ -282,16 +282,22 @@ static int tour(const char *path) {
         for (int k = 0; k < 4; k++) Tr.chord(t0 + 3.2 * k, 3.1, {ch[k][0], ch[k][1], ch[k][2], ch[k][3]}, 92);
     }
     Tr.sweep(t0 + 2.6, t0 + 3.4, 0xB0, 44, 108);
-    Tr.sweep(t0 + 8.0, t0 + 9.0, 0xB0, 48, 12);
+    // HARMONICS to 11. Until 2026-12-18 RESONANCE was SOUND knob 8 and left the knob at
+    // 56: this sweep came through the pickup (hand 56 -> 6, aim 12) and its value stopped
+    // at 11 on block 2971 of the sweep. Its length here (2986 blocks) puts the last step on
+    // the same block, so the rebuild (a quarter second after the knob rests) starts as it
+    // did and the demo stays the same (as the sweep back to 110 below, 1194 blocks)
+    Tr.sweep(t0 + 8.0, t0 + 8.0 + 2986.0 / kControlRate, 0xB0, 48, 11);
 
     // 4. PROFILE (Track >) four times: CHOIR (HARMONICS back up, BRIGHT back to the
     // centre); then once more: BELL, STRETCH (knob 3) up, the amp envelope struck
-    // (faders 1 and 3 down: ATTACK, SUSTAIN); the arpeggio waits for the bell's
+    // (then pot mode 1, SOUND knobs 1 and 3 down: ATTACK, SUSTAIN, during the
+    // last chord's release, which neither changes); the arpeggio waits for the bell's
     // C4 and C5 tables (published 1.2 s and 2.4 s after the request)
     t0 = 41.6;
     Tr.scene(t0, "PROFILE: CHOIR, then BELL with STRETCH");
     for (int k = 0; k < 4; k++) Tr.tbutton(t0 - 1.6 + 0.1 * k, 103);
-    Tr.sweep(t0 - 1.5, t0 - 1.1, 0xB0, 48, 110);
+    Tr.sweep(t0 - 1.5, t0 - 1.5 + 1194.0 / kControlRate, 0xB0, 48, 110);  // last step on block 1188, as before
     Tr.sweep(t0 - 1.5, t0 - 1.1, 0xB0, 44, 64);
     {
         static const int ch[3][4] = {{48, 55, 60, 63}, {44, 51, 56, 60}, {46, 53, 58, 62}};
@@ -299,20 +305,22 @@ static int tour(const char *path) {
     }
     Tr.tbutton(t0 + 7.9, 103);
     Tr.sweep(t0 + 8.0, t0 + 8.6, 0xB0, 43, 45);
-    Tr.sweep(t0 + 8.0, t0 + 8.6, 0xB0, 71, 8);
-    Tr.sweep(t0 + 8.0, t0 + 8.6, 0xB0, 73, 40);
+    // the amp knobs share knobs 1 and 3 with BANDWIDTH and STRETCH: after them, on the SOUND page
+    Tr.sweep(t0 + 8.8, t0 + 9.4, 0xB0, 21, 8);
+    Tr.sweep(t0 + 8.8, t0 + 9.4, 0xB0, 23, 0);  // knob 3 left at STRETCH's 45: down to catch the value,
+    Tr.sweep(t0 + 9.5, t0 + 9.8, 0xB0, 23, 40);  // then back to 40 (through the pickup it could not land on 40)
     {
         static const int arp[8] = {60, 67, 72, 75, 79, 75, 72, 67};
         for (int i = 0; i < 16; i++) Tr.note(t0 + 11.3 + 0.3 * i, 0.28, arp[i % 8] - (i >= 8 ? 5 : 0), i % 4 == 0 ? 110 : 90);
     }
 
-    // 5. dark drone (top pad 8): a low chord; LFO>CUTOFF (SOUND knob 2) up; the
+    // 5. dark drone (top pad 8): a low chord; LFO>CUTOFF (fader 2) up; the
     // TREMOLO pad (bottom 7), its pressure up and back
     t0 = 61.2;
     Tr.scene(t0, "dark drone: LFO>CUTOFF, TREMOLO pad");
     Tr.pad(t0 - 2.0, 0.08, kTop[7], 100);
     Tr.chord(t0, 7.0, {36, 43, 51, 58}, 96);  // C2: its table comes third, 1.8 s after the request
-    Tr.sweep(t0 + 1.5, t0 + 3.0, 0xB0, 22, 70);
+    Tr.sweep(t0 + 1.5, t0 + 3.0, 0xB0, 72, 70);
     Tr.add(t0 + 4.0, 0x99, 46, 30);
     for (int k = 1; k <= 16; k++) Tr.add(t0 + 4.0 + 0.1 * k, 0xA9, 46, 30 + 5 * (k <= 8 ? k : 16 - k));
     Tr.add(t0 + 5.8, 0x99, 46, 0);
@@ -320,22 +328,23 @@ static int tour(const char *path) {
     Tr.sort();
 
     auto send = [&](uint8_t s, uint8_t d1, uint8_t d2) { c.midi(s, d1, d2); };
-    // the control as PadsCtl holds it; a knob of another page re-anchors when its first CC switches the page
+    // the control as PadsCtl holds it (pickup per value: kPdPanelKnob,
+    // kPdPanelFader); a knob of another page re-anchors when its first CC switches the page
     auto state = [&](uint8_t s, uint8_t num) -> TourState {
         TourState t = {0, 0, true, -1, 0};
         if (s != 0xB0) return t;
         const int pc = pot_cc(num);
         if (pc >= 0) {
-            const int k = pc & 7, p = pc >> 3;
-            t.value = c.knob[p][k];
+            const int k = pc & 7, p = pc >> 3, id = kPdPanelKnob[p][k];
+            t.value = c.val(id);
             t.phys = c.phys_known[k] ? c.phys[k] : t.value;
             if (p != c.page) { t.follows = !c.phys_known[k] || std::abs(c.phys[k] - t.value) <= 2; t.anchor = c.phys_known[k] ? c.phys[k] : -1; t.aval = t.value; }
-            else { t.follows = c.picked[p][k]; t.anchor = c.anchor_phys[p][k]; t.aval = c.anchor_val[p][k]; }
+            else { t.follows = c.picked[id]; t.anchor = c.anchor_phys[id]; t.aval = c.anchor_val[id]; }
         } else if (num >= 71 && num <= 79) {
-            const int f = num - 71;
-            t.value = c.fader[f];
+            const int f = num - 71, id = kPdPanelFader[f];
+            t.value = c.val(id);
             t.phys = c.fphys_known[f] ? c.fphys[f] : t.value;
-            t.follows = c.fpicked[f]; t.anchor = c.fanchor_phys[f]; t.aval = c.fanchor_val[f];
+            t.follows = c.picked[id]; t.anchor = c.anchor_phys[id]; t.aval = c.anchor_val[id];
         }
         return t;
     };

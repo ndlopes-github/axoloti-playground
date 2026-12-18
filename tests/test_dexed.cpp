@@ -260,14 +260,14 @@ static void test_ctl() {
     dx7_unpack(kDexedVoices[7], u);
     CHECK(std::memcmp(dxbus().voice, u, 156) == 0, "preset 8 on the bus is not the unpacked voice");
     const uint32_t ver = dxbus().version;
-    // algorithm (track >), knob 3 (brightness), and the bus version
+    // algorithm (track >), fader 5 (brightness), and the bus version
     c.midi(0xBF, 103, 127);
     c.tick();
     CHECK(dxbus().voice[134] == (u[134] + 1) % 32 && dxbus().version == ver + 1, "track > = next algorithm");
-    c.midi(0xB0, 23, 64);   // knob 3 after a preset change: picks up at the preset's 64,
-    c.midi(0xB0, 23, 100);  // then follows
+    c.midi(0xB0, 75, 64);   // fader 5 after a preset change: picks up at the preset's 64,
+    c.midi(0xB0, 75, 100);  // then follows
     c.tick();
-    CHECK(c.ed.knob[DXK_BRIGHT] == 100 && dxbus().version == ver + 2, "knob 3 = brightness");
+    CHECK(c.ed.knob[DXK_BRIGHT] == 100 && dxbus().version == ver + 2, "fader 5 = brightness");
     // FX page on pot modes 2 and 3; a preset change keeps it
     c.midi(0xB0, 55, 127);  // pot mode 3 knob 5 (reverb): not picked yet
     c.midi(0xB0, 55, 127);
@@ -278,9 +278,109 @@ static void test_ctl() {
     // filter bypass at the preset's controls
     c.tick();
     CHECK(!dxbus().filter_on, "the preset's cutoff and resonance do not bypass the filter");
-    c.midi(0xB0, 27, 127); c.midi(0xB0, 27, 60);  // knob 7: pick up at 127, then down
+    c.midi(0xB0, 73, 127); c.midi(0xB0, 73, 60);  // fader 3: pick up at 127, then down
     c.tick();
-    CHECK(dxbus().filter_on && dxbus().cutoff_hz < 2000.0f, "knob 7 down: filter on, cutoff %.0f", dxbus().cutoff_hz);
+    CHECK(dxbus().filter_on && dxbus().cutoff_hz < 2000.0f, "fader 3 down: filter on, cutoff %.0f", dxbus().cutoff_hz);
+}
+
+// The panel (2026-12-18): every value has exactly one control; each CC lands
+// on the value the sheet says (an explicit table here, not kDxPanel*); the
+// pickup follows the value, not the control.
+static void test_panel() {
+    static DexedCtl c;
+    int seen[NUM_DV] = {0};
+    for (int g = 0; g < NUM_DXPAGES; g++)
+        for (int k = 0; k < 8; k++) seen[kDxPanelKnob[g][k]]++;
+    for (int f = 0; f < 9; f++) seen[kDxPanelFader[f]]++;
+    int bad = 0;
+    for (int id = 0; id < NUM_DV; id++) bad += seen[id] != 1;
+    CHECK(bad == 0, "panel: %d value(s) without exactly one control", bad);
+    // where each CC must land
+    struct Where { uint8_t cc; uint8_t *v; const char *name; };
+    c.init();
+    const Where w[] = {
+        {71, &c.ed.knob[DXK_LFORATE], "fader 1 LFO RATE"}, {72, &c.ed.knob[DXK_LFODEPTH], "fader 2 LFO DEPTH"},
+        {73, &c.ed.knob[DXK_CUTOFF], "fader 3 CUTOFF"}, {74, &c.ed.knob[DXK_RESO], "fader 4 RESONANCE"},
+        {75, &c.ed.knob[DXK_BRIGHT], "fader 5 BRIGHTNESS"}, {76, &c.ed.knob[DXK_FEEDBACK], "fader 6 FEEDBACK"},
+        {77, &c.ed.knob[DXK_DETUNE], "fader 7 DETUNE"}, {78, &c.ed.knob[DXK_VELOCITY], "fader 8 VELOCITY"},
+        {79, &c.master, "fader 9 volume"},
+        {21, &c.ed.fader[DXF_CA], "knob 1 carriers' A"}, {22, &c.ed.fader[DXF_CD], "knob 2 carriers' D"},
+        {23, &c.ed.fader[DXF_CS], "knob 3 carriers' S"}, {24, &c.ed.fader[DXF_CR], "knob 4 carriers' R"},
+        {25, &c.ed.fader[DXF_MA], "knob 5 modulators' A"}, {26, &c.ed.fader[DXF_MD], "knob 6 modulators' D"},
+        {27, &c.ed.fader[DXF_MS], "knob 7 modulators' S"}, {28, &c.ed.fader[DXF_MR], "knob 8 modulators' R"},
+        {41, &c.fx[K_GLIDE], "FX knob 1 GLIDE"}, {42, &c.fx[K_DTIME], "FX knob 2 DELAY TIME"},
+        {43, &c.fx[K_DFB], "FX knob 3 FB"}, {44, &c.fx[K_DMIX], "FX knob 4 MIX"},
+        {55, &c.fx[K_RAMOUNT], "FX knob 5 REVERB"}, {56, &c.fx[K_RTIME], "FX knob 6 REVERB TIME"},
+        {57, &c.fx[K_RDIFF], "FX knob 7 DIFFUSION"}, {58, &c.fx[K_RLP], "FX knob 8 LOWPASS"},
+    };
+    const int nw = (int)(sizeof w / sizeof w[0]);
+    uint8_t *all[NUM_DV];
+    for (int id = 0; id < NUM_DV; id++) all[id] = &c.val(id);
+    for (int i = 0; i < nw; i++) {
+        c.init();
+        const bool jumps = w[i].cc < 41 || w[i].cc > 58;  // power-on: SOUND knobs and faders jump, FX picks up
+        uint8_t before[NUM_DV];
+        for (int id = 0; id < NUM_DV; id++) before[id] = *all[id];
+        const uint8_t to = (uint8_t)(*w[i].v == 30 ? 31 : 30);
+        if (!jumps) c.midi(0xB0, w[i].cc, *w[i].v);  // FX: meet the value first
+        c.midi(0xB0, w[i].cc, to);
+        int others = 0;
+        for (int id = 0; id < NUM_DV; id++) others += all[id] != w[i].v && *all[id] != before[id];
+        CHECK(*w[i].v == to && others == 0, "CC %d is not %s (value %d, %d other value(s) moved)", w[i].cc, w[i].name, *w[i].v, others);
+    }
+    // the delay time and the voice follow their controls
+    c.init();
+    c.midi(0xB0, 42, c.fx[K_DTIME]); c.midi(0xB0, 42, 127);
+    CHECK(std::fabs(c.delay_s - DexedCtl::delay_time(127)) < 1e-6f, "FX knob 2 did not set the delay time");
+    c.init();
+    c.tick();
+    const uint32_t v0 = dxbus().version;
+    c.midi(0xB0, 21, 120);
+    c.tick();
+    CHECK(c.ed.fader[DXF_CA] == 120 && dxbus().version == v0 + 1, "SOUND knob 1 did not re-edit the voice");
+    c.midi(0xB0, 77, 100);
+    c.tick();
+    CHECK(dxbus().version == v0 + 2, "fader 7 did not re-edit the voice");
+    c.midi(0xB0, 79, 30);
+    c.tick();
+    CHECK(dxbus().version == v0 + 2, "the volume re-edited the voice");
+
+    // pickup after a preset follows the value: BRIGHTNESS (fader 5) left at
+    // 10, a new voice puts it back at 64; the fader then moves it from 64,
+    // scaled, and meets it at the top (no jump to 11)
+    c.init();
+    c.midi(0xB0, 75, 10);
+    CHECK(c.ed.knob[DXK_BRIGHT] == 10, "fader 5 did not jump at power-on");
+    c.apply_preset(3);
+    CHECK(c.ed.knob[DXK_BRIGHT] == 64 && !c.picked[DV_SOUND + DXK_BRIGHT], "a voice: BRIGHT %d", c.ed.knob[DXK_BRIGHT]);
+    c.midi(0xB0, 75, 11);
+    CHECK(c.ed.knob[DXK_BRIGHT] >= 64 && c.ed.knob[DXK_BRIGHT] <= 65, "fader 5 after a voice jumped to %d", c.ed.knob[DXK_BRIGHT]);
+    c.midi(0xB0, 75, 70);
+    const int mid = c.ed.knob[DXK_BRIGHT];
+    c.midi(0xB0, 75, 127);
+    CHECK(mid > 70 && mid < 127 && c.ed.knob[DXK_BRIGHT] == 127 && c.picked[DV_SOUND + DXK_BRIGHT],
+          "fader 5's pickup: %d at 70, %d at the top", mid, c.ed.knob[DXK_BRIGHT]);
+    // the same for a knob: the carriers' RELEASE (SOUND knob 4) left at 0, a
+    // voice puts it back at 64; the FX page's knob 4 (MIX) keeps its own pickup
+    c.init();
+    c.midi(0xB0, 24, 0);
+    c.apply_preset(5);
+    CHECK(c.ed.fader[DXF_CR] == 64 && !c.picked[DV_ENV + DXF_CR], "a voice: carriers' R %d", c.ed.fader[DXF_CR]);
+    c.midi(0xB0, 24, 2);
+    CHECK(c.ed.fader[DXF_CR] > 60 && c.ed.fader[DXF_CR] < 70, "knob 4 after a voice jumped to %d", c.ed.fader[DXF_CR]);
+    const uint8_t mix = c.fx[K_DMIX];
+    c.midi(0xB0, 44, 2);  // FX page: knob 4 is MIX, not caught up (power-on)
+    CHECK(c.fx[K_DMIX] == mix && c.ed.fader[DXF_CR] > 60, "FX knob 4 at 2: MIX %d (was %d), carriers' R %d", c.fx[K_DMIX], mix, c.ed.fader[DXF_CR]);
+    // the dice: FEEDBACK, BRIGHT, DETUNE move on faders 5-7: re-anchored there
+    c.init();
+    c.midi(0xB0, 76, 0); c.midi(0xB0, 75, 0); c.midi(0xB0, 77, 0);
+    c.ticks = 12345;
+    c.dice();
+    const uint8_t fb = c.ed.knob[DXK_FEEDBACK], br = c.ed.knob[DXK_BRIGHT], dt = c.ed.knob[DXK_DETUNE];
+    c.midi(0xB0, 76, 1); c.midi(0xB0, 75, 1); c.midi(0xB0, 77, 1);
+    CHECK(br >= 40 && dt >= 32 && c.ed.knob[DXK_FEEDBACK] >= fb - 1 && c.ed.knob[DXK_BRIGHT] >= br - 1 &&
+          c.ed.knob[DXK_DETUNE] >= dt - 1, "the dice's values jumped to their faders: %d %d %d (diced %d %d %d)",
+          c.ed.knob[DXK_FEEDBACK], c.ed.knob[DXK_BRIGHT], c.ed.knob[DXK_DETUNE], fb, br, dt);
 }
 
 // Voices: note-on pacing, release, every preset audible.
@@ -567,11 +667,11 @@ static void test_clicks() {
     double fin = 0.0, fout = 0.0, none = 0.0;
     const int fv[2] = {7, 0};
     for (int vi : fv)
-        for (int cc = 27; cc <= 28; cc++) {
+        for (int cc = 73; cc <= 74; cc++) {  // faders 3, 4: CUTOFF, RESONANCE
             const long at = 1200;
-            const uint8_t rest = cc == 27 ? 127 : 0, moved = cc == 27 ? 126 : 1;
+            const uint8_t rest = cc == 73 ? 127 : 0, moved = cc == 73 ? 126 : 1;
             const std::vector<float> y = dx_scene(vi, cm9, 5, 92, 30, 1000000, at + 1800, [&](DexedCtl &c, long b) {
-                if (b == at - 3) c.midi(0xB0, (uint8_t)cc, rest);  // the knob where it is: picked up
+                if (b == at - 3) c.midi(0xB0, (uint8_t)cc, rest);  // the fader where it is: picked up
                 if (b == at) c.midi(0xB0, (uint8_t)cc, moved);
                 if (b == at + 1500) c.midi(0xB0, (uint8_t)cc, rest);
             });
@@ -592,7 +692,7 @@ static void test_clicks() {
         for (int pad : {47, 44}) {
             const long at = rel + (long)(wait * 3000);
             const std::vector<float> y = dx_scene(74, eb, 4, 96, 30, rel, at + 600, [&](DexedCtl &c, long b) {
-                if (b == 1) { c.midi(0xB0, 71, 64); c.midi(0xB0, 71, 118); c.midi(0xB0, 74, 64); c.midi(0xB0, 74, 104); }
+                if (b == 1) { c.midi(0xB0, 21, 64); c.midi(0xB0, 21, 118); c.midi(0xB0, 24, 64); c.midi(0xB0, 24, 104); }
                 if (b == at) { c.midi(0x99, (uint8_t)pad, 100); c.midi(0x99, (uint8_t)pad, 0); }
             });
             vch = std::max(vch, dx_click(y, at));
@@ -608,10 +708,10 @@ static void test_clicks() {
     });
     const int e4[1] = {64};
     double fb = 0.0;
-    for (int f = 2; f <= 6; f++) {  // FEEDBACK f -> f + 1 (knob 16 f + 8 -> 16 f + 24) on the held note
+    for (int f = 2; f <= 6; f++) {  // FEEDBACK f -> f + 1 (fader 6: 16 f + 8 -> 16 f + 24) on the held note
         const std::vector<float> yf = dx_scene(130, e4, 1, 100, 30, 1000000, 3000, [&](DexedCtl &c, long b) {
-            if (b == 1) { c.midi(0xB0, 24, c.ed.knob[DXK_FEEDBACK]); c.midi(0xB0, 24, (uint8_t)(16 * f + 8)); }
-            if (b == 1500) c.midi(0xB0, 24, (uint8_t)(16 * f + 24));
+            if (b == 1) { c.midi(0xB0, 76, c.ed.knob[DXK_FEEDBACK]); c.midi(0xB0, 76, (uint8_t)(16 * f + 8)); }
+            if (b == 1500) c.midi(0xB0, 76, (uint8_t)(16 * f + 24));
         });
         fb = std::max(fb, dx_click(yf, 1500));
     }
@@ -627,7 +727,7 @@ static void test_clicks() {
     const int db4[4] = {49, 56, 60, 65}, eb4[4] = {51, 58, 63, 67};
     const long sw = 30 + 6600;
     const std::vector<float> ys = dx_scene(74, db4, 4, 96, 30, sw, sw + 1500, [&](DexedCtl &c, long b) {
-        if (b == 1) { c.midi(0xB0, 71, 64); c.midi(0xB0, 71, 118); c.midi(0xB0, 74, 64); c.midi(0xB0, 74, 80); }
+        if (b == 1) { c.midi(0xB0, 21, 64); c.midi(0xB0, 21, 118); c.midi(0xB0, 24, 64); c.midi(0xB0, 24, 80); }
         if (b == sw) for (int k = 0; k < 4; k++) c.midi(0x90, (uint8_t)eb4[k], 96);
     });
     const double steal = dx_click(ys, sw);
@@ -645,6 +745,7 @@ int main() {
     test_mki_tables();
     test_unpack_and_edit();
     test_ctl();
+    test_panel();
     test_voices();
     test_dc();
     test_library();

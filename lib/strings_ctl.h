@@ -8,16 +8,21 @@
 // attack from its level. HOLD (Play) keeps the keys played while it is on;
 // the sustain pedal (CC 64) keeps them while it is down.
 // The layout follows the common ground of every patch (lib/launchkey_ctl.h;
-// Nuno, 2026-12-01):
-// Knobs, SOUND page (pot mode 1): LFO RATE, VIBRATO (the LFO's depth on
-//   pitch), ENS DEPTH, ENS SPEED, SPLIT (the bass section's top key),
-//   ENV>CUTOFF (the shared envelope on the low-pass, centre = 0), CUTOFF,
-//   RESONANCE.
+// Nuno, 2026-12-01; the played controls on the faders since 2026-12-18:
+// "The sliders are preferable to edit in realtime than pots"):
+// Faders 1-8: LFO RATE, VIBRATO (the LFO's depth on pitch), CUTOFF,
+//   RESONANCE, BASS, CELLO, VIOLA, VIOLIN (the sections, as drawbars);
+//   fader 9: volume.
+// Knobs, SOUND page (pot mode 1): ATTACK, DECAY, SUSTAIN, RELEASE (every
+//   key's envelope), ENS DEPTH, ENS SPEED, SPLIT (the bass section's top
+//   key), ENV>CUTOFF (the shared envelope on the low-pass, centre = 0).
+// The values keep their storage groups (knob[SOUND] lfo rate .. resonance,
+//   fader[] attack .. violin, as before 2026-12-18), so presets and saves
+//   keep their meaning; kSPanelKnob / kSPanelFader say which control moves
+//   which value, and pickup follows the value (as quartet_ctl.h).
 // Knobs, FX page (pot modes 2 and 3; no MOD page): WIDTH (the ensemble's
 //   stereo width: a divide-down machine has no glide, so knob 1 is this),
 //   DELAY TIME, FB, MIX, REVERB, REVERB TIME, DIFFUSION, LOWPASS.
-// Faders 1-8: ATTACK, DECAY, SUSTAIN, RELEASE (every key's envelope), BASS,
-//   CELLO, VIOLA, VIOLIN (the sections, as drawbars); fader 9: volume.
 // Knobs and faders pick up (Launchkey::follow): after a preset or a page
 // change, a control moves its value from where it is, without a jump.
 // Fader buttons (each press acts): 3 LFO WAVE (sine, triangle, saw, square,
@@ -57,6 +62,19 @@ enum { SEV_PAGE, SEV_PRESET, SEV_RESET, SEV_ENS, SEV_ENSMODE, SEV_TOGGLE, SEV_LF
 enum { ST_BASSALL, ST_TRACK, ST_VELO, NUM_ST };
 static const char *const kSToggleNames[NUM_ST] = {"bass on every key", "key track", "velocity"};
 const uint8_t kSPickedFader = 2;  // SEV_PICKED a: page 0/1 for knobs, 2 for faders
+// A value's id: SV_SOUND + SK_*, SV_FX + SX_*, SV_FADER + SF_*.
+enum { SV_SOUND = 0, SV_FX = 8, SV_FADER = 16, NUM_SV = 16 + NUM_SF };
+// The panel (2026-12-18): the value each physical control moves. Every id
+// appears exactly once (tested), so each value has one control, and its
+// pickup state is the value's.
+static const uint8_t kSPanelKnob[NUM_SPAGES][8] = {
+    {SV_FADER + SF_A, SV_FADER + SF_D, SV_FADER + SF_S, SV_FADER + SF_R,  // SOUND knobs 1-4: the envelope
+     SV_SOUND + SK_ENSDEPTH, SV_SOUND + SK_ENSSPEED, SV_SOUND + SK_SPLIT, SV_SOUND + SK_ENV},
+    {SV_FX + SX_WIDTH, SV_FX + SX_DTIME, SV_FX + SX_DFB, SV_FX + SX_DMIX,
+     SV_FX + SX_RAMOUNT, SV_FX + SX_RTIME, SV_FX + SX_RDIFF, SV_FX + SX_RLP}};
+static const uint8_t kSPanelFader[NUM_SF] = {
+    SV_SOUND + SK_LFORATE, SV_SOUND + SK_VIB, SV_SOUND + SK_CUT, SV_SOUND + SK_RES,  // faders 1-4: played
+    SV_FADER + SF_BASS, SV_FADER + SF_CELLO, SV_FADER + SF_VIOLA, SV_FADER + SF_VIOLIN, SV_FADER + SF_VOL};
 
 // Knob and fader maps (v = 0..127); the curves are my choice.
 inline float s_unit(uint8_t v) { return (float)v * (1.0f / 127.0f); }
@@ -72,7 +90,8 @@ inline float s_env(uint8_t v) { return 5.0f * s_bip(v); }                       
 inline float s_cut(uint8_t v) { return 10.0f * s_unit(v); }                               // 20 Hz .. 20 kHz
 inline float s_q(uint8_t v) { return 0.5f + 11.5f * s_sq(v); }                            // Q 0.5 .. 12
 
-// Presets: both knob pages, faders 1-8 (not the volume), the toggles.
+// Presets: both knob pages, faders 1-8 (not the volume), the toggles, by
+// value group (kSPanelKnob, kSPanelFader say which control moves which).
 // Chosen from the parameter meanings, not tuned by ear.
 enum { SP_ENS = 1, SP_BASSALL = 2, SP_TRACK = 4, SP_VELO = 8, SP_DELAY = 16 };
 struct StringsPreset {
@@ -131,17 +150,14 @@ const int kSEvents = 8;
 struct StringsCtl {
     SMidi ring[kSRing];
     volatile uint8_t rhead, rtail;
-    uint8_t knob[NUM_SPAGES][8];
-    bool picked[NUM_SPAGES][8];
-    int16_t anchor_phys[NUM_SPAGES][8];
-    uint8_t anchor_val[NUM_SPAGES][8];
-    uint8_t phys[8];
-    bool phys_known[8];
+    uint8_t knob[NUM_SPAGES][8];   // the values, by group (SV_*)
     uint8_t fader[NUM_SF];
-    bool fpicked[NUM_SF];
-    int16_t fanchor_phys[NUM_SF];
-    uint8_t fanchor_val[NUM_SF];
-    uint8_t fphys[NUM_SF];
+    bool picked[NUM_SV];           // pickup (Launchkey::follow), per value: its one control's
+    int16_t anchor_phys[NUM_SV];
+    uint8_t anchor_val[NUM_SV];
+    uint8_t phys[8];               // where each physical knob was last (one set for both pages)
+    bool phys_known[8];
+    uint8_t fphys[NUM_SF];         // where each physical fader was last
     bool fphys_known[NUM_SF];
     int page, preset, ens_mode, lfo_wave;
     bool ensemble, bass_all, track, velo, delay_on, hold, pedal;
@@ -183,21 +199,22 @@ struct StringsCtl {
         velo = p.flags & SP_VELO; delay_on = p.flags & SP_DELAY;
         tap_s = 0.0f;
     }
-    void reanchor_knobs(int g) {
-        for (int k = 0; k < 8; k++) {
-            const int d = (int)phys[k] - (int)knob[g][k];
-            picked[g][k] = phys_known[k] && d >= -2 && d <= 2;
-            anchor_phys[g][k] = phys_known[k] ? phys[k] : -1;
-            anchor_val[g][k] = knob[g][k];
-        }
+    // The value with id (SV_*).
+    uint8_t &val(int id) { return id < SV_FADER ? knob[id >> 3][id & 7] : fader[id - SV_FADER]; }
+    // Value id's pickup from its control's position (known: the control has
+    // sent a position): picked within 2 steps, else scaled from there on.
+    void anchor(int id, bool known, uint8_t pos) {
+        const int d = (int)pos - (int)val(id);
+        picked[id] = known && d >= -2 && d <= 2;
+        anchor_phys[id] = known ? pos : -1;
+        anchor_val[id] = val(id);
     }
-    void reanchor_faders() {
-        for (int f = 0; f < 8; f++) {
-            const int d = (int)fphys[f] - (int)fader[f];
-            fpicked[f] = fphys_known[f] && d >= -2 && d <= 2;
-            fanchor_phys[f] = fphys_known[f] ? fphys[f] : -1;
-            fanchor_val[f] = fader[f];
-        }
+    void reanchor_knobs(int g) {
+        for (int k = 0; k < 8; k++) anchor(kSPanelKnob[g][k], phys_known[k], phys[k]);
+    }
+    void reanchor_faders() {  // not the volume: a preset does not set it
+        for (int f = 0; f < NUM_SF; f++)
+            if (kSPanelFader[f] != SV_FADER + SF_VOL) anchor(kSPanelFader[f], fphys_known[f], fphys[f]);
     }
     // Saved presets (preset_store.h): what load() sets, as the panel has it.
     // Not saved: the volume (as in a preset), a tapped delay time (load()
@@ -246,12 +263,7 @@ struct StringsCtl {
     void init() {
         rhead = rtail = 0;
         for (int k = 0; k < 8; k++) { phys[k] = 0; phys_known[k] = false; }
-        for (int f = 0; f < NUM_SF; f++) {
-            fphys[f] = 0;
-            fphys_known[f] = false;
-            fpicked[f] = true;  // power-on: faders jump
-            fanchor_phys[f] = -1;
-        }
+        for (int f = 0; f < NUM_SF; f++) { fphys[f] = 0; fphys_known[f] = false; }
         page = SPAGE_SOUND;
         hold = pedal = false;
         bend = modwheel = 0.0f;
@@ -270,13 +282,11 @@ struct StringsCtl {
         recall_saved(0);
         psg.init();
         fader[SF_VOL] = kSVolumeInit;
-        for (int g = 0; g < NUM_SPAGES; g++)
-            for (int k = 0; k < 8; k++) {
-                picked[g][k] = (g == SPAGE_SOUND);  // power-on page: knobs jump
-                anchor_phys[g][k] = -1;
-                anchor_val[g][k] = knob[g][k];
-            }
-        for (int f = 0; f < NUM_SF; f++) fanchor_val[f] = fader[f];
+        for (int id = 0; id < NUM_SV; id++) {
+            picked[id] = id < SV_FX || id >= SV_FADER;  // the SOUND page and the faders jump at power-on
+            anchor_phys[id] = -1;
+            anchor_val[id] = val(id);
+        }
         publish();
     }
 
@@ -344,12 +354,12 @@ struct StringsCtl {
         reanchor_knobs(p);
     }
     void on_knob(int k, uint8_t v) {
-        const int p = page;
-        if (Launchkey::follow(knob[p][k], picked[p][k], anchor_phys[p][k], anchor_val[p][k], v))
-            push_event(SEV_PICKED, (uint8_t)p, (uint8_t)k, knob[p][k]);
+        const int id = kSPanelKnob[page][k];
+        if (Launchkey::follow(val(id), picked[id], anchor_phys[id], anchor_val[id], v))
+            push_event(SEV_PICKED, (uint8_t)page, (uint8_t)k, val(id));
         phys[k] = v;
         phys_known[k] = true;
-        if (p == SPAGE_FX && k == SX_DTIME) tap_s = 0.0f;
+        if (id == SV_FX + SX_DTIME) tap_s = 0.0f;
     }
     // Knob CC from pot mode p (pot_cc): 1 = SOUND, 2 and 3 = FX.
     void on_pot(int pc, uint8_t v, uint8_t cc) {
@@ -358,8 +368,9 @@ struct StringsCtl {
         on_knob(pc & 7, v);
     }
     void on_fader(int f, uint8_t v) {
-        if (Launchkey::follow(fader[f], fpicked[f], fanchor_phys[f], fanchor_val[f], v))
-            push_event(SEV_PICKED, kSPickedFader, (uint8_t)f, fader[f]);
+        const int id = kSPanelFader[f];
+        if (Launchkey::follow(val(id), picked[id], anchor_phys[id], anchor_val[id], v))
+            push_event(SEV_PICKED, kSPickedFader, (uint8_t)f, val(id));
         fphys[f] = v;
         fphys_known[f] = true;
     }

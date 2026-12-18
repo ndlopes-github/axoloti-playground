@@ -393,16 +393,18 @@ static void test_controls() {
     cc1(75, 0); cc1(76, 127); cc1(77, 64); cc1(78, 32);
     CHECK(P.sec[SEC_BASS] == 0 && P.sec[SEC_CELLO] == 1 && std::fabs(P.sec[SEC_VIOLA] - 64 / 127.0f) < 1e-6 &&
           std::fabs(P.sec[SEC_VIOLIN] - 32 / 127.0f) < 1e-6, "faders 5-8");
-    cc1(71, 127);
-    CHECK(std::fabs(P.a - 5.0f) < 1e-3, "fader 1 at the top: attack %g", P.a);
-    // SOUND knobs 7-8: cutoff, resonance (power-on page: knobs jump)
-    cc1(27, 127); cc1(28, 0);
-    CHECK(P.cut_oct == 10.0f && P.q == 0.5f, "knobs 7-8: %g %g", P.cut_oct, P.q);
+    // faders 3-4: cutoff, resonance (2026-12-18: the played controls on the faders)
+    cc1(73, 127); cc1(74, 0);
+    CHECK(P.cut_oct == 10.0f && P.q == 0.5f, "faders 3-4: %g %g", P.cut_oct, P.q);
     // pot modes 2 and 3 are the FX page: knob 1 WIDTH
     cc1(41, 64);
     CHECK(sc.page == SPAGE_FX, "pot mode 2 is not FX");
     cc1(51, 64); cc1(51, 32);  // anchored at 64 with the preset's 110: halfway down is 55
     CHECK(sc.knob[SPAGE_FX][SX_WIDTH] == 55 && std::fabs(P.width - 55 / 127.0f) < 1e-6, "FX knob 1: WIDTH %d", sc.knob[SPAGE_FX][SX_WIDTH]);
+    // SOUND knob 1 is ATTACK: back on the SOUND page the knob (at 32) picks
+    // up the preset's attack from where it is: at the top, 5 s
+    cc1(21, 127);
+    CHECK(sc.page == SPAGE_SOUND && std::fabs(P.a - 5.0f) < 1e-3, "SOUND knob 1 at the top: attack %g", P.a);
     // buttons: 5 bass all, 6 key track, 7 velocity, 8 ensemble, 9 next preset; 1, 2, 4 do nothing
     const bool b0 = P.bass_all, e0 = P.ensemble;
     cc1(15, 127); cc1(16, 0); cc1(17, 127); cc1(18, 0);
@@ -444,6 +446,72 @@ static void test_controls() {
         for (int s = 0; s < NUM_SEC; s++) ok = ok && P.sec[s] >= 0 && P.sec[s] <= 1;
         CHECK(ok, "preset %d publishes values out of range", p + 1);
     }
+}
+
+// The panel (2026-12-18, the common ground: the played controls on the
+// faders, the envelope on SOUND knobs 1-4): every value has exactly one
+// control, each CC moves the value the layout names, and pickup follows the
+// value (its own control's position), not the control that held it before.
+static void test_panel() {
+    {
+        int seen[NUM_SV] = {0};
+        for (int g = 0; g < NUM_SPAGES; g++)
+            for (int k = 0; k < 8; k++) seen[kSPanelKnob[g][k]]++;
+        for (int f = 0; f < NUM_SF; f++) seen[kSPanelFader[f]]++;
+        int bad = 0;
+        for (int id = 0; id < NUM_SV; id++) bad += seen[id] != 1;
+        CHECK(bad == 0, "the panel: %d values without exactly one control", bad);
+    }
+    // each control at power-on (it jumps) to a distinct value: the value the layout names
+    struct C { uint8_t cc; uint8_t *v; const char *name; };
+    sc.init();
+    const C cs[] = {
+        {21, &sc.fader[SF_A], "SOUND knob 1 ATTACK"},       {22, &sc.fader[SF_D], "SOUND knob 2 DECAY"},
+        {23, &sc.fader[SF_S], "SOUND knob 3 SUSTAIN"},      {24, &sc.fader[SF_R], "SOUND knob 4 RELEASE"},
+        {25, &sc.knob[SPAGE_SOUND][SK_ENSDEPTH], "SOUND knob 5 ENS DEPTH"},
+        {26, &sc.knob[SPAGE_SOUND][SK_ENSSPEED], "SOUND knob 6 ENS SPEED"},
+        {27, &sc.knob[SPAGE_SOUND][SK_SPLIT], "SOUND knob 7 SPLIT"},
+        {28, &sc.knob[SPAGE_SOUND][SK_ENV], "SOUND knob 8 ENV>CUTOFF"},
+        {71, &sc.knob[SPAGE_SOUND][SK_LFORATE], "fader 1 LFO RATE"},
+        {72, &sc.knob[SPAGE_SOUND][SK_VIB], "fader 2 VIBRATO"},
+        {73, &sc.knob[SPAGE_SOUND][SK_CUT], "fader 3 CUTOFF"},
+        {74, &sc.knob[SPAGE_SOUND][SK_RES], "fader 4 RESONANCE"},
+        {75, &sc.fader[SF_BASS], "fader 5 BASS"},            {76, &sc.fader[SF_CELLO], "fader 6 CELLO"},
+        {77, &sc.fader[SF_VIOLA], "fader 7 VIOLA"},          {78, &sc.fader[SF_VIOLIN], "fader 8 VIOLIN"},
+        {79, &sc.fader[SF_VOL], "fader 9 volume"}};
+    int i = 0;
+    for (const C &c : cs) {
+        const uint8_t v = (uint8_t)(3 + 7 * i++);
+        cc1(c.cc, v);
+        CHECK(*c.v == v, "%s: CC %d to %d left it at %d", c.name, c.cc, v, *c.v);
+    }
+    // pickup by value: fader 3 (CUTOFF) left at 10, SOUND knob 7 (SPLIT,
+    // where the cutoff was before) at 120; after a preset the cutoff, moved
+    // one step from 10, stays within a step of the preset's value, and the
+    // knob moves SPLIT from where it is (no jump of the cutoff either way)
+    sc.init();
+    cc1(73, 10); cc1(27, 120);
+    sc.apply_preset(1);
+    const uint8_t cut0 = sc.knob[SPAGE_SOUND][SK_CUT], split0 = sc.knob[SPAGE_SOUND][SK_SPLIT];
+    cc1(73, 11);
+    CHECK(std::abs((int)sc.knob[SPAGE_SOUND][SK_CUT] - (int)cut0) <= 2,
+          "pickup: the cutoff jumped from %d to %d (its fader moved one step)", cut0, sc.knob[SPAGE_SOUND][SK_CUT]);
+    cc1(27, 119);
+    CHECK(std::abs((int)sc.knob[SPAGE_SOUND][SK_SPLIT] - (int)split0) <= 2 && sc.knob[SPAGE_SOUND][SK_CUT] != 119,
+          "pickup: SPLIT jumped from %d to %d (its knob moved one step)", split0, sc.knob[SPAGE_SOUND][SK_SPLIT]);
+    // a page change re-anchors the page's knob values, not the faders'
+    cc1(51, 64); cc1(21, 64);
+    const uint8_t lfo0 = sc.knob[SPAGE_SOUND][SK_LFORATE];
+    cc1(21, 65);
+    CHECK(sc.knob[SPAGE_SOUND][SK_LFORATE] == lfo0, "SOUND knob 1 moved the LFO RATE");
+    // a value on a knob re-anchors at a preset and a page change: knob 1
+    // left at 10 on the FX page, preset 2 (attack 80), back on SOUND one step
+    // up: the attack moves from 80, it does not jump to 11
+    sc.init();
+    cc1(51, 10);
+    sc.apply_preset(1);
+    cc1(21, 11);
+    CHECK(std::abs((int)sc.fader[SF_A] - 80) <= 2, "pickup: ATTACK jumped from 80 to %d (its knob moved one step)", sc.fader[SF_A]);
 }
 
 // Saved presets (lib/preset_store.h): the gesture over MIDI, the round trip
@@ -523,14 +591,14 @@ static void test_saved_presets() {
     builtin.take();
     pstest::ready();
     sc.init();
-    cc1(27, 5);  // SOUND knob 7 (cutoff) jumps at power-on
+    cc1(73, 5);  // fader 3 (cutoff) jumps at power-on
     s_lock(127); s_top_pad(4); s_lock(0); sc.tick();
     CHECK(ps_saved(4), "slot 5 not saved");
     s_top_pad(0);
     s_select(127); s_top_pad(4); s_select(0); sc.tick();
     CHECK(!ps_saved(4) && builtin.same() && sc.preset == 4, "Select + pad: not the built-in");
     // power-on and Undo recall a saved preset 1
-    cc1(27, 9);
+    cc1(73, 9);
     s_lock(127); s_top_pad(0); s_lock(0); sc.tick();
     sc.publish();
     want.take();
@@ -611,8 +679,8 @@ static void test_bounds() {
         e.init();
         for (int k = 0; k < 8; k++) { c.midi(0xB0, (uint8_t)(21 + k), r7()); c.midi(0xB0, (uint8_t)(51 + k), r7()); }
         for (int f = 0; f < 8; f++) c.midi(0xB0, (uint8_t)(71 + f), r7());
-        c.midi(0xB0, 27, 127);  // open low-pass, top resonance at times
-        c.midi(0xB0, 28, (uint8_t)(trial % 2 ? 127 : r7()));
+        c.midi(0xB0, 73, 127);  // open low-pass (fader 3), top resonance (fader 4) at times
+        c.midi(0xB0, 74, (uint8_t)(trial % 2 ? 127 : r7()));
         for (int k = 0; k < 16; k++) c.midi(0x90, (uint8_t)(24 + (int)(r7() % 80)), 127);
         if (trial % 3 == 0) c.midi(0x99, 45, 127);  // OCTAVE
         c.midi(0xE0, 0x7F, 0x7F);                   // bend up
@@ -688,7 +756,7 @@ static double s_ens_switch(int track_cc, double ts, bool sw) {
     static StringsEngine e;
     c.init();
     e.init();
-    c.midi(0xB0, 23, 127);                         // ENS DEPTH to the top (the power-on page: it jumps)
+    c.midi(0xB0, 25, 127);                         // ENS DEPTH (SOUND knob 5) to the top (the power-on page: it jumps)
     if (track_cc == 102) c.midi(0xBF, 103, 127);   // start in FAST, switch back to FULL
     std::vector<float> L, R;
     const long at = (long)(ts * kControlRate), blocks = at + (long)(0.5 * kControlRate);
@@ -746,8 +814,8 @@ static void test_engine_ref() {
         for (int b = 0; b < 4000; b++) {
             if (b % 97 == 0) c.midi(0x90, (uint8_t)(24 + (int)(r7() % 92)), (uint8_t)(1 + r7()));
             if (b % 131 == 50) c.midi(0x80, (uint8_t)(24 + (int)(r7() % 92)), 0);
-            if (b % 113 == 7) c.midi(0xB0, (uint8_t)(71 + (int)(r7() % 8)), r7());          // faders: envelope, sections
-            if (b % 157 == 9) c.midi(0xB0, (uint8_t)(21 + (int)(r7() % 8)), r7());          // SOUND knobs
+            if (b % 113 == 7) c.midi(0xB0, (uint8_t)(71 + (int)(r7() % 8)), r7());          // faders: LFO, filter, sections
+            if (b % 157 == 9) c.midi(0xB0, (uint8_t)(21 + (int)(r7() % 8)), r7());          // SOUND knobs: envelope, ensemble, split, env
             if (b % 211 == 3) c.midi(0xB0, (uint8_t)(51 + (int)(r7() % 8)), r7());          // FX knobs
             if (b % 173 == 11) c.midi(0xE0, r7(), r7());                                     // bend
             if (b % 307 == 13) c.midi(0xB0, 1, r7());                                        // mod wheel
@@ -799,6 +867,7 @@ int main() {
     test_ens_switch_clicks();
     test_keys();
     test_controls();
+    test_panel();
     test_presets();
     test_bounds();
     test_saved_presets();

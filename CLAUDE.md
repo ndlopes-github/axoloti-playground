@@ -197,14 +197,21 @@ papers) as they are.
     there), the two left of the pads only switch patches, Device Select /
     Lock held + a preset pad give a preset its built-in back / save it
     (since 2026-12-07; see Open items, saved presets).
-  - SOUND knobs 1-2 = LFO rate/depth, 7-8 = cutoff/resonance; FX knobs 1-6
-    = glide, delay time/fb/mix, reverb, reverb time; faders 1-4 the amp
-    envelope, 9 volume; buttons 3 LFO wave, 5 glide, 6 key track,
-    7 velocity, 8 the effect, 9 next preset; Play = HOLD. Exceptions where
-    the instrument has no such control: groove (a looper), aeolian's
-    string faders and buttons, westcoast's timbre faders. quartet's
-    PORTAMENTO switch is button 8, under its time fader, and ENSEMBLE is 5
-    (Nuno, 2026-12-05: a switch sits under the slider it modifies).
+  - Since 2026-12-18 (quartet's concert panel carried to the others; Nuno:
+    "The sliders are preferable to edit in realtime than pots"): faders
+    1-4 = LFO rate, LFO depth, cutoff, resonance; faders 5-8 the patch's
+    other played controls (INPUT on 8 where there is one); SOUND knobs 1-4
+    the amp envelope, 5-8 a second envelope or what is set and left; FX
+    knobs 1-6 = glide, delay time/fb/mix, reverb, reverb time; fader 9
+    volume (its law per patch; only quartet's has unity at 119 and gain
+    above); buttons 3 LFO wave, 5 glide, 6 key track, 7 velocity, 8 the
+    effect, 9 next preset; Play = HOLD; a switch sits under the slider it
+    modifies (Nuno, 2026-12-05). Exceptions, whose faders already carry
+    what is played: the grooveboxes (groove, colony, grit: the mix),
+    aeolian (its strings), westcoast (its timbre). soliton and prism (out
+    of the switcher) keep the old layout: SOUND knobs 1-2 LFO, 7-8 cutoff
+    and resonance, faders 1-4 the amp envelope. Before 2026-12-18 that
+    old layout was everyone's.
   - Fader buttons act on **every** CC 11-19 message: the factory buttons
     toggle 127/0, so each press acts (Nuno asked). Keep the faders' custom
     mode at the factory Toggle: Momentary would act twice per press.
@@ -1202,8 +1209,7 @@ papers) as they are.
   (knob[2][8], fader[9]); kQPanelKnob / kQPanelFader say which control
   moves which value, pickup is per value id (QV_*), so presets, SET1 and
   saves keep their meaning. Nuno: this layout is to become every patch's
-  common ground later (not done; launchkey_ctl.h, the README and the
-  set-up doc say so). (2) Ranges ("small changes ... produce a very big
+  common ground (done the same day: "the common ground" in Open items). (2) Ranges ("small changes ... produce a very big
   difference in sound ... make tests on the ranges"): CUTOFF 20 Hz - 10
   kHz at C4 (was 20 kHz); RESONANCE even in dB of the peak at the cutoff,
   E = (1+k)/(4-k) exact for four poles, -12 to +24 dB over 0-119 (k up
@@ -1257,6 +1263,54 @@ papers) as they are.
   2b): SRAM1 24,748 B (54.9 %), CCM 6,184 B, SRAM3 7,593 B, atexit 0;
   DSP not measured. To do: Nuno uploads quartet (Upload to SD Card and as Startup,
   from a freshly started patcher: the axo cache) and plays the ranges.
+- The common ground (2026-12-18; Nuno: "Update the common ground interface
+  for the other patches. The sliders are preferable to edit in realtime
+  than pots"): quartet's panel carried to freak, grains, dexed, pads, raw,
+  strings, duo, dream, howl and plate (five forks, two patches each; the
+  rule above, per patch in docs/launchkey_custom_modes.md). Every one keeps
+  its storage (preset tables, save tags, the bus) and adds a panel map
+  (k<P>PanelKnob / k<P>PanelFader to value ids; names carry a patch prefix,
+  as every controller includes launchkey_ctl.h) with pickup per value, as
+  quartet. Per patch: freak faders LFO RATE, LFO AMT, CUTOFF, RESO, TIMBRE,
+  COLOR, SPICE, ENV AMT, knobs amp + mod ADSR (DICE re-anchors the faders);
+  grains the same with POSITION, SIZE on 5-6; dexed faders LFO RATE, LFO
+  DEPTH, CUTOFF, RESO, BRIGHT, FEEDBACK, DETUNE, VELOCITY, knobs carriers'
+  + modulators' ADSR; pads faders LFO RATE, LFO>CUT, CUTOFF, RESO, VIBRATO,
+  WIDTH, ENV>CUT, LOW CUT, knobs amp + filter ADSR; raw faders MG RATE,
+  LPF<MG, LPF CUT, LPF PEAK, VCO2 PITCH, HPF CUT, HPF PEAK, INPUT (was 6),
+  knobs EG2 ADSR, HOLD, EG1 ATK, REL, VCO2 LVL; strings and dream faders
+  1-4 (LFO RATE, VIBRATO / DRIFT RATE, DRIFT; CUTOFF, RES), 5-8 kept (the
+  sections / the layers), knobs the ADSR then ENS DEPTH, ENS SPEED, SPLIT,
+  ENV>CUT / TIMBRE, COLOR, DETUNE, WIDTH; duo faders 1-4 LFO FREQ, VCF
+  S/H<>LFO, VCF FREQ, RES, 5-8 kept, knobs ADSR, VCF AR<>ADSR, MIX<>KYBD,
+  VCA AR<>ADSR, VCA GAIN; howl faders MOTION RATE, MOTION, CUTOFF, RESO,
+  FEEDBACK, BREATHE, DRIVE, INPUT, knobs gain ADSR, MATRIX, SPREAD, SPIRAL,
+  WIDTH, buttons 7 saturator / 8 input thru (swapped with their faders);
+  plate faders BREATH RATE, BREATH, BRIGHT, RING, MALLET, FEED, BOW, INPUT,
+  knobs ADSR, MORPH, MATERIAL, POSITION, CRACK, buttons 6 feed / 8 input.
+  The frozen reference copies (duo_ctl_ref.h, howl_ctl_ref.h) got the same
+  panel: their bus comparisons still hold (66,490 and 120,000 ticks).
+  Tests: a test_panel per patch (each value one control, every CC against
+  a table written in the test, pickup per value after a preset, page change
+  and DICE); 61 mutations (14, 10, 12, 13, 12 by fork), each fails. Demos: 32 of 37 byte-identical; the
+  tours of grains (20.5-36.5 s), duo (35-41 s), dream (from 47 s), howl
+  (from 51.6 s) and plate (from 41.6 s) changed, durations kept. Lesson:
+  a remapped panel keeps a scripted tour identical only if no physical
+  control served two moved values: scaled pickup starts each ramp where
+  the hand last left that control (each cause proved with a probe or a
+  trace; dream's COLOR target 82 -> 83 so it lands). Sheets: A4 page counts
+  kept, iPad binder 99 -> 100 (pads' iPad sheet 6 pages); overlays and
+  strips rebuilt (32 + 9 pages). Offline board builds (all ten, atexit 0;
+  the build folder keeps only the last -runTest's files: check each .lst
+  right after its compile): SRAM1 freak 40,616, grains 28,956, dexed
+  41,925 (93.05 %), pads 31,020, raw 24,264, strings 24,500, duo 30,020,
+  dream 24,300, howl 31,248, plate 32,608 B. DSP not measured (controller
+  only; no hot code changed). Open: fader button 3 (LFO WAVE) now sits
+  under CUTOFF, not under the LFO faders 1-2 (buttons kept, Nuno to
+  decide). README's grit row and an en dash in its table had double-
+  encoded characters since 462ef5c: repaired.
+  To do: Nuno uploads the ten patches (from a freshly started patcher: the
+  axo cache).
 - groove's BPM LOCK (2026-12-16; Nuno: "have something like a bpm lock,
   so one can switch pattern preserving the bpm"; styles stay on their
   pads, his choice): Loop (ch 16 CC 118, unused until then) toggles it,

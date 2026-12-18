@@ -10,21 +10,25 @@
 // FEEDBACK, which act from the next note (a new routing or feedback step on a
 // sounding note is a click), and a voice chosen leaves the notes sounding
 // with the voice they started with (lib/dexed_voices.h):
-//   SOUND (pot mode 1): 1 LFO RATE (the voice's LFO speed), 2 LFO DEPTH (its
-//     pitch modulation depth; vibrato needs the voice's PMS > 0), 3
-//     BRIGHTNESS (every modulator's output level, +-24 steps around the
-//     preset), 4 FEEDBACK (0..7), 5 DETUNE (scales every operator's detune,
-//     0 = none, centre = preset, top = double), 6 VELOCITY (scales every
-//     operator's velocity sensitivity, centre = preset), 7 CUTOFF and 8
-//     RESONANCE of a low-pass on the output (fully open and 0 = bypassed,
-//     the preset as Dexed plays it).
+//   Faders (the played controls, the common ground since 2026-12-18): 1 LFO
+//     RATE (the voice's LFO speed), 2 LFO DEPTH (its pitch modulation
+//     depth; vibrato needs the voice's PMS > 0), 3 CUTOFF and 4 RESONANCE
+//     of a low-pass on the output (fully open and 0 = bypassed, the preset
+//     as Dexed plays it), 5 BRIGHTNESS (every modulator's output level,
+//     +-24 steps around the preset), 6 FEEDBACK (0..7), 7 DETUNE (scales
+//     every operator's detune, 0 = none, centre = preset, top = double),
+//     8 VELOCITY (scales every operator's velocity sensitivity, centre =
+//     preset), 9 volume.
+//   SOUND knobs (pot mode 1): 1-4 the carriers' envelope (ATTACK = rate 1,
+//     DECAY = rates 2 and 3, SUSTAIN = level 3, RELEASE = rate 4); 5-8 the
+//     same for the modulators; centre = the preset, up = longer (rates) or
+//     more (level), +-40 steps.
 //   FX (pot modes 2 and 3; no MOD page): GLIDE (portamento time), DELAY
 //     TIME, FB, MIX, REVERB, REVERB TIME, DIFFUSION, LOWPASS. Global: a
 //     preset change keeps them.
-//   Faders 1-4: the carriers' envelope (ATTACK = rate 1, DECAY = rates 2
-//     and 3, SUSTAIN = level 3, RELEASE = rate 4); 5-8 the same for the
-//     modulators; centre = the preset, up = longer (rates) or more (level),
-//     +-40 steps; 9 volume.
+//   The values keep their storage (DxEdits: knob[] = DXK_*, fader[] =
+//     DXF_*, as before 2026-12-18): kDxPanelKnob / kDxPanelFader say which
+//     physical control moves which value, and pickup follows the value.
 //   Fader buttons (each press acts): 1 ENGINE (Modern / Mark I, for new
 //     notes), 3 LFO WAVE (the DX7's six), 5 GLIDE,
 //     7 VELOCITY (off = every key at velocity 100), 8 DELAY, 9 (Arm/Select)
@@ -128,6 +132,22 @@ static const char *const kDxPresetNames[kNumDexedPresets] = {
 // FX page power-on values: glide, delay time, fb, mix, reverb, time, diffusion, lowpass
 static const uint8_t kDxFxInit[8] = {20, 70, 40, 30, 40, 64, 64, 80};
 
+// The panel (2026-12-18, the common ground): value ids, one per stored value,
+// and which physical control moves which. DV_SOUND + DXK_* = ed.knob[],
+// DV_FX + K_* = fx[], DV_ENV + DXF_* = ed.fader[], DV_MASTER = master.
+// Each id is moved by exactly one control (tests/test_dexed.cpp).
+enum { DV_SOUND = 0, DV_FX = 8, DV_ENV = 16, DV_MASTER = 24, NUM_DV = 25 };
+static const uint8_t kDxPanelKnob[NUM_DXPAGES][8] = {
+    {DV_ENV + DXF_CA, DV_ENV + DXF_CD, DV_ENV + DXF_CS, DV_ENV + DXF_CR,     // SOUND: carriers' A D S R,
+     DV_ENV + DXF_MA, DV_ENV + DXF_MD, DV_ENV + DXF_MS, DV_ENV + DXF_MR},    // then the modulators'
+    {DV_FX + 0, DV_FX + 1, DV_FX + 2, DV_FX + 3, DV_FX + 4, DV_FX + 5, DV_FX + 6, DV_FX + 7},
+};
+static const uint8_t kDxPanelFader[9] = {
+    DV_SOUND + DXK_LFORATE, DV_SOUND + DXK_LFODEPTH, DV_SOUND + DXK_CUTOFF, DV_SOUND + DXK_RESO,
+    DV_SOUND + DXK_BRIGHT, DV_SOUND + DXK_FEEDBACK, DV_SOUND + DXK_DETUNE, DV_SOUND + DXK_VELOCITY,
+    DV_MASTER,
+};
+
 // 0..99 <-> 0..127, exact round trip for every DX7 value (tests/test_dexed.cpp).
 inline int dx_from99(int v) { return (v * 127 + 49) / 99; }
 inline int dx_to99(int v) { return (v * 99 + 63) / 127; }
@@ -201,16 +221,14 @@ struct DexedCtl {
     uint8_t preset_voice[156];   // the current preset, unpacked
     DxEdits ed;
     uint8_t fx[8];               // FX page
-    // pickup (as freak: Launchkey::follow)
-    bool picked[NUM_DXPAGES][8];
-    int16_t anchor_phys[NUM_DXPAGES][8];
-    uint8_t anchor_val[NUM_DXPAGES][8];
+    // pickup (Launchkey::follow), per value id (DV_*); where each physical
+    // knob and fader last was
+    bool picked[NUM_DV];
+    int16_t anchor_phys[NUM_DV];
+    uint8_t anchor_val[NUM_DV];
     uint8_t phys[8];
     bool phys_known[8];
     uint8_t master;
-    bool fpicked[NUM_FADERS];
-    int16_t fanchor_phys[NUM_FADERS];
-    uint8_t fanchor_val[NUM_FADERS];
     uint8_t fphys[NUM_FADERS];
     bool fphys_known[NUM_FADERS];
     int page, preset;
@@ -266,15 +284,16 @@ struct DexedCtl {
 
     void init() {
         program = 0;
-        for (int g = 0; g < NUM_DXPAGES; g++)
-            for (int k = 0; k < 8; k++) { picked[g][k] = (g == DXPAGE_SOUND); anchor_phys[g][k] = -1; }
         for (int k = 0; k < 8; k++) { phys[k] = 0; phys_known[k] = false; fx[k] = kDxFxInit[k]; }
-        for (int f = 0; f < NUM_FADERS; f++) { fpicked[f] = true; fanchor_phys[f] = -1; fphys[f] = 0; fphys_known[f] = false; }
+        for (int f = 0; f < NUM_FADERS; f++) { fphys[f] = 0; fphys_known[f] = false; }
         master = kFaderInit[F_MASTER];
         load(0);
-        for (int k = 0; k < 8; k++) { anchor_val[DXPAGE_SOUND][k] = ed.knob[k]; anchor_val[DXPAGE_FX][k] = fx[k]; }
-        for (int f = 0; f < 8; f++) fanchor_val[f] = ed.fader[f];
-        fanchor_val[F_MASTER] = master;
+        // power-on: the SOUND page and the faders jump, the FX page picks up
+        for (int id = 0; id < NUM_DV; id++) {
+            picked[id] = id < DV_FX || id >= DV_ENV;
+            anchor_phys[id] = -1;
+            anchor_val[id] = val(id);
+        }
         page = DXPAGE_SOUND;
         glide = false; velocity = true; delay_on = false; hold = false; pedal = false;
         engine = kDxDefaultEngine;
@@ -295,23 +314,22 @@ struct DexedCtl {
         publish_voice();
     }
 
-    // Pickup, as freak (Launchkey::reanchor_knobs / reanchor_faders).
-    uint8_t &knob_ref(int g, int k) { return g == DXPAGE_SOUND ? ed.knob[k] : fx[k]; }
-    void reanchor_knobs(int g) {
-        for (int k = 0; k < 8; k++) {
-            const int d = (int)phys[k] - (int)knob_ref(g, k);
-            picked[g][k] = phys_known[k] && d >= -2 && d <= 2;
-            anchor_phys[g][k] = phys_known[k] ? phys[k] : -1;
-            anchor_val[g][k] = knob_ref(g, k);
-        }
+    // Pickup per value (as quartet): a value set by a preset or the dice is
+    // anchored where its control physically is.
+    uint8_t &val(int id) {
+        return id < DV_FX ? ed.knob[id] : id < DV_ENV ? fx[id - DV_FX] : id < DV_MASTER ? ed.fader[id - DV_ENV] : master;
     }
-    void reanchor_faders() {
-        for (int f = 0; f < 8; f++) {
-            const int d = (int)fphys[f] - (int)ed.fader[f];
-            fpicked[f] = fphys_known[f] && d >= -2 && d <= 2;
-            fanchor_phys[f] = fphys_known[f] ? fphys[f] : -1;
-            fanchor_val[f] = ed.fader[f];
-        }
+    void anchor(int id, bool known, uint8_t pos) {
+        const int d = (int)pos - (int)val(id);
+        picked[id] = known && d >= -2 && d <= 2;
+        anchor_phys[id] = known ? pos : -1;
+        anchor_val[id] = val(id);
+    }
+    void reanchor_knobs(int g) {
+        for (int k = 0; k < 8; k++) anchor(kDxPanelKnob[g][k], phys_known[k], phys[k]);
+    }
+    void reanchor_faders() {  // faders 1-8: not the volume, which a preset keeps
+        for (int f = 0; f < 8; f++) anchor(kDxPanelFader[f], fphys_known[f], fphys[f]);
     }
 
     // Voice i of the library (0..dx_num_voices - 1; others are ignored).
@@ -319,7 +337,8 @@ struct DexedCtl {
         if (i < 0 || i >= dx_num_voices(dxlib())) return;
         load(i);
         if (page == DXPAGE_SOUND) reanchor_knobs(page);
-        else for (int k = 0; k < 8; k++) { picked[DXPAGE_SOUND][k] = false; anchor_phys[DXPAGE_SOUND][k] = -1; }
+        else
+            for (int k = 0; k < 8; k++) { picked[kDxPanelKnob[DXPAGE_SOUND][k]] = false; anchor_phys[kDxPanelKnob[DXPAGE_SOUND][k]] = -1; }
         reanchor_faders();
         push_event(EV_PRESET, (uint8_t)(i & 255), (uint8_t)(i >> 8), 0);
     }
@@ -361,19 +380,22 @@ struct DexedCtl {
         ed.knob[DXK_BRIGHT] = (uint8_t)rnd_in(40, 100);
         ed.knob[DXK_DETUNE] = (uint8_t)rnd_in(32, 110);
         dirty = true;
-        if (page == DXPAGE_SOUND) reanchor_knobs(page);
+        reanchor_faders();  // FEEDBACK, BRIGHT, DETUNE are on faders 5-7
         push_event(EV_DICE, ed.algorithm, 0, 0);
     }
 
+    // A value moved by its control: the voice or the delay time follows.
+    void moved(int id) {
+        if (id < DV_FX || (id >= DV_ENV && id < DV_MASTER)) dirty = true;
+        else if (id == DV_FX + K_DTIME) delay_s = delay_time(fx[K_DTIME]);
+    }
     void on_knob(int k, uint8_t v) {
-        const int g = page;
-        uint8_t &val = knob_ref(g, k);
-        if (Launchkey::follow(val, picked[g][k], anchor_phys[g][k], anchor_val[g][k], v))
-            push_event(EV_PICKED, (uint8_t)g, (uint8_t)k, val);
+        const int g = page, id = kDxPanelKnob[g][k];
+        if (Launchkey::follow(val(id), picked[id], anchor_phys[id], anchor_val[id], v))
+            push_event(EV_PICKED, (uint8_t)g, (uint8_t)k, val(id));
         phys[k] = v;
         phys_known[k] = true;
-        if (g == DXPAGE_SOUND) dirty = true;
-        else if (k == K_DTIME) delay_s = delay_time(fx[K_DTIME]);
+        moved(id);
     }
     // Knob CC from pot mode p (pot_cc): mode 1 SOUND, modes 2 and 3 FX.
     void on_pot(int pc, uint8_t v, uint8_t cc) {
@@ -386,12 +408,12 @@ struct DexedCtl {
         on_knob(pc & 7, v);
     }
     void on_fader(int f, uint8_t v) {
-        uint8_t &val = f == F_MASTER ? master : ed.fader[f];
-        if (Launchkey::follow(val, fpicked[f], fanchor_phys[f], fanchor_val[f], v))
-            push_event(EV_PICKED, kPickedFader, (uint8_t)f, val);
+        const int id = kDxPanelFader[f];
+        if (Launchkey::follow(val(id), picked[id], anchor_phys[id], anchor_val[id], v))
+            push_event(EV_PICKED, kPickedFader, (uint8_t)f, val(id));
         fphys[f] = v;
         fphys_known[f] = true;
-        if (f != F_MASTER) dirty = true;
+        moved(id);
     }
     void on_tap() {
         const uint32_t dt = ticks - last_tap;

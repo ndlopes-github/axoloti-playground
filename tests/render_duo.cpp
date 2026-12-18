@@ -127,10 +127,10 @@ static int tour(const char *path) {
     S.note(T + 2.0, 51, 2.0);
     S.note(T + 4.0, 55, 2.0);
     S.note(T + 6.0, 46, 2.2);
-    S.knob_to(T + 0.3, T + 2.5, 21, 92, 80);   // LFO FREQ (knob 1 left at 100)
-    S.knob_to(T + 4.0, T + 6.5, 21, 92, 122);
+    S.fader_to(T + 0.3, T + 2.5, 1, 100, 80);  // LFO FREQ (fader 1, not touched yet, sits at 100)
+    S.fader_to(T + 4.0, T + 6.5, 1, 92, 122);
     S.knob_to(T + 2.5, T + 4.5, 83, 0, 55);    // LAG
-    S.fader_to(T + 4.0, T + 6.0, 2, 40, 62);   // DECAY longer
+    S.knob_to(T + 4.0, T + 6.0, 22, 40, 69);   // DECAY longer (SOUND knob 2, left at 50 by VCO 2 FINE: 69 takes it to 62)
     // 5. VCF TYPE: brass (preset 3), fifths and fourths (low key VCO 1, high
     // key VCO 2). TYPE II (24 dB) for two bars, RESONANCE up past half: it
     // whistles. Then TYPE I (12 dB, button 4) for two bars: its pass band
@@ -150,14 +150,14 @@ static int tour(const char *path) {
                 S.note(t, lo[i], d);
                 S.note(t, hi[i], d);
             }
-        S.knob_to(T + q * 2, T + q * 7, 28, 15, 76);   // RESONANCE
-        S.knob_to(T + q * 2, T + q * 6, 27, 44, 56);   // VCF FREQ
+        S.fader_to(T + q * 2, T + q * 7, 4, 15, 76);   // RESONANCE
+        S.fader_to(T + q * 2, T + q * 6, 3, 44, 56);   // VCF FREQ
         S.fader_to(T + q * 7.4, T + q * 7.9, 6, 100, 24);  // VCO 1 level
         S.fader_to(T + q * 7.4, T + q * 7.9, 7, 95, 22);   // VCO 2 level
-        S.knob_to(T + q * 7.4, T + q * 7.9, 28, 15, 36);
+        S.fader_to(T + q * 7.4, T + q * 7.9, 4, 15, 36);
         S.button(T + q * 8 - 0.1, 4);                  // VCF TYPE I
-        S.knob_to(T + q * 9, T + q * 14, 28, 15, 56);
-        S.knob_to(T + q * 12, T + q * 16, 27, 44, 40);
+        S.fader_to(T + q * 9, T + q * 14, 4, 15, 56);
+        S.fader_to(T + q * 12, T + q * 16, 3, 44, 40);
     }
     const double end = T + q * 16 + 1.6;
     S.sort();

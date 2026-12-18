@@ -87,11 +87,11 @@ static int tour(const char *out) {
         static const int bar[2][8] = {{48, 51, 55, 58, 60, 58, 55, 51}, {46, 50, 53, 58, 62, 58, 53, 50}};
         for (int b = 0; b < 4; b++)
             for (int i = 0; i < 8; i++) S.note(T + e8 * (8 * b + i), bar[b & 1][i], 0.2);
-        S.knob_to(T + 0.2, T + 2.5, 27, 59, 35);  // LPF CUT
-        S.knob_to(T + 2.5, T + 6.0, 27, 59, 92);
-        S.knob_to(T + 6.0, T + 7.5, 27, 59, 70);
-        S.knob_to(T + 1.0, T + 5.0, 28, 76, 112);  // LPF PEAK
-        S.knob_to(T + 5.0, T + 7.0, 28, 76, 100);
+        S.fader_to(T + 0.2, T + 2.5, 3, 59, 35);  // LPF CUT
+        S.fader_to(T + 2.5, T + 6.0, 3, 59, 92);
+        S.fader_to(T + 6.0, T + 7.5, 3, 59, 70);
+        S.fader_to(T + 1.0, T + 5.0, 4, 76, 112);  // LPF PEAK
+        S.fader_to(T + 5.0, T + 7.0, 4, 76, 100);
     }
     // 2. HPF CUT and HPF PEAK: hollow square (preset 2), a legato line (LEGATO:
     // no retrigger); the high-pass peak rises and moves up, the low-pass
@@ -103,10 +103,10 @@ static int tour(const char *out) {
         static const int line[] = {55, 58, 60, 62, 63, 62, 60, 58, 55, 53, 55};
         const int n = sizeof(line) / sizeof(line[0]);
         for (int i = 0; i < n; i++) S.note(T + 0.6 * i, line[i], i + 1 < n ? 0.65 : 1.4, 96);
-        S.knob_to(T + 0.5, T + 3.5, 26, 70, 108);  // HPF PEAK
-        S.knob_to(T + 0.5, T + 4.0, 25, 45, 85);   // HPF CUT
-        S.knob_to(T + 4.0, T + 7.0, 25, 45, 60);
-        S.knob_to(T + 4.0, T + 7.0, 27, 70, 55);   // LPF CUT
+        S.fader_to(T + 0.5, T + 3.5, 7, 70, 108);  // HPF PEAK
+        S.fader_to(T + 0.5, T + 4.0, 6, 45, 85);   // HPF CUT
+        S.fader_to(T + 4.0, T + 7.0, 6, 45, 60);
+        S.fader_to(T + 4.0, T + 7.0, 3, 70, 55);   // LPF CUT
     }
     // 3. MG S&H on the low-pass: s&h bubbles (preset 3), long legato notes;
     // MG RATE slower, then fast; LPF<MG deeper.
@@ -117,9 +117,9 @@ static int tour(const char *out) {
     S.note(T + 2.0, 51, 2.05, 96);
     S.note(T + 4.0, 55, 2.05, 96);
     S.note(T + 6.0, 53, 2.0, 96);
-    S.knob_to(T + 0.5, T + 3.0, 21, 86, 60);   // MG RATE
-    S.knob_to(T + 3.5, T + 7.0, 21, 86, 108);
-    S.knob_to(T + 2.0, T + 6.0, 22, 64, 95);   // LPF<MG
+    S.fader_to(T + 0.5, T + 3.0, 1, 86, 60);   // MG RATE
+    S.fader_to(T + 3.5, T + 7.0, 1, 86, 108);
+    S.fader_to(T + 2.0, T + 6.0, 2, 64, 95);   // LPF<MG
     // 4. DRIVE, then the SCREAM pad: sub lead (preset 6), a riff in eighths;
     // DRIVE (FX page) up, then bottom pad 1 held, pressed harder.
     T = 27.0;
@@ -129,7 +129,7 @@ static int tour(const char *out) {
         static const int riff[8] = {48, 48, 51, 48, 55, 48, 46, 48};
         for (int b = 0; b < 4; b++)
             for (int i = 0; i < 8; i++) S.note(T + e8 * (8 * b + i), riff[i] + (b == 3 && i >= 4 ? 3 : 0), 0.18, 100 + 3 * (i & 1));
-        S.knob_to(T + 0.3, T + 4.5, 57, 40, 110);  // DRIVE
+        S.knob_to(T + 0.3, T + 4.5, 57, 55, 110);  // DRIVE: knob 7, not touched yet, sits at 55
         S.press(T + 4.9, T + 7.6, 36, 45, 110);    // SCREAM
     }
     // 5. VCO2 PITCH and GLIDE: fifth lead (preset 4), a legato line; GLIDE
@@ -141,9 +141,9 @@ static int tour(const char *out) {
         struct N { double b, d; int n; };
         static const N line[] = {{0, 2, 60}, {2, 1, 63}, {3, 1, 67}, {4, 2, 65}, {6, 1, 63}, {7, 1, 62}, {8, 4, 60}};
         for (const N &x : line) S.note(T + 0.6 * x.b, x.n, 0.6 * x.d + (x.b < 8 ? 0.05 : 0.0), 105);
-        S.knob_to(T + 0.2, T + 1.0, 51, 20, 118);  // GLIDE: knob 1 was left at 108 (MG RATE), turned on to the right
-        S.knob_to(T + 1.0, T + 4.0, 23, 112, 64);  // VCO2 PITCH
-        S.knob_to(T + 5.0, T + 6.5, 23, 112, 96);
+        S.knob_to(T + 0.2, T + 1.0, 51, 108, 118);  // GLIDE: knob 1, not touched yet, sits at 108; turned to the right
+        S.fader_to(T + 1.0, T + 4.0, 5, 112, 64);   // VCO2 PITCH
+        S.fader_to(T + 5.0, T + 6.5, 5, 112, 96);
     }
     // 6. PITCH<EG1 and RING: back to round lead (top pad 1), staccato; each
     // note falls into pitch from above (MOD page) as EG1 rises; then VCO2
@@ -156,9 +156,9 @@ static int tour(const char *out) {
         for (int r = 0; r < 2; r++)
             for (int i = 0; i < 16; i++) S.note(T + e8 * (16 * r + i), arp[i], 0.13);
         S.knob_to(T - 0.3, T + 0.5, 47, 64, 120);  // PITCH<EG1: knob 7 was left at 110 (DRIVE), turned on to the right
-        S.fader_to(T + 0.5, T + 3.0, 7, 30, 52);   // EG1 ATTACK
+        S.knob_to(T + 0.5, T + 3.0, 26, 30, 52);   // EG1 ATTACK (SOUND knob 6)
         for (int i = 0; i < 3; i++) S.button(T + 16 * e8 - 0.2 + 0.06 * i, 2);  // VCO2 wave: square, narrow, RING
-        S.knob_to(T + 16 * e8, T + 32 * e8, 23, 68, 110);  // VCO2 PITCH (knob 3 left at 96): the ring's partials move
+        S.fader_to(T + 16 * e8, T + 32 * e8, 5, 68, 110);  // VCO2 PITCH (fader 5 left at 96): the ring's partials move
     }
     const double end = T + 32 * e8 + 1.8;
     S.sort();

@@ -7,7 +7,7 @@
 % is docs/dexed_banks.tex (generated), laid out by \dxbank, \dxg and \dxv.
 \documentclass{article}
 \newcommand{\sheetname}{dexed}
-\newcommand{\sheetdate}{v2 \textperiodcentered{} 2026-12-04}
+\newcommand{\sheetdate}{v3 \textperiodcentered{} 2026-12-18}
 \newcommand{\sheetpages}{5}
 \input{sheet_layout}% A4 landscape, or the iPad page: make cheatsheet
 \usepackage[T1]{fontenc}
@@ -24,7 +24,7 @@
 \setlength{\parskip}{1.2mm}
 
 \definecolor{ink}{RGB}{30,30,30}
-\definecolor{snd}{RGB}{20,20,20}       % SOUND-page knob labels
+\definecolor{snd}{RGB}{20,20,20}       % SOUND page
 \definecolor{fxc}{RGB}{30,90,170}      % FX page
 \definecolor{ampc}{RGB}{67,160,71}     % carriers' envelope
 \definecolor{modc}{RGB}{230,140,20}    % modulators' envelope
@@ -71,7 +71,7 @@
 \newcommand{\fader}[3]{%
   \draw[fill=black!12, draw=black!50] (#1-0.7,26) rectangle (#1+0.7,52);
   \draw[fill=#3!60!white, draw=#3!70!black, rounded corners=0.4mm] (#1-2.6,36) rectangle (#1+2.6,40);
-  \node[font=\fontsize{5.6}{6.2}\selectfont\bfseries, text=#3!70!black, align=center] at (#1,56) {#2};}
+  \node[font=\fontsize{5.2}{5.8}\selectfont\bfseries, text=#3!70!black, align=center] at (#1,56) {#2};}
 \newcommand{\btn}[5]{%
   \draw[rounded corners=0.6mm, fill=#4!25!white, draw=#4!70!black, line width=0.4pt]
     (#1-#5/2,#2-2.6) rectangle (#1+#5/2,#2+2.6);
@@ -121,16 +121,17 @@
   \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center] at (9.5,4.2) {BEND\\[-0.6mm]\(\pm\)2 st};
   \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center, text=lfoc] at (23.5,4.2) {MOD\\[-0.6mm]vibrato};
 
-  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,76) {KNOBS: two pages \quad
-     \textbf{\textcolor{snd}{SOUND}} above each knob (Shift + top pad 5) \quad \FX{FX} below (Shift + top pad 6 or 7)};
-  \knob{42}{\LF{LFO RATE}}{GLIDE}
-  \knob{55.2}{\LF{LFO DEPTH}}{DLY TIME}
-  \knob{68.4}{\EN{BRIGHT}}{DLY FDBK}
-  \knob{81.6}{\EN{FEEDBACK}}{DLY MIX}
-  \knob{94.8}{\EN{DETUNE}}{REV AMT}
-  \knob{108}{VELOCITY}{REV TIME}
-  \knob{121.2}{\FL{CUTOFF}}{REV DIFF}
-  \knob{134.4}{\FL{RESO}}{REV LP}
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,76) {KNOBS \quad
+     \textbf{\textcolor{snd}{SOUND}} above (Shift + top pad 5): the \CA{\textbf{carriers'}}, \MO{\textbf{modulators'}} envelope
+     \quad \FX{FX} below (Shift + top pad 6, 7)};
+  \knob{42}{\CA{ATTACK}}{GLIDE}
+  \knob{55.2}{\CA{DECAY}}{DLY TIME}
+  \knob{68.4}{\CA{SUSTAIN}}{DLY FDBK}
+  \knob{81.6}{\CA{RELEASE}}{DLY MIX}
+  \knob{94.8}{\MO{ATTACK}}{REV AMT}
+  \knob{108}{\MO{DECAY}}{REV TIME}
+  \knob{121.2}{\MO{SUSTAIN}}{REV DIFF}
+  \knob{134.4}{\MO{RELEASE}}{REV LP}
   \btn{148}{65.5}{\FR{--}\\[-0.4mm]\cc{Device Select}}{freec}{12}
   \btn{148}{58.5}{\FR{--}\\[-0.4mm]\cc{Device Lock}}{freec}{12}
 
@@ -149,9 +150,12 @@
   \node[font=\fontsize{4.8}{5.4}\selectfont\bfseries, align=center, text=vcc] at (147.6,27) {GROUP\\+};
 
   \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,76) {FADERS \quad
-     \CA{\textbf{carriers' envelope}} \quad \MO{\textbf{modulators' envelope}} \quad centre = the voice};
-  \fader{164}{A}{ampc} \fader{172}{D}{ampc} \fader{180}{S}{ampc} \fader{188}{R}{ampc}
-  \fader{198}{A}{modc} \fader{206}{D}{modc} \fader{214}{S}{modc} \fader{222}{R}{modc}
+     \LF{\textbf{LFO}} \quad \FL{\textbf{FILTER}} \quad \EN{\textbf{FM}}, VELOCITY: centre = the voice \quad \textbf{VOL}};
+  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=lfoc] at (168,62) {LFO};
+  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=fltc] at (184,62) {FILTER};
+  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=engc] at (206,62) {FM};
+  \fader{164}{RATE}{lfoc} \fader{172}{DEPTH}{lfoc} \fader{180}{CUTOFF}{fltc} \fader{188}{RESO}{fltc}
+  \fader{198}{BRIGHT}{engc} \fader{206}{FDBK}{engc} \fader{214}{DETUNE}{engc} \fader{222}{VELO}{black}
   \fader{233}{VOL}{black}
   \btn{164}{17}{\EN{ENGINE}\\MkI/Mod}{engc}{7.4}
   \btn{172}{17}{\FR{--}}{freec}{7.4}
@@ -180,8 +184,9 @@
 \begin{enumerate}
 \item Play the keys: E.PIANO 1 sounds at power-on, six notes at once. The sustain pedal or \textbf{HOLD} (Play) holds them.
 \item Tap a top pad for another of the eight favourites (page 3).
-\item Shape it with the \textbf{SOUND} knobs (Shift + top pad 5): \EN{BRIGHT} and \EN{FEEDBACK} for the bite.
-      Faders 1--8 stretch its envelopes; Track \(\blacktriangleleft\) \(\blacktriangleright\) changes the algorithm.
+\item Shape it with the faders: \EN{BRIGHT} (5) and \EN{FEEDBACK} (6) for the bite, \FL{CUTOFF} (3) to darken.
+      The \textbf{SOUND} knobs (Shift + top pad 5) stretch its envelopes; Track \(\blacktriangleleft\)
+      \(\blacktriangleright\) changes the algorithm.
 \item More voices: a bottom pad 5--8 opens a cartridge; \VC{GROUP \(-\)}~/~\VC{+} (right of the pads) step
       through the groups of 8; the top pads pick in the group. Page 4 lists all 136.
 \item \textbf{RESET} (Undo) brings back E.PIANO 1 as stored. Any new voice drops your edits.
@@ -201,17 +206,17 @@ PATCH mode & Shift + bottom pad 5: the top row loads patch 1--8, the bottom row 
 \end{ctl}
 \end{blk}\nextblk
 \begin{blk}{86mm}
-\sect[black!60]{Faders, buttons, transport}
+\sect[black!60]{Faders, knobs, buttons, transport}
 \begin{ctl}
-\CA{Faders 1--4} & the carriers' envelope A, D, S, R: the loudness over time. Centre = the voice. \\
-\MO{Faders 5--8} & the modulators' envelope: how the timbre moves. \\
-Fader 9 & volume. \\
+Faders 1--4 & \LF{LFO RATE}, \LF{LFO DEPTH}, \FL{CUTOFF}, \FL{RESONANCE}. \\
+Faders 5--8 & \EN{BRIGHT}, \EN{FEEDBACK}, \EN{DETUNE}, VELOCITY; centre = the voice. Fader 9: volume. \\
+SOUND knobs & the \CA{carriers'} (1--4) and \MO{modulators'} (5--8) envelope, A D S R. \\
 Button 1 & \EN{ENGINE}: Modern (power-on) or Mark I, for new notes. \\
 Button 3 & \LF{LFO WAVE}: the next of six. \\
 Buttons 5, 7, 8 & \FX{GLIDE}, VELOCITY (off: every key at 100), \FX{DELAY}: on / off. \\
 Button 9 & \VC{NEXT VOICE} (Arm/Select), through all 136. \\
 Track \(\blacktriangleleft\) \(\blacktriangleright\) & the algorithm, 1--32, from the next note (held notes keep theirs). \\
-Transport & \EN{DICE} (Capture) rolls the algorithm and three knobs; \FX{TAP DLY} (Click) sets the delay time;
+Transport & \EN{DICE} (Capture) rolls the algorithm and faders 5--7; \FX{TAP DLY} (Click) sets the delay time;
   RESET (Undo); HOLD (Play) latches the keys. \\
 \end{ctl}
 \note{Each fader-button press acts; its light only alternates.}
@@ -219,25 +224,26 @@ Transport & \EN{DICE} (Capture) rolls the algorithm and three knobs; \FX{TAP DLY
 
 %=========================================================================== 2
 \pg
-\head{the knob pages and the envelopes}{2}
+\head{the faders, the knob pages and the envelopes}{2}
 \body
-Turn a knob on the page you are on: the page is the Launchkey's pot mode (Shift + top pad 5 = SOUND, 6 or 7 = FX;
-there is no MOD page). After a new voice or a dice roll changes a value, the knob takes over smoothly as you turn it.
+The faders are the controls you play. The knobs' page is the Launchkey's pot mode (Shift + top pad 5 = SOUND,
+6 or 7 = FX; there is no MOD page). After a new voice or a dice roll changes a value, its fader or knob takes over
+smoothly as you move it.
 
 \begin{blk}{134mm}
-\sect[snd]{SOUND \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5: edits the voice; a new voice resets the page}}
+\sect[snd]{Faders 1--8 \quad\textmd{\fontsize{8}{9}\selectfont edit the voice; a new voice resets them}}
 \begin{ctl}
-\LF{LFO RATE} & the voice's LFO speed, 0--99. The knob starts at the voice's value. \\
-\LF{LFO DEPTH} & the LFO's pitch modulation, 0--99. Vibrato also needs the voice's pitch-mod sensitivity:
-  F.RHODES 2 has none, so neither this knob nor the mod wheel moves its pitch. \\
-\EN{BRIGHT} & every modulator's output level, \(\pm\)24 steps (about 0.75 dB each) around the voice (centre):
-  left darker, right brighter, more bark. \\
-\EN{FEEDBACK} & the feedback operator, 0--7, from the next note. The knob starts at the voice's value. \\
-\EN{DETUNE} & scales every operator's detune: left none (pure), centre the voice, right double. \\
-VELOCITY & scales every operator's velocity sensitivity: left none, centre the voice, right double (at most 7). \\
-\FL{CUTOFF} & a 12 dB/oct low-pass on the output, 20 Hz -- 20 kHz. \\
-\FL{RESO} & its Q, 0.5 -- 20. CUTOFF fully right with RESO at 0 bypasses the filter: the voice as Dexed plays it.
+1 \LF{LFO RATE} & the voice's LFO speed, 0--99. The fader starts at the voice's value. \\
+2 \LF{LFO DEPTH} & the LFO's pitch modulation, 0--99. Vibrato also needs the voice's pitch-mod sensitivity:
+  F.RHODES 2 has none, so neither this fader nor the mod wheel moves its pitch. \\
+3 \FL{CUTOFF} & a 12 dB/oct low-pass on the output, 20 Hz -- 20 kHz. \\
+4 \FL{RESO} & its Q, 0.5 -- 20. CUTOFF fully up with RESO at 0 bypasses the filter: the voice as Dexed plays it.
   Every voice starts there. \\
+5 \EN{BRIGHT} & every modulator's output level, \(\pm\)24 steps (about 0.75 dB each) around the voice (centre):
+  down darker, up brighter, more bark. \\
+6 \EN{FEEDBACK} & the feedback operator, 0--7, from the next note. The fader starts at the voice's value. \\
+7 \EN{DETUNE} & scales every operator's detune: down none (pure), centre the voice, up double. \\
+8 VELOCITY & scales every operator's velocity sensitivity: down none, centre the voice, up double (at most 7). \\
 \end{ctl}
 \end{blk}\nextblk
 \begin{blk}{134mm}
@@ -257,16 +263,16 @@ diffusion 64, low-pass 80.}
 \end{blk}
 
 \begin{blk}{134mm}
-\sect[ampc]{The envelope faders \quad\textmd{\fontsize{8}{9}\selectfont centre = the voice; a new voice resets them}}
-Each of the six operators has its own envelope: four rates and four levels. The faders move them all at once,
+\sect[ampc]{SOUND: the envelopes \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5; centre = the voice; a new voice resets them}}
+Each of the six operators has its own envelope: four rates and four levels. The knobs move them all at once,
 relative to the voice.
 
 \begin{ctl}
-\CA{Faders 1--4} & the carriers' (what you hear): \textbf{A} = rate 1, \textbf{D} = rates 2 and 3,
+\CA{Knobs 1--4} & the carriers' (what you hear): \textbf{A} = rate 1, \textbf{D} = rates 2 and 3,
   \textbf{S} = level 3, \textbf{R} = rate 4. \\
-\MO{Faders 5--8} & the same for the modulators (how the timbre moves). \\
-Up & longer: each rate up to 40 steps lower; S: level 3 up to 40 steps higher. \\
-Down & shorter, less sustain. \\
+\MO{Knobs 5--8} & the same for the modulators (how the timbre moves). \\
+Right & longer: each rate up to 40 steps lower; S: level 3 up to 40 steps higher. \\
+Left & shorter, less sustain. \\
 Carriers & which operators they are follows the algorithm. \\
 \end{ctl}
 \note{Rates and levels stay within 0--99.}
@@ -281,7 +287,7 @@ Carriers & which operators they are follows the algorithm. \\
 \FL{\textbf{RESO}} (Q) & 0.5 & 1.3 & 3.2 & 7.9 & 20 \\
 \LF{\textbf{LFO RATE}}, \LF{\textbf{LFO DEPTH}} (0--99) & 0 & 25 & 50 & 74 & 99 \\
 \EN{\textbf{BRIGHT}} (output-level steps) & \(-\)24 & \(-\)12 & 0 & +11 & +24 \\
-envelope faders (rate / level steps) & \(-\)40 & \(-\)20 & 0 & +19 & +40 \\
+envelope knobs (rate / level steps) & \(-\)40 & \(-\)20 & 0 & +19 & +40 \\
 \FX{\textbf{DLY TIME}} (s) & 0.010 & 0.035 & 0.125 & 0.42 & 1.5 \\ \bottomrule
 \end{tabular}}
 
@@ -335,7 +341,7 @@ Bottom pads 5--8 & voice 1 of cartridge 1--4. \\
 RESET & (Undo) favourite 1. \\
 PATCH mode & its bottom row loads patches 9--16. \\
 \end{ctl}
-\note{A voice sets the SOUND page, faders 1--8, the algorithm and the LFO wave. The FX page, the volume and
+\note{A voice sets faders 1--8, the SOUND knobs, the algorithm and the LFO wave. The FX page, the volume and
 the fader-button switches stay.}
 \end{blk}\nextblk
 \begin{blk}{86mm}
@@ -350,10 +356,10 @@ Switching & applies to new notes; sounding notes keep their engine. The log says
 \begin{blk}{86mm}
 \sect[black!60]{Sound design moves}
 \begin{ctl}
-Bell tines & E.PIANO 1, BRIGHT right, FEEDBACK up. \\
-Soft e-piano & RHODES-{}-{}-, BRIGHT left, VELOCITY right: the dynamics move into the timbre. \\
-Pad from a piano & carrier A and R up, modulator A up: the bark fades in. \\
-Chorus feel & DETUNE right. \\
+Bell tines & E.PIANO 1, BRIGHT up, FEEDBACK up. \\
+Soft e-piano & RHODES-{}-{}-, BRIGHT down, VELOCITY up: the dynamics move into the timbre. \\
+Pad from a piano & carrier A and R right, modulator A right: the bark fades in. \\
+Chorus feel & DETUNE up. \\
 Something else & Track \(\blacktriangleright\) through the algorithms, then BRIGHT and FEEDBACK to taste.
   RESET to return. \\
 \end{ctl}
@@ -418,7 +424,7 @@ Patch RAM about 39 of 44 KB; the cartridges 53 KB of SDRAM.
 \begin{blk}{86mm}
 \sect[black!60]{Something seems wrong?}
 \begin{ctl}
-No sound & VOL up? CUTOFF down with RESO at 0 closes the filter: turn CUTOFF fully right. \\
+No sound & VOL up? CUTOFF down with RESO at 0 closes the filter: push CUTOFF (fader 3) fully up. \\
 Notes cut off & six notes at most; with the pedal or HOLD the oldest is taken. Release HOLD (Play). \\
 No vibrato & the voice's pitch-mod sensitivity is 0 (F.RHODES 2), or LFO DEPTH and the wheel are at 0. \\
 A knob or fader lags & after a new voice it takes over smoothly and meets its value by the end of its travel

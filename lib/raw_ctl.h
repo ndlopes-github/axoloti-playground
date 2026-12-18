@@ -8,18 +8,21 @@
 // keeps the last note sounding after the keys are up.
 // The sustain pedal (ch 1 CC 64, down at 64 and above) does the same while
 // it is down (2026-12-16, Nuno: the pedal in every patch).
+// The panel (2026-12-18, the common ground of lib/launchkey_ctl.h: what is
+// played on the faders, what is set and left on the knobs; kRawPanelKnob,
+// kRawPanelFader):
+// Faders 1-8: MG RATE, LPF<MG, LPF CUTOFF, LPF PEAK, VCO2 PITCH, HPF
+// CUTOFF, HPF PEAK, INPUT (the audio input into the mixer, so through both
+// filters and the VCA: the keys gate it, as the MS-20's external signal
+// processor feeds its filters; not part of a preset); fader 9: volume.
 // Knobs, three pages, the pot modes (as in every patch):
 //   SOUND (pot mode 1):
-//     MG RATE, LPF<MG, VCO2 PITCH, VCO2 LEVEL, HPF CUTOFF, HPF PEAK, LPF CUTOFF, LPF PEAK
+//     EG2 ATTACK, DECAY, SUSTAIN, RELEASE (the VCA), EG2 HOLD, EG1 ATTACK, EG1 RELEASE, VCO2 LEVEL
 //   MOD (pot mode 2):
 //     MG SHAPE, PITCH<MG, VCO1 LEVEL, PW, HPF<MG, HPF<EG2, PITCH<EG1, LPF<EG2
 //   FX (pot mode 3):
 //     GLIDE, DELAY TIME, DELAY FB, DELAY MIX, REVERB, REVERB TIME, DRIVE, NOISE
-// Faders 1-8: EG2 ATTACK, DECAY, SUSTAIN, RELEASE, HOLD; INPUT (the audio
-// input into the mixer, so through both filters and the VCA:
-// the keys gate it, as the MS-20's external signal processor feeds its
-// filters; not part of a preset); EG1 ATTACK, RELEASE; fader 9: volume.
-// (EG1 has no delay control since INPUT took its fader: it stays at 0.)
+// (EG1 has no delay control since INPUT took a fader: it stays at 0.)
 // Fader buttons (each press acts): 1 VCO1 scale, 2 VCO2 wave, 3 MG S&H,
 // 4 VCO2 scale, 5 LEGATO, 6 KEY TRACK, 7 VELOCITY, 8 DELAY, 9 next preset.
 // Track < >: VCO1 wave. Capture MIDI: dice; Click: tap tempo (MG); Undo:
@@ -43,17 +46,38 @@
 namespace freak {
 
 enum { RPAGE_SOUND, RPAGE_MOD, RPAGE_FX, NUM_RPAGES };
-// The common ground (lib/launchkey_ctl.h): SOUND knobs 1-2 the MG (LFO)
-// rate and its depth on the low-pass, 7-8 the low-pass cutoff and peak; FX
-// knobs 1-6 glide, delay, reverb as in freak; faders 1-4 the ADSR that
-// drives the VCA (EG2); buttons 3 LFO (MG S&H), 5 legato, 6 key track,
-// 7 velocity, 8 delay, 9 next preset.
+// The common ground (lib/launchkey_ctl.h): faders 1-2 the MG (LFO) rate
+// and its depth on the low-pass, 3-4 the low-pass cutoff and peak, 8
+// INPUT; SOUND knobs 1-4 the ADSR that drives the VCA (EG2); FX knobs 1-6
+// glide, delay, reverb as in freak; buttons 3 LFO (MG S&H), 5 legato,
+// 6 key track, 7 velocity, 8 delay, 9 next preset.
+// The values, in four groups: knob[RPAGE_SOUND][RK_*], knob[RPAGE_MOD][RM_*],
+// knob[RPAGE_FX][RX_*] and fader[RF_*] (fader[F_MASTER] the volume). The
+// groups and their order are the panel's before 2026-12-18, kept so that
+// the presets and the saves on the card (records 1-4, raw by group) keep
+// their meaning; the panel moved (kRawPanelKnob, kRawPanelFader).
 enum { RK_MGRATE, RK_LPMG, RK_PITCH2, RK_LVL2, RK_HPCUT, RK_HPPEAK, RK_LPCUT, RK_LPPEAK };
 enum { RM_MGSHAPE, RM_PMG, RM_LVL1, RM_PW, RM_HPMG, RM_HPEG, RM_PEG1, RM_LPEG };
 enum { RX_GLIDE, RX_DTIME, RX_DFB, RX_DMIX, RX_RAMOUNT, RX_RTIME, RX_DRIVE, RX_NOISE };
-// Fader 6 is INPUT, as in quartet (Nuno chose it, 2026-12-01): EG1's delay
-// gave its fader up and stays at 0, where every preset had it.
-enum { RF_E2A, RF_E2D, RF_E2S, RF_E2R, RF_E2H, RF_INPUT, RF_E1A, RF_E1R };  // fader 9: F_MASTER
+// RF_INPUT took EG1 DELAY's place (Nuno chose it, 2026-12-01): EG1's
+// delay stays at 0, where every preset had it.
+enum { RF_E2A, RF_E2D, RF_E2S, RF_E2R, RF_E2H, RF_INPUT, RF_E1A, RF_E1R };  // fader[F_MASTER]: the volume
+// A value's id: RV_SOUND + RK_*, RV_MOD + RM_*, RV_FX + RX_*, RV_FADER + RF_*
+// (RV_FADER + F_MASTER the volume).
+enum { RV_SOUND = 0, RV_MOD = 8, RV_FX = 16, RV_FADER = 24, NUM_RV = 24 + NUM_FADERS };
+// The panel (2026-12-18): the value each physical control moves. Every id
+// appears exactly once (tested), so each value has one control, and its
+// pickup state is the value's.
+static const uint8_t kRawPanelKnob[NUM_RPAGES][8] = {
+    {RV_FADER + RF_E2A, RV_FADER + RF_E2D, RV_FADER + RF_E2S, RV_FADER + RF_E2R,  // SOUND knobs 1-4: EG2, the VCA's ADSR
+     RV_FADER + RF_E2H, RV_FADER + RF_E1A, RV_FADER + RF_E1R, RV_SOUND + RK_LVL2},
+    {RV_MOD + 0, RV_MOD + 1, RV_MOD + 2, RV_MOD + 3, RV_MOD + 4, RV_MOD + 5, RV_MOD + 6, RV_MOD + 7},
+    {RV_FX + 0, RV_FX + 1, RV_FX + 2, RV_FX + 3, RV_FX + 4, RV_FX + 5, RV_FX + 6, RV_FX + 7}};
+static const uint8_t kRawPanelFader[NUM_FADERS] = {
+    RV_SOUND + RK_MGRATE, RV_SOUND + RK_LPMG, RV_SOUND + RK_LPCUT, RV_SOUND + RK_LPPEAK,  // faders 1-4: played
+    RV_SOUND + RK_PITCH2, RV_SOUND + RK_HPCUT, RV_SOUND + RK_HPPEAK, RV_FADER + RF_INPUT, RV_FADER + F_MASTER};
+// Not part of a preset: INPUT and the volume.
+inline bool raw_in_preset(int id) { return id != RV_FADER + RF_INPUT && id != RV_FADER + F_MASTER; }
 enum { RB_SCALE1, RB_WAVE2, RB_SH, RB_SCALE2, RB_LEGATO, RB_KEYTRK, RB_VELO, RB_DELAY, RB_PRESET };
 enum { RPERF_SCREAM, RPERF_OPEN, RPERF_DIVE, RPERF_VIBRATO, RPERF_OCTAVE, RPERF_SH, RPERF_THROW, RPERF_DRIVE, NUM_RPERF };
 // Log events beyond freak's EV_*
@@ -147,17 +171,15 @@ const int kKeyStack = 16;
 #pragma GCC push_options
 #pragma GCC optimize("Os")
 struct RawCtl {
+    // The values by group (not by control: kRawPanelKnob, kRawPanelFader say which moves which).
     uint8_t knob[NUM_RPAGES][8];
-    bool picked[NUM_RPAGES][8];
-    int16_t anchor_phys[NUM_RPAGES][8];
-    uint8_t anchor_val[NUM_RPAGES][8];
-    uint8_t phys[8];
-    bool phys_known[8];
     uint8_t fader[NUM_FADERS];
-    bool fpicked[NUM_FADERS];
-    int16_t fanchor_phys[NUM_FADERS];
-    uint8_t fanchor_val[NUM_FADERS];
-    uint8_t fphys[NUM_FADERS];
+    bool picked[NUM_RV];           // pickup (Launchkey::follow), per value: its one control's
+    int16_t anchor_phys[NUM_RV];
+    uint8_t anchor_val[NUM_RV];
+    uint8_t phys[8];               // where each physical knob was last seen (any page)
+    bool phys_known[8];
+    uint8_t fphys[NUM_FADERS];     // where each physical fader was last seen
     bool fphys_known[NUM_FADERS];
     int page, preset;
     int wave1, wave2, oct1, oct2;
@@ -212,15 +234,12 @@ struct RawCtl {
     }
 
     void init() {
-        for (int g = 0; g < NUM_RPAGES; g++)
-            for (int k = 0; k < 8; k++) {
-                picked[g][k] = (g == RPAGE_SOUND);  // power-on page: knobs jump
-                anchor_phys[g][k] = -1;
-            }
+        for (int id = 0; id < NUM_RV; id++) {
+            picked[id] = id < RV_MOD || id >= RV_FADER;  // the SOUND page and the faders jump at power-on
+            anchor_phys[id] = -1;
+        }
         for (int k = 0; k < 8; k++) { phys[k] = 0; phys_known[k] = false; }
         for (int f = 0; f < NUM_FADERS; f++) {
-            fpicked[f] = true;
-            fanchor_phys[f] = -1;
             fphys[f] = 0;
             fphys_known[f] = false;
         }
@@ -231,9 +250,7 @@ struct RawCtl {
         recall_saved(0);
         psg.init();
         ps_req = 0;
-        for (int g = 0; g < NUM_RPAGES; g++)
-            for (int k = 0; k < 8; k++) anchor_val[g][k] = knob[g][k];
-        for (int f = 0; f < NUM_FADERS; f++) fanchor_val[f] = fader[f];
+        for (int id = 0; id < NUM_RV; id++) anchor_val[id] = val(id);
         page = RPAGE_SOUND;
         hold = false;
         pedal = false;
@@ -253,22 +270,24 @@ struct RawCtl {
         publish();
     }
 
-    void reanchor_knobs(int g) {
-        for (int k = 0; k < 8; k++) {
-            const int d = (int)phys[k] - (int)knob[g][k];
-            picked[g][k] = phys_known[k] && d >= -2 && d <= 2;
-            anchor_phys[g][k] = phys_known[k] ? phys[k] : -1;
-            anchor_val[g][k] = knob[g][k];
-        }
+    // The value with id (RV_*).
+    uint8_t &val(int id) { return id < RV_FADER ? knob[id >> 3][id & 7] : fader[id - RV_FADER]; }
+    // Value id's pickup from its control's position (known: the control has
+    // sent a position): picked within 2 steps, else scaled from there on.
+    void anchor(int id, bool known, uint8_t pos) {
+        const int d = (int)pos - (int)val(id);
+        picked[id] = known && d >= -2 && d <= 2;
+        anchor_phys[id] = known ? pos : -1;
+        anchor_val[id] = val(id);
     }
-    void reanchor_faders() {
-        for (int f = 0; f < 8; f++) {
-            if (f == RF_INPUT) continue;
-            const int d = (int)fphys[f] - (int)fader[f];
-            fpicked[f] = fphys_known[f] && d >= -2 && d <= 2;
-            fanchor_phys[f] = fphys_known[f] ? fphys[f] : -1;
-            fanchor_val[f] = fader[f];
-        }
+    void anchor_knob(int g, int k) { anchor(kRawPanelKnob[g][k], phys_known[k], phys[k]); }
+    void anchor_fader(int f) { anchor(kRawPanelFader[f], fphys_known[f], fphys[f]); }
+    void reanchor_knobs(int g) {
+        for (int k = 0; k < 8; k++) anchor_knob(g, k);
+    }
+    void reanchor_faders() {  // INPUT and the volume keep theirs: a preset does not set them
+        for (int f = 0; f < NUM_FADERS; f++)
+            if (raw_in_preset(kRawPanelFader[f])) anchor_fader(f);
     }
 
     // Saved presets (preset_store.h): what load() sets, as the panel has it.
@@ -380,7 +399,12 @@ struct RawCtl {
         m[RM_LPEG] = (uint8_t)rnd_in(20, 100);
         sh = rnd_in(0, 4) == 0;
         mg_hz = raw_mg_hz(s[RK_MGRATE]);
-        if (page != RPAGE_FX) reanchor_knobs(page);
+        // the diced values (the SOUND and MOD groups) pick up afresh where a
+        // control reaches them now: the faders, and the page's knobs
+        for (int k = 0; k < 8; k++)
+            if (kRawPanelKnob[page][k] < RV_FX) anchor_knob(page, k);
+        for (int f = 0; f < NUM_FADERS; f++)
+            if (kRawPanelFader[f] < RV_FX) anchor_fader(f);
         push_event(EV_DICE, (uint8_t)wave1, (uint8_t)wave2, 0);
     }
 
@@ -390,13 +414,17 @@ struct RawCtl {
         reanchor_knobs(p);
     }
 
+    // Value id moved: what follows from it at once.
+    void moved(int id) {
+        if (id == RV_SOUND + RK_MGRATE) mg_hz = raw_mg_hz(val(id));  // a tapped rate gives way
+    }
     void on_knob(int k, uint8_t v) {
-        const int p = page;
-        if (Launchkey::follow(knob[p][k], picked[p][k], anchor_phys[p][k], anchor_val[p][k], v))
-            push_event(EV_PICKED, (uint8_t)p, (uint8_t)k, knob[p][k]);
+        const int id = kRawPanelKnob[page][k];
+        if (Launchkey::follow(val(id), picked[id], anchor_phys[id], anchor_val[id], v))
+            push_event(EV_PICKED, (uint8_t)page, (uint8_t)k, val(id));
         phys[k] = v;
         phys_known[k] = true;
-        if (p == RPAGE_SOUND && k == RK_MGRATE) mg_hz = raw_mg_hz(knob[p][k]);
+        moved(id);
     }
 
     // Knob CC from pot mode p = pc >> 3 (pot_cc): the page is p.
@@ -407,10 +435,12 @@ struct RawCtl {
     }
 
     void on_fader(int f, uint8_t v) {
-        if (Launchkey::follow(fader[f], fpicked[f], fanchor_phys[f], fanchor_val[f], v))
-            push_event(EV_PICKED, kPickedFader, (uint8_t)f, fader[f]);
+        const int id = kRawPanelFader[f];
+        if (Launchkey::follow(val(id), picked[id], anchor_phys[id], anchor_val[id], v))
+            push_event(EV_PICKED, kPickedFader, (uint8_t)f, val(id));
         fphys[f] = v;
         fphys_known[f] = true;
+        moved(id);
     }
 
     // Tap tempo (Click): two taps 0.1..10 s apart set the MG period.
@@ -588,7 +618,7 @@ struct RawCtl {
         r.mg_shape = raw_bipolar(m[RM_MGSHAPE]);
         r.mg_sh = sh;
         r.sh_lp = 3.0f * pf[RPERF_SH];
-        r.e1_d = 0.0f;  // EG1 delay: no control (fader 6 is INPUT)
+        r.e1_d = 0.0f;  // EG1 delay: no control (its old fader slot, RF_INPUT, holds INPUT)
         r.e1_a = env_time(fader[RF_E1A]);
         r.e1_r = env_time(fader[RF_E1R]);
         r.e2_h = raw_dh(fader[RF_E2H]);

@@ -3,11 +3,11 @@
 // carries over. This file is the single source of truth for
 // docs/grains_cheatsheet.tex.
 //
-// As in freak (the common ground, lib/launchkey_ctl.h): faders (amp ADSR,
-// mod ADSR, volume), fader buttons (except 4: MOD -> POSITION instead of
-// timbre; each press acts), the SOUND knobs (LFO RATE, LFO AMOUNT,
-// POSITION, SIZE, SPICE, ENV AMT, CUTOFF, RESONANCE), the FX knob page,
-// Capture MIDI = dice, Click = tap tempo, Undo = reset, Loop = cycling mod
+// As in freak (the common ground, lib/launchkey_ctl.h): the faders (LFO
+// RATE, LFO AMOUNT, CUTOFF, RESONANCE, POSITION, SIZE, SPICE, ENV AMT,
+// volume), the SOUND knobs (amp A D S R, mod A D S R), fader buttons
+// (except 4: MOD -> POSITION instead of timbre; each press acts), the FX
+// knob page, Capture MIDI = dice, Click = tap tempo, Undo = reset, Loop = cycling mod
 // envelope, Quantise = freeze latch, top pads = presets, bottom pads =
 // pressure performance pads, mod wheel
 // = more LFO, pitch bend +-2 semitones.
@@ -55,13 +55,29 @@ inline GrainBus &gbus() { return g_gbus; }
 
 // Knob pages
 enum { GPAGE_SOUND, GPAGE_GRAIN, GPAGE_FX, NUM_GPAGES };
-// SOUND: freak's layout (LFO rate, amount, ..., spice, env amt, cutoff,
-// resonance) with POSITION and SIZE in TIMBRE's and COLOR's places
+// knob[GPAGE_SOUND]: freak's sound values (LFO rate, amount, ..., spice,
+// env amt, cutoff, resonance; on faders 1-8) with POSITION and SIZE in
+// TIMBRE's and COLOR's places
 enum { GK_POSITION = K_TIMBRE, GK_SIZE = K_COLOR, GK_SPICE = K_SPICE };
 // GRAIN
 enum { GK_DENSITY, GK_SCAN, GK_SPRAY, GK_SCATTER, GK_STEREO, GK_SHAPE, GK_REVERSE, GK_OCTAVE };
-// FX: freak's K_GLIDE .. K_RLP. Faders: freak's F_*. Fader buttons: freak's
-// B_*, with B_MODTIMBRE meaning MOD -> POSITION.
+// FX: freak's K_GLIDE .. K_RLP. fader[]: freak's F_* (the envelopes, on the
+// SOUND knobs, and the volume). Fader buttons: freak's B_*, with
+// B_MODTIMBRE meaning MOD -> POSITION.
+// Value ids, by storage, and the panel (as freak's kFPanelKnob,
+// kFPanelFader): which value each physical control moves. Every value is on
+// exactly one control (tests/test_grains_ctl.cpp, test_panel).
+enum { GV_SOUND = 0, GV_GRAIN = 8, GV_FX = 16, GV_FADER = 24, NUM_GV = GV_FADER + NUM_FADERS };
+static const uint8_t kGPanelKnob[NUM_GPAGES][8] = {
+    {GV_FADER + F_AA, GV_FADER + F_AD, GV_FADER + F_AS, GV_FADER + F_AR,
+     GV_FADER + F_MA, GV_FADER + F_MD, GV_FADER + F_MS, GV_FADER + F_MR},
+    {GV_GRAIN + 0, GV_GRAIN + 1, GV_GRAIN + 2, GV_GRAIN + 3, GV_GRAIN + 4, GV_GRAIN + 5, GV_GRAIN + 6, GV_GRAIN + 7},
+    {GV_FX + 0, GV_FX + 1, GV_FX + 2, GV_FX + 3, GV_FX + 4, GV_FX + 5, GV_FX + 6, GV_FX + 7},
+};
+static const uint8_t kGPanelFader[NUM_FADERS] = {
+    GV_SOUND + K_LFORATE, GV_SOUND + K_LFOAMT, GV_SOUND + K_CUTOFF, GV_SOUND + K_RESO,
+    GV_SOUND + GK_POSITION, GV_SOUND + GK_SIZE, GV_SOUND + GK_SPICE, GV_SOUND + K_ENVAMT, GV_FADER + F_MASTER,
+};
 enum { GLFO_POSITION, GLFO_SIZE, GLFO_CUTOFF, GLFO_PITCH, NUM_GLFO_TARGETS };
 // Performance pads, bottom row left to right
 enum { GPERF_FREEZE, GPERF_REVERSE, GPERF_SCRUB, GPERF_DENSITY, GPERF_SPRAY, GPERF_OCTAVE, GPERF_THROW, GPERF_SWELL, NUM_GPERF };
@@ -69,7 +85,7 @@ enum { GPERF_FREEZE, GPERF_REVERSE, GPERF_SCRUB, GPERF_DENSITY, GPERF_SPRAY, GPE
 enum { EV_MODE = 16, EV_SOURCE, EV_HOLD, EV_FREEZE };
 
 // Presets: mode, source (the starter bank's files 01..08 are sources 1..8),
-// all three knob pages, the 8 envelope faders and the toggles. Not the volume.
+// all three knob pages, the 8 envelope values and the toggles. Not the volume.
 // Chosen from the parameter meanings, not yet tuned by ear.
 enum { GP_MODPOS = 1, GP_GLIDE = 2, GP_KEYTRACK = 4, GP_VELCUT = 8, GP_DELAY = 16, GP_CYCLE = 32 };
 struct GrainPreset {
@@ -133,15 +149,13 @@ const int kNoteStack = 16;
 #pragma GCC optimize("Os")
 struct GrainsCtl {
     uint8_t knob[NUM_GPAGES][8];
-    bool picked[NUM_GPAGES][8];
-    int16_t anchor_phys[NUM_GPAGES][8];
-    uint8_t anchor_val[NUM_GPAGES][8];
+    uint8_t fader[NUM_FADERS];
+    // Scaled pickup per value id (GV_*), as freak's
+    bool picked[NUM_GV];
+    int16_t anchor_phys[NUM_GV];
+    uint8_t anchor_val[NUM_GV];
     uint8_t phys[8];
     bool phys_known[8];
-    uint8_t fader[NUM_FADERS];
-    bool fpicked[NUM_FADERS];
-    int16_t fanchor_phys[NUM_FADERS];
-    uint8_t fanchor_val[NUM_FADERS];
     uint8_t fphys[NUM_FADERS];
     bool fphys_known[NUM_FADERS];
     int page, preset, mode, source;
@@ -198,28 +212,23 @@ struct GrainsCtl {
         lfo_hz = Launchkey::lfo_rate(knob[GPAGE_SOUND][K_LFORATE]);
     }
 
+    // The value with id GV_*.
+    uint8_t &val(int id) { return id < GV_FADER ? knob[id >> 3][id & 7] : fader[id - GV_FADER]; }
+
     void init() {
-        for (int g = 0; g < NUM_GPAGES; g++)
-            for (int k = 0; k < 8; k++) {
-                picked[g][k] = (g == GPAGE_SOUND);  // power-on page: knobs jump
-                anchor_phys[g][k] = -1;
-            }
-        for (int k = 0; k < 8; k++) { phys[k] = 0; phys_known[k] = false; }
-        for (int f = 0; f < NUM_FADERS; f++) {
-            fpicked[f] = true;
-            fanchor_phys[f] = -1;
-            fphys[f] = 0;
-            fphys_known[f] = false;
+        for (int id = 0; id < NUM_GV; id++) {
+            picked[id] = id < GV_GRAIN || id >= GV_FADER;  // power-on: the SOUND knobs and the faders jump
+            anchor_phys[id] = -1;
         }
+        for (int k = 0; k < 8; k++) { phys[k] = 0; phys_known[k] = false; }
+        for (int f = 0; f < NUM_FADERS; f++) { fphys[f] = 0; fphys_known[f] = false; }
         fader[F_MASTER] = kFaderInit[F_MASTER];
         preset = 0;
         load(kGrainPresets[0]);
         recall_saved(0);
         psg.init();
         ps_req = 0;
-        for (int g = 0; g < NUM_GPAGES; g++)
-            for (int k = 0; k < 8; k++) anchor_val[g][k] = knob[g][k];
-        for (int f = 0; f < NUM_FADERS; f++) fanchor_val[f] = fader[f];
+        for (int id = 0; id < NUM_GV; id++) anchor_val[id] = val(id);
         page = GPAGE_SOUND;
         freeze_latch = hold = sustain = false;
         nstack = 0;
@@ -237,33 +246,31 @@ struct GrainsCtl {
             for (int w = 0; w < 4; w++) unmapped_seen[c][w] = 0;
     }
 
-    // Pickup, as freak (Launchkey::reanchor_knobs / reanchor_faders).
+    // Pickup, as freak (Launchkey::anchor / reanchor_knobs / reanchor_faders):
+    // per value id, with the position of the control that moves it.
+    void anchor(int id, bool known, uint8_t pos) {
+        const int d = (int)pos - (int)val(id);
+        picked[id] = known && d >= -2 && d <= 2;
+        anchor_phys[id] = known ? pos : -1;
+        anchor_val[id] = val(id);
+    }
     void reanchor_knobs(int g) {
-        for (int k = 0; k < 8; k++) {
-            const int d = (int)phys[k] - (int)knob[g][k];
-            picked[g][k] = phys_known[k] && d >= -2 && d <= 2;
-            anchor_phys[g][k] = phys_known[k] ? phys[k] : -1;
-            anchor_val[g][k] = knob[g][k];
-        }
+        for (int k = 0; k < 8; k++) anchor(kGPanelKnob[g][k], phys_known[k], phys[k]);
     }
     void reanchor_faders() {
-        for (int f = 0; f < 8; f++) {
-            const int d = (int)fphys[f] - (int)fader[f];
-            fpicked[f] = fphys_known[f] && d >= -2 && d <= 2;
-            fanchor_phys[f] = fphys_known[f] ? fphys[f] : -1;
-            fanchor_val[f] = fader[f];
-        }
+        for (int f = 0; f < 8; f++) anchor(kGPanelFader[f], fphys_known[f], fphys[f]);  // not the volume
     }
 
     // Saved presets (preset_store.h): what load() sets, as the panel has it.
     // Not saved: the volume (as in a preset), a tapped LFO rate (the LFO
-    // RATE knob's value is), HOLD and the freeze latch (performance
+    // RATE value is), HOLD and the freeze latch (performance
     // latches). The source is checked against the bank's size, kMaxSources,
     // not against the sources loaded so far: at power-on only the built-in
     // is (the loader starts after the first DSP tick), and a preset naming a
     // source not (yet) there plays the built-in one, as a built-in preset
     // does (bank_source).
-    // Tags: 1-3 knob pages SOUND, GRAIN, FX; 4 faders 1-8; 5 grain mode,
+    // Tags, by storage: 1-3 knob[] pages SOUND, GRAIN, FX; 4 fader[0..7] (the
+    // envelopes); 5 grain mode,
     // 6 source, 7 filter mode, 8 LFO target, 9 LFO wave; 10-15 MOD >
     // POSITION, glide, key track, velocity > cutoff, delay, cycling mod
     // envelope.
@@ -340,8 +347,9 @@ struct GrainsCtl {
     }
     int rnd_in(int lo, int hi) { return lo + (int)(rnd() % (uint32_t)(hi - lo + 1)); }
 
-    // Dice: random SOUND and GRAIN pages and mode, within playable ranges.
-    // Source, envelopes, FX page and volume stay; Undo gets preset 0 back.
+    // Dice: random sound values (faders 1-8), GRAIN page and mode, within
+    // playable ranges. Source, envelopes, FX page and volume stay; Undo gets
+    // preset 0 back.
     void dice() {
         rng ^= ticks * 2654435761u;
         if (rng == 0) rng = 1;
@@ -370,7 +378,8 @@ struct GrainsCtl {
         modpos = rnd_in(0, 1);
         cycle = rnd_in(0, 3) == 0;
         lfo_hz = Launchkey::lfo_rate(s[K_LFORATE]);
-        if (page != GPAGE_FX) reanchor_knobs(page);
+        reanchor_faders();  // the sound values, all eight diced
+        if (page == GPAGE_GRAIN) reanchor_knobs(page);
         push_event(EV_DICE, (uint8_t)mode, 0, 0);
     }
 
@@ -380,13 +389,20 @@ struct GrainsCtl {
         reanchor_knobs(p);
     }
 
+    // A control moved to v: the value id it moves, through its pickup; true
+    // at the step it catches up. LFO RATE (fader 1) sets the rate, as tap
+    // tempo does; whichever was last holds.
+    bool move(int id, uint8_t v) {
+        uint8_t &x = val(id);
+        const bool caught = Launchkey::follow(x, picked[id], anchor_phys[id], anchor_val[id], v);
+        if (id == GV_SOUND + K_LFORATE) lfo_hz = Launchkey::lfo_rate(x);
+        return caught;
+    }
     void on_knob(int k, uint8_t v) {
-        const int p = page;
-        if (Launchkey::follow(knob[p][k], picked[p][k], anchor_phys[p][k], anchor_val[p][k], v))
-            push_event(EV_PICKED, (uint8_t)p, (uint8_t)k, knob[p][k]);
+        const int p = page, id = kGPanelKnob[p][k];
+        if (move(id, v)) push_event(EV_PICKED, (uint8_t)p, (uint8_t)k, val(id));
         phys[k] = v;
         phys_known[k] = true;
-        if (p == GPAGE_SOUND && k == K_LFORATE) lfo_hz = Launchkey::lfo_rate(knob[p][k]);
     }
 
     // Knob CC from pot mode m (pot_cc): the page is the mode (SOUND, GRAIN, FX).
@@ -397,8 +413,8 @@ struct GrainsCtl {
     }
 
     void on_fader(int f, uint8_t v) {
-        if (Launchkey::follow(fader[f], fpicked[f], fanchor_phys[f], fanchor_val[f], v))
-            push_event(EV_PICKED, kPickedFader, (uint8_t)f, fader[f]);
+        const int id = kGPanelFader[f];
+        if (move(id, v)) push_event(EV_PICKED, kPickedFader, (uint8_t)f, val(id));
         fphys[f] = v;
         fphys_known[f] = true;
     }

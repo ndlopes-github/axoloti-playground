@@ -138,26 +138,29 @@ static bool dream_slot(uint8_t cc, int &pg, int &k, bool &fader) {
 // the controller's pickup (Launchkey::follow, after the reanchoring a page
 // change does) lands on target, found by simulating the sweep through every
 // value for each candidate end. The renderer checks where it really landed.
+// The value a control moves (the panel, kDPanelKnob / kDPanelFader) and its
+// stored value.
+static int dream_id(int pg, int k, bool fader) { return fader ? kDPanelFader[k] : kDPanelKnob[pg][k]; }
+template <class C>
+static int dream_val(const C &c, int id) { return id < DV_FADER ? c.knob[id >> 3][id & 7] : c.fader[id - DV_FADER]; }
 template <class C>
 static void plan_turn(const C &c, int pg, int k, bool fader, int target, int &from, int &end) {
-    uint8_t val0, aval0;
+    const int id = dream_id(pg, k, fader);
+    const uint8_t val0 = (uint8_t)dream_val(c, id);
+    uint8_t aval0;
     bool picked0;
     int16_t anc0;
-    if (fader) {
-        val0 = c.fader[k]; picked0 = c.fpicked[k]; anc0 = c.fanchor_phys[k]; aval0 = c.fanchor_val[k];
-        from = c.fphys_known[k] ? c.fphys[k] : val0;
+    const bool known = fader ? c.fphys_known[k] : c.phys_known[k];
+    const uint8_t pos = fader ? c.fphys[k] : c.phys[k];
+    if (!fader && pg != c.page) {  // set_page's reanchor_knobs
+        const int d = (int)pos - (int)val0;
+        picked0 = known && d >= -2 && d <= 2;
+        anc0 = known ? pos : -1;
+        aval0 = val0;
     } else {
-        val0 = c.knob[pg][k];
-        if (pg != c.page) {  // set_page's reanchor_knobs
-            const int d = (int)c.phys[k] - (int)val0;
-            picked0 = c.phys_known[k] && d >= -2 && d <= 2;
-            anc0 = c.phys_known[k] ? c.phys[k] : -1;
-            aval0 = val0;
-        } else {
-            picked0 = c.picked[pg][k]; anc0 = c.anchor_phys[pg][k]; aval0 = c.anchor_val[pg][k];
-        }
-        from = c.phys_known[k] ? c.phys[k] : val0;
+        picked0 = c.picked[id]; anc0 = c.anchor_phys[id]; aval0 = c.anchor_val[id];
     }
+    from = known ? pos : val0;
     int best = 1 << 30;
     end = from;
     for (int e = 0; e < 128; e++) {
@@ -194,8 +197,9 @@ static void script_tour(Script &s) {
     s.at(42, "MID and HIGH off: DEEP and AIR alone; TIMBRE up, COLOR to 3.5 (bell); MID back");
     s.button(42.0, 1 + DB_MID);
     s.button(42.0, 1 + DB_HIGH);
-    s.knob(43, 47, 21 + DK_TIMBRE, 110);
-    s.knob(47, 48, 21 + DK_COLOR, 82);  // ratio step 5 (3.5); knob 4 sits at 120 (RANGE): the pickup moves it in steps of 15
+    s.knob(43, 47, 25, 110);  // TIMBRE (SOUND knob 5)
+    s.knob(47, 48, 26, 83);   // COLOR (SOUND knob 6): ratio step 5 (3.5, values 80-95); knob 6 sits at 110,
+                              // where MUTATE left it: the scaled pickup from there reaches 83, not 82
     s.button(49.0, 1 + DB_MID);
     // 5: the bottom pads, held
     s.at(56, "pads held: SHIMMER, SCATTER, WARBLE, BLOOM");
@@ -237,7 +241,7 @@ static int run_tour(const char *path) {
             int pg, k;
             bool fd;
             dream_slot(u.cc, pg, k, fd);
-            const int v = fd ? c.fader[k] : c.knob[pg][k];
+            const int v = dream_val(c, dream_id(pg, k, fd));
             if (v != u.target) { std::printf("  turn CC %d at %.1f s landed on %d, not %d\n", u.cc, u.b, v, u.target); missed++; }
         }
         while (sc < s.scene.size() && t >= s.scene[sc].t) { mark.push_back(L.size()); mnotes.push_back(c.gen.strikes); sc++; }

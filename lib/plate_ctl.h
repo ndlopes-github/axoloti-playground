@@ -12,28 +12,31 @@
 // HOLD (Play) keeps the keys played; the sustain pedal (CC 64) too. A held
 // key keeps the continuous exciters going (bow, scrape, feedback, input).
 // The layout follows the common ground of every patch (lib/launchkey_ctl.h;
-// Nuno, 2026-12-01) where the instrument has the control, and Nuno's rule
-// (2026-12-05): a switch sits under the slider it modifies.
-// Knobs, SOUND page (pot mode 1): BREATH RATE, BREATH (the sculpture's
-//   slow motion: the common ground's LFO rate and depth), MORPH (towards
-//   the next geometry), MATERIAL (wood .. metal), POSITION (the strike
-//   point), CRACK, BRIGHT and RING (where the others have cutoff and
-//   resonance).
+// Nuno, 2026-12-01; since 2026-12-18 the played controls on the faders, the
+// envelope on SOUND knobs 1-4) where the instrument has the control, and
+// Nuno's rule (2026-12-05): a switch sits under the slider it modifies. The
+// values keep their storage groups (knob[page][8], fader[9]: presets, saves,
+// the bus); kPlPanelKnob and kPlPanelFader say which control moves which
+// value, and pickup follows the value.
+// Faders 1-8: BREATH RATE, BREATH (the sculpture's slow motion: the common
+//   ground's LFO rate and depth), BRIGHT, RING (where the others have
+//   cutoff and resonance), MALLET, FEED, BOW (or SCRAPE), INPUT (the
+//   board's audio input; fader 8 as in every patch); fader 9: volume.
+// Knobs, SOUND page (pot mode 1): ATTACK, DECAY, SUSTAIN, RELEASE (the
+//   envelope of the continuous exciters, opened by a held key), MORPH
+//   (towards the next geometry), MATERIAL (wood .. metal), POSITION (the
+//   strike point), CRACK.
 // Knobs, OBJECT page (pot mode 2): SIZE (+-2 octaves), SPREAD, MODES,
 //   HARDNESS (the mallet's contact time), BOW SPEED, PRESSURE, GRIT (scrape
 //   bursts and the roll's rate), FEED TONE.
 // Knobs, FX page (pot mode 3): WIDTH (no glide in a struck object), DELAY
 //   TIME, FB, MIX, REVERB, REVERB TIME, DIFFUSION, LOWPASS.
-// Faders 1-8: ATTACK, DECAY, SUSTAIN, RELEASE (the envelope of the
-//   continuous exciters, opened by a held key), MALLET, INPUT (the board's
-//   audio input; fader 6 as in quartet and raw), BOW (or SCRAPE), FEED;
-//   fader 9: volume.
 // Knobs and faders pick up (Launchkey::follow) after a preset or a page change.
 // Fader buttons (each press acts): 1 KEYS (PITCH / PLACE), 2 RELEASE (RING /
 // DAMP: a released key lets its object ring or damps it), 3 BREATH WAVE
 // (SINE, DRIFT, STEPS: the common ground's LFO wave), 4 free, 5 MALLET
-// (SINGLE, BOUNCE, ROLL), 6 INPUT (KEYS: only while a key is held / OPEN:
-// always), 7 BOW / SCRAPE (what fader 7 drives), 8 FEED + / -, 9 next
+// (SINGLE, BOUNCE, ROLL), 6 FEED + / -, 7 BOW / SCRAPE (what fader 7
+// drives), 8 INPUT (KEYS: only while a key is held / OPEN: always), 9 next
 // preset. Buttons 5-8 sit under the faders they modify.
 // Track < >: GEOMETRY (STRING, BAR, DRUM, PLATE, BELL, STRETCH, SQUEEZE,
 // CHAOS). Capture MIDI: DICE (a new random object). Quantise: FREEZE (the
@@ -64,7 +67,7 @@ enum { PK_BRATE, PK_BREATH, PK_MORPH, PK_MATERIAL, PK_POS, PK_CRACK, PK_BRIGHT, 
 enum { PO_SIZE, PO_SPREAD, PO_MODES, PO_HARD, PO_BSPEED, PO_PRESS, PO_GRIT, PO_FTONE };
 enum { PX_WIDTH, PX_DTIME, PX_DFB, PX_DMIX, PX_RAMOUNT, PX_RTIME, PX_RDIFF, PX_RLP };
 enum { PF_A, PF_D, PF_S, PF_R, PF_MALLET, PF_INPUT, PF_BOW, PF_FEED, PF_VOL, NUM_PF };
-enum { PBT_KEYS, PBT_RELEASE, PBT_BREATH, PBT_FREE4, PBT_MALLET, PBT_INPUT, PBT_BOW, PBT_FEED, PBT_PRESET };
+enum { PBT_KEYS, PBT_RELEASE, PBT_BREATH, PBT_FREE4, PBT_MALLET, PBT_FEED, PBT_BOW, PBT_INPUT, PBT_PRESET };
 enum { PPERF_DAMP, PPERF_SWELL, PPERF_SCRAPE, PPERF_BOW, PPERF_CRACK, PPERF_TWIST, PPERF_THROW, PPERF_BLOOM, NUM_PPERF };
 enum { PLEV_PAGE, PLEV_PRESET, PLEV_RESET, PLEV_GEO, PLEV_TOGGLE, PLEV_MALLET, PLEV_BREATH, PLEV_HOLD,
        PLEV_TAP, PLEV_PICKED, PLEV_UNMAPPED, PLEV_DICE, PLEV_FREEZE };
@@ -73,6 +76,19 @@ static const char *const kPlToggleNames[NUM_PT] = {"keys: PLACE", "release: DAMP
 static const char *const kPlToggleOff[NUM_PT] = {"keys: PITCH", "release: RING", "input: KEYS", "fader 7: BOW", "feedback: +"};
 static const char *const kPlPageNames[NUM_PLPAGES] = {"SOUND", "OBJECT", "FX"};
 const uint8_t kPlPickedFader = 3;  // PLEV_PICKED a: page 0..2 for knobs, 3 for faders
+// A value's id: PV_SOUND + PK_*, PV_OBJECT + PO_*, PV_FX + PX_*, PV_FADER + PF_*.
+enum { PV_SOUND = 0, PV_OBJECT = 8, PV_FX = 16, PV_FADER = 24, NUM_PV = 24 + NUM_PF };
+// The panel (2026-12-18): the value each physical control moves. Every id
+// appears exactly once (tested), so each value has one control, and its
+// pickup state is the value's. The OBJECT and FX pages are as before.
+static const uint8_t kPlPanelKnob[NUM_PLPAGES][8] = {
+    {PV_FADER + PF_A, PV_FADER + PF_D, PV_FADER + PF_S, PV_FADER + PF_R,  // SOUND knobs 1-4: the envelope
+     PV_SOUND + PK_MORPH, PV_SOUND + PK_MATERIAL, PV_SOUND + PK_POS, PV_SOUND + PK_CRACK},
+    {PV_OBJECT + 0, PV_OBJECT + 1, PV_OBJECT + 2, PV_OBJECT + 3, PV_OBJECT + 4, PV_OBJECT + 5, PV_OBJECT + 6, PV_OBJECT + 7},
+    {PV_FX + 0, PV_FX + 1, PV_FX + 2, PV_FX + 3, PV_FX + 4, PV_FX + 5, PV_FX + 6, PV_FX + 7}};
+static const uint8_t kPlPanelFader[NUM_PF] = {
+    PV_SOUND + PK_BRATE, PV_SOUND + PK_BREATH, PV_SOUND + PK_BRIGHT, PV_SOUND + PK_RING,  // faders 1-4: played
+    PV_FADER + PF_MALLET, PV_FADER + PF_FEED, PV_FADER + PF_BOW, PV_FADER + PF_INPUT, PV_FADER + PF_VOL};
 
 // Knob and fader maps (v = 0..127); the curves are my choice.
 inline float pl_unit(uint8_t v) { return (float)v * (1.0f / 127.0f); }
@@ -153,17 +169,14 @@ const int kPlEvents = 8;
 struct PlateCtl {
     PlMidi ring[kPlRing];
     volatile uint8_t rhead, rtail;
-    uint8_t knob[NUM_PLPAGES][8];
-    bool picked[NUM_PLPAGES][8];
-    int16_t anchor_phys[NUM_PLPAGES][8];
-    uint8_t anchor_val[NUM_PLPAGES][8];
-    uint8_t phys[8];
-    bool phys_known[8];
+    uint8_t knob[NUM_PLPAGES][8];  // the values, by group (PV_*)
     uint8_t fader[NUM_PF];
-    bool fpicked[NUM_PF];
-    int16_t fanchor_phys[NUM_PF];
-    uint8_t fanchor_val[NUM_PF];
-    uint8_t fphys[NUM_PF];
+    bool picked[NUM_PV];           // pickup (Launchkey::follow), per value: its one control's
+    int16_t anchor_phys[NUM_PV];
+    uint8_t anchor_val[NUM_PV];
+    uint8_t phys[8];               // where each physical knob was last (one set for every page)
+    bool phys_known[8];
+    uint8_t fphys[NUM_PF];         // where each physical fader was last
     bool fphys_known[NUM_PF];
     int page, preset, geo, mallet_mode, breath_wave;
     bool place, damp_rel, in_open, scrape, feed_neg, delay_on, hold, pedal, freeze;
@@ -206,21 +219,29 @@ struct PlateCtl {
         scrape = p.flags & PLP_SCRAPE; feed_neg = p.flags & PLP_FEEDNEG; delay_on = p.flags & PLP_DELAY;
         tap_s = 0.0f;
     }
-    void reanchor_knobs(int g) {
-        for (int k = 0; k < 8; k++) {
-            const int d = (int)phys[k] - (int)knob[g][k];
-            picked[g][k] = phys_known[k] && d >= -2 && d <= 2;
-            anchor_phys[g][k] = phys_known[k] ? phys[k] : -1;
-            anchor_val[g][k] = knob[g][k];
-        }
+    // The value with id (PV_*).
+    uint8_t &val(int id) { return id < PV_FADER ? knob[id >> 3][id & 7] : fader[id - PV_FADER]; }
+    // Value id's pickup from its control's position (known: the control has
+    // sent a position): picked within 2 steps, else scaled from there on.
+    void anchor(int id, bool known, uint8_t pos) {
+        const int d = (int)pos - (int)val(id);
+        picked[id] = known && d >= -2 && d <= 2;
+        anchor_phys[id] = known ? pos : -1;
+        anchor_val[id] = val(id);
     }
-    void reanchor_faders() {
-        for (int f = 0; f < 8; f++) {
-            const int d = (int)fphys[f] - (int)fader[f];
-            fpicked[f] = fphys_known[f] && d >= -2 && d <= 2;
-            fanchor_phys[f] = fphys_known[f] ? fphys[f] : -1;
-            fanchor_val[f] = fader[f];
-        }
+    void reanchor_knobs(int g) {  // the values knob page g moves
+        for (int k = 0; k < 8; k++) anchor(kPlPanelKnob[g][k], phys_known[k], phys[k]);
+    }
+    void reanchor_faders() {  // faders 1-8, not the volume
+        for (int f = 0; f < 8; f++) anchor(kPlPanelFader[f], fphys_known[f], fphys[f]);
+    }
+    // Value id, against the control that moves it (DICE).
+    void reanchor_value(int id) {
+        for (int f = 0; f < NUM_PF; f++)
+            if (kPlPanelFader[f] == id) { anchor(id, fphys_known[f], fphys[f]); return; }
+        for (int g = 0; g < NUM_PLPAGES; g++)
+            for (int k = 0; k < 8; k++)
+                if (kPlPanelKnob[g][k] == id) { anchor(id, phys_known[k], phys[k]); return; }
     }
     // Saved presets (preset_store.h): what load() sets, as the panel has it,
     // and the object's seed (a DICE's CHAOS ratios: no preset sets it, but
@@ -276,12 +297,7 @@ struct PlateCtl {
     void init() {
         rhead = rtail = 0;
         for (int k = 0; k < 8; k++) { phys[k] = 0; phys_known[k] = false; }
-        for (int f = 0; f < NUM_PF; f++) {
-            fphys[f] = 0;
-            fphys_known[f] = false;
-            fpicked[f] = true;  // power-on: faders jump
-            fanchor_phys[f] = -1;
-        }
+        for (int f = 0; f < NUM_PF; f++) { fphys[f] = 0; fphys_known[f] = false; }
         page = PLPAGE_SOUND;
         hold = pedal = freeze = false;
         bend = modwheel = 0.0f;
@@ -302,13 +318,11 @@ struct PlateCtl {
         recall_saved(0);
         psg.init();
         fader[PF_VOL] = kPlVolumeInit;
-        for (int g = 0; g < NUM_PLPAGES; g++)
-            for (int k = 0; k < 8; k++) {
-                picked[g][k] = (g == PLPAGE_SOUND);  // power-on page: knobs jump
-                anchor_phys[g][k] = -1;
-                anchor_val[g][k] = knob[g][k];
-            }
-        for (int f = 0; f < NUM_PF; f++) fanchor_val[f] = fader[f];
+        for (int id = 0; id < NUM_PV; id++) {
+            picked[id] = id < PV_OBJECT || id >= PV_FADER;  // the SOUND page and the faders jump at power-on
+            anchor_phys[id] = -1;
+            anchor_val[id] = val(id);
+        }
         publish();
     }
 
@@ -397,12 +411,12 @@ struct PlateCtl {
         reanchor_knobs(p);
     }
     void on_knob(int k, uint8_t v) {
-        const int p = page;
-        if (Launchkey::follow(knob[p][k], picked[p][k], anchor_phys[p][k], anchor_val[p][k], v))
-            push_event(PLEV_PICKED, (uint8_t)p, (uint8_t)k, knob[p][k]);
+        const int id = kPlPanelKnob[page][k];
+        if (Launchkey::follow(val(id), picked[id], anchor_phys[id], anchor_val[id], v))
+            push_event(PLEV_PICKED, (uint8_t)page, (uint8_t)k, val(id));
         phys[k] = v;
         phys_known[k] = true;
-        if (p == PLPAGE_FX && k == PX_DTIME) tap_s = 0.0f;
+        if (id == PV_FX + PX_DTIME) tap_s = 0.0f;
     }
     // Knob CC from pot mode p (pot_cc): 1 = SOUND, 2 = OBJECT, 3 = FX.
     void on_pot(int pc, uint8_t v, uint8_t cc) {
@@ -412,8 +426,9 @@ struct PlateCtl {
         on_knob(pc & 7, v);
     }
     void on_fader(int f, uint8_t v) {
-        if (Launchkey::follow(fader[f], fpicked[f], fanchor_phys[f], fanchor_val[f], v))
-            push_event(PLEV_PICKED, kPlPickedFader, (uint8_t)f, fader[f]);
+        const int id = kPlPanelFader[f];
+        if (Launchkey::follow(val(id), picked[id], anchor_phys[id], anchor_val[id], v))
+            push_event(PLEV_PICKED, kPlPickedFader, (uint8_t)f, val(id));
         fphys[f] = v;
         fphys_known[f] = true;
     }
@@ -424,9 +439,9 @@ struct PlateCtl {
         case PBT_RELEASE: toggle(damp_rel, PT_DAMPREL); break;
         case PBT_BREATH: breath_wave = (breath_wave + 1) % NUM_PB; push_event(PLEV_BREATH, (uint8_t)breath_wave); break;
         case PBT_MALLET: mallet_mode = (mallet_mode + 1) % NUM_PM; push_event(PLEV_MALLET, (uint8_t)mallet_mode); break;  // under MALLET
-        case PBT_INPUT: toggle(in_open, PT_INOPEN); break;  // under INPUT
-        case PBT_BOW: toggle(scrape, PT_SCRAPE); break;     // under BOW
         case PBT_FEED: toggle(feed_neg, PT_FEEDNEG); break; // under FEED
+        case PBT_BOW: toggle(scrape, PT_SCRAPE); break;     // under BOW
+        case PBT_INPUT: toggle(in_open, PT_INOPEN); break;  // under INPUT
         case PBT_PRESET: apply_preset((preset + 1) % kNumPlPresets); break;
         default: break;  // 4 free
         }
@@ -449,8 +464,10 @@ struct PlateCtl {
         k[PK_CRACK] = r(0, 60); k[PK_BRIGHT] = r(45, 110); k[PK_RING] = r(60, 110);
         k[PK_BREATH] = r(0, 50);
         knob[PLPAGE_OBJECT][PO_SPREAD] = r(44, 84);
-        reanchor_knobs(PLPAGE_SOUND);
-        reanchor_knobs(PLPAGE_OBJECT);
+        for (int k = 0; k < 8; k++) {  // the SOUND and OBJECT groups, each value against its control
+            reanchor_value(PV_SOUND + k);
+            reanchor_value(PV_OBJECT + k);
+        }
         push_event(PLEV_DICE, (uint8_t)geo);
     }
     void on_tap() {

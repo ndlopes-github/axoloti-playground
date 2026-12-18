@@ -4,7 +4,7 @@
 % (values printed from that code; measurements from tests/test_plate.cpp).
 \documentclass{article}
 \newcommand{\sheetname}{plate}
-\newcommand{\sheetdate}{v1 \textperiodcentered{} 2026-12-05}
+\newcommand{\sheetdate}{v2 \textperiodcentered{} 2026-12-18}
 \newcommand{\sheetpages}{3}
 \input{sheet_layout}% A4 landscape, or the iPad page: make plate_sheet
 \usepackage[T1]{fontenc}
@@ -89,14 +89,14 @@
 
   \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,76) {KNOBS: three pages \quad
      \textbf{\textcolor{snd}{SOUND}} (Shift + top pad 5) above \quad \OB{OBJECT} (pad 6) and \FX{FX} (pad 7) below};
-  \knob{42}{BREATH RATE}{SIZE}{WIDTH}
-  \knob{55.2}{BREATH}{SPREAD}{DELAY TIME}
-  \knob{68.4}{\GE{MORPH}}{MODES}{DELAY FB}
-  \knob{81.6}{MATERIAL}{\EX{HARDNESS}}{DELAY MIX}
-  \knob{94.8}{POSITION}{\EX{BOW SPEED}}{REVERB}
-  \knob{108}{CRACK}{\EX{PRESSURE}}{REV TIME}
-  \knob{121.2}{BRIGHT}{\EX{GRIT}}{DIFFUSION}
-  \knob{134.4}{RING}{\EX{FEED TONE}}{LOWPASS}
+  \knob{42}{\EG{ATTACK}}{SIZE}{WIDTH}
+  \knob{55.2}{\EG{DECAY}}{SPREAD}{DELAY TIME}
+  \knob{68.4}{\EG{SUSTAIN}}{MODES}{DELAY FB}
+  \knob{81.6}{\EG{RELEASE}}{\EX{HARDNESS}}{DELAY MIX}
+  \knob{94.8}{\GE{MORPH}}{\EX{BOW SPEED}}{REVERB}
+  \knob{108}{MATERIAL}{\EX{PRESSURE}}{REV TIME}
+  \knob{121.2}{POSITION}{\EX{GRIT}}{DIFFUSION}
+  \knob{134.4}{CRACK}{\EX{FEED TONE}}{LOWPASS}
   \btn{148}{65.5}{\textbf{BUILT-IN}\\[-0.4mm]\cc{Device Select}}{padc}{12}
   \btn{148}{58.5}{\textbf{SAVE}\\[-0.4mm]\cc{Device Lock}}{padc}{12}
 
@@ -116,20 +116,19 @@
   \node[font=\fontsize{5}{5.6}\selectfont, text=freec] at (147.6,27) {--};
 
   \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,76) {FADERS \quad
-     \EG{\textbf{ADSR}} of bow, scrape, feed, input \quad \EX{\textbf{EXCITERS}}};
-  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=egc] at (176,61) {ADSR};
+     \textbf{BREATH} \quad \textbf{BRIGHT}, \textbf{RING} \quad \EX{\textbf{EXCITERS}}};
   \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=excc] at (210,61) {EXCITERS};
-  \fader{164}{ATK}{egc} \fader{172}{DEC}{egc} \fader{180}{SUS}{egc} \fader{188}{REL}{egc}
-  \fader{198}{MALLET}{excc} \fader{206}{INPUT}{excc} \fader{214}{BOW}{excc} \fader{222}{FEED}{excc}
+  \fader{164}{BREATH\\[-0.5mm]RATE}{black} \fader{172}{BREATH}{black} \fader{180}{BRIGHT}{black} \fader{188}{RING}{black}
+  \fader{198}{MALLET}{excc} \fader{206}{FEED}{excc} \fader{214}{BOW}{excc} \fader{222}{INPUT}{excc}
   \fader{233}{VOL}{black}
   \btn{164}{17}{KEYS\\pitch/place}{black}{7.4}
   \btn{172}{17}{RELEASE\\ring/damp}{black}{7.4}
   \btn{180}{17}{BREATH\\WAVE}{black}{7.4}
   \btn{188}{17}{\FR{--}}{freec}{7.4}
   \btn{198}{17}{\EX{MALLET}\\\EX{1/bounce/roll}}{excc}{7.4}
-  \btn{206}{17}{\EX{INPUT}\\\EX{keys/open}}{excc}{7.4}
+  \btn{206}{17}{\EX{FEED}\\\EX{+ / --}}{excc}{7.4}
   \btn{214}{17}{\EX{BOW}\\\EX{/SCRAPE}}{excc}{7.4}
-  \btn{222}{17}{\EX{FEED}\\\EX{+ / --}}{excc}{7.4}
+  \btn{222}{17}{\EX{INPUT}\\\EX{keys/open}}{excc}{7.4}
   \btn{233}{17}{\textbf{NEXT}\\PRESET}{black}{7.4}
 
   \node[font=\fontsize{5.4}{6}\selectfont, text=black!60] at (259,62) {TRANSPORT};
@@ -150,11 +149,11 @@
 \item Play: each key strikes its own copy of the object, tuned to the key (three ring at once). Preset 1, a glass
       plate, plays at power-on. Harder strikes harder; a soft key still sounds.
 \item \(\blacktriangleleft\) \(\blacktriangleright\) (Track) change the \GE{GEOMETRY}: string, bar, drum, plate, bell,
-      stretch, squeeze, chaos. \GE{MORPH} (SOUND knob 3, or the MOD wheel) bends it towards the next one while it rings.
-\item \EX{BOW} (fader 7) bows the held keys; \EX{FEED} (fader 8) makes them sing on their own. Faders 1--4 shape
-      that while the key is down.
-\item RING (SOUND knob 8) is how long it rings; MATERIAL (knob 4) whether the high partials die fast (wood) or ring
-      on (metal).
+      stretch, squeeze, chaos. \GE{MORPH} (SOUND knob 5, or the MOD wheel) bends it towards the next one while it rings.
+\item \EX{BOW} (fader 7) bows the held keys; \EX{FEED} (fader 6) makes them sing on their own. SOUND knobs 1--4
+      shape that while the key is down.
+\item RING (fader 4) is how long it rings; MATERIAL (SOUND knob 6) whether the high partials die fast (wood) or
+      ring on (metal).
 \item Tap a top pad for another preset, or press NEXT PRESET (fader button 9); \textbf{RESET} (Undo) brings preset 1
       back.
 \end{enumerate}
@@ -176,12 +175,11 @@ PATCH mode & Shift + bottom pad 5: top row loads patch 1--8, bottom row patch 9-
 \begin{blk}{86mm}
 \sect[black!60]{Faders, buttons, transport}
 \begin{ctl}
-Faders 1--4 & \EG{ADSR} of the continuous exciters (bow, scrape, feedback, the input with INPUT on KEYS): a held
-  key opens it. The mallet strikes once, whatever they say. \\
-Faders 5--8 & \EX{MALLET}, \EX{INPUT} (the board's audio in), \EX{BOW} (or \EX{SCRAPE}), \EX{FEED}. \\
+Faders 1--4 & BREATH RATE, BREATH (every partial drifts); BRIGHT (dark -- flat); RING (how long it rings). \\
+Faders 5--8 & \EX{MALLET}, \EX{FEED}, \EX{BOW} (or \EX{SCRAPE}), \EX{INPUT} (the board's audio in). \\
 Fader 9 & volume. \\
-Buttons 5--8 & under their faders: \EX{MALLET} single, bounce, roll; \EX{INPUT} keys / open; fader 7 \EX{BOW} /
-  \EX{SCRAPE}; \EX{FEED} polarity + / \(-\). \\
+Buttons 5--8 & under their faders: \EX{MALLET} single, bounce, roll; \EX{FEED} polarity + / \(-\); fader 7 \EX{BOW} /
+  \EX{SCRAPE}; \EX{INPUT} keys / open. \\
 Buttons 1--3 & KEYS: PITCH or PLACE (one object; the key is where it is struck); RELEASE: ring on or damp; BREATH
   WAVE: sine, drift, steps. Button 4 free; 9 next preset. \\
 Transport & \GE{DICE} (Capture) a new random object; FREEZE (Quantise) stops the decays; \FX{TAP} (Click) the delay
@@ -199,16 +197,16 @@ After a preset changes a value, the knob or fader takes over smoothly as you tur
 the ends.
 
 \begin{blk}{134mm}
-\sect[snd]{SOUND \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5: the body, its motion, its decay}}
+\sect[snd]{SOUND \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5: the exciters' envelope, the body; faders 1--4}}
 \begin{ctl}
-BREATH RATE, BREATH & the sculpture breathes: every partial drifts by up to \(\pm\)0.04 octave, each with its own
-  phase, at 0.02 -- 4 Hz (button 3: smooth sine, random drift or steps). \\
+\EG{ATTACK} -- \EG{RELEASE} & knobs 1--4: the envelope of bow, scrape, feedback and the input (on KEYS), opened by a
+  held key; the mallet strikes once, whatever they say. \\
 \GE{MORPH} & from the geometry towards the next one, the partials gliding while they ring (MOD wheel and TWIST add). \\
 MATERIAL & wood -- metal: high partials ring for RING / (f/f\(_0\))\(^{1.8}\) down to RING / (f/f\(_0\))\(^{0.2}\). \\
-POSITION & where it is struck, from the edge to the middle: each partial is excited by its shape there. \\
+POSITION & where it is struck (edge -- middle): each partial is excited by its shape there. \\
 CRACK & pulls every second partial to within 0.006 octave of its neighbour: they beat. \\
-BRIGHT & how hard the high partials are excited: dark (\(\sim\)(f/f\(_0\))\(^{-1.6}\)) -- flat. \\
-RING & the lowest partial's decay to \(-60\) dB: 0.15 -- 40 s. \\
+Faders 1--4 & BREATH: every partial drifts up to \(\pm\)0.04 octave, its own phase (button 3: sine, drift,
+  steps); BRIGHT: dark (\(\sim\)(f/f\(_0\))\(^{-1.6}\)) -- flat; RING: the lowest partial's decay to \(-60\) dB. \\
 \end{ctl}
 \end{blk}\nextblk
 \begin{blk}{134mm}
@@ -255,7 +253,7 @@ faders 1--8; the volume stays. Presets are set from the parameter meanings, not 
 \begin{ctl}
 Gamelan & BELL or PLATE, MATERIAL at the top, CRACK at 1/3, RING 3/4: struck pairs that beat. \\
 Morphing gong & FEED at 1/2, hold a key, sweep the MOD wheel: the singing partials move from one body to the next. \\
-The object as a reverb & INPUT up, button 6 OPEN, RING 3/4, MALLET down: whatever comes in rings in the object. \\
+The object as a reverb & INPUT up, button 8 OPEN, RING 3/4, MALLET down: whatever comes in rings in the object. \\
 Rain on metal & MALLET roll (button 5), GRIT at 3/4, HARDNESS at the top, PLACE (button 1) and many keys held. \\
 Bowed glass & PLATE, BOW at 3/4, BOW SPEED 1/2, PRESSURE 3/4, MALLET down. \\
 Frozen cloud & strike a chord, FREEZE (Quantise), then BREATH up and MORPH around. \\

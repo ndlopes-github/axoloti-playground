@@ -75,11 +75,12 @@ What a control means, as far as the patch has it.
 
 | Control | Meaning in every patch |
 |---|---|
-| Pot mode 1, knobs 1-2 | LFO rate, LFO depth |
-| Pot mode 1, knobs 7-8 | filter cutoff, resonance |
+| Faders 1-4 | LFO rate, LFO depth, filter cutoff, resonance |
+| Faders 5-8 | the patch's other played controls (levels, timbre, portamento, ...) |
+| Pot mode 1, knobs 1-4 | the amplitude envelope: attack, decay, sustain, release |
+| Pot mode 1, knobs 5-8 | a second envelope, or what is set and left |
 | Pot mode 3, knobs 1-6 | glide, delay time, delay feedback, delay mix, reverb, reverb time |
-| Faders 1-4 | the amplitude envelope: attack, decay, sustain, release |
-| Fader 6 (raw; quartet fader 8) | INPUT: the board's audio input through the filters (not part of a preset) |
+| Fader 8, where a patch has an INPUT fader | INPUT: the board's audio input (not part of a preset) |
 | Fader 9 | volume |
 | Fader buttons 3, 5, 6, 7, 8, 9 | LFO wave, glide / portamento / legato, key track, velocity, the effect on/off, next preset |
 | Track < > | the patch's main selector (shape, source, engine, tuning, wave, range) |
@@ -94,34 +95,38 @@ Per patch (pot mode 1 = SOUND knobs 1-8; "same" = the common ground):
 
 | | SOUND knobs 1-8 | pot mode 2 | pot mode 3 | faders 1-8 | buttons 1-9 |
 |---|---|---|---|---|---|
-| freak | LFO rate, LFO amount, timbre, color, spice, env amt, cutoff, resonance | FX | FX: glide, delay time, fb, mix, reverb, time, diffusion, lowpass | amp ADSR, mod ADSR | filter mode, LFO target, LFO wave, mod > timbre, glide, key track, velocity > cutoff, delay, next preset |
-| grains | LFO rate, LFO amount, position, size, spice, env amt, cutoff, resonance | GRAIN | FX (as freak) | amp ADSR, mod ADSR | as freak (4 = mod > position) |
+| freak | amp A, D, S, R, mod A, D, S, R | FX | FX: glide, delay time, fb, mix, reverb, time, diffusion, lowpass | LFO rate, LFO amount, cutoff, resonance, timbre, color, spice, env amt | filter mode, LFO target, LFO wave, mod > timbre, glide, key track, velocity > cutoff, delay, next preset |
+| grains | amp A, D, S, R, mod A, D, S, R | GRAIN | FX (as freak) | LFO rate, LFO amount, cutoff, resonance, position, size, spice, env amt | as freak (4 = mod > position) |
 | groove | LFO rate, LFO depth, detune, env amt, attack, release, cutoff, resonance | PROGRESSION: progression, changes, colour, voicing, register, rhythm, variation, length | GROOVE: tempo, delay time, fb, level, reverb level, time, swing, drunk | drum and chord levels, sends, crush | mutes, sub, velocity > cutoff, chorus, next synth preset |
-| dexed | LFO rate, LFO depth, brightness, feedback, detune, velocity, cutoff, resonance (they edit the FM voice) | FX | FX (as freak) | carriers' A D S R, modulators' A D S R (centre = the preset) | -, -, LFO wave, -, glide, -, velocity, delay, next preset |
+| dexed | carriers' A, D, S, R, modulators' A, D, S, R (centre = the preset) | FX | FX (as freak) | LFO rate, LFO depth, cutoff, resonance, brightness, feedback, detune, velocity (they edit the FM voice), volume | -, -, LFO wave, -, glide, -, velocity, delay, next preset |
 | aeolian | gust rate, gusts, wind, coupling, air, body, bright, ring | FX | FX (as freak) | string diameters | strings on/off, next preset |
-| raw | MG rate, LPF<MG, VCO2 pitch, VCO2 level, HPF cutoff, HPF peak, LPF cutoff, LPF peak | MOD: MG shape, pitch<MG, VCO1 level, PW, HPF<MG, HPF<EG2, pitch<EG1, LPF<EG2 | FX: glide, delay time, fb, mix, reverb, time, drive, noise | EG2 A D S R, EG2 hold, INPUT, EG1 attack, release | VCO1 scale, VCO2 wave, MG S&H, VCO2 scale, legato, key track, velocity, delay, next preset |
+| raw | EG2 attack, decay, sustain, release, EG2 hold, EG1 attack, EG1 release, VCO2 level | MOD: MG shape, pitch<MG, VCO1 level, PW, HPF<MG, HPF<EG2, pitch<EG1, LPF<EG2 | FX: glide, delay time, fb, mix, reverb, time, drive, noise | MG rate, LPF<MG, LPF cutoff, LPF peak, VCO2 pitch, HPF cutoff, HPF peak, INPUT, volume | VCO1 scale, VCO2 wave, MG S&H, VCO2 scale, legato, key track, velocity, delay, next preset |
 | quartet | attack, decay, sustain, release, detune, VCA<LFO, LFO delay, env > VCF | MOD: trig rate, S&H depth, feedback, -, bend > VCO, VCF, VCA, vibrato | MOD | LFO rate, VCF<LFO, cutoff, resonance, HPF, VCO<LFO, portamento time, INPUT, volume (8-9: unity at 119, gain above) | wave, sub, LFO wave, noise, ensemble, kybd follow, portamento (under its time fader), env polarity, next preset |
-| pads | LFO rate, LFO > cutoff, vibrato, width, env > cutoff, low cut, cutoff, resonance | BUILD: bandwidth, bw scale, stretch, brightness, odd/even, formant, formant depth, harmonics | FX (as freak) | amp ADSR, filter ADSR | filter mode, new take, LFO wave, -, glide, key track, velocity, delay, next preset |
-| strings | LFO rate, vibrato, ensemble depth, ensemble speed, split, env > cutoff, cutoff, resonance | FX: width, delay time, fb, mix, reverb, time, diffusion, lowpass | FX | key ADSR; bass, cello, viola, violin | -, -, LFO wave, -, bass split / all, key track, velocity, ensemble, next preset |
-| duo | LFO freq, VCF S/H<>LFO, VCF AR<>ADSR, VCF mix<>kybd, VCA AR<>ADSR, VCA gain, VCF freq, resonance (<> = two-sided knob) | VCO 1: coarse, fine, sin<>sq, S/H<>ADSR, PW, PWM LFO<>ADSR | VCO 2: the same, S/H mix; pot mode 4 MOD: saw1<>sq1, noise<>sq2, lag, AR attack, AR release, HPF, INPUT | ADSR; ring/noise, VCO 1, VCO 2; porta | VCO 1 kybd/LF, S/H trig, sync, VCF type, ring/white/pink, saw/sq 1, saw/sq 2, porta, next preset |
+| pads | amp A, D, S, R, filter A, D, S, R | BUILD: bandwidth, bw scale, stretch, brightness, odd/even, formant, formant depth, harmonics | FX (as freak) | LFO rate, LFO > cutoff, cutoff, resonance, vibrato, width, env > cutoff, low cut, volume | filter mode, new take, LFO wave, -, glide, key track, velocity, delay, next preset |
+| strings | attack, decay, sustain, release, ensemble depth, ensemble speed, split, env > cutoff | FX: width, delay time, fb, mix, reverb, time, diffusion, lowpass | FX | LFO rate, vibrato, cutoff, resonance, bass, cello, viola, violin, volume | -, -, LFO wave, -, bass split / all (under BASS), key track, velocity, ensemble, next preset |
+| duo | ADSR attack, decay, sustain, release, VCF AR<>ADSR, VCF mix<>kybd, VCA AR<>ADSR, VCA gain (<> = two-sided) | VCO 1: coarse, fine, sin<>sq, S/H<>ADSR, PW, PWM LFO<>ADSR | VCO 2: the same, S/H mix; pot mode 4 MOD: saw1<>sq1, noise<>sq2, lag, AR attack, AR release, HPF, INPUT | LFO freq, VCF S/H<>LFO, VCF freq, resonance, ring/noise, VCO 1, VCO 2, porta, volume | VCO 1 kybd/LF, S/H trig, sync, VCF type, ring/white/pink, saw/sq 1, saw/sq 2, porta, next preset |
 | soliton | LFO rate, LFO amount, timbre, color, spice, env amt, cutoff, resonance | FIELD: rate, amount, vel > amount, seed, mod > rate, damp, -, - | FX (as freak) | amp ADSR, mod ADSR | as freak |
-| plate | breath rate, breath, morph, material, position, crack, bright, ring | OBJECT: size, spread, modes, hardness, bow speed, pressure, grit, feed tone | FX: width, delay time, fb, mix, reverb, time, diffusion, lowpass | ADSR; mallet, input, bow (or scrape), feed | keys pitch/place, release ring/damp, breath wave, -, mallet, input, bow/scrape, feed +/-, next preset |
-| howl | motion rate, motion, matrix, spread, spiral, width, cutoff, resonance | NET: skew, damp, kick, burst, noise, warp, tilt, link | FX: glide, delay time, fb, mix, -, -, -, - (no reverb) | gain ADSR (on the loop gain); feedback, breathe, input, drive | flip, new seed, motion wave, delay, drone, breathe fast, input thru, saturator, next preset |
+| plate | attack, decay, sustain, release (the bow, scrape, feed and input envelope), morph, material, position, crack | OBJECT: size, spread, modes, hardness, bow speed, pressure, grit, feed tone | FX: width, delay time, fb, mix, reverb, time, diffusion, lowpass | breath rate, breath, bright, ring, mallet, feed, bow (or scrape), INPUT, volume | keys pitch/place, release ring/damp, breath wave, -, mallet, feed +/- (under FEED), bow/scrape, input keys/open (under INPUT), next preset |
+| howl | gain attack, decay, sustain, release (on the loop gain), matrix, spread, spiral, width | NET: skew, damp, kick, burst, noise, warp, tilt, link | FX: glide, delay time, fb, mix, -, -, -, - (no reverb) | motion rate, motion, cutoff, resonance, feedback, breathe, drive, INPUT, volume | flip, new seed, motion wave, delay, drone, breathe fast, saturator (under DRIVE), input thru (under INPUT), next preset |
 | colony | TONE: a tone per track (kick, snare, clap, hat, open hat, perc, metal, bass) | LIFE: per track | GROOVE: tempo, delay time, fb, mix, reverb, time, swing, generation (pot mode 4: ANCHOR, hits per track) | the eight tracks' levels | mute each track, next preset |
-| dream | drift rate, drift, timbre, color, detune, width, cutoff, resonance | GEN: density, cycle, spread, range, register, mutate, dynamics, shimmer | FX (as freak) | key ADSR; deep, mid, high, air | keys mode, glide, drift shape, delay, deep, mid, high, air (on/off), next preset |
+| dream | attack, decay, sustain, release, timbre, color, detune, width | GEN: density, cycle, spread, range, register, mutate, dynamics, shimmer | FX (as freak) | drift rate, drift, cutoff, resonance, deep, mid, high, air, volume | keys mode, glide, drift shape, delay, deep, mid, high, air (on/off, under their faders), next preset |
+| grit | BASS: LFO rate, LFO depth, env mod, decay, accent, drive, cutoff, resonance | DRUMS: kit cutoff, resonance, decay, kick tune, kick decay, snare tune, snare decay, hat decay | FX: glide, delay time, fb, level, reverb, time, flanger, flange rate (pot mode 4 GRIT: tempo, swing, crush, rate, low boost, roll, sub, kit tune) | kick, snare, hats, perc, bass levels, drum send, bass send, dirt | mute kick, snare, hats, perc, bass; motion, half time, dirt, next preset |
 | westcoast | drift rate, drift > timbre, func > timbre, func > FM, uncertainty, glide, LPG bias, bend range (one page) | same page | same page | ratio, FM index, mod shape, timbre, symmetry, rise, fall, LPG decay | LPG mode, ratio snap, func mode, func response, -, MO track, ping, -, next preset |
 
-Where a patch departs from the common ground, it is because the instrument
-has no such control: aeolian's faders and buttons are its eight strings, and
-westcoast plays its timbre on the faders, as a west-coast panel does.
-quartet has the next common ground (2026-12-18, to be carried to the other
-patches later): the played controls on the faders, the envelope on SOUND
-knobs 1-4, INPUT and volume on faders 8 and 9 (0-119 level, unity at 119,
-120-127 gain); its portamento switch is button 7, under the portamento
-time fader (the Ensemble on 5): a switch sits under the slider it modifies. The
+The common ground is quartet's panel (2026-12-18), carried to the other
+patches the same day (Nuno: "The sliders are preferable to edit in realtime
+than pots"): the played controls on the faders, what is set and left on the
+knobs, a switch under the slider it modifies. The values kept their storage,
+so presets and saves on the card mean what they meant; only the control
+that moves each value changed. Where a patch departs from it, its faders
+already carry what is played: the grooveboxes (groove, colony, grit) the
+mix, aeolian its eight strings (faders and buttons), westcoast its timbre,
+as a west-coast panel does. quartet's INPUT and volume are level to 119
+(unity) and gain from 120 to 127; the other patches' volume is as it was. The
 LFO-like controls stand in where there is no LFO: aeolian's gusts, raw's MG,
-westcoast's drift; aeolian's brightness and ring, and westcoast's LPG bias,
-stand in for cutoff and resonance.
+westcoast's drift, howl's motion, dream's drift, plate's breath; aeolian's
+brightness and ring, westcoast's LPG bias and plate's bright and ring stand
+in for cutoff and resonance.
 
 ## Checked on the Launchkey (2026-12-02)
 

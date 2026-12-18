@@ -10,20 +10,29 @@
 // note k, channel 2k+1 on note k + SPREAD. A key also strikes the channels
 // of its pitch class: their band-passes ring at once and a noise burst
 // (KICK, BURST) follows, by velocity (a soft key still strikes at
-// 0.3 + 0.7 vel). The keys hold the FEEDBACK envelope open (faders 1-4: it
-// shapes the loop gain, not the level): the howl blooms on the attack,
+// 0.3 + 0.7 vel). The keys hold the FEEDBACK envelope open (SOUND knobs 1-4:
+// it shapes the loop gain, not the level): the howl blooms on the attack,
 // settles at SUSTAIN x FEEDBACK and dies away on the release. DRONE (button
 // 5, under FEEDBACK) holds the envelope open with no key: the network sings
 // by itself. HOLD (Play) and the sustain pedal keep the keys down.
-// The layout follows the common ground of every patch (lib/launchkey_ctl.h)
-// where the instrument has the control, and Nuno's rule (2026-12-05): a
-// switch sits under the slider it modifies.
-// Knobs, SOUND page (pot mode 1): MOTION RATE, MOTION (the LFO moves the
-//   matrix: the common ground's LFO rate and depth), MATRIX (the coupling
-//   topology: PAIRS, RING, ALL, RANDOM, morphing), SPREAD (the partner
-//   channels' interval, -12..+12 semitones, 7 cents of beating at the
-//   centre), SPIRAL (a frequency shift in channel 0's loop, centre = off),
-//   WIDTH, CUTOFF (the output low-pass), RESONANCE (the loops' band-pass Q).
+// The layout follows the common ground of every patch (lib/launchkey_ctl.h,
+// 2026-12-18: the played controls on the faders, the envelope on SOUND
+// knobs 1-4) where the instrument has the control, and Nuno's rule
+// (2026-12-05): a switch sits under the slider it modifies. The values keep
+// their storage groups (knob[page][8], fader[9]: presets, saves, the bus);
+// kHPanelKnob and kHPanelFader say which control moves which value, and
+// pickup follows the value.
+// Faders 1-8: MOTION RATE, MOTION (the LFO moves the matrix: the common
+//   ground's LFO rate and depth), CUTOFF (the output low-pass), RESONANCE
+//   (the loops' band-pass Q), FEEDBACK (the loop gain at the envelope's top:
+//   the howl starts above about 2/3), BREATHE (loud turns the gain down: the
+//   network pumps), DRIVE, INPUT (the audio input into the loops; not part
+//   of a preset); fader 9: volume.
+// Knobs, SOUND page (pot mode 1): ATTACK, DECAY, SUSTAIN, RELEASE (the
+//   FEEDBACK envelope), MATRIX (the coupling topology: PAIRS, RING, ALL,
+//   RANDOM, morphing), SPREAD (the partner channels' interval, -12..+12
+//   semitones, 7 cents of beating at the centre), SPIRAL (a frequency shift
+//   in channel 0's loop, centre = off), WIDTH.
 // Knobs, NET page (pot mode 2): SKEW (the delays off their pitch), DAMP (a
 //   low-pass in the loops), KICK, BURST (the key kick's level and length),
 //   NOISE (into every loop), WARP (the next channel's signal moves this
@@ -33,17 +42,12 @@
 //   TIME, FB, MIX; 5-8 free. No reverb: the Elements reverb (about 21 %
 //   DSP) put the patch over its budget, and the network makes its own
 //   space (LINK on ALL with SKEW is a feedback delay network).
-// Faders 1-8: ATTACK, DECAY, SUSTAIN, RELEASE (the FEEDBACK envelope),
-//   FEEDBACK (the loop gain at the envelope's top: the howl starts above
-//   about 2/3), BREATHE (loud turns the gain down: the network pumps),
-//   INPUT (the audio input into the loops; not part of a preset), DRIVE;
-//   fader 9: volume.
 // Fader buttons (each press acts): 1 FLIP (every loop inverts: the howl
 // drops an octave, odd harmonics), 2 NEW SEED (a new RANDOM topology), 3
 // MOTION WAVE (sine, triangle, saw, square, random), 4 DELAY on/off, 5
-// DRONE (under FEEDBACK), 6 BREATHE SLOW / FAST (under BREATHE), 7 INPUT
-// THRU (under INPUT: the input also straight to the output), 8 SATURATOR
-// SOFT / DIODE / FOLD / HARD (under DRIVE), 9 next preset.
+// DRONE (under FEEDBACK), 6 BREATHE SLOW / FAST (under BREATHE), 7 SATURATOR
+// SOFT / DIODE / FOLD / HARD (under DRIVE), 8 INPUT THRU (under INPUT: the
+// input also straight to the output), 9 next preset.
 // Track < >: OCTAVE -2 .. +2. Capture MIDI: DICE. Quantise: FREEZE (the
 // motion stops). Click: tap tempo for the delay. Undo: HARD RESET (every
 // line and filter cleared, preset 1). Play: HOLD. Stop: SILENCE (keys,
@@ -76,7 +80,20 @@ enum { HK_RATE, HK_MOTION, HK_MATRIX, HK_SPREAD, HK_SPIRAL, HK_WIDTH, HK_CUT, HK
 enum { HN_SKEW, HN_DAMP, HN_KICK, HN_BURST, HN_NOISE, HN_WARP, HN_TILT, HN_LINK };
 enum { HX_GLIDE, HX_DTIME, HX_DFB, HX_DMIX, HX_FREE5, HX_FREE6, HX_FREE7, HX_FREE8 };
 enum { HF_A, HF_D, HF_S, HF_R, HF_FEEDBACK, HF_BREATHE, HF_INPUT, HF_DRIVE, HF_VOL, NUM_HF };
-enum { HB_FLIP, HB_SEED, HB_LFOWAVE, HB_DELAY, HB_DRONE, HB_BREATHE, HB_THRU, HB_SAT, HB_PRESET };
+enum { HB_FLIP, HB_SEED, HB_LFOWAVE, HB_DELAY, HB_DRONE, HB_BREATHE, HB_SAT, HB_THRU, HB_PRESET };
+// A value's id: HV_SOUND + HK_*, HV_NET + HN_*, HV_FX + HX_*, HV_FADER + HF_*.
+enum { HV_SOUND = 0, HV_NET = 8, HV_FX = 16, HV_FADER = 24, NUM_HV = 24 + NUM_HF };
+// The panel (2026-12-18): the value each physical control moves. Every id
+// appears exactly once (tested), so each value has one control, and its
+// pickup state is the value's. The NET and FX pages are as before.
+static const uint8_t kHPanelKnob[NUM_HPAGES][8] = {
+    {HV_FADER + HF_A, HV_FADER + HF_D, HV_FADER + HF_S, HV_FADER + HF_R,  // SOUND knobs 1-4: the envelope
+     HV_SOUND + HK_MATRIX, HV_SOUND + HK_SPREAD, HV_SOUND + HK_SPIRAL, HV_SOUND + HK_WIDTH},
+    {HV_NET + 0, HV_NET + 1, HV_NET + 2, HV_NET + 3, HV_NET + 4, HV_NET + 5, HV_NET + 6, HV_NET + 7},
+    {HV_FX + 0, HV_FX + 1, HV_FX + 2, HV_FX + 3, HV_FX + 4, HV_FX + 5, HV_FX + 6, HV_FX + 7}};
+static const uint8_t kHPanelFader[NUM_HF] = {
+    HV_SOUND + HK_RATE, HV_SOUND + HK_MOTION, HV_SOUND + HK_CUT, HV_SOUND + HK_RES,  // faders 1-4: played
+    HV_FADER + HF_FEEDBACK, HV_FADER + HF_BREATHE, HV_FADER + HF_DRIVE, HV_FADER + HF_INPUT, HV_FADER + HF_VOL};
 enum { HPERF_CHOKE, HPERF_SCREAM, HPERF_FLIP, HPERF_SHORT, HPERF_SPIRAL, HPERF_SMEAR, HPERF_KICK, HPERF_DROWN, NUM_HPERF };
 enum { HTOP_PAIRS, HTOP_RING, HTOP_ALL, HTOP_RANDOM, NUM_HTOP };
 static const char *const kHTopNames[NUM_HTOP] = {"PAIRS", "RING", "ALL", "RANDOM"};
@@ -243,17 +260,14 @@ union HSlowBuf { HSlowKey k; uint32_t w[kHSlowWords]; };
 struct HowlCtl {
     HMidi ring[kHRing];
     volatile uint8_t rhead, rtail;
-    uint8_t knob[NUM_HPAGES][8];
-    bool picked[NUM_HPAGES][8];
-    int16_t anchor_phys[NUM_HPAGES][8];
-    uint8_t anchor_val[NUM_HPAGES][8];
-    uint8_t phys[8];
-    bool phys_known[8];
+    uint8_t knob[NUM_HPAGES][8];   // the values, by group (HV_*)
     uint8_t fader[NUM_HF];
-    bool fpicked[NUM_HF];
-    int16_t fanchor_phys[NUM_HF];
-    uint8_t fanchor_val[NUM_HF];
-    uint8_t fphys[NUM_HF];
+    bool picked[NUM_HV];           // pickup (Launchkey::follow), per value: its one control's
+    int16_t anchor_phys[NUM_HV];
+    uint8_t anchor_val[NUM_HV];
+    uint8_t phys[8];               // where each physical knob was last (one set for every page)
+    bool phys_known[8];
+    uint8_t fphys[NUM_HF];         // where each physical fader was last
     bool fphys_known[NUM_HF];
     int page, preset, sat, lfo_wave, octave, trim;
     bool flip, delay_on, drone, bfast, thru, freeze, hold, pedal;
@@ -320,21 +334,29 @@ struct HowlCtl {
         tap_s = 0.0f;
         if (nchord == 0) set_notes_from_root(p.root);
     }
-    void reanchor_knobs(int g) {
-        for (int k = 0; k < 8; k++) {
-            const int d = (int)phys[k] - (int)knob[g][k];
-            picked[g][k] = phys_known[k] && d >= -2 && d <= 2;
-            anchor_phys[g][k] = phys_known[k] ? phys[k] : -1;
-            anchor_val[g][k] = knob[g][k];
-        }
+    // The value with id (HV_*).
+    uint8_t &val(int id) { return id < HV_FADER ? knob[id >> 3][id & 7] : fader[id - HV_FADER]; }
+    // Value id's pickup from its control's position (known: the control has
+    // sent a position): picked within 2 steps, else scaled from there on.
+    void anchor(int id, bool known, uint8_t pos) {
+        const int d = (int)pos - (int)val(id);
+        picked[id] = known && d >= -2 && d <= 2;
+        anchor_phys[id] = known ? pos : -1;
+        anchor_val[id] = val(id);
     }
-    void reanchor_faders() {
-        for (int f = 0; f < 8; f++) {
-            const int d = (int)fphys[f] - (int)fader[f];
-            fpicked[f] = fphys_known[f] && d >= -2 && d <= 2;
-            fanchor_phys[f] = fphys_known[f] ? fphys[f] : -1;
-            fanchor_val[f] = fader[f];
-        }
+    void reanchor_knobs(int g) {  // the values knob page g moves
+        for (int k = 0; k < 8; k++) anchor(kHPanelKnob[g][k], phys_known[k], phys[k]);
+    }
+    void reanchor_faders() {  // faders 1-8, not the volume: presets keep it
+        for (int f = 0; f < 8; f++) anchor(kHPanelFader[f], fphys_known[f], fphys[f]);
+    }
+    // Value id, against the control that moves it (DICE).
+    void reanchor_value(int id) {
+        for (int f = 0; f < NUM_HF; f++)
+            if (kHPanelFader[f] == id) { anchor(id, fphys_known[f], fphys[f]); return; }
+        for (int g = 0; g < NUM_HPAGES; g++)
+            for (int k = 0; k < 8; k++)
+                if (kHPanelKnob[g][k] == id) { anchor(id, phys_known[k], phys[k]); return; }
     }
     // Saved presets (preset_store.h): what load() sets, as the panel has it:
     // the three notes the network is tuned to (a preset's root and its
@@ -407,12 +429,7 @@ struct HowlCtl {
     void init() {
         rhead = rtail = 0;
         for (int k = 0; k < 8; k++) { phys[k] = 0; phys_known[k] = false; }
-        for (int f = 0; f < NUM_HF; f++) {
-            fphys[f] = 0;
-            fphys_known[f] = false;
-            fpicked[f] = true;  // power-on: faders jump
-            fanchor_phys[f] = -1;
-        }
+        for (int f = 0; f < NUM_HF; f++) { fphys[f] = 0; fphys_known[f] = false; }
         page = HPAGE_SOUND;
         hold = pedal = freeze = false;
         bend = modwheel = 0.0f;
@@ -442,13 +459,11 @@ struct HowlCtl {
         recall_saved(0);
         psg.init();
         fader[HF_VOL] = kHVolumeInit;
-        for (int g = 0; g < NUM_HPAGES; g++)
-            for (int k = 0; k < 8; k++) {
-                picked[g][k] = (g == HPAGE_SOUND);  // power-on page: knobs jump
-                anchor_phys[g][k] = -1;
-                anchor_val[g][k] = knob[g][k];
-            }
-        for (int f = 0; f < NUM_HF; f++) fanchor_val[f] = fader[f];
+        for (int id = 0; id < NUM_HV; id++) {
+            picked[id] = id < HV_NET || id >= HV_FADER;  // the SOUND page and the faders jump at power-on
+            anchor_phys[id] = -1;
+            anchor_val[id] = val(id);
+        }
         publish();
     }
 
@@ -539,12 +554,12 @@ struct HowlCtl {
         reanchor_knobs(p);
     }
     void on_knob(int k, uint8_t v) {
-        const int p = page;
-        if (Launchkey::follow(knob[p][k], picked[p][k], anchor_phys[p][k], anchor_val[p][k], v))
-            push_event(HEV_PICKED, (uint8_t)p, (uint8_t)k, knob[p][k]);
+        const int id = kHPanelKnob[page][k];
+        if (Launchkey::follow(val(id), picked[id], anchor_phys[id], anchor_val[id], v))
+            push_event(HEV_PICKED, (uint8_t)page, (uint8_t)k, val(id));
         phys[k] = v;
         phys_known[k] = true;
-        if (p == HPAGE_FX && k == HX_DTIME) tap_s = 0.0f;
+        if (id == HV_FX + HX_DTIME) tap_s = 0.0f;
     }
     // Knob CC from pot mode p (pot_cc): 1 = SOUND, 2 = NET, 3 = FX.
     void on_pot(int pc, uint8_t v, uint8_t cc) {
@@ -553,8 +568,9 @@ struct HowlCtl {
         on_knob(pc & 7, v);
     }
     void on_fader(int f, uint8_t v) {
-        if (Launchkey::follow(fader[f], fpicked[f], fanchor_phys[f], fanchor_val[f], v))
-            push_event(HEV_PICKED, kHPickedFader, (uint8_t)f, fader[f]);
+        const int id = kHPanelFader[f];
+        if (Launchkey::follow(val(id), picked[id], anchor_phys[id], anchor_val[id], v))
+            push_event(HEV_PICKED, kHPickedFader, (uint8_t)f, val(id));
         fphys[f] = v;
         fphys_known[f] = true;
     }
@@ -572,8 +588,8 @@ struct HowlCtl {
         case HB_DELAY: toggle(delay_on, HT_DELAY); break;
         case HB_DRONE: toggle(drone, HT_DRONE); break;      // under FEEDBACK
         case HB_BREATHE: toggle(bfast, HT_BFAST); break;    // under BREATHE
-        case HB_THRU: toggle(thru, HT_THRU); break;         // under INPUT
         case HB_SAT: sat = (sat + 1) % NUM_HSAT; push_event(HEV_SAT, (uint8_t)sat); break;  // under DRIVE
+        case HB_THRU: toggle(thru, HT_THRU); break;         // under INPUT
         case HB_PRESET: apply_preset((preset + 1) % kNumHPresets); break;
         default: break;
         }
@@ -598,8 +614,10 @@ struct HowlCtl {
         nt[HN_LINK] = r(0, 110);
         nt[HN_DAMP] = r(0, 70);
         sat = (int)(h_mix32(rng) % NUM_HSAT);
-        reanchor_knobs(HPAGE_SOUND);
-        reanchor_knobs(HPAGE_NET);
+        for (int k = 0; k < 8; k++) {  // the SOUND and NET groups, each value against its control
+            reanchor_value(HV_SOUND + k);
+            reanchor_value(HV_NET + k);
+        }
         push_event(HEV_DICE, (uint8_t)sat);
     }
     void on_tap() {

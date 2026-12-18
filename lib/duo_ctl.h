@@ -20,9 +20,11 @@
 //   One source at a time and its amount, as the slider and its switch, with
 //   no hidden switch state;
 // - the switches of no slider go on the free buttons, Track, Loop.
-// The common ground of every patch (lib/launchkey_ctl.h) where the original
-// has the control: SOUND knob 1 the LFO rate and 2 its depth on the VCF,
-// 7-8 cutoff and resonance; faders 1-4 the ADSR; fader 9 volume; button 9
+// The common ground of every patch (lib/launchkey_ctl.h, since 2026-12-18:
+// the played controls on the faders, what is set and left on the knobs)
+// where the original has the control: faders 1 the LFO rate, 2 its depth
+// on the VCF (S/H < > LFO), 3-4 cutoff and resonance; SOUND knobs 1-4 the
+// ADSR; fader 9 volume; button 9
 // next preset; Play HOLD; Click tap (the LFO); Undo preset 1; Capture MIDI
 // dice; Loop the repeating envelope; top pads presets; bottom pads
 // performance pads. Departures, the instrument having no such control: no
@@ -31,18 +33,19 @@
 // velocity: key track is the VCF's KYBD knob, there is no velocity), button
 // 3 is SYNC (the LFO's wave is chosen per destination, on the knobs).
 //
+// The panel (2026-12-18; kDPanelKnob, kDPanelFader):
+// Faders 1-8: LFO FREQ, VCF S/H < > LFO, VCF FREQ, RESONANCE; RING/NOISE,
+//   VCO1, VCO2 (the mixer); PORTAMENTO; fader 9: volume.
 // Knobs, four pages (the pot modes; mode 4 = Shift + top pad 8, CC 81-88,
 // set up for groove's BEAT page, docs/launchkey_custom_modes.md):
-//   SOUND (pot 1): LFO FREQ, VCF S/H < > LFO, VCF AR < > ADSR,
-//     VCF S/H MIX < > KYBD, VCA AR < > ADSR, VCA GAIN, VCF FREQ, RESONANCE.
+//   SOUND (pot 1): ADSR ATTACK, DECAY, SUSTAIN, RELEASE, VCF AR < > ADSR,
+//     VCF S/H MIX < > KYBD, VCA AR < > ADSR, VCA GAIN.
 //   VCO 1 (pot 2): COARSE, FINE, FM SINE < > SQUARE (the LFO), FM S/H < >
 //     ADSR, PULSE WIDTH, PWM LFO < > ADSR, -, -.
 //   VCO 2 (pot 3): the same six, FM S/H MIXER, -.
 //   MOD (pot 4): S/H MIX A (VCO1 SAW < > SQUARE), S/H MIX B (NOISE < >
 //     VCO2 SQUARE), S/H LAG, AR ATTACK, AR RELEASE, HPF, INPUT (the board's
 //     audio input; not part of a preset), -.
-// Faders 1-8: ADSR ATTACK, DECAY, SUSTAIN, RELEASE; RING/NOISE, VCO1, VCO2
-//   (the mixer); PORTAMENTO; fader 9: volume.
 // Fader buttons (each press acts): 1 VCO1 KYBD / LF, 2 S/H trigger KYBD /
 //   LFO, 3 SYNC, 4 VCF TYPE I (12 dB) / II (24 dB), 5 RING / WHITE / PINK
 //   (under the RING/NOISE fader), 6 VCO1 SAW / SQUARE, 7 VCO2 SAW / SQUARE,
@@ -58,7 +61,8 @@
 // The PATCH pad mode is the patch switcher's (lib/patch_switch.h): its
 // rows load patches; no controller acts on them.
 // Knobs and faders pick up (Launchkey::follow): after a preset or a page
-// change, a control moves its value from where it is, without a jump.
+// change, a control moves its value from where it is, without a jump. The
+// pickup state is the value's (each value has one control).
 //
 // MIDI arrives in another thread: midi() only queues it (one producer),
 // tick() handles it in the DSP thread (one consumer), as quartet_ctl.h.
@@ -75,10 +79,30 @@ namespace freak {
 
 enum { DPAGE_SOUND, DPAGE_VCO1, DPAGE_VCO2, DPAGE_MOD, NUM_DPAGES };
 static const char *const kDPageNames[NUM_DPAGES] = {"SOUND", "VCO 1", "VCO 2", "MOD"};
+// The values, in five groups: knob[DPAGE_*][...] (DK_*, DV_*, DM_*) and
+// fader[DF_*]. The groups and their order are the panel's before
+// 2026-12-18, kept so that the presets and the saves on the card (records
+// 1-5, raw by group) keep their meaning; the panel moved (kDPanelKnob,
+// kDPanelFader).
 enum { DK_LFO, DK_FSHLFO, DK_FENV, DK_FKBD, DK_VCAENV, DK_VCAGAIN, DK_FREQ, DK_RES };
 enum { DV_COARSE, DV_FINE, DV_FMLFO, DV_FMSH, DV_PW, DV_PWM, DV_FMMIX, DV_FREE8 };  // VCO2; VCO1 has no FMMIX
 enum { DM_SHA, DM_SHB, DM_LAG, DM_ARA, DM_ARR, DM_HPF, DM_INPUT, DM_FREE8 };
 enum { DF_A, DF_D, DF_S, DF_R, DF_NR, DF_V1, DF_V2, DF_PORTA, DF_VOL, NUM_DF };
+// A value's id: DI_SOUND + DK_*, DI_VCO1 / DI_VCO2 + DV_*, DI_MOD + DM_*,
+// DI_FADER + DF_*.
+enum { DI_SOUND = 0, DI_VCO1 = 8, DI_VCO2 = 16, DI_MOD = 24, DI_FADER = 32, NUM_DI = 32 + NUM_DF };
+// The panel (2026-12-18): the value each physical control moves. Every id
+// appears exactly once (tested), so each value has one control, and its
+// pickup state is the value's.
+static const uint8_t kDPanelKnob[NUM_DPAGES][8] = {
+    {DI_FADER + DF_A, DI_FADER + DF_D, DI_FADER + DF_S, DI_FADER + DF_R,  // SOUND knobs 1-4: the ADSR
+     DI_SOUND + DK_FENV, DI_SOUND + DK_FKBD, DI_SOUND + DK_VCAENV, DI_SOUND + DK_VCAGAIN},
+    {DI_VCO1 + 0, DI_VCO1 + 1, DI_VCO1 + 2, DI_VCO1 + 3, DI_VCO1 + 4, DI_VCO1 + 5, DI_VCO1 + 6, DI_VCO1 + 7},
+    {DI_VCO2 + 0, DI_VCO2 + 1, DI_VCO2 + 2, DI_VCO2 + 3, DI_VCO2 + 4, DI_VCO2 + 5, DI_VCO2 + 6, DI_VCO2 + 7},
+    {DI_MOD + 0, DI_MOD + 1, DI_MOD + 2, DI_MOD + 3, DI_MOD + 4, DI_MOD + 5, DI_MOD + 6, DI_MOD + 7}};
+static const uint8_t kDPanelFader[NUM_DF] = {
+    DI_SOUND + DK_LFO, DI_SOUND + DK_FSHLFO, DI_SOUND + DK_FREQ, DI_SOUND + DK_RES,  // faders 1-4: played
+    DI_FADER + DF_NR, DI_FADER + DF_V1, DI_FADER + DF_V2, DI_FADER + DF_PORTA, DI_FADER + DF_VOL};
 enum { DB_LF1, DB_SHTRIG, DB_SYNC, DB_TYPE, DB_NR, DB_SQ1, DB_SQ2, DB_PORTA, DB_PRESET };
 enum { DPERF_DOWN, DPERF_VIB, DPERF_UP, DPERF_PEDAL, DPERF_PORTA, DPERF_DRONE, DPERF_REPEAT, DPERF_SH, NUM_DPERF };
 static const char *const kDNrNames[NUM_DUO_NR] = {"RING MOD", "WHITE NOISE", "PINK NOISE"};
@@ -217,17 +241,15 @@ const int kDEvents = 8;
 struct DuoCtl {
     DMidi ring[kDRing];
     volatile uint8_t rhead, rtail;
+    // The values by group (not by control: kDPanelKnob, kDPanelFader say which moves which).
     uint8_t knob[NUM_DPAGES][8];
-    bool picked[NUM_DPAGES][8];
-    int16_t anchor_phys[NUM_DPAGES][8];
-    uint8_t anchor_val[NUM_DPAGES][8];
-    uint8_t phys[8];
-    bool phys_known[8];
     uint8_t fader[NUM_DF];
-    bool fpicked[NUM_DF];
-    int16_t fanchor_phys[NUM_DF];
-    uint8_t fanchor_val[NUM_DF];
-    uint8_t fphys[NUM_DF];
+    bool picked[NUM_DI];           // pickup (Launchkey::follow), per value: its one control's
+    int16_t anchor_phys[NUM_DI];
+    uint8_t anchor_val[NUM_DI];
+    uint8_t phys[8];               // where each physical knob was last seen (any page)
+    bool phys_known[8];
+    uint8_t fphys[NUM_DF];         // where each physical fader was last seen
     bool fphys_known[NUM_DF];
     int page, preset, nr_src, repeat, vcf_type, transpose;  // transpose in octaves
     bool lf1, sh_kbd, sync, sq1, sq2, porta, hold, pedal;
@@ -278,21 +300,23 @@ struct DuoCtl {
         vcf_type = (p.flags & DP_TYPE2) ? DUO_TYPE2 : DUO_TYPE1;
         tap_hz = 0.0f;
     }
-    void reanchor_knobs(int g) {
-        for (int k = 0; k < 8; k++) {
-            const int d = (int)phys[k] - (int)knob[g][k];
-            picked[g][k] = phys_known[k] && d >= -2 && d <= 2;
-            anchor_phys[g][k] = phys_known[k] ? phys[k] : -1;
-            anchor_val[g][k] = knob[g][k];
-        }
+    // The value with id (DI_*).
+    uint8_t &val(int id) { return id < DI_FADER ? knob[id >> 3][id & 7] : fader[id - DI_FADER]; }
+    // Value id's pickup from its control's position (known: the control has
+    // sent a position): picked within 2 steps, else scaled from there on.
+    // Pickup state is not on the bus: no dirty flag here.
+    void anchor(int id, bool known, uint8_t pos) {
+        const int d = (int)pos - (int)val(id);
+        picked[id] = known && d >= -2 && d <= 2;
+        anchor_phys[id] = known ? pos : -1;
+        anchor_val[id] = val(id);
     }
-    void reanchor_faders() {
-        for (int f = 0; f < 8; f++) {
-            const int d = (int)fphys[f] - (int)fader[f];
-            fpicked[f] = fphys_known[f] && d >= -2 && d <= 2;
-            fanchor_phys[f] = fphys_known[f] ? fphys[f] : -1;
-            fanchor_val[f] = fader[f];
-        }
+    void reanchor_knobs(int g) {
+        for (int k = 0; k < 8; k++) anchor(kDPanelKnob[g][k], phys_known[k], phys[k]);
+    }
+    void reanchor_faders() {  // the volume keeps its own: a preset does not set it
+        for (int f = 0; f < NUM_DF; f++)
+            if (kDPanelFader[f] != DI_FADER + DF_VOL) anchor(kDPanelFader[f], fphys_known[f], fphys[f]);
     }
     void reanchor_all() {
         for (int g = 0; g < NUM_DPAGES; g++) reanchor_knobs(g);
@@ -355,8 +379,6 @@ struct DuoCtl {
         for (int f = 0; f < NUM_DF; f++) {
             fphys[f] = 0;
             fphys_known[f] = false;
-            fpicked[f] = true;  // power-on: faders jump
-            fanchor_phys[f] = -1;
         }
         page = DPAGE_SOUND;
         hold = pedal = false;
@@ -375,13 +397,11 @@ struct DuoCtl {
         recall_saved(0);
         psg.init();
         fader[DF_VOL] = kDVolumeInit;
-        for (int g = 0; g < NUM_DPAGES; g++)
-            for (int k = 0; k < 8; k++) {
-                picked[g][k] = (g == DPAGE_SOUND);  // power-on page: knobs jump
-                anchor_phys[g][k] = -1;
-                anchor_val[g][k] = knob[g][k];
-            }
-        for (int f = 0; f < NUM_DF; f++) fanchor_val[f] = fader[f];
+        for (int id = 0; id < NUM_DI; id++) {
+            picked[id] = id < DI_VCO1 || id >= DI_FADER;  // the SOUND page and the faders jump at power-on
+            anchor_phys[id] = -1;
+            anchor_val[id] = val(id);
+        }
         publish();
     }
 
@@ -435,19 +455,26 @@ struct DuoCtl {
         page = p;
         reanchor_knobs(p);
     }
+    // Value id moved (from handle(), which set dirty): what follows at once.
+    void moved(int id) {
+        if (id == DI_SOUND + DK_LFO) tap_hz = 0.0f;  // the LFO follows its control again
+    }
     void on_knob(int p, int k, uint8_t v, uint8_t cc) {
         if (p != page) set_page(p, cc);
-        if (Launchkey::follow(knob[p][k], picked[p][k], anchor_phys[p][k], anchor_val[p][k], v))
-            push_event(DEV_PICKED, (uint8_t)p, (uint8_t)k, knob[p][k]);
+        const int id = kDPanelKnob[p][k];
+        if (Launchkey::follow(val(id), picked[id], anchor_phys[id], anchor_val[id], v))
+            push_event(DEV_PICKED, (uint8_t)p, (uint8_t)k, val(id));
         phys[k] = v;
         phys_known[k] = true;
-        if (p == DPAGE_SOUND && k == DK_LFO) tap_hz = 0.0f;
+        moved(id);
     }
     void on_fader(int f, uint8_t v) {
-        if (Launchkey::follow(fader[f], fpicked[f], fanchor_phys[f], fanchor_val[f], v))
-            push_event(DEV_PICKED, kDPickedFader, (uint8_t)f, fader[f]);
+        const int id = kDPanelFader[f];
+        if (Launchkey::follow(val(id), picked[id], anchor_phys[id], anchor_val[id], v))
+            push_event(DEV_PICKED, kDPickedFader, (uint8_t)f, val(id));
         fphys[f] = v;
         fphys_known[f] = true;
+        moved(id);
     }
     void toggle(bool &x, uint8_t which) { x = !x; push_event(DEV_TOGGLE, which, x); }
     void on_button(int b) {  // fader buttons, on every message (each press)

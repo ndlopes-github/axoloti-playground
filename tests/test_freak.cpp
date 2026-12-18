@@ -192,16 +192,16 @@ static void test_launchkey() {
     CHECK(std::fabs(b.master - (100.0f / 127) * (100.0f / 127)) < 1e-6f, "init master %g", b.master);
     CHECK(std::fabs(b.amp_a - 0.001f * std::pow(10.0f, 4.0f * 10 / 127)) < 1e-5f, "attack time %g", b.amp_a);
 
-    // knob 5 is SPICE: it does not touch the shape
+    // fader 7 is SPICE: it does not touch the shape
     const int shape0 = k.shape;
-    for (int v = 0; v <= 127; v++) cc(k, 1, 25, v);
+    for (int v = 0; v <= 127; v++) cc(k, 1, 77, v);
     k.tick();
-    CHECK(k.shape == shape0 && std::fabs(b.spice - 1.0f) < 1e-6f, "knob 5 = spice (shape %d, spice %g)", k.shape, b.spice);
-    // knobs 1-2 LFO rate and amount, 7-8 cutoff and resonance (the common ground)
-    cc(k, 1, 21, 127); CHECK(std::fabs(k.lfo_hz - 20.0f) < 0.05f, "knob 1 = LFO rate (%g Hz)", k.lfo_hz);
-    cc(k, 1, 22, 127); cc(k, 1, 27, 0); cc(k, 1, 28, 127); k.tick();
+    CHECK(k.shape == shape0 && std::fabs(b.spice - 1.0f) < 1e-6f, "fader 7 = spice (shape %d, spice %g)", k.shape, b.spice);
+    // faders 1-4 LFO rate and amount, cutoff and resonance (the common ground)
+    cc(k, 1, 71, 127); CHECK(std::fabs(k.lfo_hz - 20.0f) < 0.05f, "fader 1 = LFO rate (%g Hz)", k.lfo_hz);
+    cc(k, 1, 72, 127); cc(k, 1, 73, 0); cc(k, 1, 74, 127); k.tick();
     CHECK(k.knob[PAGE_SOUND][K_LFOAMT] == 127 && b.cutoff_oct > -3.01f && b.cutoff_oct < 3.01f && std::fabs(b.q - 20.0f) < 1e-3f,
-          "knob 2 = LFO amount, 7 = cutoff, 8 = resonance (cutoff %g oct, q %g)", b.cutoff_oct, b.q);
+          "fader 2 = LFO amount, 3 = cutoff, 4 = resonance (cutoff %g oct, q %g)", b.cutoff_oct, b.q);
 
     // track < > is the only shape control: step and wrap
     k.shape = 31;
@@ -215,20 +215,20 @@ static void test_launchkey() {
     cc(k, 1, 11, 0); CHECK(k.fmode == 2, "the second press (0) acts too: fmode %d", k.fmode);
     cc(k, 1, 11, 127); CHECK(k.fmode == 0, "fmode wraps %d", k.fmode);
 
-    // pot modes and soft takeover: knob 5 physically at 100 on SOUND (spice)
+    // pot modes and soft takeover: knob 5 physically at 100 on SOUND (mod attack)
     cc(k, 1, 25, 100);
     // pot mode 3 (CC 51-58) is FX: knob 5 = reverb amount, stored 40. The
     // first CC from mode 3 switches the page; the knob was last at 100, so
     // scaled pickup: f(v) = 40 - (100 - v) 40 / 100
     cc(k, 1, 55, 90); CHECK(k.page == PAGE_FX, "pot mode 3 -> FX page");
     CHECK(k.knob[PAGE_FX][K_RAMOUNT] == 36, "scaled: 10 steps down move 40 -> 36 (got %d)", k.knob[PAGE_FX][K_RAMOUNT]);
-    cc(k, 1, 55, 0); CHECK(k.knob[PAGE_FX][K_RAMOUNT] == 0 && k.picked[PAGE_FX][K_RAMOUNT], "meets the knob at 0");
+    cc(k, 1, 55, 0); CHECK(k.knob[PAGE_FX][K_RAMOUNT] == 0 && k.picked[FV_FX + K_RAMOUNT], "meets the knob at 0");
     cc(k, 1, 55, 60); CHECK(k.knob[PAGE_FX][K_RAMOUNT] == 60, "picked knob follows");
     // a knob first seen on this page anchors there and then scales: 127 -> 10 takes reverb time 64 -> 5
     cc(k, 1, 56, 127); CHECK(k.knob[PAGE_FX][K_RTIME] == 64, "first position only anchors");
     cc(k, 1, 56, 10); CHECK(k.knob[PAGE_FX][K_RTIME] == 5, "scaled from the anchor (got %d)", k.knob[PAGE_FX][K_RTIME]);
     cc(k, 1, 21, 40); CHECK(k.page == PAGE_SOUND, "pot mode 1 -> SOUND page");
-    CHECK(k.knob[PAGE_SOUND][K_SPICE] == 100, "sound page spice kept at 100");
+    CHECK(k.fader[F_MA] == 100, "sound page mod attack kept at 100");
 
     // tap tempo: 1500 ticks = 0.5 s -> 2 Hz
     for (int i = 0; i < 100; i++) k.tick();
@@ -255,38 +255,38 @@ static void test_launchkey() {
 static void test_knobs_never_dead() {
     Launchkey k;
     k.init();
-    for (int v = 64; v <= 100; v++) cc(k, 1, 23, v);  // timbre knob to 100 on SOUND
-    CHECK(k.knob[PAGE_SOUND][K_TIMBRE] == 100, "timbre follows on the power-on page");
+    for (int v = 64; v <= 100; v++) cc(k, 1, 23, v);  // amp sustain knob to 100 on SOUND
+    CHECK(k.fader[F_AS] == 100, "amp sustain follows on the power-on page");
     for (int v = 100; v >= 20; v--) cc(k, 1, 53, v);     // the knob moves in pot mode 3 (FX)
-    // back in pot mode 1: timbre is stored at 100, the knob sits at 20:
-    // turning it down one step at a time must lower timbre (scaled pickup),
+    // back in pot mode 1: amp sustain is stored at 100, the knob sits at 20:
+    // turning it down one step at a time must lower it (scaled pickup),
     // never leave it stuck
-    int prev = k.knob[PAGE_SOUND][K_TIMBRE];
+    int prev = k.fader[F_AS];
     int moved = 0;
     for (int v = 19; v >= 0; v--) {
         cc(k, 1, 23, v);
-        const int now = k.knob[PAGE_SOUND][K_TIMBRE];
+        const int now = k.fader[F_AS];
         CHECK(now <= prev, "turning down raised the value (%d -> %d)", prev, now);
         if (now < prev) moved++;
         prev = now;
     }
     CHECK(moved >= 15, "only %d of 20 single steps moved the value", moved);
-    CHECK(k.knob[PAGE_SOUND][K_TIMBRE] == 0 && k.picked[PAGE_SOUND][K_TIMBRE], "meets the knob at the end of travel");
+    CHECK(k.fader[F_AS] == 0 && k.picked[FV_FADER + F_AS], "meets the knob at the end of travel");
     // turning up instead: from stored 100 with the knob at 20 the value rises
     // too, and both reach 127 together
     k.init();
     for (int v = 64; v <= 100; v++) cc(k, 1, 23, v);
     for (int v = 100; v >= 20; v--) cc(k, 1, 43, v);     // pot mode 2 (FX in freak)
-    prev = k.knob[PAGE_SOUND][K_TIMBRE];
+    prev = k.fader[F_AS];
     for (int v = 21; v <= 127; v++) {
         cc(k, 1, 23, v);
-        CHECK(k.knob[PAGE_SOUND][K_TIMBRE] >= prev, "turning up lowered the value");
-        prev = k.knob[PAGE_SOUND][K_TIMBRE];
+        CHECK(k.fader[F_AS] >= prev, "turning up lowered the value");
+        prev = k.fader[F_AS];
     }
-    CHECK(prev == 127 && k.picked[PAGE_SOUND][K_TIMBRE], "meets at 127 (%d)", prev);
+    CHECK(prev == 127 && k.picked[FV_FADER + F_AS], "meets at 127 (%d)", prev);
     // once caught up the knob follows exactly
     cc(k, 1, 23, 60);
-    CHECK(k.knob[PAGE_SOUND][K_TIMBRE] == 60, "picked knob follows exactly");
+    CHECK(k.fader[F_AS] == 60, "picked knob follows exactly");
 }
 
 // Pages come from the pot mode (the CC bank): mode 1 (CC 21-28) SOUND,
@@ -323,14 +323,14 @@ static void test_presets() {
 
     Launchkey k;
     k.init();
-    for (int v = 100; v >= 0; v--) cc(k, 1, 71, v);   // amp attack fader physically at 0
+    for (int v = 100; v >= 0; v--) cc(k, 1, 21, v);   // amp attack (SOUND knob 1) physically at 0
     cc(k, 1, 79, 50);                                 // volume at 50
     press(k, 9);                                      // button 9: preset 1
     CHECK(k.preset == 1 && k.shape == kPresets[1].shape && k.delay_on, "preset 1 applied (shape %d)", k.shape);
     CHECK(k.fader[F_MASTER] == 50, "presets keep the volume");
-    CHECK(k.fader[F_AA] == kPresets[1].fader[F_AA] && !k.fpicked[F_AA], "attack set by the preset, fader not caught up");
-    cc(k, 1, 71, 1);  // one step up from 0: scaled, no jump to 1
-    CHECK(k.fader[F_AA] > kPresets[1].fader[F_AA] && k.fader[F_AA] < 127, "fader scaled pickup (%d)", k.fader[F_AA]);
+    CHECK(k.fader[F_AA] == kPresets[1].fader[F_AA] && !k.picked[FV_FADER + F_AA], "attack set by the preset, knob not caught up");
+    cc(k, 1, 21, 1);  // one step up from 0: scaled, no jump to 1
+    CHECK(k.fader[F_AA] > kPresets[1].fader[F_AA] && k.fader[F_AA] < 127, "knob scaled pickup (%d)", k.fader[F_AA]);
     for (int i = 2; i <= kNumPresets; i++) press(k, 9);
     CHECK(k.preset == 0, "button 9 wraps after %d presets (now %d)", kNumPresets, k.preset);
     press(k, 9);
@@ -678,7 +678,7 @@ static void test_saved_presets() {
     builtin.take(bus());
     pstest::ready();
     k.init();
-    cc(k, 1, 27, 5); k.tick();  // SOUND knob 7 (cutoff) jumps at power-on
+    cc(k, 1, 73, 5); k.tick();  // fader 3 (cutoff) jumps at power-on
     lock(k, 127); top_pad(k, 4); lock(k, 0); k.tick();
     CHECK(ps_saved(4), "slot 5 not saved");
     top_pad(k, 0); k.tick();
@@ -687,7 +687,7 @@ static void test_saved_presets() {
     CHECK(!ps_saved(4) && builtin.same(bus()) && same_panel(k, ref) && k.preset == 4, "Select + pad: not the built-in");
 
     // power-on and Undo recall a saved preset 1
-    cc(k, 1, 27, 9); k.tick();
+    cc(k, 1, 73, 9); k.tick();
     lock(k, 127); top_pad(k, 0); lock(k, 0); k.tick();
     panel(k);
     want.take(bus());
@@ -705,7 +705,7 @@ static void test_saved_presets() {
     // two preset actions within one control tick: the second acts
     pstest::ready();
     k.init();
-    cc(k, 1, 27, 20); k.tick();
+    cc(k, 1, 73, 20); k.tick();
     lock(k, 127); top_pad(k, 3); lock(k, 0); k.tick();
     top_pad(k, 3); top_pad(k, 5); k.tick();  // saved 4, then built-in 6
     ref.init();
@@ -723,6 +723,111 @@ static void test_saved_presets() {
     pstest::absent();
 }
 
+// The panel (2026-12-18, the common ground): every value on exactly one
+// control; each CC moves the value written out here (independently of
+// kFPanelKnob / kFPanelFader); power-on jumps; pickup follows the value
+// after a preset and after dice; LFO RATE (fader 1) sets the LFO's rate.
+static void test_panel() {
+    int seen[NUM_FV] = {0};
+    for (int g = 0; g < NUM_PAGES; g++)
+        for (int k = 0; k < 8; k++) seen[kFPanelKnob[g][k]]++;
+    for (int f = 0; f < NUM_FADERS; f++) seen[kFPanelFader[f]]++;
+    int bad = 0;
+    for (int id = 0; id < NUM_FV; id++) bad += seen[id] != 1;
+    CHECK(bad == 0, "panel: %d values not on exactly one control", bad);
+
+    // CC -> the storage it must move
+    struct Want { int cc; uint8_t *(*at)(Launchkey &); const char *name; };
+    static const Want want[] = {
+        {71, [](Launchkey &k) { return &k.knob[PAGE_SOUND][K_LFORATE]; }, "fader 1 LFO RATE"},
+        {72, [](Launchkey &k) { return &k.knob[PAGE_SOUND][K_LFOAMT]; }, "fader 2 LFO AMOUNT"},
+        {73, [](Launchkey &k) { return &k.knob[PAGE_SOUND][K_CUTOFF]; }, "fader 3 CUTOFF"},
+        {74, [](Launchkey &k) { return &k.knob[PAGE_SOUND][K_RESO]; }, "fader 4 RESONANCE"},
+        {75, [](Launchkey &k) { return &k.knob[PAGE_SOUND][K_TIMBRE]; }, "fader 5 TIMBRE"},
+        {76, [](Launchkey &k) { return &k.knob[PAGE_SOUND][K_COLOR]; }, "fader 6 COLOR"},
+        {77, [](Launchkey &k) { return &k.knob[PAGE_SOUND][K_SPICE]; }, "fader 7 SPICE"},
+        {78, [](Launchkey &k) { return &k.knob[PAGE_SOUND][K_ENVAMT]; }, "fader 8 ENV AMT"},
+        {79, [](Launchkey &k) { return &k.fader[F_MASTER]; }, "fader 9 volume"},
+        {21, [](Launchkey &k) { return &k.fader[F_AA]; }, "knob 1 amp A"},
+        {22, [](Launchkey &k) { return &k.fader[F_AD]; }, "knob 2 amp D"},
+        {23, [](Launchkey &k) { return &k.fader[F_AS]; }, "knob 3 amp S"},
+        {24, [](Launchkey &k) { return &k.fader[F_AR]; }, "knob 4 amp R"},
+        {25, [](Launchkey &k) { return &k.fader[F_MA]; }, "knob 5 mod A"},
+        {26, [](Launchkey &k) { return &k.fader[F_MD]; }, "knob 6 mod D"},
+        {27, [](Launchkey &k) { return &k.fader[F_MS]; }, "knob 7 mod S"},
+        {28, [](Launchkey &k) { return &k.fader[F_MR]; }, "knob 8 mod R"},
+    };
+    for (const Want &w : want) {
+        Launchkey k;
+        k.init();
+        Launchkey ref = k;
+        // power-on: the SOUND knobs and the faders jump, so the first message lands
+        cc(k, 1, w.cc, 37);
+        uint8_t *p = w.at(k);
+        CHECK(*p == 37, "%s: CC %d did not set its value (%d)", w.name, w.cc, *p);
+        *w.at(ref) = 37;
+        bool same = true;
+        for (int g = 0; g < NUM_PAGES; g++)
+            for (int i = 0; i < 8; i++) same = same && k.knob[g][i] == ref.knob[g][i];
+        for (int f = 0; f < NUM_FADERS; f++) same = same && k.fader[f] == ref.fader[f];
+        CHECK(same, "%s: CC %d moved another value", w.name, w.cc);
+    }
+    for (int i = 0; i < 8; i++) {  // FX knobs, pot modes 2 and 3: their own values, picked up
+        Launchkey k;
+        k.init();
+        cc(k, 1, 51 + i, 127); cc(k, 1, 51 + i, 0);
+        CHECK(k.knob[PAGE_FX][i] == 0, "pot mode 3 knob %d: not FX value %d", i + 1, i);
+        k.init();
+        cc(k, 1, 41 + i, 127); cc(k, 1, 41 + i, 0);
+        CHECK(k.knob[PAGE_FX][i] == 0, "pot mode 2 knob %d: not FX value %d", i + 1, i);
+    }
+
+    // LFO RATE is fader 1: it sets the rate; SOUND knob 1 (amp attack) does not
+    {
+        Launchkey k;
+        k.init();
+        const float hz0 = k.lfo_hz;
+        cc(k, 1, 21, 127);
+        CHECK(k.lfo_hz == hz0, "knob 1 changed the LFO rate");
+        cc(k, 1, 71, 127);
+        CHECK(std::fabs(k.lfo_hz - 20.0f) < 0.05f, "fader 1 did not set the LFO rate (%g)", k.lfo_hz);
+    }
+
+    // pickup per value after a preset: fader 3 at 0 picks up the preset's
+    // cutoff, scaled, while knob 6 (mod decay) at 127 picks up its own value
+    {
+        Launchkey k;
+        k.init();
+        cc(k, 1, 73, 0); cc(k, 1, 26, 127);
+        k.apply_preset(1);
+        const int c1 = kPresets[1].knob[PAGE_SOUND][K_CUTOFF], s1 = kPresets[1].fader[F_MD];
+        CHECK(k.knob[PAGE_SOUND][K_CUTOFF] == c1 && !k.picked[FV_SOUND + K_CUTOFF] && k.anchor_phys[FV_SOUND + K_CUTOFF] == 0,
+              "preset: cutoff not re-anchored on fader 3");
+        CHECK(s1 > 0 && !k.picked[FV_FADER + F_MD] && k.anchor_phys[FV_FADER + F_MD] == 127, "preset: mod decay not re-anchored on knob 6");
+        cc(k, 1, 73, 1);
+        CHECK(k.knob[PAGE_SOUND][K_CUTOFF] > c1, "fader 3 one step up: cutoff %d, not scaled up from %d", k.knob[PAGE_SOUND][K_CUTOFF], c1);
+        cc(k, 1, 26, 126);
+        CHECK(k.fader[F_MD] < s1 && k.knob[PAGE_SOUND][K_CUTOFF] > c1, "knob 6 one step down: mod decay %d (from %d)", k.fader[F_MD], s1);
+        // the other page's knobs: the FX values re-anchor when their page comes up
+        cc(k, 1, 55, 30);
+        CHECK(k.page == PAGE_FX && k.anchor_phys[FV_FX + K_RAMOUNT] == 30 && !k.picked[FV_FX + K_RAMOUNT], "FX page: reverb anchored at 30");
+    }
+
+    // dice on the FX page: its values are on the faders, which re-anchor
+    {
+        Launchkey k;
+        k.init();
+        cc(k, 1, 73, 0);       // cutoff fader at 0, value 0
+        cc(k, 1, 51, 64);      // FX page
+        for (int t = 0; t < 77; t++) k.tick();
+        cc(k, 16, 74, 127);    // dice: cutoff 50..120
+        const int c = k.knob[PAGE_SOUND][K_CUTOFF];
+        CHECK(!k.picked[FV_SOUND + K_CUTOFF] && k.anchor_phys[FV_SOUND + K_CUTOFF] == 0, "dice: cutoff not re-anchored on fader 3");
+        cc(k, 1, 73, 1);
+        CHECK(k.knob[PAGE_SOUND][K_CUTOFF] > c, "after dice fader 3 one step up jumped to %d (was %d)", k.knob[PAGE_SOUND][K_CUTOFF], c);
+    }
+}
+
 int main() {
     test_fast_math();
     test_env();
@@ -736,6 +841,7 @@ int main() {
     test_scaled_pickup_map();
     test_events();
     test_pages();
+    test_panel();
     test_presets();
     test_dice();
     test_pads();

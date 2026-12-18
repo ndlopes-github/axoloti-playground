@@ -4,7 +4,7 @@
 % lib/freak_dsp.h; the shape order from third_party/braids/README.md.
 \documentclass{article}
 \newcommand{\sheetname}{freak}
-\newcommand{\sheetdate}{v2 \textperiodcentered{} 2026-12-04}
+\newcommand{\sheetdate}{v3 \textperiodcentered{} 2026-12-18}
 \newcommand{\sheetpages}{4}
 \input{sheet_layout}% A4 landscape, or the iPad page: make cheatsheet
 \usepackage[T1]{fontenc}
@@ -85,14 +85,14 @@
 
   \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,76) {KNOBS: two pages \quad
      \textbf{\textcolor{snd}{SOUND}} (Shift + top pad 5) above each knob \quad \FX{FX} (Shift + top pad 6 or 7) below};
-  \knob{42}{\LFO{LFO RATE}}{\FX{GLIDE}}
-  \knob{55.2}{\LFO{LFO AMT}}{\FX{DLY TIME}}
-  \knob{68.4}{TIMBRE}{\FX{DLY FDBK}}
-  \knob{81.6}{COLOR}{\FX{DLY MIX}}
-  \knob{94.8}{SPICE}{\FX{REV AMT}}
-  \knob{108}{\MOD{ENV AMT}}{\FX{REV TIME}}
-  \knob{121.2}{\FLT{CUTOFF}}{\FX{REV DIFF}}
-  \knob{134.4}{\FLT{RESO}}{\FX{REV LP}}
+  \knob{42}{\AMP{AMP A}}{\FX{GLIDE}}
+  \knob{55.2}{\AMP{AMP D}}{\FX{DLY TIME}}
+  \knob{68.4}{\AMP{AMP S}}{\FX{DLY FDBK}}
+  \knob{81.6}{\AMP{AMP R}}{\FX{DLY MIX}}
+  \knob{94.8}{\MOD{MOD A}}{\FX{REV AMT}}
+  \knob{108}{\MOD{MOD D}}{\FX{REV TIME}}
+  \knob{121.2}{\MOD{MOD S}}{\FX{REV DIFF}}
+  \knob{134.4}{\MOD{MOD R}}{\FX{REV LP}}
   \btn{148}{65.5}{\textbf{BUILT-IN}\\[-0.4mm]\cc{Device Select}}{padc}{12}
   \btn{148}{58.5}{\textbf{SAVE}\\[-0.4mm]\cc{Device Lock}}{padc}{12}
 
@@ -107,10 +107,9 @@
   \node[font=\fontsize{4.8}{5.4}\selectfont, align=center, text=freec] at (147.6,40.2) {--};
   \node[font=\fontsize{4.8}{5.4}\selectfont, align=center, text=freec] at (147.6,27) {--};
 
-  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,76) {FADERS \quad
-     \AMP{\textbf{amp envelope}} \quad \MOD{\textbf{mod envelope}}};
-  \fader{164}{A}{ampc} \fader{172}{D}{ampc} \fader{180}{S}{ampc} \fader{188}{R}{ampc}
-  \fader{198}{A}{modc} \fader{206}{D}{modc} \fader{214}{S}{modc} \fader{222}{R}{modc}
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,76) {FADERS: the sound, played};
+  \fader{164}{LFO\\RATE}{lfoc} \fader{172}{LFO\\AMT}{lfoc} \fader{180}{CUTOFF}{fltc} \fader{188}{RESO}{fltc}
+  \fader{198}{TIMBRE}{snd} \fader{206}{COLOR}{snd} \fader{214}{SPICE}{snd} \fader{222}{ENV\\AMT}{modc}
   \fader{233}{VOL}{black}
   \btn{164}{17}{\FLT{FILTER}\\{\fontsize{4.2}{5}\selectfont LP/BP/HP}}{fltc}{7.4}
   \btn{172}{17}{\LFO{LFO}\\TARGET}{lfoc}{7.4}
@@ -140,7 +139,7 @@
 \item Play the keys: preset 0 sounds at power-on. Three voices. The sustain pedal holds them.
 \item Tap a top pad for presets 0--7 (page 3), or press \textbf{NEXT PRESET} (fader button 9).
 \item Press Track \(\blacktriangleleft\) or \(\blacktriangleright\) for another of the 34 shapes (page 3);
-      TIMBRE and COLOR (knobs 3, 4) change it.
+      TIMBRE and COLOR (faders 5, 6) change it.
 \item Hold a bottom pad while you play: an effect for as long as it is held.
 \item \textbf{DICE} (Capture) rolls a random sound; \textbf{RESET} (Undo) brings back preset 0.
 \end{enumerate}
@@ -157,9 +156,10 @@ Left of the pads & hold both and tap a top pad: another patch (page 4). \\
 \begin{blk}{86mm}
 \sect[black!60]{Faders, buttons, transport}
 \begin{ctl}
-Faders 1--4 & the \AMP{amp envelope}: attack, decay, sustain, release. \\
-Faders 5--8 & the \MOD{mod envelope}: to the cutoff (ENV AMT), to the timbre (button 4). \\
+Faders 1--4 & \LFO{LFO RATE}, \LFO{LFO AMT}, \FLT{CUTOFF}, \FLT{RESO}. \\
+Faders 5--8 & TIMBRE, COLOR, SPICE, \MOD{ENV AMT} (page 2). \\
 Fader 9 & volume. \\
+Knobs 1--8 & SOUND page: the \AMP{amp} and \MOD{mod envelopes}, A~D~S~R. \\
 Buttons 1--3 & step: filter LP \(\to\) BP \(\to\) HP; LFO target; LFO wave. \\
 Buttons 4--8 & on/off: mod \(\to\) timbre, glide, key track, velocity \(\to\) cutoff, delay. \\
 Button 9 & the next preset. \\
@@ -170,25 +170,26 @@ Transport & \textbf{DICE}, \LFO{TAP LFO}, \textbf{RESET}, \MOD{CYCLE}: page 2. \
 
 %=========================================================================== 2
 \pg
-\head{the knob pages, envelopes, filter, LFO}{2}
+\head{faders, knob pages, envelopes, filter, LFO}{2}
 \body
-The page is the Launchkey's pot mode: Shift + top pad 5 = SOUND, 6 or 7 = FX. After a page change, a preset, DICE or
-RESET, a knob that is not at its value still works: the value moves the way you turn, in proportion, and meets the knob
-at an end of travel at the latest. No jumps, no dead knobs. At power-on the SOUND knobs and the faders take their
-position at the first move.
+The faders play the sound; the knob page is the Launchkey's pot mode: Shift + top pad 5 = SOUND (the envelopes), 6 or 7
+= FX. After a page change, a preset, DICE or RESET, a knob or fader that is not at its value still works: the value moves
+the way you move it, in proportion, and meets it at an end of travel at the latest. No jumps, no dead controls. At
+power-on the SOUND knobs and the faders take their position at the first move.
 
 \begin{blk}{134mm}
-\sect[snd]{SOUND \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5}}
+\sect[snd]{FADERS 1--8 \quad\textmd{\fontsize{8}{9}\selectfont in this order; the SOUND knobs: Shift + top pad 5}}
 \begin{ctl}
 \LFO{LFO RATE} & 0.05 -- 20 Hz. TAP LFO sets it too: the last one used counts. \\
 \LFO{LFO AMT} & the LFO's depth, 0 -- 1. The mod wheel adds to it. \\
+\FLT{CUTOFF} & 20 Hz -- 20 kHz (at middle C, following the keys). \\
+\FLT{RESO} & Q 0.5 -- 20, exponential. \\
 TIMBRE & the shape's first parameter (page 3). \\
 COLOR & the shape's second parameter. \\
 SPICE & per-note randomness: each new note gets its own pitch (up to \(\pm\)0.5 st), timbre and color
   (\(\pm\)0.3) and cutoff (\(\pm\)1.5 oct). 0: every note alike. \\
 \MOD{ENV AMT} & mod envelope \(\to\) cutoff, \(-5\) to +5 octaves; 0 at the centre. \\
-\FLT{CUTOFF} & 20 Hz -- 20 kHz (at middle C, following the keys). \\
-\FLT{RESO} & Q 0.5 -- 20, exponential. \\
+SOUND knobs & 1--4 the \AMP{amp envelope}, 5--8 the \MOD{mod envelope}: A, D, S, R (below). \\
 \(\blacktriangleleft\) SHAPE \(\blacktriangleright\) & Track buttons: the oscillator's shape, 0 -- 33, one step per press,
   wrapping (page 3). \\
 \end{ctl}
@@ -207,7 +208,7 @@ SPICE & per-note randomness: each new note gets its own pitch (up to \(\pm\)0.5 
 
 \sect[black!60]{Transport}
 \begin{ctl}
-DICE \textmd{(Capture)} & a random shape, SOUND page, filter mode, LFO target and wave, and mod \(\to\) timbre,
+DICE \textmd{(Capture)} & a random shape, faders 1--8, filter mode, LFO target and wave, and mod \(\to\) timbre,
   velocity \(\to\) cutoff and CYCLE. The envelopes, the FX page, glide, key track, delay and volume stay. \\
 \LFO{TAP LFO} \textmd{(Click)} & two taps 0.1 -- 4 s apart set the LFO's period. \\
 RESET \textmd{(Undo)} & preset 0, the power-on sound; page and volume stay. \\
@@ -218,7 +219,7 @@ RESET \textmd{(Undo)} & preset 0, the power-on sound; page and volume stay. \\
 \begin{blk}{134mm}
 \sect[ampc]{Envelopes, filter, LFO}
 \begin{ctl}
-\AMP{Envelopes} & faders 1--4 amp, 5--8 mod. A, D, R: 1 ms -- 10 s, a decade per quarter of travel. S: level 0 -- 1.
+\AMP{Envelopes} & SOUND knobs 1--4 amp, 5--8 mod. A, D, R: 1 ms -- 10 s, a decade per quarter of travel. S: level 0 -- 1.
   Exponential segments; the attack aims at 1.2, so it rises fast at first. \\
 \MOD{Mod envelope} & \(\to\) cutoff by ENV AMT; \(\to\) timbre, up to +0.5, with MOD \(\to\) TIMBRE (button 4). \\
 \FLT{Filter} & state-variable, 12 dB/oct: LP, BP, HP (button 1). The band-pass has unit gain at its peak. \\
@@ -254,7 +255,7 @@ knobs are linear, 0 -- 1.
 \ipadnewpage % the shape tables need a full column
 \head{the 34 shapes and the presets}{3}
 \body
-\sect[fltc]{The 34 shapes \quad\textmd{\fontsize{8}{9}\selectfont Track \(\blacktriangleleft\) \(\blacktriangleright\); what TIMBRE (knob 3) and COLOR (knob 4) do}}
+\sect[fltc]{The 34 shapes \quad\textmd{\fontsize{8}{9}\selectfont Track \(\blacktriangleleft\) \(\blacktriangleright\); what TIMBRE (fader 5) and COLOR (fader 6) do}}
 \newcommand{\sh}[4]{#1 & #2 & #3 & #4 \\}
 {\fontsize{8.5}{10.2}\selectfont\renewcommand{\arraystretch}{1.08}\setlength{\tabcolsep}{3pt}
 \begin{blk}{134mm}
@@ -348,10 +349,10 @@ TIMBRE, COLOR & up to +0.5. \\
 \sect[lfoc]{Sound design moves}
 \begin{ctl}
 Pluck & mod envelope A 0, D 1/2 (100 ms), S 0; ENV AMT 3/4; CUTOFF 1/4. Every note snaps the filter open. \\
-Second LFO & CYCLE turns the mod envelope into a looping AD; faders 5, 6 set its rate. \\
+Second LFO & CYCLE turns the mod envelope into a looping AD; SOUND knobs 5, 6 set its rate. \\
 Stepped motion & LFO WAVE to S\&H, TARGET to timbre or color, then tap the tempo with Click. \\
 Bigger from one key & shape 27 plays a chord per voice (COLOR picks it); the Launchkey's Fixed Chord does it for any shape. \\
-Explore & DICE until something sticks, shape it with the knobs, RESET if lost. The Launchkey's Scale mode keeps
+Explore & DICE until something sticks, shape it with the faders, RESET if lost. The Launchkey's Scale mode keeps
   random sounds in key. \\
 \end{ctl}
 \end{blk}\nextblk

@@ -13,9 +13,9 @@
 // while they play, every one a message the Launchkey sends (lib/dexed_ctl.h),
 // dry, 57 s. Scenes: 0:00 WURLIZER 1 (E-PIANOS, group 2) comping with a bass
 // and a line; 0:11 'Rhodes!!! (E-PIANOS 2) with BRIGHT up and down; 0:22
-// PROPHET 5 (POLY BRASS) stabs, then the carriers' ATTACK and RELEASE faders
+// PROPHET 5 (POLY BRASS) stabs, then the carriers' ATTACK and RELEASE knobs
 // up for swells; 0:34 a bass line on SYN.BASS 1 (FM BASSES), then the
-// modulators' DECAY fader and BRIGHT up; 0:45 Prophet 8 (POLY BRASS) chords
+// modulators' DECAY knob and BRIGHT up; 0:45 Prophet 8 (POLY BRASS) chords
 // under the output filter (RESONANCE up on the sounding chord, CUTOFF down
 // and up again). Printed: the voices and knob moves as they happen; per
 // scene peak, rms, samples past +-1 (clamped in the WAV), non-finite
@@ -218,7 +218,7 @@ static int tour(const char *path) {
         for (const M &m : mel) T.note(s + m.beat * q, m.dur * q, m.n, 88);
     }
 
-    // 2. 'Rhodes!!!: cartridge 2 (bottom pad 6), a vamp under BRIGHT (SOUND knob 3, CC 23)
+    // 2. 'Rhodes!!!: cartridge 2 (bottom pad 6), a vamp under BRIGHT (fader 5, CC 75)
     t0 = 10.8;
     T.scene(t0, "'Rhodes!!! (E-PIANOS 2): BRIGHT up, then down");
     T.pad(t0 - 0.2, 0.08, 45, 100);
@@ -235,12 +235,12 @@ static int tour(const char *path) {
             T.note(b + 3.0 * q, 0.9 * q, n, 78);
         }
     }
-    T.sweep(t0 + 0.5, t0 + 4.5, 0xB0, 23, 127);
-    T.sweep(t0 + 5.3, t0 + 8.8, 0xB0, 23, 20);
-    T.sweep(t0 + 9.2, t0 + 9.9, 0xB0, 23, 64);
+    T.sweep(t0 + 0.5, t0 + 4.5, 0xB0, 75, 127);
+    T.sweep(t0 + 5.3, t0 + 8.8, 0xB0, 75, 20);
+    T.sweep(t0 + 9.2, t0 + 9.9, 0xB0, 75, 64);
 
     // 3. POLY BRASS: cartridge 3 (bottom pad 7), pad 3 = PROPHET 5. Stabs, then
-    // the carriers' ATTACK (fader 1, CC 71) and RELEASE (fader 4, CC 74) up: swells
+    // the carriers' ATTACK (SOUND knob 1, CC 21) and RELEASE (knob 4, CC 24) up: swells
     t0 = 21.6;
     T.scene(t0, "PROPHET 5 (POLY BRASS): stabs, then ATTACK, RELEASE up");
     T.pad(t0 - 0.3, 0.08, 46, 100);
@@ -253,16 +253,16 @@ static int tour(const char *path) {
         for (int h = 0; h < 4; h++) T.chord(b + hit[h] * q, len[h] * q, {cv[0], cv[1], cv[2]}, 96);
         T.note(b, 2.0 * q, bar == 0 ? 41 : 39, 90);
     }
-    T.sweep(t0 + 5.1, t0 + 6.3, 0xB0, 71, 118);
-    T.sweep(t0 + 5.1, t0 + 6.3, 0xB0, 74, 80);
+    T.sweep(t0 + 5.1, t0 + 6.3, 0xB0, 21, 118);
+    T.sweep(t0 + 5.1, t0 + 6.3, 0xB0, 24, 80);
     T.chord(t0 + 6.4, 2.2, {49, 56, 60, 65}, 96);  // D flat (add 9 on top): its tail rings 3.4 s
     T.chord(t0 + 8.6, 2.2, {51, 58, 63, 67}, 96);  // E flat: 8 notes on 6 voices, two loud ones fade out (2 ms) first
     // RELEASE down while this chord is held (msfa re-voices held notes only; a
     // released one keeps its rate): a shorter tail
-    T.sweep(t0 + 9.4, t0 + 9.8, 0xB0, 74, 50);
+    T.sweep(t0 + 9.4, t0 + 9.8, 0xB0, 24, 50);
 
     // 4. FM BASSES: cartridge 4 (bottom pad 8), group 4 of it (GROUP + 3 times), pad 3 = SYN.BASS 1.
-    // A bass line, then the modulators' DECAY (fader 6, CC 76) up and BRIGHT (knob 3, CC 23) up.
+    // A bass line, then the modulators' DECAY (SOUND knob 6, CC 26) up and BRIGHT (fader 5, CC 75) up.
     // The voice transposes two octaves down: the keys play E4 for E2. (FEEDBACK
     // acts from the next note since 2026-12-05; this scene leaves it.)
     t0 = 34.4;
@@ -282,11 +282,11 @@ static int tour(const char *path) {
             for (int i = 0; i < np; i++) T.note(b + p[i].step * s16, (p[i].len - 0.2) * s16, p[i].n + 24, i == 0 ? 112 : 96);
         }
     }
-    T.sweep(t0 + 5.0, t0 + 6.5, 0xB0, 76, 108);
-    T.sweep(t0 + 7.4, t0 + 8.6, 0xB0, 23, 100);
+    T.sweep(t0 + 5.0, t0 + 6.5, 0xB0, 26, 108);
+    T.sweep(t0 + 7.4, t0 + 8.6, 0xB0, 75, 100);
 
     // 5. POLY BRASS again (bottom pad 7, pad 2 = Prophet 8): chords under the output
-    // filter, RESONANCE (knob 8, CC 28) up, CUTOFF (knob 7, CC 27) down and up
+    // filter, RESONANCE (fader 4, CC 74) up, CUTOFF (fader 3, CC 73) down and up
     t0 = 45.0;
     T.scene(t0, "Prophet 8 (POLY BRASS): RESONANCE up, CUTOFF down, up");
     T.pad(t0 - 0.3, 0.08, 46, 100);
@@ -298,29 +298,30 @@ static int tour(const char *path) {
             T.chord(b, 2.3, {ch[k][0], ch[k][1], ch[k][2], ch[k][3], ch[k][4]}, 92);
         }
     }
-    T.sweep(t0 + 0.4, t0 + 1.6, 0xB0, 28, 76);  // RESONANCE off 0 brings the filter in (crossfaded, 5 ms)
-    T.sweep(t0 + 0.8, t0 + 4.8, 0xB0, 27, 46);
-    T.sweep(t0 + 5.2, t0 + 9.0, 0xB0, 27, 118);
+    T.sweep(t0 + 0.4, t0 + 1.6, 0xB0, 74, 76);  // RESONANCE off 0 brings the filter in (crossfaded, 5 ms)
+    T.sweep(t0 + 0.8, t0 + 4.8, 0xB0, 73, 46);
+    T.sweep(t0 + 5.2, t0 + 9.0, 0xB0, 73, 118);
     const double end = t0 + 12.0;
     T.sort();
 
     auto send = [&](uint8_t s, uint8_t d1, uint8_t d2) { c.midi(s, d1, d2); };
-    // the control as DexedCtl holds it; a knob of the other page re-anchors when its first CC switches the page
+    // the control as DexedCtl holds it (pickup per value: kDxPanelKnob,
+    // kDxPanelFader); a knob of the other page re-anchors when its first CC switches the page
     auto state = [&](uint8_t s, uint8_t num) -> TourState {
         TourState t = {0, 0, true, -1, 0};
         if (s != 0xB0) return t;
         const int pc = pot_cc(num);
         if (pc >= 0) {
-            const int k = pc & 7, g = (pc >> 3) == POT_SOUND ? DXPAGE_SOUND : DXPAGE_FX;
-            t.value = c.knob_ref(g, k);
+            const int k = pc & 7, g = (pc >> 3) == POT_SOUND ? DXPAGE_SOUND : DXPAGE_FX, id = kDxPanelKnob[g][k];
+            t.value = c.val(id);
             t.phys = c.phys_known[k] ? c.phys[k] : t.value;
             if (g != c.page) { t.follows = !c.phys_known[k] || std::abs(c.phys[k] - t.value) <= 2; t.anchor = c.phys_known[k] ? c.phys[k] : -1; t.aval = t.value; }
-            else { t.follows = c.picked[g][k]; t.anchor = c.anchor_phys[g][k]; t.aval = c.anchor_val[g][k]; }
+            else { t.follows = c.picked[id]; t.anchor = c.anchor_phys[id]; t.aval = c.anchor_val[id]; }
         } else if (num >= 71 && num <= 79) {
-            const int f = num - 71;
-            t.value = f == F_MASTER ? c.master : c.ed.fader[f];
+            const int f = num - 71, id = kDxPanelFader[f];
+            t.value = c.val(id);
             t.phys = c.fphys_known[f] ? c.fphys[f] : t.value;
-            t.follows = c.fpicked[f]; t.anchor = c.fanchor_phys[f]; t.aval = c.fanchor_val[f];
+            t.follows = c.picked[id]; t.anchor = c.anchor_phys[id]; t.aval = c.anchor_val[id];
         }
         return t;
     };

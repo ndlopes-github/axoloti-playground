@@ -642,9 +642,9 @@ static void test_ctl() {
     const uint32_t g0 = b.spec_gen;
     c.init();
     CHECK(b.spec_gen == g0 + 1 && pad_spec_equal(b.spec, spec_of(kPdPresets[0])), "init did not request the first build");
-    // pot modes are the pages
-    cc1(c, 21 + PDK_CUTOFF, 30);  // SOUND jumps at power-on
-    CHECK(c.knob[PDPAGE_SOUND][PDK_CUTOFF] == 30 && c.page == PDPAGE_SOUND, "SOUND knob 7");
+    // the faders and the SOUND knobs jump at power-on; the pot modes are the pages
+    cc1(c, 71 + 2, 30);  // fader 3: CUTOFF
+    CHECK(c.knob[PDPAGE_SOUND][PDK_CUTOFF] == 30 && c.page == PDPAGE_SOUND, "fader 3 CUTOFF");
     cc1(c, 41 + PDB_BW, kPdPresets[0].knob[PDPAGE_BUILD][PDB_BW]);  // at its value: caught up
     CHECK(c.page == PDPAGE_BUILD, "pot mode 2 is BUILD");
     cc1(c, 51 + PDX_DTIME, kPdPresets[0].knob[PDPAGE_FX][PDX_DTIME]);
@@ -669,9 +669,12 @@ static void test_ctl() {
     CHECK(c.seed == seed + 1, "button 2 did not make a new take");
     for (uint32_t i = 0; i < kPdDebounce + 2; i++) c.tick();
     CHECK(b.spec_gen == g1 + 2 && b.spec.seed == seed + 1 && b.spec.profile == c.profile, "profile + take: one request");
-    // faders, buttons
-    cc1(c, 71, 0); cc1(c, 71 + 3, 127);
-    CHECK(b.P.amp_a == env_time(0) && b.P.amp_r == env_time(127), "faders 1, 4");
+    // the amp envelope on SOUND knobs 1 and 4, faders, buttons
+    cc1(c, 21, 0);  // knob 1 where BANDWIDTH left it (100): down to 0 meets the value
+    cc1(c, 24, c.fader[PDF_AR]); cc1(c, 24, 127);  // knob 4 not seen yet: met at its value, then up
+    CHECK(c.page == PDPAGE_SOUND && b.P.amp_a == env_time(0) && b.P.amp_r == env_time(127), "SOUND knobs 1, 4: amp A, R");
+    cc1(c, 71, 127); cc1(c, 71 + 3, 0);
+    CHECK(c.lfo_hz == pd_lfo_hz(127) && b.P.q == pd_q(0), "faders 1, 4: LFO RATE, RESONANCE");
     cc1(c, 79, 127);
     CHECK(bus().master == 1.0f, "fader 9 volume");
     const bool gl = c.glide, kt = c.keytrack, ve = c.velocity, de = c.delay_on;
@@ -733,6 +736,92 @@ static void test_ctl() {
                         bus().delay_fb <= 0.95f && bus().rev_amount <= 1.0f;
         CHECK(ok, "preset %d publishes out-of-range values", p + 1);
     }
+}
+
+// The panel (2026-12-18): every value has exactly one control; each CC lands
+// on the value the sheet says (an explicit table here, not kPdPanel*); the
+// pickup follows the value, not the control.
+static void test_panel() {
+    static PadsCtl c;
+    int seen[NUM_PV] = {0};
+    for (int g = 0; g < NUM_PDPAGES; g++)
+        for (int k = 0; k < 8; k++) seen[kPdPanelKnob[g][k]]++;
+    for (int f = 0; f < 9; f++) seen[kPdPanelFader[f]]++;
+    int bad = 0;
+    for (int id = 0; id < NUM_PV; id++) bad += seen[id] != 1;
+    CHECK(bad == 0, "panel: %d value(s) without exactly one control", bad);
+    struct Where { uint8_t cc; uint8_t *v; const char *name; };
+    uint8_t *const S = c.knob[PDPAGE_SOUND];
+    std::vector<Where> w = {
+        {71, &S[PDK_LFORATE], "fader 1 LFO RATE"}, {72, &S[PDK_LFOCUT], "fader 2 LFO>CUTOFF"},
+        {73, &S[PDK_CUTOFF], "fader 3 CUTOFF"}, {74, &S[PDK_RESO], "fader 4 RESONANCE"},
+        {75, &S[PDK_VIB], "fader 5 VIBRATO"}, {76, &S[PDK_WIDTH], "fader 6 WIDTH"},
+        {77, &S[PDK_ENV], "fader 7 ENV>CUTOFF"}, {78, &S[PDK_LOWCUT], "fader 8 LOW CUT"},
+        {79, &c.fader[PDF_VOL], "fader 9 volume"},
+        {21, &c.fader[PDF_AA], "knob 1 amp A"}, {22, &c.fader[PDF_AD], "knob 2 amp D"},
+        {23, &c.fader[PDF_AS], "knob 3 amp S"}, {24, &c.fader[PDF_AR], "knob 4 amp R"},
+        {25, &c.fader[PDF_FA], "knob 5 filter A"}, {26, &c.fader[PDF_FD], "knob 6 filter D"},
+        {27, &c.fader[PDF_FS], "knob 7 filter S"}, {28, &c.fader[PDF_FR], "knob 8 filter R"},
+    };
+    for (int k = 0; k < 8; k++) {
+        w.push_back(Where{(uint8_t)(41 + k), &c.knob[PDPAGE_BUILD][k], "a BUILD knob"});
+        w.push_back(Where{(uint8_t)(51 + k), &c.knob[PDPAGE_FX][k], "an FX knob"});
+    }
+    for (const Where &x : w) {
+        c.init();
+        const bool jumps = x.cc < 41 || x.cc > 58;  // power-on: SOUND knobs and faders jump; BUILD, FX pick up
+        uint8_t before[NUM_PV];
+        for (int id = 0; id < NUM_PV; id++) before[id] = c.val(id);
+        const uint8_t to = (uint8_t)(*x.v == 30 ? 31 : 30);
+        if (!jumps) cc1(c, x.cc, *x.v);  // meet the value first
+        cc1(c, x.cc, to);
+        int others = 0;
+        for (int id = 0; id < NUM_PV; id++) others += &c.val(id) != x.v && c.val(id) != before[id];
+        CHECK(*x.v == to && others == 0, "CC %d is not %s (value %d, %d other value(s) moved)", x.cc, x.name, *x.v, others);
+    }
+    // what they set
+    c.init();
+    cc1(c, 21, 127); cc1(c, 28, 0); cc1(c, 76, 127); cc1(c, 78, 0);
+    CHECK(pbus().P.amp_a == env_time(127) && pbus().P.f_r == env_time(0) && pbus().P.width == 1.0f && pbus().hpf_hz == 0.0f,
+          "knobs 1, 8 and faders 6, 8 do not set amp A, filter R, WIDTH, LOW CUT");
+    cc1(c, 52, c.knob[PDPAGE_FX][PDX_DTIME]); cc1(c, 52, 127);
+    CHECK(c.delay_s == pd_delay_s(127), "FX knob 2 did not set the delay time");
+
+    // pickup after a preset follows the value: CUTOFF (fader 3) left at 0; a
+    // preset puts its own value back; the fader moves it from there, scaled,
+    // and catches it at the bottom (no jump to 1)
+    c.init();
+    cc1(c, 73, 0);
+    c.apply_preset(7);
+    const int cut = kPdPresets[7].knob[PDPAGE_SOUND][PDK_CUTOFF];
+    CHECK(cut > 20 && S[PDK_CUTOFF] == cut && !c.picked[PV_SOUND + PDK_CUTOFF], "a preset: CUTOFF %d (preset %d)", S[PDK_CUTOFF], cut);
+    cc1(c, 73, 1);
+    CHECK(S[PDK_CUTOFF] >= cut - 1 && S[PDK_CUTOFF] <= cut + 1, "fader 3 after a preset jumped to %d (preset %d)", S[PDK_CUTOFF], cut);
+    cc1(c, 73, 64);
+    const int mid = S[PDK_CUTOFF];
+    cc1(c, 73, 127);
+    CHECK(mid > 64 && mid < 127 && S[PDK_CUTOFF] == 127 && c.picked[PV_SOUND + PDK_CUTOFF], "fader 3's pickup: %d at 64, %d at the top", mid, S[PDK_CUTOFF]);
+    // a SOUND knob shares its physical knob with a BUILD and an FX knob: each
+    // value keeps its own pickup. Knob 1 to 0 (amp A), then BUILD's knob 1
+    // (BANDWIDTH) from there does not jump; back on SOUND, amp A follows at once
+    c.init();
+    cc1(c, 21, 0);
+    const uint8_t bw = c.knob[PDPAGE_BUILD][PDB_BW];
+    cc1(c, 41, 1);
+    CHECK(bw > 10 && c.knob[PDPAGE_BUILD][PDB_BW] >= bw - 1 && c.knob[PDPAGE_BUILD][PDB_BW] <= bw + 1 && c.fader[PDF_AA] == 0,
+          "BUILD knob 1 at 1: BANDWIDTH %d (was %d), amp A %d", c.knob[PDPAGE_BUILD][PDB_BW], bw, c.fader[PDF_AA]);
+    cc1(c, 21, 1);
+    CHECK(c.page == PDPAGE_SOUND && c.fader[PDF_AA] == 1, "back on SOUND, knob 1 at 1: amp A %d", c.fader[PDF_AA]);
+    // a preset on the BUILD page: the SOUND knobs re-anchor when their page comes up
+    c.init();
+    cc1(c, 22, 0);   // amp D to 0 (jumps)
+    const uint8_t pos = c.knob[PDPAGE_BUILD][PDB_BWSCALE];
+    cc1(c, 42, pos);  // BUILD page, knob 2 met at BW SCALE
+    c.apply_preset(4);
+    const uint8_t ad = c.fader[PDF_AD];
+    cc1(c, 22, (uint8_t)(pos - 1));  // knob 2 one step down from where BW SCALE left it: amp D moves from its value
+    CHECK(ad == kPdPresets[4].fader[PDF_AD] && ad > pos + 10 && c.page == PDPAGE_SOUND && c.fader[PDF_AD] >= ad - 3 &&
+          c.fader[PDF_AD] <= ad && !c.picked[PV_ENV + PDF_AD], "a preset on BUILD: amp D %d -> %d (knob at %d)", ad, c.fader[PDF_AD], pos - 1);
 }
 
 // Saved presets (lib/preset_store.h): the gesture over MIDI, the round trip
@@ -835,7 +924,7 @@ static void test_saved_presets() {
     pd_view(c, builtin);
     pstest::ready();
     c.init();
-    cc1(c, 21 + PDK_CUTOFF, 5);  // SOUND jumps at power-on
+    cc1(c, 71 + 2, 5);  // CUTOFF (fader 3) jumps at power-on
     pd_lock(127); pd_top_pad(4); pd_lock(0); c.tick();
     CHECK(ps_saved(4), "slot 5 not saved");
     pd_top_pad(0);
@@ -843,7 +932,7 @@ static void test_saved_presets() {
     pd_view(c, got);
     CHECK(!ps_saved(4) && builtin.same(got) && c.preset == 4, "Select + pad: not the built-in");
     // power-on and Undo recall a saved preset 1, and its first build is the saved spec
-    cc1(c, 21 + PDK_CUTOFF, 9);
+    cc1(c, 71 + 2, 9);  // fader 3, CUTOFF
     cc1(c, 12, 127);  // a new take
     cc1(c, 16, 127);  // and button 6 (key track)
     pd_lock(127); pd_top_pad(0); pd_lock(0); c.tick();
@@ -920,6 +1009,7 @@ int main() {
     test_fade_cap();
     test_voice_ref();
     test_ctl();
+    test_panel();
     test_presets_sound();
     test_saved_presets();
     if (failures) {

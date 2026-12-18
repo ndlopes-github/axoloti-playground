@@ -116,7 +116,7 @@ static int tour(const char *path) {
         S.transport(T + 6.0, 102);     // Track <: SLOW
         S.transport(T + 9.0, 103);     // Track >: FULL
         S.transport(T + 9.15, 103);    // Track >: FAST
-        S.knob_to(T + 9.3, T + 11.0, 23, 85, 127);  // ENS DEPTH
+        S.knob_to(T + 9.3, T + 11.0, 25, 85, 127);  // ENS DEPTH (SOUND knob 5)
     }
     // 3. BASS: low strings (preset 3), a left-hand line under right-hand
     // chords: the BASS section plays the keys below SPLIT; then BASS on
@@ -141,9 +141,9 @@ static int tour(const char *path) {
     S.chord(T, {60, 63, 70}, 4.6);
     S.note(T + 4.6, 41, 4.4);
     S.chord(T + 4.6, {60, 65, 68}, 4.4);
-    S.knob_to(T + 0.5, T + 4.0, 28, 25, 72);   // RES
-    S.knob_to(T + 1.0, T + 4.0, 26, 85, 105);  // ENV>CUT
-    S.fader_to(T + 3.8, T + 4.4, 1, 116, 88);  // ATTACK: 2.5 s -> 0.45 s
+    S.fader_to(T + 0.5, T + 4.0, 4, 25, 72);   // RES (fader 4)
+    S.knob_to(T + 1.0, T + 4.0, 28, 85, 105);  // ENV>CUT (SOUND knob 8)
+    S.knob_to(T + 3.8, T + 4.4, 21, 116, 88);  // ATTACK (SOUND knob 1): 2.5 s -> 0.45 s
     // 5. VELOCITY and DECAY: pizzicato (preset 5), plucked in eighths at 112
     // BPM, chords on the accents (velocity 127), single notes softer; the
     // second time round DECAY longer.
@@ -157,7 +157,7 @@ static int tour(const char *path) {
         static const int vel[12] = {127, 75, 105, 70, 127, 75, 105, 70, 127, 80, 110, 85};
         for (int r = 0; r < 2; r++)
             for (int i = 0; i < 12; i++) S.chord(T + e8 * (12 * r + i), pl[i], 0.15, vel[i]);
-        S.fader_to(T + 12 * e8, T + 14 * e8, 2, 65, 86);  // DECAY: 0.35 s -> 1.1 s
+        S.knob_to(T + 12 * e8, T + 14 * e8, 22, 65, 86);  // DECAY (SOUND knob 2): 0.35 s -> 1.1 s
     }
     // 6. VIBRATO and SWELL: octave strings (preset 8), a slow line; VIBRATO
     // deeper and LFO RATE slower, then bottom pad 1 (SWELL) held on the
@@ -171,8 +171,8 @@ static int tour(const char *path) {
         for (const N &x : line) S.note(T + x.t, x.n, x.d);
         S.note(T, 43, 7.4, 90);  // the left hand holds a fifth
         S.note(T, 50, 7.4, 90);
-        S.knob_to(T + 0.5, T + 3.0, 22, 10, 75);    // VIBRATO
-        S.knob_to(T + 1.0, T + 3.5, 21, 110, 92);   // LFO RATE
+        S.fader_to(T + 0.5, T + 3.0, 2, 10, 75);    // VIBRATO (fader 2)
+        S.fader_to(T + 1.0, T + 3.5, 1, 110, 92);   // LFO RATE (fader 1)
         S.press(T + 4.9, T + 7.2, 36, 40, 120);     // SWELL
     }
     const double end = T + 7.4 + 2.2;

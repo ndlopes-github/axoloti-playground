@@ -4,11 +4,17 @@
 // objects/pads_build.axo). This file is the single source of truth for
 // docs/pads_cheatsheet.tex.
 //
-// The common ground of every patch (lib/launchkey_ctl.h; Nuno, 2026-12-01):
-// Knobs, SOUND page (pot mode 1): LFO RATE, LFO > CUTOFF (its depth),
+// The common ground of every patch (lib/launchkey_ctl.h; Nuno, 2026-12-01,
+// the panel 2026-12-18: "the sliders are preferable to edit in realtime"):
+// Faders 1-8: LFO RATE, LFO > CUTOFF (its depth), CUTOFF, RESONANCE,
 //   VIBRATO (the LFO on the pitch), WIDTH (stereo), ENV > CUTOFF (the
-//   filter envelope, either way), LOW CUT (high-pass, off at 0), CUTOFF,
-//   RESONANCE.
+//   filter envelope, either way), LOW CUT (high-pass, off at 0); 9: volume.
+// Knobs, SOUND page (pot mode 1): amp ATTACK, DECAY, SUSTAIN, RELEASE; 5-8:
+//   the filter envelope's.
+// The values keep their storage (knob[SOUND] = PDK_*, fader[] = PDF_*, as
+//   before 2026-12-18; presets and saved records unchanged): kPdPanelKnob /
+//   kPdPanelFader say which physical control moves which value, and pickup
+//   follows the value.
 // Knobs, BUILD page (pot mode 2): BANDWIDTH, BW SCALE (how the bands widen
 //   with the partial), STRETCH (partials off the harmonic series),
 //   BRIGHTNESS, ODD/EVEN, FORMANT (a resonance's frequency), FORMANT DEPTH,
@@ -16,8 +22,7 @@
 //   after the knobs come to rest; held notes crossfade into the new sound.
 // Knobs, FX page (pot mode 3): GLIDE, DELAY TIME, FEEDBACK, MIX, REVERB,
 //   REVERB TIME, DIFFUSION, REVERB LOW-PASS.
-// Faders 1-4: amp ATTACK, DECAY, SUSTAIN, RELEASE; 5-8: the filter
-//   envelope's; 9: volume. Knobs and faders pick up (Launchkey::follow).
+// Knobs and faders pick up (Launchkey::follow).
 // Fader buttons (each press acts): 1 FILTER MODE (LP, BP, HP), 2 NEW TAKE
 //   (new random phases: the same spectrum, another recording of it),
 //   3 LFO WAVE, 4 free, 5 GLIDE, 6 KEY TRACK, 7 VELOCITY, 8 DELAY, 9 next
@@ -79,6 +84,23 @@ enum { PDPERF_SWEEP, PDPERF_DIVE, PDPERF_VIBRATO, PDPERF_OCTAVE, PDPERF_THROW, P
 enum { PDEV_PRESET, PDEV_PROFILE, PDEV_TAKE, PDEV_HOLD, PDEV_DICE, PDEV_RESET, PDEV_PICKED, PDEV_UNMAPPED,
        PDEV_TOGGLE, PDEV_BUILD };
 const uint8_t kPdPickedFader = 3;  // PDEV_PICKED a: page 0..2 for knobs, 3 for faders
+// The panel (2026-12-18, the common ground): value ids, one per stored value,
+// and which physical control moves which. PV_SOUND + PDK_* = knob[SOUND][],
+// PV_BUILD + PDB_* = knob[BUILD][], PV_FX + PDX_* = knob[FX][], PV_ENV +
+// PDF_* = fader[] (PV_ENV + PDF_VOL the volume). Each id is moved by
+// exactly one control (tests/test_pads.cpp).
+enum { PV_SOUND = 0, PV_BUILD = 8, PV_FX = 16, PV_ENV = 24, NUM_PV = PV_ENV + NUM_PDF };
+static const uint8_t kPdPanelKnob[3][8] = {  // [page][knob]
+    {PV_ENV + PDF_AA, PV_ENV + PDF_AD, PV_ENV + PDF_AS, PV_ENV + PDF_AR,   // SOUND: amp A D S R,
+     PV_ENV + PDF_FA, PV_ENV + PDF_FD, PV_ENV + PDF_FS, PV_ENV + PDF_FR},  // then the filter's
+    {PV_BUILD + 0, PV_BUILD + 1, PV_BUILD + 2, PV_BUILD + 3, PV_BUILD + 4, PV_BUILD + 5, PV_BUILD + 6, PV_BUILD + 7},
+    {PV_FX + 0, PV_FX + 1, PV_FX + 2, PV_FX + 3, PV_FX + 4, PV_FX + 5, PV_FX + 6, PV_FX + 7},
+};
+static const uint8_t kPdPanelFader[9] = {
+    PV_SOUND + PDK_LFORATE, PV_SOUND + PDK_LFOCUT, PV_SOUND + PDK_CUTOFF, PV_SOUND + PDK_RESO,
+    PV_SOUND + PDK_VIB, PV_SOUND + PDK_WIDTH, PV_SOUND + PDK_ENV, PV_SOUND + PDK_LOWCUT,
+    PV_ENV + PDF_VOL,
+};
 static const char *const kPdFmodeNames[3] = {"LOW-PASS", "BAND-PASS", "HIGH-PASS"};
 static const char *const kPdLfoNames[kNumLfoWaves] = {"SINE", "TRIANGLE", "SAW", "SQUARE", "S&H"};
 const uint32_t kPdDebounce = (uint32_t)(0.25f * kControlRate);  // knobs at rest this long: rebuild
@@ -145,15 +167,14 @@ struct PadsCtl {
     PdMidi ring[kPdRing];
     volatile uint8_t rhead, rtail;
     uint8_t knob[NUM_PDPAGES][8];
-    bool picked[NUM_PDPAGES][8];
-    int16_t anchor_phys[NUM_PDPAGES][8];
-    uint8_t anchor_val[NUM_PDPAGES][8];
+    uint8_t fader[NUM_PDF];
+    // pickup (Launchkey::follow), per value id (PV_*); where each physical
+    // knob and fader last was
+    bool picked[NUM_PV];
+    int16_t anchor_phys[NUM_PV];
+    uint8_t anchor_val[NUM_PV];
     uint8_t phys[8];
     bool phys_known[8];
-    uint8_t fader[NUM_PDF];
-    bool fpicked[NUM_PDF];
-    int16_t fanchor_phys[NUM_PDF];
-    uint8_t fanchor_val[NUM_PDF];
     uint8_t fphys[NUM_PDF];
     bool fphys_known[NUM_PDF];
     int page, preset, profile, fmode, lfo_wave;
@@ -207,21 +228,20 @@ struct PadsCtl {
         delay_s = pd_delay_s(knob[PDPAGE_FX][PDX_DTIME]);
         dirty = true;
     }
-    void reanchor_knobs(int g) {
-        for (int k = 0; k < 8; k++) {
-            const int d = (int)phys[k] - (int)knob[g][k];
-            picked[g][k] = phys_known[k] && d >= -2 && d <= 2;
-            anchor_phys[g][k] = phys_known[k] ? phys[k] : -1;
-            anchor_val[g][k] = knob[g][k];
-        }
+    // Pickup per value (as quartet): a value set by a preset or the dice is
+    // anchored where its control physically is.
+    uint8_t &val(int id) { return id < PV_ENV ? knob[id >> 3][id & 7] : fader[id - PV_ENV]; }
+    void anchor(int id, bool known, uint8_t pos) {
+        const int d = (int)pos - (int)val(id);
+        picked[id] = known && d >= -2 && d <= 2;
+        anchor_phys[id] = known ? pos : -1;
+        anchor_val[id] = val(id);
     }
-    void reanchor_faders() {
-        for (int f = 0; f < 8; f++) {  // not the volume: presets keep it
-            const int d = (int)fphys[f] - (int)fader[f];
-            fpicked[f] = fphys_known[f] && d >= -2 && d <= 2;
-            fanchor_phys[f] = fphys_known[f] ? fphys[f] : -1;
-            fanchor_val[f] = fader[f];
-        }
+    void reanchor_knobs(int g) {
+        for (int k = 0; k < 8; k++) anchor(kPdPanelKnob[g][k], phys_known[k], phys[k]);
+    }
+    void reanchor_faders() {  // faders 1-8: not the volume, which presets keep
+        for (int f = 0; f < 8; f++) anchor(kPdPanelFader[f], fphys_known[f], fphys[f]);
     }
     // Saved presets (preset_store.h): what load() sets, as the panel has it,
     // and the take (NEW TAKE's seed: a preset keeps the take it was saved
@@ -274,10 +294,8 @@ struct PadsCtl {
 
     void init() {
         rhead = rtail = 0;
-        for (int g = 0; g < NUM_PDPAGES; g++)
-            for (int k = 0; k < 8; k++) { picked[g][k] = (g == PDPAGE_SOUND); anchor_phys[g][k] = -1; }
         for (int k = 0; k < 8; k++) { phys[k] = 0; phys_known[k] = false; }
-        for (int f = 0; f < NUM_PDF; f++) { fpicked[f] = true; fanchor_phys[f] = -1; fphys[f] = 0; fphys_known[f] = false; }
+        for (int f = 0; f < NUM_PDF; f++) { fphys[f] = 0; fphys_known[f] = false; }
         page = PDPAGE_SOUND;
         hold = pedal = false;
         dirty = true;
@@ -299,9 +317,12 @@ struct PadsCtl {
         recall_saved(0);  // before the first build request below
         psg.init();
         fader[PDF_VOL] = kPdVolumeInit;
-        for (int g = 0; g < NUM_PDPAGES; g++)
-            for (int k = 0; k < 8; k++) anchor_val[g][k] = knob[g][k];
-        for (int f = 0; f < NUM_PDF; f++) fanchor_val[f] = fader[f];
+        // power-on: the faders and the SOUND knobs jump, BUILD and FX pick up
+        for (int id = 0; id < NUM_PV; id++) {
+            picked[id] = id < PV_BUILD || id >= PV_ENV;
+            anchor_phys[id] = -1;
+            anchor_val[id] = val(id);
+        }
         // the first build is requested at once (no rest to wait for)
         make_spec(seen);
         req = seen;
@@ -399,15 +420,17 @@ struct PadsCtl {
     }
     void on_knob(int p, int k, uint8_t v) {
         set_page(p);
-        if (Launchkey::follow(knob[p][k], picked[p][k], anchor_phys[p][k], anchor_val[p][k], v))
-            push_event(PDEV_PICKED, (uint8_t)p, (uint8_t)k, knob[p][k]);
+        const int id = kPdPanelKnob[p][k];
+        if (Launchkey::follow(val(id), picked[id], anchor_phys[id], anchor_val[id], v))
+            push_event(PDEV_PICKED, (uint8_t)p, (uint8_t)k, val(id));
         phys[k] = v;
         phys_known[k] = true;
-        if (p == PDPAGE_FX && k == PDX_DTIME) delay_s = pd_delay_s(knob[p][k]);
+        if (id == PV_FX + PDX_DTIME) delay_s = pd_delay_s(knob[PDPAGE_FX][PDX_DTIME]);
     }
     void on_fader(int f, uint8_t v) {
-        if (Launchkey::follow(fader[f], fpicked[f], fanchor_phys[f], fanchor_val[f], v))
-            push_event(PDEV_PICKED, kPdPickedFader, (uint8_t)f, fader[f]);
+        const int id = kPdPanelFader[f];
+        if (Launchkey::follow(val(id), picked[id], anchor_phys[id], anchor_val[id], v))
+            push_event(PDEV_PICKED, kPdPickedFader, (uint8_t)f, val(id));
         fphys[f] = v;
         fphys_known[f] = true;
     }

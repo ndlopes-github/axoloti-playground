@@ -4,7 +4,7 @@
 % printed from that code; measurements from tests/test_duo.cpp).
 \documentclass{article}
 \newcommand{\sheetname}{duo}
-\newcommand{\sheetdate}{v1 \textperiodcentered{} 2026-12-05}
+\newcommand{\sheetdate}{v2 \textperiodcentered{} 2026-12-18}
 \newcommand{\sheetpages}{4}
 \input{sheet_layout}% A4 landscape, or the iPad page: make duo_sheet
 \usepackage[T1]{fontenc}
@@ -93,14 +93,14 @@
   \node[font=\fontsize{5.2}{6}\selectfont, text=black!60, anchor=west] at (36,77.4) {KNOBS: four pages (Shift + top pad
      5, 6, 7, 8) \quad \textbf{SOUND} above \quad below: \VC{VCO 1}, \VC{VCO 2}, \SH{MOD} \quad \lr{} two-sided: left
      \(\cdot\) centre 0 \(\cdot\) right};
-  \knobq{42}{\LF{LFO FREQ}}{\VC{COARSE}}{\VC{COARSE}}{\SH{SAW1\lr SQ1}}
-  \knobq{55.2}{\FL{S/H\lr LFO}}{\VC{FINE}}{\VC{FINE}}{\SH{NOISE\lr SQ2}}
-  \knobq{68.4}{\FL{AR\lr ADSR}}{\VC{SIN\lr SQ}}{\VC{SIN\lr SQ}}{\SH{LAG}}
-  \knobq{81.6}{\FL{MIX\lr KYBD}}{\VC{S/H\lr ADSR}}{\VC{S/H\lr ADSR}}{\EG{AR ATK}}
-  \knobq{94.8}{\EG{VCA AR\lr ADSR}}{\VC{PW}}{\VC{PW}}{\EG{AR REL}}
-  \knobq{108}{\EG{VCA GAIN}}{\VC{LFO\lr ADSR}}{\VC{LFO\lr ADSR}}{HPF}
-  \knobq{121.2}{\FL{VCF FREQ}}{\FR{--}}{\VC{S/H MIX}}{INPUT}
-  \knobq{134.4}{\FL{RES}}{\FR{--}}{\FR{--}}{\FR{--}}
+  \knobq{42}{\EG{ATTACK}}{\VC{COARSE}}{\VC{COARSE}}{\SH{SAW1\lr SQ1}}
+  \knobq{55.2}{\EG{DECAY}}{\VC{FINE}}{\VC{FINE}}{\SH{NOISE\lr SQ2}}
+  \knobq{68.4}{\EG{SUSTAIN}}{\VC{SIN\lr SQ}}{\VC{SIN\lr SQ}}{\SH{LAG}}
+  \knobq{81.6}{\EG{RELEASE}}{\VC{S/H\lr ADSR}}{\VC{S/H\lr ADSR}}{\EG{AR ATK}}
+  \knobq{94.8}{\FL{AR\lr ADSR}}{\VC{PW}}{\VC{PW}}{\EG{AR REL}}
+  \knobq{108}{\FL{MIX\lr KYBD}}{\VC{LFO\lr ADSR}}{\VC{LFO\lr ADSR}}{HPF}
+  \knobq{121.2}{\EG{VCA AR\lr ADSR}}{\FR{--}}{\VC{S/H MIX}}{INPUT}
+  \knobq{134.4}{\EG{VCA GAIN}}{\FR{--}}{\FR{--}}{\FR{--}}
   \btn{148}{67.5}{\textbf{BUILT-IN}\\[-0.4mm]\cc{Device Select}}{padc}{12}
   \btn{148}{60.5}{\textbf{SAVE}\\[-0.4mm]\cc{Device Lock}}{padc}{12}
 
@@ -119,11 +119,11 @@
   \node[font=\fontsize{5}{5.6}\selectfont, text=freec] at (147.6,40.2) {--};
   \node[font=\fontsize{5}{5.6}\selectfont, text=freec] at (147.6,27) {--};
 
-  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,77.4) {FADERS \quad
-     \EG{\textbf{ADSR}} \quad \VC{\textbf{AUDIO MIXER}} \quad \VC{\textbf{PORTA}}};
-  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=egc] at (176,61) {ADSR};
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,77.4) {FADERS: played \quad
+     \LF{\textbf{LFO}} \quad \FL{\textbf{VCF}} \quad \VC{\textbf{AUDIO MIXER}} \quad \VC{\textbf{PORTA}}};
+  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=fltc] at (180,61) {VCF};
   \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=vcoc] at (206,61) {MIXER};
-  \fader{164}{ATK}{egc} \fader{172}{DEC}{egc} \fader{180}{SUS}{egc} \fader{188}{REL}{egc}
+  \fader{164}{LFO\\FREQ}{lfoc} \fader{172}{S/H\lr\\LFO}{fltc} \fader{180}{FREQ}{fltc} \fader{188}{RES}{fltc}
   \fader{198}{RING/\\NOISE}{vcoc} \fader{206}{VCO 1}{vcoc} \fader{214}{VCO 2}{vcoc} \fader{222}{PORTA}{vcoc}
   \fader{233}{VOL}{black}
   \btn{164}{17}{\VC{VCO1}\\\VC{KYBD/LF}}{vcoc}{7.4}
@@ -155,8 +155,8 @@
       Preset 1 plays at power-on.
 \item Faders 5--7 are the \VC{mixer}: \VC{RING/NOISE}, \VC{VCO 1}, \VC{VCO 2}. The button under each picks its
       source (saw or square; ring, white or pink).
-\item \EG{ATK}, \EG{DEC}, \EG{SUS}, \EG{REL} (faders 1--4) shape the ADSR; \FL{VCF FREQ} and \FL{RES} (SOUND knobs
-      7, 8) the filter. \FL{RES} past half way: it whistles on its own.
+\item \FL{VCF FREQ} and \FL{RES} (faders 3, 4) play the filter; \FL{RES} past half way: it whistles on its own.
+      The \EG{ADSR} is on SOUND knobs 1--4 (Shift + top pad 5).
 \item \VC{SYNC} (fader button 3), then turn \VC{VCO 2}'s \VC{COARSE} (Shift + top pad 7, knob 1).
 \item Tap a top pad for another preset, or NEXT PRESET (fader button 9); \textbf{RESET} (Undo) brings preset 1 back.
 \end{enumerate}
@@ -179,10 +179,11 @@ PATCH mode & Shift + bottom pad 5: top row loads patch 1--8, bottom row patch 9-
 \begin{blk}{86mm}
 \sect[black!60]{Faders, buttons, transport}
 \begin{ctl}
-Faders 1--4 & \EG{ADSR}: attack, decay, sustain, release. \\
+Faders 1--4 & \LF{LFO FREQ}, \FL{S/H \LR{} LFO} (on the VCF), \FL{VCF FREQ}, \FL{RES}. \\
 Faders 5--7 & the \VC{mixer}: \VC{RING/NOISE}, \VC{VCO 1}, \VC{VCO 2}; buttons 5--7 below them pick the source. \\
 Fader 8, button 8 & \VC{PORTAMENTO}: its time; on/off below it. \\
 Fader 9 & volume. \\
+SOUND knobs 1--4 & the \EG{ADSR}: attack, decay, sustain, release. \\
 Buttons 1--4 & \VC{VCO 1} KYBD or LF (0.2 -- 20 Hz, the keys off it); \SH{S/H} trigger KYBD or LFO; \VC{SYNC}
   (VCO 2 to VCO 1); \FL{VCF TYPE} I (12 dB) or II (24 dB), crossfaded in 5 ms. \\
 Transport & \textbf{DICE} (Capture MIDI); \LF{TAP} (Click) twice sets the LFO; \textbf{RESET} preset 1;
@@ -195,26 +196,32 @@ Every press of a fader button acts; its light only alternates. No velocity: the 
 
 %=========================================================================== 2
 \pg
-\head{the four knob pages}{2}
+\head{faders 1--4, the four knob pages}{2}
 \body
-The page is the Launchkey's pot mode: Shift + top pad 5 (SOUND), 6 (VCO 1), 7 (VCO 2), 8 (MOD). The original's
-sliders mostly have a two-way switch beside them; here such a knob is \textbf{two-sided} (\LR): the centre is 0,
-left raises the first source, right the second, one at a time, as the slider and its switch. After a preset the
-knobs take over smoothly as you turn them. Page 4 has the values between the ends.
+The faders are what you play; the knobs set the sound. The knob page is the Launchkey's pot mode: Shift + top pad
+5 (SOUND), 6 (VCO 1), 7 (VCO 2), 8 (MOD). The original's
+sliders mostly have a two-way switch beside them; here such a control is \textbf{two-sided} (\LR): the centre is 0,
+left (down) raises the first source, right (up) the second, one at a time, as the slider and its switch. After a
+preset the knobs and faders take over smoothly as you move them. Page 4 has the values between the ends.
 
 \begin{blk}{134mm}
-\sect[snd]{SOUND \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5: the LFO, the VCF, the VCA}}
+\sect[fltc]{Faders 1--4 \quad\textmd{\fontsize{8}{9}\selectfont played: the LFO, the VCF (5--8: page 1)}}
 \begin{ctl}
-\LF{LFO FREQ} & 0.1 -- 25 Hz. Every key restarts it, as the original's. \\
-\FL{S/H \LR{} LFO} & the VCF: left the S/H, right the LFO's sine, up to \(\pm\)3 octaves. \\
+1 \LF{LFO FREQ} & 0.1 -- 25 Hz. Every key restarts it, as the original's. \\
+2 \FL{S/H \LR{} LFO} & the VCF: down the S/H, up the LFO's sine, up to \(\pm\)3 octaves. \\
+3 \FL{VCF FREQ} & 16 Hz -- 16 kHz. \\
+4 \FL{RES} & resonance; past half way the VCF oscillates on its own. TYPE II: a sine at FREQ, the bass thinning as RES
+  rises; TYPE I: louder, the bass kept, on FREQ at full RES and a little higher just past half way. \\
+\end{ctl}
+\sect[snd]{SOUND \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5: the ADSR, the VCF's envelope and keys, the VCA}}
+\begin{ctl}
+\EG{ATTACK} \dots{} \EG{RELEASE} & the ADSR, knobs 1--4: attack 5 ms -- 5 s, decay 10 ms -- 8 s, sustain a level,
+  release 15 ms -- 10 s. \\
 \FL{AR \LR{} ADSR} & the VCF: left the AR, right the ADSR, up to \(+10\) octaves. \\
 \FL{MIX \LR{} KYBD} & the VCF: left the S/H mixer (audio-rate, up to \(\pm\)3 octaves), right the keyboard (0 -- 1
   octave per octave). \\
 \EG{VCA AR \LR{} ADSR} & which envelope opens the VCA, and how far. \\
 \EG{VCA GAIN} & opens the VCA without a key (a drone). \\
-\FL{VCF FREQ} & 16 Hz -- 16 kHz. \\
-\FL{RES} & resonance; past half way the VCF oscillates on its own. TYPE II: a sine at FREQ, the bass thinning as RES
-  rises; TYPE I: louder, the bass kept, on FREQ at full RES and a little higher just past half way. \\
 \end{ctl}
 \sect[shc]{MOD \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 8: the sample and hold, the AR, the high-pass}}
 \begin{ctl}
@@ -274,8 +281,8 @@ INPUT & the board's audio input into the mixer (0 at power-on; not part of a pre
 8 ring bells & the ring modulator of two pulses a fifth (and a little) apart; the AR on the VCA, release 1.9 s. \\
 \end{ctl}
 \textbf{Your own:} \textbf{Device Lock} held + a top pad: the panel becomes that preset, on the card (\texttt{/presets/duo.bin}); \textbf{Device Select} held + the pad: the built-in again.
-{\fontsize{7.8}{9.4}\selectfont\color{black!60}A preset sets the switches, the four knob pages (not INPUT) and
-faders 1--8; the volume stays. After the owner's manual's patch pages; set from the parameter meanings, not yet
+{\fontsize{7.8}{9.4}\selectfont\color{black!60}A preset sets the switches and every knob and fader but INPUT and
+the volume. After the owner's manual's patch pages; set from the parameter meanings, not yet
 tuned by ear.}
 \end{blk}\nextblk
 \begin{blk}{134mm}
@@ -367,8 +374,8 @@ Only one note & duophonic: of a chord, only the lowest and highest keys sound. \
 VCO 1 ignores the keys & it is in LF mode (button 1). \\
 VCO 2 does not change pitch & \VC{SYNC} is on: its tuning changes the timbre. \\
 Notes will not stop & HOLD is on (Play), the pedal is down, \EG{VCA GAIN} is up, or \EG{REPEAT} is on AUTO. \\
-A knob does nothing & check the pot mode (1 SOUND, 2 VCO 1, 3 VCO 2, 4 MOD); a two-sided knob at its centre is 0;
-  or it has not caught up yet: keep turning. \\
+A knob or fader does nothing & check the pot mode (1 SOUND, 2 VCO 1, 3 VCO 2, 4 MOD); a two-sided control at its
+  centre is 0; or it has not caught up yet: keep moving it. \\
 Lost & RESET (Undo). \\
 \end{ctl}
 

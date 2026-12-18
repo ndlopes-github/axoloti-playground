@@ -2,7 +2,9 @@
 // publish recomputed every value every tick). tests/test_howl.cpp checks that
 // the current HowlCtl, which recomputes the slow values only when their
 // inputs change, puts the same bytes on the buses after every tick. Not
-// built into any patch.
+// built into any patch. 2026-12-18: its panel (which control moves which
+// value: kHPanelKnob, kHPanelFader; pickup per value) follows HowlCtl's, so
+// the two take the same messages; the publish stays as it was frozen.
 #ifndef HOWL_CTL_REF_H
 #define HOWL_CTL_REF_H
 #include "../lib/howl_ctl.h"
@@ -13,15 +15,12 @@ struct HowlCtlRef {
     HMidi ring[kHRing];
     volatile uint8_t rhead, rtail;
     uint8_t knob[NUM_HPAGES][8];
-    bool picked[NUM_HPAGES][8];
-    int16_t anchor_phys[NUM_HPAGES][8];
-    uint8_t anchor_val[NUM_HPAGES][8];
+    uint8_t fader[NUM_HF];
+    bool picked[NUM_HV];
+    int16_t anchor_phys[NUM_HV];
+    uint8_t anchor_val[NUM_HV];
     uint8_t phys[8];
     bool phys_known[8];
-    uint8_t fader[NUM_HF];
-    bool fpicked[NUM_HF];
-    int16_t fanchor_phys[NUM_HF];
-    uint8_t fanchor_val[NUM_HF];
     uint8_t fphys[NUM_HF];
     bool fphys_known[NUM_HF];
     int page, preset, sat, lfo_wave, octave, trim;
@@ -78,21 +77,25 @@ struct HowlCtlRef {
         tap_s = 0.0f;
         if (nchord == 0) set_notes_from_root(p.root);
     }
+    uint8_t &val(int id) { return id < HV_FADER ? knob[id >> 3][id & 7] : fader[id - HV_FADER]; }
+    void anchor(int id, bool known, uint8_t pos) {
+        const int d = (int)pos - (int)val(id);
+        picked[id] = known && d >= -2 && d <= 2;
+        anchor_phys[id] = known ? pos : -1;
+        anchor_val[id] = val(id);
+    }
     void reanchor_knobs(int g) {
-        for (int k = 0; k < 8; k++) {
-            const int d = (int)phys[k] - (int)knob[g][k];
-            picked[g][k] = phys_known[k] && d >= -2 && d <= 2;
-            anchor_phys[g][k] = phys_known[k] ? phys[k] : -1;
-            anchor_val[g][k] = knob[g][k];
-        }
+        for (int k = 0; k < 8; k++) anchor(kHPanelKnob[g][k], phys_known[k], phys[k]);
     }
     void reanchor_faders() {
-        for (int f = 0; f < 8; f++) {
-            const int d = (int)fphys[f] - (int)fader[f];
-            fpicked[f] = fphys_known[f] && d >= -2 && d <= 2;
-            fanchor_phys[f] = fphys_known[f] ? fphys[f] : -1;
-            fanchor_val[f] = fader[f];
-        }
+        for (int f = 0; f < 8; f++) anchor(kHPanelFader[f], fphys_known[f], fphys[f]);
+    }
+    void reanchor_value(int id) {
+        for (int f = 0; f < NUM_HF; f++)
+            if (kHPanelFader[f] == id) { anchor(id, fphys_known[f], fphys[f]); return; }
+        for (int g = 0; g < NUM_HPAGES; g++)
+            for (int k = 0; k < 8; k++)
+                if (kHPanelKnob[g][k] == id) { anchor(id, phys_known[k], phys[k]); return; }
     }
     void apply_preset(int i) {
         preset = i;
@@ -113,12 +116,7 @@ struct HowlCtlRef {
     void init() {
         rhead = rtail = 0;
         for (int k = 0; k < 8; k++) { phys[k] = 0; phys_known[k] = false; }
-        for (int f = 0; f < NUM_HF; f++) {
-            fphys[f] = 0;
-            fphys_known[f] = false;
-            fpicked[f] = true;  // power-on: faders jump
-            fanchor_phys[f] = -1;
-        }
+        for (int f = 0; f < NUM_HF; f++) { fphys[f] = 0; fphys_known[f] = false; }
         page = HPAGE_SOUND;
         hold = pedal = freeze = false;
         bend = modwheel = 0.0f;
@@ -145,13 +143,11 @@ struct HowlCtlRef {
         fader[HF_INPUT] = 0;
         load(kHPresets[0]);
         fader[HF_VOL] = kHVolumeInit;
-        for (int g = 0; g < NUM_HPAGES; g++)
-            for (int k = 0; k < 8; k++) {
-                picked[g][k] = (g == HPAGE_SOUND);  // power-on page: knobs jump
-                anchor_phys[g][k] = -1;
-                anchor_val[g][k] = knob[g][k];
-            }
-        for (int f = 0; f < NUM_HF; f++) fanchor_val[f] = fader[f];
+        for (int id = 0; id < NUM_HV; id++) {
+            picked[id] = id < HV_NET || id >= HV_FADER;
+            anchor_phys[id] = -1;
+            anchor_val[id] = val(id);
+        }
         publish();
     }
 
@@ -242,12 +238,12 @@ struct HowlCtlRef {
         reanchor_knobs(p);
     }
     void on_knob(int k, uint8_t v) {
-        const int p = page;
-        if (Launchkey::follow(knob[p][k], picked[p][k], anchor_phys[p][k], anchor_val[p][k], v))
-            push_event(HEV_PICKED, (uint8_t)p, (uint8_t)k, knob[p][k]);
+        const int id = kHPanelKnob[page][k];
+        if (Launchkey::follow(val(id), picked[id], anchor_phys[id], anchor_val[id], v))
+            push_event(HEV_PICKED, (uint8_t)page, (uint8_t)k, val(id));
         phys[k] = v;
         phys_known[k] = true;
-        if (p == HPAGE_FX && k == HX_DTIME) tap_s = 0.0f;
+        if (id == HV_FX + HX_DTIME) tap_s = 0.0f;
     }
     // Knob CC from pot mode p (pot_cc): 1 = SOUND, 2 = NET, 3 = FX.
     void on_pot(int pc, uint8_t v, uint8_t cc) {
@@ -256,8 +252,9 @@ struct HowlCtlRef {
         on_knob(pc & 7, v);
     }
     void on_fader(int f, uint8_t v) {
-        if (Launchkey::follow(fader[f], fpicked[f], fanchor_phys[f], fanchor_val[f], v))
-            push_event(HEV_PICKED, kHPickedFader, (uint8_t)f, fader[f]);
+        const int id = kHPanelFader[f];
+        if (Launchkey::follow(val(id), picked[id], anchor_phys[id], anchor_val[id], v))
+            push_event(HEV_PICKED, kHPickedFader, (uint8_t)f, val(id));
         fphys[f] = v;
         fphys_known[f] = true;
     }
@@ -301,8 +298,10 @@ struct HowlCtlRef {
         nt[HN_LINK] = r(0, 110);
         nt[HN_DAMP] = r(0, 70);
         sat = (int)(h_mix32(rng) % NUM_HSAT);
-        reanchor_knobs(HPAGE_SOUND);
-        reanchor_knobs(HPAGE_NET);
+        for (int k = 0; k < 8; k++) {
+            reanchor_value(HV_SOUND + k);
+            reanchor_value(HV_NET + k);
+        }
         push_event(HEV_DICE, (uint8_t)sat);
     }
     void on_tap() {

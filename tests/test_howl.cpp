@@ -642,8 +642,8 @@ static void test_ctl() {
     const bool d0 = c.delay_on; cc(c, 0, 14, 127); CHECK(c.delay_on != d0 && bus().delay_on == c.delay_on, "button 4 DELAY");
     const bool dr0 = c.drone; cc(c, 0, 15, 127); CHECK(c.drone != dr0, "button 5 DRONE");
     const bool b0 = c.bfast; cc(c, 0, 16, 127); CHECK(c.bfast != b0 && P.breathe_fast == c.bfast, "button 6 BREATHE FAST");
-    const bool t0 = c.thru; cc(c, 0, 17, 127); CHECK(c.thru != t0 && P.thru == c.thru, "button 7 THRU");
-    const int sa0 = c.sat; cc(c, 0, 18, 127); CHECK(c.sat == (sa0 + 1) % NUM_HSAT && P.sat == c.sat, "button 8 SATURATOR");
+    const int sa0 = c.sat; cc(c, 0, 17, 127); CHECK(c.sat == (sa0 + 1) % NUM_HSAT && P.sat == c.sat, "button 7 SATURATOR");
+    const bool t0 = c.thru; cc(c, 0, 18, 127); CHECK(c.thru != t0 && P.thru == c.thru, "button 8 THRU");
     cc(c, 0, 19, 127); CHECK(c.preset == 1, "button 9 next preset");
     // FLIP inverts every gain and the coupling
     c.apply_preset(0); c.drone = true; c.flip = true;
@@ -653,7 +653,7 @@ static void test_ctl() {
     CHECK(neg, "FLIP: gains not inverted");
     c.flip = false;
     // the input level stays across presets
-    cc(c, 0, 77, 0); cc(c, 0, 77, 100);  // fader 7 (INPUT), from the bottom (pickup)
+    cc(c, 0, 78, 0); cc(c, 0, 78, 100);  // fader 8 (INPUT), from the bottom (pickup)
     c.apply_preset(3); c.tick();
     CHECK(c.fader[HF_INPUT] == 100 && P.input > 1.0f, "INPUT changed by a preset");
     // the PATCH pad rows are not presets
@@ -677,6 +677,87 @@ static void test_ctl() {
     cc(c, 0, 64, 0);
     CHECK(!c.any_held(), "pedal released");
     std::printf("controller: gestures, strikes, pages, buttons 1-9, FLIP, INPUT, PATCH rows, pads, transport, pedal\n");
+}
+
+// The panel (2026-12-18, the common ground: the played controls on the
+// faders, the envelope on SOUND knobs 1-4). Each value has exactly one
+// control; each control moves its value (an explicit table here, not the
+// header's) and nothing else; pickup follows the value: a control's position
+// anchors the value it moves after a preset and after DICE.
+static uint8_t *h_stored(HowlCtl &c, int g, int i) { return g < 3 ? &c.knob[g][i] : &c.fader[i]; }
+static void test_panel() {
+    static HowlCtl c;
+    int seen[NUM_HV] = {0};
+    for (int g = 0; g < NUM_HPAGES; g++)
+        for (int k = 0; k < 8; k++) seen[kHPanelKnob[g][k]]++;
+    for (int f = 0; f < NUM_HF; f++) seen[kHPanelFader[f]]++;
+    int bad = 0;
+    for (int id = 0; id < NUM_HV; id++) bad += seen[id] != 1;
+    CHECK(bad == 0, "panel: %d values without exactly one control", bad);
+    // CC -> the stored value it must move (group 0-2 knob pages, 3 faders)
+    struct Lands { uint8_t cc; int g, i; };
+    static const Lands L[] = {
+        {71, HPAGE_SOUND, HK_RATE}, {72, HPAGE_SOUND, HK_MOTION}, {73, HPAGE_SOUND, HK_CUT}, {74, HPAGE_SOUND, HK_RES},
+        {75, 3, HF_FEEDBACK}, {76, 3, HF_BREATHE}, {77, 3, HF_DRIVE}, {78, 3, HF_INPUT}, {79, 3, HF_VOL},
+        {21, 3, HF_A}, {22, 3, HF_D}, {23, 3, HF_S}, {24, 3, HF_R},
+        {25, HPAGE_SOUND, HK_MATRIX}, {26, HPAGE_SOUND, HK_SPREAD}, {27, HPAGE_SOUND, HK_SPIRAL}, {28, HPAGE_SOUND, HK_WIDTH},
+        {41, HPAGE_NET, 0}, {42, HPAGE_NET, 1}, {43, HPAGE_NET, 2}, {44, HPAGE_NET, 3},
+        {45, HPAGE_NET, 4}, {46, HPAGE_NET, 5}, {47, HPAGE_NET, 6}, {48, HPAGE_NET, 7},
+        {51, HPAGE_FX, 0}, {52, HPAGE_FX, 1}, {53, HPAGE_FX, 2}, {54, HPAGE_FX, 3},
+        {55, HPAGE_FX, 4}, {56, HPAGE_FX, 5}, {57, HPAGE_FX, 6}, {58, HPAGE_FX, 7}};
+    int wrong = 0;
+    for (const Lands &l : L) {
+        c.init();
+        cc(c, 0, l.cc, 0);  // selects the page; a control not yet picked anchors here
+        uint8_t before[NUM_HPAGES * 8 + NUM_HF];
+        std::memcpy(before, c.knob, sizeof c.knob);
+        std::memcpy(before + sizeof c.knob, c.fader, sizeof c.fader);
+        for (uint8_t v : {(uint8_t)127, (uint8_t)5}) {
+            cc(c, 0, l.cc, v);  // 127: caught up from any anchor; 5: followed
+            const uint8_t got = *h_stored(c, l.g, l.i);
+            uint8_t now[sizeof before];  // every value, the target set back to its old one
+            std::memcpy(now, c.knob, sizeof c.knob);
+            std::memcpy(now + sizeof c.knob, c.fader, sizeof c.fader);
+            const size_t at = l.g < 3 ? (size_t)(l.g * 8 + l.i) : sizeof c.knob + (size_t)l.i;
+            now[at] = before[at];
+            if (got != v || std::memcmp(now, before, sizeof now) != 0) {
+                wrong++;
+                std::printf("  CC %d at %d: target %d, other values %s\n", l.cc, v, got,
+                            std::memcmp(now, before, sizeof now) ? "moved" : "kept");
+            }
+        }
+    }
+    CHECK(wrong == 0, "panel: %d CC moves landed wrong", wrong);
+    // pickup per value. (a) A fader resting on a preset's value is picked at
+    // once: fader 3 (cutoff) and SOUND knob 1 (attack) set to preset 3's,
+    // then preset 3, then each moved 20 steps: the values follow at once.
+    const HowlPreset &p = kHPresets[2];
+    c.init();
+    cc(c, 0, 73, p.knob[HPAGE_SOUND][HK_CUT]);
+    cc(c, 0, 21, p.fader[HF_A]);
+    c.apply_preset(2); c.tick();
+    cc(c, 0, 73, (uint8_t)(p.knob[HPAGE_SOUND][HK_CUT] + 20));
+    cc(c, 0, 21, (uint8_t)(p.fader[HF_A] + 20));
+    CHECK(c.knob[HPAGE_SOUND][HK_CUT] == p.knob[HPAGE_SOUND][HK_CUT] + 20, "pickup: fader 3 on the preset's cutoff did not follow (%d)", c.knob[HPAGE_SOUND][HK_CUT]);
+    CHECK(c.fader[HF_A] == p.fader[HF_A] + 20, "pickup: SOUND knob 1 on the preset's attack did not follow (%d)", c.fader[HF_A]);
+    // (b) away from it, a step does not jump: fader 4 (resonance) and SOUND
+    // knob 4 (release) at 10, preset 3, one step up
+    c.init();
+    cc(c, 0, 74, 10); cc(c, 0, 24, 10);
+    c.apply_preset(2); c.tick();
+    cc(c, 0, 74, 11); cc(c, 0, 24, 11);
+    CHECK(std::abs(c.knob[HPAGE_SOUND][HK_RES] - p.knob[HPAGE_SOUND][HK_RES]) <= 2, "pickup: fader 4 jumped to %d (preset %d)", c.knob[HPAGE_SOUND][HK_RES], p.knob[HPAGE_SOUND][HK_RES]);
+    CHECK(std::abs(c.fader[HF_R] - p.fader[HF_R]) <= 2, "pickup: SOUND knob 4 jumped to %d (preset %d)", c.fader[HF_R], p.fader[HF_R]);
+    // (c) DICE sets RESONANCE (fader 4: 30..100): a fader following at 10
+    // must pick it up again, not jump back
+    c.init();
+    cc(c, 0, 74, 10);
+    c.midi(0xBF, 74, 127); c.tick();
+    const uint8_t rd = c.knob[HPAGE_SOUND][HK_RES];
+    cc(c, 0, 74, 11);
+    CHECK(rd >= 30 && std::abs(c.knob[HPAGE_SOUND][HK_RES] - rd) <= 2, "pickup: after DICE fader 4 jumped to %d (dice %d)", c.knob[HPAGE_SOUND][HK_RES], rd);
+    std::printf("panel: %d values, one control each; %zu controls land on their values; pickup per value after a preset and DICE\n",
+                (int)NUM_HV, sizeof L / sizeof L[0]);
 }
 
 // Clicks (2026-12-05, Nuno: "they are very click"): a key's strike and a
@@ -884,14 +965,14 @@ static void test_saved_presets() {
         pstest::ready();
         c.init();
     }
-    cc(c, 0, 27, 5);                      // SOUND knob 7 (cutoff) jumps at power-on
+    cc(c, 0, 73, 5);                      // fader 3 (cutoff) jumps at power-on
     h_lock(c, 127); h_top_pad(c, 4); h_lock(c, 0); c.tick();
     CHECK(ps_saved(4), "slot 5 not saved");
     h_top_pad(c, 0);
     h_select(c, 127); h_top_pad(c, 4); h_select(c, 0); c.tick();
     CHECK(!ps_saved(4) && h_panel(c) == builtin && c.preset == 4, "Select + pad: not the built-in");
     // power-on and Undo (the hard reset) recall a saved preset 1, with its notes and seed
-    cc(c, 0, 27, 9);
+    cc(c, 0, 73, 9);
     c.midi(0x90, 41, 90); c.midi(0x90, 46, 90); c.tick(); c.midi(0x80, 41, 0); c.midi(0x80, 46, 0); c.tick();
     cc(c, 0, 12, 127);                    // NEW SEED
     h_lock(c, 127); h_top_pad(c, 0); h_lock(c, 0); c.tick();
@@ -929,6 +1010,7 @@ int main() {
     test_presets();
     test_reset();
     test_ctl();
+    test_panel();
     test_saved_presets();
     if (failures) {
         std::printf("%d failure(s)\n", failures);

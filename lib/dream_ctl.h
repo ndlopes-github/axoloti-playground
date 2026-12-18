@@ -18,20 +18,25 @@
 // The layout follows the common ground of every patch (lib/launchkey_ctl.h;
 // Nuno, 2026-12-01) where it fits, and Nuno's rule of 2026-12-05 (a switch
 // sits under the slider it modifies):
-// Knobs, SOUND page (pot mode 1): DRIFT RATE, DRIFT (the drift stands in for
-//   the LFO: slow random motion of each voice's pitch and timbre), TIMBRE
-//   (the phase-modulation index), COLOR (the modulator's ratio, 8 steps),
-//   DETUNE (a second carrier, its level and detune), WIDTH (stereo spread),
-//   CUTOFF, RESONANCE.
+// Faders 1-8 (the played controls on the faders since 2026-12-18; Nuno:
+//   "The sliders are preferable to edit in realtime than pots"): DRIFT RATE,
+//   DRIFT (the drift stands in for the LFO: slow random motion of each
+//   voice's pitch and timbre), CUTOFF, RESONANCE, DEEP, MID, HIGH, AIR (the
+//   four layers' levels, as drawbars); fader 9: volume.
+// Knobs, SOUND page (pot mode 1): ATTACK, DECAY, SUSTAIN, RELEASE (every
+//   voice), TIMBRE (the phase-modulation index), COLOR (the modulator's
+//   ratio, 8 steps), DETUNE (a second carrier, its level and detune), WIDTH
+//   (stereo spread).
 // Knobs, GEN page (pot mode 2): DENSITY, CYCLE (4 .. 40 s), SPREAD (how far
 //   the loops' periods differ), RANGE (0.5 .. 3 octaves per layer), REGISTER
 //   (the MID layer's centre, C2 .. C6), MUTATE, DYNAMICS, SHIMMER.
 // Knobs, FX page (pot mode 3): GLIDE (a struck note slides from its loop's
 //   last note), DELAY TIME, FB, MIX, REVERB, REVERB TIME, DIFFUSION, LOWPASS.
-// Faders 1-8: ATTACK, DECAY, SUSTAIN, RELEASE (every voice), DEEP, MID,
-//   HIGH, AIR (the four layers' levels, as drawbars); fader 9: volume.
-// Knobs and faders pick up (Launchkey::follow) after a preset or a page
-// change.
+// The values keep their storage groups (knob[SOUND] drift rate .. resonance,
+// fader[] attack .. air, as before 2026-12-18), so presets and saves keep
+// their meaning; kDPanelKnob / kDPanelFader say which control moves which
+// value. Knobs and faders pick up (Launchkey::follow) after a preset or a
+// page change, per value (as quartet_ctl.h).
 // Fader buttons (each press acts): 1 KEYS (SET, SET + PLAY, PLAY), 2 GLIDE,
 //   3 DRIFT shape (SMOOTH, SINE, STEPS: the common ground's LFO wave),
 //   4 DELAY, 5-8 the layers DEEP, MID, HIGH, AIR on/off (under their
@@ -82,6 +87,21 @@ static const char *const kDKeysNames[NUM_DKEYS] = {"SET (harmony only)", "SET + 
 enum { DEV_PAGE, DEV_PRESET, DEV_RESET, DEV_DICE, DEV_SCALE, DEV_HARMONY, DEV_KEYS, DEV_GLIDE, DEV_DELAY,
        DEV_DRIFT, DEV_LAYER, DEV_HOLD, DEV_PAUSE, DEV_FREEZE, DEV_TAP, DEV_PICKED, DEV_UNMAPPED };
 const uint8_t kDPickedFader = 3;  // DEV_PICKED a: page 0..2 for knobs, 3 for faders
+// A value's id: DV_SOUND + DK_*, DV_GEN + DG_*, DV_FX + DX_*, DV_FADER + DF_*.
+enum { DV_SOUND = 0, DV_GEN = 8, DV_FX = 16, DV_FADER = 24, NUM_DV = 24 + NUM_DF };
+// The panel (2026-12-18): the value each physical control moves. Every id
+// appears exactly once (tested), so each value has one control, and its
+// pickup state is the value's.
+static const uint8_t kDPanelKnob[NUM_DPAGES][8] = {
+    {DV_FADER + DF_A, DV_FADER + DF_D, DV_FADER + DF_S, DV_FADER + DF_R,  // SOUND knobs 1-4: the envelope
+     DV_SOUND + DK_TIMBRE, DV_SOUND + DK_COLOR, DV_SOUND + DK_DETUNE, DV_SOUND + DK_WIDTH},
+    {DV_GEN + DG_DENSITY, DV_GEN + DG_CYCLE, DV_GEN + DG_SPREAD, DV_GEN + DG_RANGE,
+     DV_GEN + DG_REG, DV_GEN + DG_MUTATE, DV_GEN + DG_DYN, DV_GEN + DG_SHIMMER},
+    {DV_FX + DX_GLIDE, DV_FX + DX_DTIME, DV_FX + DX_DFB, DV_FX + DX_DMIX,
+     DV_FX + DX_RAMOUNT, DV_FX + DX_RTIME, DV_FX + DX_RDIFF, DV_FX + DX_RLP}};
+static const uint8_t kDPanelFader[NUM_DF] = {
+    DV_SOUND + DK_DRIFTHZ, DV_SOUND + DK_DRIFT, DV_SOUND + DK_CUT, DV_SOUND + DK_RES,  // faders 1-4: played
+    DV_FADER + DF_DEEP, DV_FADER + DF_MID, DV_FADER + DF_HIGH, DV_FADER + DF_AIR, DV_FADER + DF_VOL};
 static const char *const kDPageNames[NUM_DPAGES] = {"SOUND", "GEN", "FX"};
 static const char *const kDNoteNames[12] = {"C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"};
 
@@ -167,17 +187,14 @@ const int kDEvents = 8;
 struct DreamCtl {
     DMidi ring[kDRing];
     volatile uint8_t rhead, rtail;
-    uint8_t knob[NUM_DPAGES][8];
-    bool picked[NUM_DPAGES][8];
-    int16_t anchor_phys[NUM_DPAGES][8];
-    uint8_t anchor_val[NUM_DPAGES][8];
-    uint8_t phys[8];
-    bool phys_known[8];
+    uint8_t knob[NUM_DPAGES][8];   // the values, by group (DV_*)
     uint8_t fader[NUM_DF];
-    bool fpicked[NUM_DF];
-    int16_t fanchor_phys[NUM_DF];
-    uint8_t fanchor_val[NUM_DF];
-    uint8_t fphys[NUM_DF];
+    bool picked[NUM_DV];           // pickup (Launchkey::follow), per value: its one control's
+    int16_t anchor_phys[NUM_DV];
+    uint8_t anchor_val[NUM_DV];
+    uint8_t phys[8];               // where each physical knob was last (one set for all pages)
+    bool phys_known[8];
+    uint8_t fphys[NUM_DF];         // where each physical fader was last
     bool fphys_known[NUM_DF];
     int page, preset, keys_mode, drift_shape, scale, root;
     bool glide, delay_on, layer_on[kDLayers], hold, pedal, paused, freeze_latch, harmony_is_scale;
@@ -243,21 +260,22 @@ struct DreamCtl {
         tap_s = 0.0f;
         seed0 = p.seed;
     }
-    void reanchor_knobs(int g) {
-        for (int k = 0; k < 8; k++) {
-            const int d = (int)phys[k] - (int)knob[g][k];
-            picked[g][k] = phys_known[k] && d >= -2 && d <= 2;
-            anchor_phys[g][k] = phys_known[k] ? phys[k] : -1;
-            anchor_val[g][k] = knob[g][k];
-        }
+    // The value with id (DV_*).
+    uint8_t &val(int id) { return id < DV_FADER ? knob[id >> 3][id & 7] : fader[id - DV_FADER]; }
+    // Value id's pickup from its control's position (known: the control has
+    // sent a position): picked within 2 steps, else scaled from there on.
+    void anchor(int id, bool known, uint8_t pos) {
+        const int d = (int)pos - (int)val(id);
+        picked[id] = known && d >= -2 && d <= 2;
+        anchor_phys[id] = known ? pos : -1;
+        anchor_val[id] = val(id);
     }
-    void reanchor_faders() {
-        for (int f = 0; f < 8; f++) {
-            const int d = (int)fphys[f] - (int)fader[f];
-            fpicked[f] = fphys_known[f] && d >= -2 && d <= 2;
-            fanchor_phys[f] = fphys_known[f] ? fphys[f] : -1;
-            fanchor_val[f] = fader[f];
-        }
+    void reanchor_knobs(int g) {
+        for (int k = 0; k < 8; k++) anchor(kDPanelKnob[g][k], phys_known[k], phys[k]);
+    }
+    void reanchor_faders() {  // not the volume: a preset does not set it
+        for (int f = 0; f < NUM_DF; f++)
+            if (kDPanelFader[f] != DV_FADER + DF_VOL) anchor(kDPanelFader[f], fphys_known[f], fphys[f]);
     }
     // The loops' seed now: the preset's, or after DICE the dice's.
     uint32_t loop_seed() const { return seed0 ^ (dice_count * 0x9E3779B9u); }
@@ -338,12 +356,7 @@ struct DreamCtl {
     void init() {
         rhead = rtail = 0;
         for (int k = 0; k < 8; k++) { phys[k] = 0; phys_known[k] = false; }
-        for (int f = 0; f < NUM_DF; f++) {
-            fphys[f] = 0;
-            fphys_known[f] = false;
-            fpicked[f] = true;  // power-on: faders jump
-            fanchor_phys[f] = -1;
-        }
+        for (int f = 0; f < NUM_DF; f++) { fphys[f] = 0; fphys_known[f] = false; }
         page = DPAGE_SOUND;
         keys_mode = DKEYS_BOTH;
         hold = pedal = paused = freeze_latch = false;
@@ -365,13 +378,11 @@ struct DreamCtl {
         psg.init();
         apply_preset(0);  // a saved preset 1 if there is one
         ev_head = ev_count = 0;  // no log line for the power-on preset
-        for (int g = 0; g < NUM_DPAGES; g++)
-            for (int k = 0; k < 8; k++) {
-                picked[g][k] = (g == DPAGE_SOUND);  // power-on page: knobs jump
-                anchor_phys[g][k] = -1;
-                anchor_val[g][k] = knob[g][k];
-            }
-        for (int f = 0; f < NUM_DF; f++) { fpicked[f] = true; fanchor_val[f] = fader[f]; }
+        for (int id = 0; id < NUM_DV; id++) {
+            picked[id] = id < DV_GEN || id >= DV_FADER;  // the SOUND page and the faders jump at power-on
+            anchor_phys[id] = -1;
+            anchor_val[id] = val(id);
+        }
         publish();
     }
 
@@ -482,12 +493,12 @@ struct DreamCtl {
         reanchor_knobs(p);
     }
     void on_knob(int k, uint8_t v) {
-        const int p = page;
-        if (Launchkey::follow(knob[p][k], picked[p][k], anchor_phys[p][k], anchor_val[p][k], v))
-            push_event(DEV_PICKED, (uint8_t)p, (uint8_t)k, knob[p][k]);
+        const int id = kDPanelKnob[page][k];
+        if (Launchkey::follow(val(id), picked[id], anchor_phys[id], anchor_val[id], v))
+            push_event(DEV_PICKED, (uint8_t)page, (uint8_t)k, val(id));
         phys[k] = v;
         phys_known[k] = true;
-        if (p == DPAGE_FX && k == DX_DTIME) tap_s = 0.0f;
+        if (id == DV_FX + DX_DTIME) tap_s = 0.0f;
     }
     void on_pot(int pc, uint8_t v, uint8_t cc) {
         const int pg = pc >> 3;  // pot modes 1, 2, 3 = SOUND, GEN, FX
@@ -495,8 +506,9 @@ struct DreamCtl {
         on_knob(pc & 7, v);
     }
     void on_fader(int f, uint8_t v) {
-        if (Launchkey::follow(fader[f], fpicked[f], fanchor_phys[f], fanchor_val[f], v))
-            push_event(DEV_PICKED, kDPickedFader, (uint8_t)f, fader[f]);
+        const int id = kDPanelFader[f];
+        if (Launchkey::follow(val(id), picked[id], anchor_phys[id], anchor_val[id], v))
+            push_event(DEV_PICKED, kDPickedFader, (uint8_t)f, val(id));
         fphys[f] = v;
         fphys_known[f] = true;
     }

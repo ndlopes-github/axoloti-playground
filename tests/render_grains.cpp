@@ -7,7 +7,7 @@
 // legato E4; HIT presets get a new note every 0.4 s) and then releases.
 //   ./tests/render_grains <out_dir> <wav_dir> tour
 // instead: <out_dir>/grains_tour.wav, one performance, every change a
-// control as the Launchkey sends it (knobs turned through the pickup):
+// control as the Launchkey sends it (faders and knobs moved through the pickup):
 // CLOUD on the vowels with POSITION swept; SIZE, DENSITY, SPRAY; a legato
 // line on the chords source; HIT on the bells with SPICE and the REVERSE
 // pad; SCAN on the arpeggio at x1, slower, frozen with the OCTAVE pad,
@@ -88,38 +88,40 @@ struct Script {
     }
 };
 
-// Which page and knob (or fader) a ch 1 CC moves in grains; false if neither.
-static bool grains_slot(uint8_t cc, int &pg, int &k, bool &fader) {
+// Which control a ch 1 CC is in grains (the page and knob, or the fader)
+// and the value it moves (kGPanelKnob, kGPanelFader); false if neither.
+static bool grains_slot(uint8_t cc, int &pg, int &k, bool &fader, int &id) {
     fader = false;
     const int pc = pot_cc(cc);
-    if (pc >= 0) { pg = pc >> 3; k = pc & 7; return true; }
-    if (cc >= 71 && cc <= 79) { pg = 0; k = cc - 71; fader = true; return true; }
+    if (pc >= 0) { pg = pc >> 3; k = pc & 7; id = kGPanelKnob[pg][k]; return true; }
+    if (cc >= 71 && cc <= 79) { pg = 0; k = cc - 71; fader = true; id = kGPanelFader[k]; return true; }
     return false;
 }
 
-// The sweep a hand makes to bring knob k of page pg (or fader k) to target:
+// The sweep a hand makes to bring knob k of page pg (or fader k), which
+// moves value id, to target:
 // it starts where the physical control is (never moved: at the stored
 // value, so the pickup catches at once) and ends on the CC value at which
 // the controller's pickup (Launchkey::follow, after the reanchoring a page
 // change does) lands on target, found by simulating the sweep through every
 // value for each candidate end. The renderer checks where it really landed.
 template <class C>
-static void plan_turn(const C &c, int pg, int k, bool fader, int target, int &from, int &end) {
+static void plan_turn(C &c, int pg, int k, bool fader, int id, int target, int &from, int &end) {
     uint8_t val0, aval0;
     bool picked0;
     int16_t anc0;
+    val0 = c.val(id);
     if (fader) {
-        val0 = c.fader[k]; picked0 = c.fpicked[k]; anc0 = c.fanchor_phys[k]; aval0 = c.fanchor_val[k];
+        picked0 = c.picked[id]; anc0 = c.anchor_phys[id]; aval0 = c.anchor_val[id];
         from = c.fphys_known[k] ? c.fphys[k] : val0;
     } else {
-        val0 = c.knob[pg][k];
         if (pg != c.page) {  // set_page's reanchor_knobs
             const int d = (int)c.phys[k] - (int)val0;
             picked0 = c.phys_known[k] && d >= -2 && d <= 2;
             anc0 = c.phys_known[k] ? c.phys[k] : -1;
             aval0 = val0;
         } else {
-            picked0 = c.picked[pg][k]; anc0 = c.anchor_phys[pg][k]; aval0 = c.anchor_val[pg][k];
+            picked0 = c.picked[id]; anc0 = c.anchor_phys[id]; aval0 = c.anchor_val[id];
         }
         from = c.phys_known[k] ? c.phys[k] : val0;
     }
@@ -140,18 +142,19 @@ static void plan_turn(const C &c, int pg, int k, bool fader, int target, int &fr
 }
 
 static void script_tour(Script &s) {
-    const uint8_t SOUND = 21, GRAIN = 41;  // the first CC of pot modes 1 and 2
+    const uint8_t GRAIN = 41;  // the first CC of pot mode 2
+    const uint8_t POSITION = 75, SIZE = 76, SPICE = 77;  // faders 5-7
     // 1: init cloud on source 1 (a-e-i-o-u along it); POSITION from start to end
     s.at(0, "init cloud (top pad 1), CLOUD on source 1 (vowels): POSITION from start to end");
     s.pad(0, 0.1, 40, 100);
     s.key(0.2, 23.8, 60, 100);
-    s.knob(0.5, 1.5, SOUND + GK_POSITION, 0);
-    s.knob(2.0, 11.0, SOUND + GK_POSITION, 127);
-    s.knob(11.2, 12.0, SOUND + GK_POSITION, 50);
+    s.knob(0.5, 1.5, POSITION, 0);
+    s.knob(2.0, 11.0, POSITION, 127);
+    s.knob(11.2, 12.0, POSITION, 50);
     // 2: the grains themselves
     s.at(12, "SIZE short (9 ms), then long (0.6 s); DENSITY up; SPRAY up");
-    s.knob(12.5, 14.5, SOUND + GK_SIZE, 15);
-    s.knob(16.0, 18.0, SOUND + GK_SIZE, 115);
+    s.knob(12.5, 14.5, SIZE, 15);
+    s.knob(16.0, 18.0, SIZE, 115);
     s.knob(18.5, 20.0, GRAIN + GK_DENSITY, 120);
     s.knob(20.5, 23.0, GRAIN + GK_SPRAY, 110);
     // 3: source 2 (a new chord each second along it), a line played legato
@@ -159,7 +162,7 @@ static void script_tour(Script &s) {
     s.press(24.0, 103);
     s.knob(24.0, 24.6, GRAIN + GK_SPRAY, 20);
     s.knob(24.0, 24.6, GRAIN + GK_DENSITY, 90);
-    s.knob(24.8, 36.0, SOUND + GK_POSITION, 95);
+    s.knob(24.8, 36.0, POSITION, 95);
     s.line(24.8, 1.5, {60, 63, 67, 65, 63, 62, 58, 60}, 96, 1.6);
     // 4: HIT mode on source 4 (bells): each note fires DENSITY grains at once
     s.at(38, "MODE (Stop) HIT on source 4 (bells): each note a burst; SPICE up; REVERSE pad held");
@@ -169,13 +172,13 @@ static void script_tour(Script &s) {
         static const uint8_t ns[16] = {60, 67, 64, 72, 62, 69, 67, 60, 65, 72, 69, 64, 67, 74, 72, 60};
         for (int i = 0; i < 16; i++) s.key(38.4 + 0.75 * i, 38.4 + 0.75 * i + 0.3, ns[i], (uint8_t)(i % 4 == 0 ? 110 : 85));
     }
-    s.knob(40.0, 46.0, SOUND + GK_SPICE, 80);
+    s.knob(40.0, 46.0, SPICE, 80);
     s.pad(46.5, 49.5, 37, 110);  // REVERSE
     // 5: SCAN mode on source 7 (a plucked arpeggio): the play head's speed
     s.at(51, "MODE SCAN on source 7 (arpeggio): SCAN x1, slower (time stretch), FREEZE + OCTAVE pad, backwards");
     s.press(51.0, 116);
     s.press(51.0, 103); s.press(51.0, 103); s.press(51.0, 103);
-    s.knob(51.0, 51.6, SOUND + GK_SPICE, 0);
+    s.knob(51.0, 51.6, SPICE, 0);
     s.key(51.2, 65.0, 60, 100);
     s.knob(51.5, 52.5, GRAIN + GK_SCAN, 107);  // x1: as recorded
     s.knob(55.5, 56.5, GRAIN + GK_SCAN, 84);   // 0.2 x
@@ -208,20 +211,20 @@ static int run_tour(const char *out, const Bank &b) {
         for (TTurn &u : s.turn) {  // where the last block's final value landed
             if (u.state != 2) continue;
             u.state = 3;
-            int pg, k;
+            int pg, k, id;
             bool fd;
-            grains_slot(u.cc, pg, k, fd);
-            const int val = fd ? c.fader[k] : c.knob[pg][k];
+            grains_slot(u.cc, pg, k, fd, id);
+            const int val = c.val(id);
             if (val != u.target) { printf("  turn CC %d at %.1f s landed on %d, not %d\n", u.cc, u.b, val, u.target); missed++; }
         }
         while (sc < s.scene.size() && t >= s.scene[sc].t) { mark.push_back(l.size()); mgrains.push_back(grains_max); grains_max = 0; sc++; }
         while (next < s.msg.size() && t >= s.msg[next].t) { c.midi(s.msg[next].s, s.msg[next].d1, s.msg[next].d2, b.count); next++; }
         for (TTurn &u : s.turn) {
             if (u.state >= 2 || t < u.a) continue;
-            int pg, k;
+            int pg, k, id;
             bool fd;
-            grains_slot(u.cc, pg, k, fd);
-            if (u.state == 0) { plan_turn(c, pg, k, fd, u.target, u.from, u.end); u.state = 1; }
+            grains_slot(u.cc, pg, k, fd, id);
+            if (u.state == 0) { plan_turn(c, pg, k, fd, id, u.target, u.from, u.end); u.state = 1; }
             const double w = u.b > u.a ? std::min(1.0, (t - u.a) / (u.b - u.a)) : 1.0;
             const int val = u.from + (int)std::lround((u.end - u.from) * w);
             if (val != u.last) { c.midi(0xB0, u.cc, (uint8_t)val, b.count); u.last = val; }

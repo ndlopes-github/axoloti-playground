@@ -387,6 +387,95 @@ static void test_ctl() {
     std::printf("controller: keys, PLACE, pages, buttons, presets, track, dice, freeze, stop, hold, pedal, pads checked\n");
 }
 
+// The panel (2026-12-18, the common ground: the played controls on the
+// faders, the envelope on SOUND knobs 1-4). Each value has exactly one
+// control; each control moves its value (an explicit table here, not the
+// header's) and nothing else; the buttons under faders 6 and 8 switch what
+// those faders drive; pickup follows the value: a control's position
+// anchors the value it moves after a preset and after DICE.
+static void pl_cc(uint8_t num, uint8_t v) { pc.midi(0xB0, num, v); pc.tick(); }
+static void test_panel() {
+    int seen[NUM_PV] = {0};
+    for (int g = 0; g < NUM_PLPAGES; g++)
+        for (int k = 0; k < 8; k++) seen[kPlPanelKnob[g][k]]++;
+    for (int f = 0; f < NUM_PF; f++) seen[kPlPanelFader[f]]++;
+    int bad = 0;
+    for (int id = 0; id < NUM_PV; id++) bad += seen[id] != 1;
+    CHECK(bad == 0, "panel: %d values without exactly one control", bad);
+    // CC -> the stored value it must move (group 0-2 knob pages, 3 faders)
+    struct Lands { uint8_t cc; int g, i; };
+    static const Lands L[] = {
+        {71, PLPAGE_SOUND, PK_BRATE}, {72, PLPAGE_SOUND, PK_BREATH}, {73, PLPAGE_SOUND, PK_BRIGHT}, {74, PLPAGE_SOUND, PK_RING},
+        {75, 3, PF_MALLET}, {76, 3, PF_FEED}, {77, 3, PF_BOW}, {78, 3, PF_INPUT}, {79, 3, PF_VOL},
+        {21, 3, PF_A}, {22, 3, PF_D}, {23, 3, PF_S}, {24, 3, PF_R},
+        {25, PLPAGE_SOUND, PK_MORPH}, {26, PLPAGE_SOUND, PK_MATERIAL}, {27, PLPAGE_SOUND, PK_POS}, {28, PLPAGE_SOUND, PK_CRACK},
+        {41, PLPAGE_OBJECT, 0}, {42, PLPAGE_OBJECT, 1}, {43, PLPAGE_OBJECT, 2}, {44, PLPAGE_OBJECT, 3},
+        {45, PLPAGE_OBJECT, 4}, {46, PLPAGE_OBJECT, 5}, {47, PLPAGE_OBJECT, 6}, {48, PLPAGE_OBJECT, 7},
+        {51, PLPAGE_FX, 0}, {52, PLPAGE_FX, 1}, {53, PLPAGE_FX, 2}, {54, PLPAGE_FX, 3},
+        {55, PLPAGE_FX, 4}, {56, PLPAGE_FX, 5}, {57, PLPAGE_FX, 6}, {58, PLPAGE_FX, 7}};
+    int wrong = 0;
+    for (const Lands &l : L) {
+        pc.init();
+        pl_cc(l.cc, 0);  // selects the page; a control not yet picked anchors here
+        uint8_t before[NUM_PLPAGES * 8 + NUM_PF];
+        std::memcpy(before, pc.knob, sizeof pc.knob);
+        std::memcpy(before + sizeof pc.knob, pc.fader, sizeof pc.fader);
+        const size_t at = l.g < 3 ? (size_t)(l.g * 8 + l.i) : sizeof pc.knob + (size_t)l.i;
+        for (uint8_t v : {(uint8_t)127, (uint8_t)5}) {
+            pl_cc(l.cc, v);  // 127: caught up from any anchor; 5: followed
+            uint8_t now[sizeof before];  // every value, the target set back to its old one
+            std::memcpy(now, pc.knob, sizeof pc.knob);
+            std::memcpy(now + sizeof pc.knob, pc.fader, sizeof pc.fader);
+            const uint8_t got = now[at];
+            now[at] = before[at];
+            if (got != v || std::memcmp(now, before, sizeof now) != 0) {
+                wrong++;
+                std::printf("  CC %d at %d: target %d, other values %s\n", l.cc, v, got,
+                            std::memcmp(now, before, sizeof now) ? "moved" : "kept");
+            }
+        }
+    }
+    CHECK(wrong == 0, "panel: %d CC moves landed wrong", wrong);
+    // buttons 6 and 8 under FEED and INPUT
+    pc.init();
+    const bool f0 = pc.feed_neg, i0 = pc.in_open;
+    pl_cc(16, 127);
+    CHECK(pc.feed_neg != f0 && pc.in_open == i0, "button 6 is not FEED + / -");
+    pl_cc(18, 127);
+    CHECK(pc.feed_neg != f0 && pc.in_open != i0, "button 8 is not INPUT keys / open");
+    // pickup per value. (a) A control resting on a preset's value is picked
+    // at once: fader 4 (ring) and SOUND knob 1 (attack) set to preset 4's,
+    // then preset 4, then each moved 20 steps: the values follow at once.
+    const PlatePreset &p = kPlPresets[3];
+    pc.init();
+    pl_cc(74, p.knob[PLPAGE_SOUND][PK_RING]);
+    pl_cc(21, p.fader[PF_A]);
+    pc.apply_preset(3); pc.tick();
+    pl_cc(74, (uint8_t)(p.knob[PLPAGE_SOUND][PK_RING] + 20));
+    pl_cc(21, (uint8_t)(p.fader[PF_A] + 20));
+    CHECK(pc.knob[PLPAGE_SOUND][PK_RING] == p.knob[PLPAGE_SOUND][PK_RING] + 20, "pickup: fader 4 on the preset's ring did not follow (%d)", pc.knob[PLPAGE_SOUND][PK_RING]);
+    CHECK(pc.fader[PF_A] == p.fader[PF_A] + 20, "pickup: SOUND knob 1 on the preset's attack did not follow (%d)", pc.fader[PF_A]);
+    // (b) away from it, a step does not jump: fader 3 (bright) and SOUND
+    // knob 4 (release) at 10, preset 4, one step up
+    pc.init();
+    pl_cc(73, 10); pl_cc(24, 10);
+    pc.apply_preset(3); pc.tick();
+    pl_cc(73, 11); pl_cc(24, 11);
+    CHECK(std::abs(pc.knob[PLPAGE_SOUND][PK_BRIGHT] - p.knob[PLPAGE_SOUND][PK_BRIGHT]) <= 2, "pickup: fader 3 jumped to %d (preset %d)", pc.knob[PLPAGE_SOUND][PK_BRIGHT], p.knob[PLPAGE_SOUND][PK_BRIGHT]);
+    CHECK(std::abs(pc.fader[PF_R] - p.fader[PF_R]) <= 2, "pickup: SOUND knob 4 jumped to %d (preset %d)", pc.fader[PF_R], p.fader[PF_R]);
+    // (c) DICE sets BRIGHT (fader 3: 45..110) and RING (fader 4: 60..110):
+    // faders following at 10 must pick them up again, not jump back
+    pc.init();
+    pl_cc(73, 10); pl_cc(74, 10);
+    pc.midi(0xBF, 74, 127); pc.tick();
+    const uint8_t bd = pc.knob[PLPAGE_SOUND][PK_BRIGHT], rd = pc.knob[PLPAGE_SOUND][PK_RING];
+    pl_cc(73, 11); pl_cc(74, 11);
+    CHECK(std::abs(pc.knob[PLPAGE_SOUND][PK_BRIGHT] - bd) <= 2 && std::abs(pc.knob[PLPAGE_SOUND][PK_RING] - rd) <= 2,
+          "pickup: after DICE faders 3, 4 jumped to %d, %d (dice %d, %d)", pc.knob[PLPAGE_SOUND][PK_BRIGHT], pc.knob[PLPAGE_SOUND][PK_RING], bd, rd);
+    std::printf("panel: %d values, one control each; %zu controls land on their values; buttons 6, 8; pickup per value after a preset and DICE\n",
+                (int)NUM_PV, sizeof L / sizeof L[0]);
+}
+
 // Every preset at a firm and at a soft key.
 static void test_presets() {
     std::printf("presets, one key (C4) for 2 s:\n");
@@ -525,7 +614,7 @@ static void test_saved_presets() {
             if (x == 0) pc.midi(0xB0, (uint8_t)(21 + rnd() % 8), (uint8_t)v);        // SOUND
             else if (x == 1) pc.midi(0xB0, (uint8_t)(41 + rnd() % 8), (uint8_t)v);   // OBJECT
             else if (x == 2) pc.midi(0xB0, (uint8_t)(51 + rnd() % 8), (uint8_t)v);   // FX
-            else if (x == 3) { static const uint8_t fs[7] = {71, 72, 73, 74, 75, 77, 78}; pc.midi(0xB0, fs[rnd() % 7], (uint8_t)v); }  // faders 1-8 but INPUT
+            else if (x == 3) { static const uint8_t fs[7] = {71, 72, 73, 74, 75, 76, 77}; pc.midi(0xB0, fs[rnd() % 7], (uint8_t)v); }  // faders 1-8 but INPUT (fader 8)
             else if (x == 4) pc.midi(0xB0, (uint8_t)(11 + rnd() % 8), 127);          // buttons 1-8
             else pc.midi(0xBF, cc16s[rnd() % 4], 127);
             pc.tick();
@@ -543,7 +632,7 @@ static void test_saved_presets() {
     CHECK(bad == 0, "random panels: %d of 300 saves or recalls differ", bad);
     CHECK(diced > 100, "random panels: only %d with a diced seed", diced);
     // INPUT is not saved: a recall closes it, as every preset here does
-    pc.midi(0xB0, 76, 0); pc.midi(0xB0, 76, 127); pc.tick();  // through the pickup
+    pc.midi(0xB0, 78, 0); pc.midi(0xB0, 78, 127); pc.tick();  // fader 8, through the pickup
     CHECK(pc.fader[PF_INPUT] == 127, "the INPUT fader did not move");
     pl_lock(127); pl_top_pad(1); pl_lock(0); pc.tick();
     pl_top_pad(1);
@@ -566,14 +655,14 @@ static void test_saved_presets() {
         pstest::ready();
         pc.init();
     }
-    pc.midi(0xB0, 27, 5); pc.tick();     // SOUND knob 7 (bright) jumps at power-on
+    pc.midi(0xB0, 73, 5); pc.tick();     // fader 3 (bright) jumps at power-on
     pl_lock(127); pl_top_pad(4); pl_lock(0); pc.tick();
     CHECK(ps_saved(4), "slot 5 not saved");
     pl_top_pad(0);
     pl_select(127); pl_top_pad(4); pl_select(0); pc.tick();
     CHECK(!ps_saved(4) && pl_panel() == builtin && pc.preset == 4, "Select + pad: not the built-in");
     // power-on and Undo recall a saved preset 1
-    pc.midi(0xB0, 27, 9); pc.midi(0xBF, 74, 127); pc.tick();  // and a diced object
+    pc.midi(0xB0, 73, 9); pc.midi(0xBF, 74, 127); pc.tick();  // and a diced object
     pl_lock(127); pl_top_pad(0); pl_lock(0); pc.tick();
     const std::vector<uint8_t> w = pl_panel();
     pc.init();
@@ -599,6 +688,7 @@ int main() {
     test_decay();
     test_bow_feed();
     test_ctl();
+    test_panel();
     test_saved_presets();
     test_presets();
     test_bounds();

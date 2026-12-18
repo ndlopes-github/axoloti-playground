@@ -664,9 +664,9 @@ static void test_ctl() {
           d_coarse(127) == 36 && d_coarse(0) == -36, "coarse map");
     // pickup: after a preset a knob moves from where it is, without a jump
     c.init();
-    cc(27, 100);  // SOUND knob 7 (FREQ) seen at 100: the power-on page jumps
+    cc(73, 100);  // fader 3 (FREQ) seen at 100: the faders jump at power-on
     c.apply_preset(0);  // FREQ 62
-    cc(27, 90);   // turned down: the value goes down from 62, no jump to 90
+    cc(73, 90);   // turned down: the value goes down from 62, no jump to 90
     CHECK(c.knob[DPAGE_SOUND][DK_FREQ] < 62 && c.knob[DPAGE_SOUND][DK_FREQ] > 0, "pickup: FREQ %d", c.knob[DPAGE_SOUND][DK_FREQ]);
     // tap: two Clicks 0.5 s apart set the LFO to 2 Hz
     c.init();
@@ -680,6 +680,100 @@ static void test_ctl() {
         c.publish();
         CHECK(std::isfinite(B.tune2) && std::isfinite(B.vcf_oct) && B.lvl1 <= 1.0f, "dice");
     }
+}
+
+// The panel (2026-12-18, the common ground): written out here from the
+// layout's description, not from kDPanel*: each control CC moves its own
+// value and nothing else, and the bus shows it after the next tick (the
+// dirty flag); every value has exactly one control; pickup is the value's,
+// anchored where its own control stands.
+static void test_panel() {
+    static DuoCtl c;
+    DuoBus &B = duobus();
+    auto cc = [&](int n, int v) { c.midi(0xB0, (uint8_t)n, (uint8_t)v); c.tick(); };
+    struct CV { uint8_t cc; int id; };
+    static const CV want[] = {
+        {71, DI_SOUND + DK_LFO}, {72, DI_SOUND + DK_FSHLFO}, {73, DI_SOUND + DK_FREQ}, {74, DI_SOUND + DK_RES},
+        {75, DI_FADER + DF_NR}, {76, DI_FADER + DF_V1}, {77, DI_FADER + DF_V2}, {78, DI_FADER + DF_PORTA}, {79, DI_FADER + DF_VOL},
+        {21, DI_FADER + DF_A}, {22, DI_FADER + DF_D}, {23, DI_FADER + DF_S}, {24, DI_FADER + DF_R},
+        {25, DI_SOUND + DK_FENV}, {26, DI_SOUND + DK_FKBD}, {27, DI_SOUND + DK_VCAENV}, {28, DI_SOUND + DK_VCAGAIN},
+        {41, DI_VCO1 + 0}, {42, DI_VCO1 + 1}, {43, DI_VCO1 + 2}, {44, DI_VCO1 + 3},
+        {45, DI_VCO1 + 4}, {46, DI_VCO1 + 5}, {47, DI_VCO1 + 6}, {48, DI_VCO1 + 7},
+        {51, DI_VCO2 + 0}, {52, DI_VCO2 + 1}, {53, DI_VCO2 + 2}, {54, DI_VCO2 + 3},
+        {55, DI_VCO2 + 4}, {56, DI_VCO2 + 5}, {57, DI_VCO2 + 6}, {58, DI_VCO2 + 7},
+        {81, DI_MOD + 0}, {82, DI_MOD + 1}, {83, DI_MOD + 2}, {84, DI_MOD + 3},
+        {85, DI_MOD + 4}, {86, DI_MOD + 5}, {87, DI_MOD + 6}, {88, DI_MOD + 7}};
+    const int n = sizeof(want) / sizeof(want[0]);
+    CHECK(n == NUM_DI, "the layout lists %d controls for %d values", n, NUM_DI);
+    int seen[NUM_DI] = {0};
+    for (int g = 0; g < NUM_DPAGES; g++)
+        for (int k = 0; k < 8; k++) seen[kDPanelKnob[g][k]]++;
+    for (int f = 0; f < NUM_DF; f++) seen[kDPanelFader[f]]++;
+    for (int id = 0; id < NUM_DI; id++) CHECK(seen[id] == 1, "value %d has %d controls", id, seen[id]);
+    // each CC moves its value alone (caught up first: 127, 0 always catches)
+    int bad = 0;
+    for (int i = 0; i < n; i++) {
+        c.init();
+        uint8_t before[NUM_DI];
+        for (int id = 0; id < NUM_DI; id++) before[id] = c.val(id);
+        for (int v : {127, 0, 127, 0, 37}) cc(want[i].cc, v);
+        for (int id = 0; id < NUM_DI; id++) {
+            const int w = id == want[i].id ? 37 : before[id];
+            if (c.val(id) != w) { bad++; std::printf("  CC %d: value %d is %d, want %d\n", want[i].cc, id, c.val(id), w); }
+        }
+    }
+    CHECK(bad == 0, "the panel: %d values wrong after their controls", bad);
+    // the bus after a tick: faders 1-4 and SOUND knobs 1-4 (dirty set by each)
+    c.init();
+    for (int v : {127, 0, 99}) cc(71, v);
+    for (int v : {127, 0, 30}) cc(73, v);
+    for (int v : {127, 0, 80}) cc(74, v);
+    for (int v : {127, 0, 50}) cc(23, v);
+    CHECK(B.lfo_hz == d_lfohz(99) && B.vcf_oct == d_freq(30) && B.res == d_unit(80) && B.a_s == d_unit(50),
+          "the bus after faders 1, 3, 4 and SOUND knob 3: %g %g %g %g", B.lfo_hz, B.vcf_oct, B.res, B.a_s);
+    // a tapped LFO rate gives way to fader 1
+    c.init();
+    c.midi(0xBF, 76, 127); c.tick();
+    for (int k = 0; k < (int)(0.5f * kControlRate) - 1; k++) c.tick();
+    c.midi(0xBF, 76, 127); c.tick();
+    CHECK(std::fabs(B.lfo_hz - 2.0f) < 0.01f, "tap: %g Hz", B.lfo_hz);
+    cc(71, 40);
+    CHECK(c.tap_hz == 0.0f && B.lfo_hz == d_lfohz(40), "fader 1 did not take the LFO back from the tap: %g", B.lfo_hz);
+    // pickup after a preset: fader 4 left at 100, a preset with another
+    // resonance: the fader moves its value from there, scaled, until it meets it
+    c.init();
+    for (int v : {127, 0, 100}) cc(74, v);
+    int p = 0;
+    while (p + 1 < kNumDPresets && std::abs((int)kDPresets[p].knob[DPAGE_SOUND][DK_RES] - 100) <= 10) p++;
+    c.apply_preset(p);
+    const int s = kDPresets[p].knob[DPAGE_SOUND][DK_RES];
+    cc(74, 101);
+    CHECK(c.knob[DPAGE_SOUND][DK_RES] == Launchkey::scaled(101, 100, s), "fader 4 after a preset: %d, want %d (scaled from 100)",
+          c.knob[DPAGE_SOUND][DK_RES], Launchkey::scaled(101, 100, s));
+    for (int v = 101; v >= 0 && !c.picked[DI_SOUND + DK_RES]; v--) cc(74, v);
+    cc(74, 64);
+    CHECK(c.picked[DI_SOUND + DK_RES] && c.knob[DPAGE_SOUND][DK_RES] == 64, "fader 4 did not catch up");
+    // the volume is not part of a preset: fader 9, not moved since power-on, still jumps
+    c.init();
+    c.apply_preset(3);
+    cc(79, 33);
+    CHECK(c.fader[DF_VOL] == 33, "a preset took the volume's pickup: %d", c.fader[DF_VOL]);
+    // a SOUND knob's value anchors where that physical knob stands, whichever
+    // page moved it: VCO 1 knob 1 to 10, then SOUND knob 1 (ATTACK) to 11
+    c.init();
+    c.apply_preset(2);
+    const int a = c.fader[DF_A];
+    cc(41, 10);
+    cc(21, 11);
+    CHECK(std::abs(a - 10) > 2 && c.fader[DF_A] == Launchkey::scaled(11, 10, a), "SOUND knob 1 not anchored at its knob: %d (from %d)",
+          c.fader[DF_A], a);
+    // the faders' values do not reanchor at a page change
+    c.init();
+    for (int v : {127, 0, 50}) cc(71, v);
+    cc(41, 64);
+    cc(81, 64);
+    cc(71, 52);
+    CHECK(c.knob[DPAGE_SOUND][DK_LFO] == 52, "fader 1 lost its pickup at a page change");
 }
 
 // The demo phrase per preset: C minor 7, F minor 7, a four-note line.
@@ -840,14 +934,14 @@ static void test_saved_presets() {
     builtin.take();
     pstest::ready();
     c.init();
-    c.midi(0xB0, 27, 5); c.tick();  // SOUND knob 7 (VCF FREQ) jumps at power-on
+    c.midi(0xB0, 73, 5); c.tick();  // fader 3 (VCF FREQ) jumps at power-on
     d_lock(127); d_top_pad(4); d_lock(0); c.tick();
     CHECK(ps_saved(4), "slot 5 not saved");
     d_top_pad(0);
     d_select(127); d_top_pad(4); d_select(0); c.tick();
     CHECK(!ps_saved(4) && builtin.same() && c.preset == 4, "Select + pad: not the built-in");
     // power-on and Undo recall a saved preset 1
-    c.midi(0xB0, 27, 9); c.tick();
+    c.midi(0xB0, 73, 9); c.tick();
     c.midi(0xB0, 13, 127); c.tick();  // and button 3 (SYNC)
     d_lock(127); d_top_pad(0); d_lock(0); c.tick();
     want.take();
@@ -1098,10 +1192,10 @@ static double duo_click_scene(int preset, int change, int kind) {
         if (b == 10) { c.midi(0x90, 48, 100); c.midi(0x90, 63, 100); }
         if (kind == 0 && b == at) c.apply_preset(change);
         if (kind == 1 && b == at) c.midi(0xB0, 14, 127);  // button 4: VCF TYPE
-        if (kind == 2 && b >= at && (b - at) % 60 == 0 && (b - at) / 60 <= 30) {  // CC 25 64 -> 0 -> 127 -> 64, a step every 20 ms
+        if (kind == 2 && b >= at && (b - at) % 60 == 0 && (b - at) / 60 <= 30) {  // CC 27 (VCA AR<>ADSR) 64 -> 0 -> 127 -> 64, a step every 20 ms
             const long k = (b - at) / 60;
             const long val = k <= 10 ? 64 - 64 * k / 10 : k <= 20 ? 127 * (k - 10) / 10 : 127 - 63 * (k - 20) / 10;
-            c.midi(0xB0, 25, (uint8_t)val);
+            c.midi(0xB0, 27, (uint8_t)val);
         }
         c.tick();
         float o[kBlock];
@@ -1131,6 +1225,7 @@ int main() {
     test_lfo_repeat_sh();
     test_filters();
     test_ctl();
+    test_panel();
     test_ctl_frozen();
     test_saved_presets();
     test_osc_frozen();

@@ -4,7 +4,7 @@
 % printed from that code; measurements from tests/test_howl.cpp).
 \documentclass{article}
 \newcommand{\sheetname}{howl}
-\newcommand{\sheetdate}{v1 \textperiodcentered{} 2026-12-05}
+\newcommand{\sheetdate}{v2 \textperiodcentered{} 2026-12-18}
 \newcommand{\sheetpages}{3}
 \input{sheet_layout}% A4 landscape, or the iPad page: make howl_sheet
 \usepackage[T1]{fontenc}
@@ -89,14 +89,14 @@
 
   \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,76) {KNOBS: three pages \quad
      \textbf{\textcolor{snd}{SOUND}} (Shift + top pad 5) \quad \NT{NET} (6) \quad \FX{FX} (7)};
-  \knob{42}{MOTION\\[-0.6mm]RATE}{SKEW}{GLIDE}
-  \knob{55.2}{MOTION}{DAMP}{DLY TIME}
-  \knob{68.4}{\FB{MATRIX}}{KICK}{DLY FB}
-  \knob{81.6}{SPREAD}{BURST}{DLY MIX}
-  \knob{94.8}{SPIRAL}{NOISE}{\FR{--}}
-  \knob{108}{WIDTH}{WARP}{\FR{--}}
-  \knob{121.2}{CUTOFF}{TILT}{\FR{--}}
-  \knob{134.4}{RES}{\FB{LINK}}{\FR{--}}
+  \knob{42}{\EG{ATTACK}}{SKEW}{GLIDE}
+  \knob{55.2}{\EG{DECAY}}{DAMP}{DLY TIME}
+  \knob{68.4}{\EG{SUSTAIN}}{KICK}{DLY FB}
+  \knob{81.6}{\EG{RELEASE}}{BURST}{DLY MIX}
+  \knob{94.8}{\FB{MATRIX}}{NOISE}{\FR{--}}
+  \knob{108}{SPREAD}{WARP}{\FR{--}}
+  \knob{121.2}{SPIRAL}{TILT}{\FR{--}}
+  \knob{134.4}{WIDTH}{\FB{LINK}}{\FR{--}}
   \btn{148}{65.5}{\textbf{BUILT-IN}\\[-0.4mm]\cc{Device Select}}{padc}{12}
   \btn{148}{58.5}{\textbf{SAVE}\\[-0.4mm]\cc{Device Lock}}{padc}{12}
 
@@ -116,10 +116,9 @@
   \node[font=\fontsize{5}{5.6}\selectfont, text=freec] at (147.6,27) {--};
 
   \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,76) {FADERS \quad
-     \EG{\textbf{ADSR}} of the feedback \quad \FB{\textbf{FEEDBACK}}, BREATHE, INPUT, \SA{\textbf{DRIVE}}};
-  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=egc] at (176,61) {ADSR};
-  \fader{164}{ATK}{egc} \fader{172}{DEC}{egc} \fader{180}{SUS}{egc} \fader{188}{REL}{egc}
-  \fader{198}{FEED-\\[-0.5mm]BACK}{fbc} \fader{206}{BREATHE}{fbc} \fader{214}{INPUT}{black} \fader{222}{DRIVE}{satc}
+     \textbf{MOTION} \quad \textbf{CUTOFF}, \textbf{RES} \quad \FB{\textbf{FEEDBACK}}, BREATHE, \SA{\textbf{DRIVE}}, INPUT};
+  \fader{164}{MOTION\\[-0.5mm]RATE}{black} \fader{172}{MOTION}{black} \fader{180}{CUTOFF}{black} \fader{188}{RES}{black}
+  \fader{198}{FEED-\\[-0.5mm]BACK}{fbc} \fader{206}{BREATHE}{fbc} \fader{214}{DRIVE}{satc} \fader{222}{INPUT}{black}
   \fader{233}{VOL}{black}
   \btn{164}{17}{\FB{FLIP}}{fbc}{7.4}
   \btn{172}{17}{\FB{NEW}\\\FB{SEED}}{fbc}{7.4}
@@ -127,8 +126,8 @@
   \btn{188}{17}{\FX{DELAY}}{fxc}{7.4}
   \btn{198}{17}{\FB{DRONE}}{fbc}{7.4}
   \btn{206}{17}{\FB{BREATHE}\\\FB{fast}}{fbc}{7.4}
-  \btn{214}{17}{INPUT\\thru}{black}{7.4}
-  \btn{222}{17}{\SA{SATU-}\\\SA{RATOR}}{satc}{7.4}
+  \btn{214}{17}{\SA{SATU-}\\\SA{RATOR}}{satc}{7.4}
+  \btn{222}{17}{INPUT\\thru}{black}{7.4}
   \btn{233}{17}{\textbf{NEXT}\\PRESET}{black}{7.4}
 
   \node[font=\fontsize{5.4}{6}\selectfont, text=black!60] at (259,62) {TRANSPORT};
@@ -150,7 +149,7 @@
 \item Press up to three keys together: the network howls a chord. The notes stay after you let go.
 \item \FB{FEEDBACK} (fader 5) decides whether it sings: above about 2/3 every loop howls; below, a key only rings it.
 \item \FB{DRONE} (fader button 5) lets it sing with no key at all; \textbf{SILENCE} (Stop) lets it die away.
-\item Turn \FB{MATRIX} and \FB{LINK} (SOUND knob 3, NET knob 8): the channels start feeding each other.
+\item Turn \FB{MATRIX} and \FB{LINK} (SOUND knob 5, NET knob 8): the channels start feeding each other.
 \end{enumerate}
 \end{blk}\nextblk
 \begin{blk}{86mm}
@@ -168,12 +167,13 @@ PATCH mode & Shift + bottom pad 5: top row loads patch 1--8, bottom row patch 9-
 \begin{blk}{86mm}
 \sect[black!60]{Faders, buttons, transport}
 \begin{ctl}
-Faders 1--4 & \EG{ADSR} of the \emph{feedback}, not the level: the keys hold it open. \\
+Faders 1--4 & MOTION RATE, MOTION (a slow LFO on the \FB{MATRIX}); CUTOFF (the output low-pass); RES (the loops'
+  Q: narrow = pure, wide = rough). \\
 Faders 5--8 & \FB{FEEDBACK} (loop gain at the top of the envelope), \FB{BREATHE} (loud chokes it, it swells back),
-  INPUT (the audio input into the loops), \SA{DRIVE}. Fader 9: volume. \\
+  \SA{DRIVE}, INPUT (the audio input into the loops). Fader 9: volume. \\
 Buttons 1--4 & \FB{FLIP}; \FB{NEW SEED} (a new RANDOM topology); MOTION WAVE; \FX{DELAY} on/off. \\
-Buttons 5--8 & under their faders: \FB{DRONE}; \FB{BREATHE} slow/fast; INPUT thru (also to the output);
-  \SA{SATURATOR}: SOFT, DIODE, FOLD, HARD. Button 9: next preset. \\
+Buttons 5--8 & under their faders: \FB{DRONE}; \FB{BREATHE} slow/fast; \SA{SATURATOR}: SOFT, DIODE, FOLD, HARD;
+  INPUT thru (also to the output). Button 9: next preset. \\
 Transport & \FB{DICE} (Capture) a new network; FREEZE (Quantise) the motion stops; \FX{TAP} (Click) the delay
   time; \textbf{RESET} (Undo) clears every loop and loads preset 1; \textbf{HOLD} (Play); \textbf{SILENCE} (Stop). \\
 \end{ctl}
@@ -189,17 +189,17 @@ After a preset changes a value, the knob or fader takes over smoothly as you tur
 the ends.
 
 \begin{blk}{134mm}
-\sect[snd]{SOUND \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5: motion, topology, tuning, tone}}
+\sect[snd]{SOUND \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5: the feedback envelope, topology, tuning, width}}
 \begin{ctl}
-MOTION RATE, MOTION & a slow LFO moves the \FB{MATRIX} morph: 0.02 -- 5 Hz; up to 1.5 topology steps (the MOD
-  wheel adds as much again). \\
+\EG{ATTACK} -- \EG{RELEASE} & knobs 1--4: the envelope of the \emph{feedback} (the loop gain), not the level: the
+  keys hold it open, and \FB{DRONE} with no key. \\
 \FB{MATRIX} & how the channels feed each other, morphing: \FB{PAIRS} (each note's two channels), \FB{RING} (each
-  into the next), \FB{ALL} (everyone into everyone), \FB{RANDOM} (NEW SEED draws another). It acts with LINK. \\
+  into the next), \FB{ALL} (everyone into everyone), \FB{RANDOM} (NEW SEED draws another). It acts with LINK.
+  MOTION (fader 2) moves it, up to 1.5 topology steps (the MOD wheel as much again). \\
 SPREAD & each note's second channel: \(-12\) -- \(+12\) semitones; the centre beats 7 cents apart. \\
 SPIRAL & channel 0's loop shifted in frequency every pass, a stair that keeps rising or falling: 0.05 -- 200 Hz
   each way; the centre is off. \\
-WIDTH, CUTOFF, RES & stereo spread; the output low-pass (20 Hz -- 20 kHz); the loops' band-pass Q (0.7 -- 20:
-  narrow = pure, wide = rough and wandering). \\
+WIDTH & stereo spread. \\
 \end{ctl}
 \end{blk}\nextblk
 \begin{blk}{134mm}
@@ -243,7 +243,7 @@ Hollow octave & FLIP (button 1) on any droning preset: every loop an octave down
 Room tone & LINK at 1/2 on ALL, SKEW at 1/2, RES at 1/4, DAMP at 1/3: a feedback room more than a pitch. \\
 Endless stair & SPIRAL a little off centre (to the right: up), LINK at 1/4, DRONE. \\
 Pumping & BREATHE at 3/4 or more, FEEDBACK at the top, DRONE. \\
-Through the howl & INPUT up (fader 7), INPUT thru on: the audio input rings the loops in tune with your keys. \\
+Through the howl & INPUT up (fader 8), INPUT thru on: the audio input rings the loops in tune with your keys. \\
 \end{ctl}
 \end{blk}
 

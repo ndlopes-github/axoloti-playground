@@ -5,7 +5,7 @@
 % tests/test_dream.cpp).
 \documentclass{article}
 \newcommand{\sheetname}{dream}
-\newcommand{\sheetdate}{v1 \textperiodcentered{} 2026-12-05}
+\newcommand{\sheetdate}{v2 \textperiodcentered{} 2026-12-18}
 \newcommand{\sheetpages}{3}
 \input{sheet_layout}% A4 landscape, or the iPad page: make dream_sheet
 \usepackage[T1]{fontenc}
@@ -90,14 +90,14 @@
 
   \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,76) {KNOBS: three pages \quad
      \textbf{\textcolor{snd}{SOUND}} (Shift + top pad 5) above \quad \GN{GEN} (pad 6) and \FX{FX} (pad 7) below};
-  \knob{42}{DRIFT RATE}{DENSITY}{GLIDE}
-  \knob{55.2}{DRIFT}{CYCLE}{DELAY TIME}
-  \knob{68.4}{TIMBRE}{SPREAD}{DELAY FB}
-  \knob{81.6}{COLOR}{RANGE}{DELAY MIX}
-  \knob{94.8}{DETUNE}{REGISTER}{REVERB}
-  \knob{108}{WIDTH}{MUTATE}{REV TIME}
-  \knob{121.2}{\FL{CUTOFF}}{DYNAMICS}{DIFFUSION}
-  \knob{134.4}{\FL{RES}}{SHIMMER}{LOWPASS}
+  \knob{42}{\EG{ATTACK}}{DENSITY}{GLIDE}
+  \knob{55.2}{\EG{DECAY}}{CYCLE}{DELAY TIME}
+  \knob{68.4}{\EG{SUSTAIN}}{SPREAD}{DELAY FB}
+  \knob{81.6}{\EG{RELEASE}}{RANGE}{DELAY MIX}
+  \knob{94.8}{TIMBRE}{REGISTER}{REVERB}
+  \knob{108}{COLOR}{MUTATE}{REV TIME}
+  \knob{121.2}{DETUNE}{DYNAMICS}{DIFFUSION}
+  \knob{134.4}{WIDTH}{SHIMMER}{LOWPASS}
   \btn{148}{65.5}{\textbf{BUILT-IN}\\[-0.4mm]\cc{Device Select}}{padc}{12}
   \btn{148}{58.5}{\textbf{SAVE}\\[-0.4mm]\cc{Device Lock}}{padc}{12}
 
@@ -117,10 +117,10 @@
   \node[font=\fontsize{5}{5.6}\selectfont, text=freec] at (147.6,27) {--};
 
   \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,76) {FADERS \quad
-     \EG{\textbf{ADSR}} every voice \quad \LY{\textbf{LAYERS}} as drawbars};
-  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=egc] at (176,61) {ADSR};
+     the drift and the \FL{\textbf{low-pass}}, played \quad \LY{\textbf{LAYERS}} as drawbars};
+  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=fltc] at (184,61) {FILTER};
   \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=layc] at (210,61) {LAYERS};
-  \fader{164}{ATK}{egc} \fader{172}{DEC}{egc} \fader{180}{SUS}{egc} \fader{188}{REL}{egc}
+  \fader{164}{DRIFT\\RATE}{black} \fader{172}{DRIFT}{black} \fader{180}{CUT-\\OFF}{fltc} \fader{188}{RES}{fltc}
   \fader{198}{DEEP}{layc} \fader{206}{MID}{layc} \fader{214}{HIGH}{layc} \fader{222}{AIR}{layc}
   \fader{233}{VOL}{black}
   \btn{164}{17}{KEYS\\set/play}{black}{7.4}
@@ -153,7 +153,8 @@
       (\(\blacktriangleleft\) \(\blacktriangleright\) choose the scale). It stays when you let go.
 \item Faders 5--8 are the four \LY{layers}, low to high: \LY{DEEP}, \LY{MID}, \LY{HIGH}, \LY{AIR}; buttons 5--8 under
       them switch each on and off.
-\item \GN{DENSITY} and \GN{CYCLE} (GEN page, Shift + top pad 6) say how many notes and how slowly.
+\item \GN{DENSITY} and \GN{CYCLE} (GEN page, Shift + top pad 6) say how many notes and how slowly; faders 3, 4
+      (\FL{CUTOFF}, \FL{RES}) how bright.
 \item \GN{PAUSE} (Stop) lets it ring out and rest; again to go on. A top pad, or NEXT PRESET, for another mood.
 \end{enumerate}
 \end{blk}\nextblk
@@ -176,7 +177,7 @@ Bottom pads & while held; the strike sets how much, pressing harder adds: \\
 \begin{blk}{86mm}
 \sect[black!60]{Faders, buttons, transport}
 \begin{ctl}
-Faders 1--4 & \EG{ADSR} of every voice: attack 50 ms -- 8 s, release 0.2 -- 15 s. \\
+Faders 1--4 & DRIFT RATE, DRIFT, \FL{CUTOFF}, \FL{RES} (page 2). \\
 Faders 5--8 & the \LY{layers}' levels: \LY{DEEP} an octave below REGISTER, \LY{MID} at it, \LY{HIGH} and \LY{AIR}
   one and two octaves above. Down = that layer plays no note. \\
 Buttons 1--4 & KEYS; GLIDE (each new note slides from its loop's last); DRIFT shape: SMOOTH, SINE, STEPS; DELAY. \\
@@ -192,20 +193,22 @@ Every press of a fader button acts; its light only alternates.
 \pg
 \head{the three knob pages, presets, recipes}{2}
 \body
-The page is the Launchkey's pot mode: Shift + top pad 5 for SOUND, 6 for GEN, 7 for FX. After a preset changes a
-value, the knob or fader takes over smoothly as you turn it; it catches up by the end of its travel at the latest.
+The page is the Launchkey's pot mode: Shift + top pad 5 for SOUND, 6 for GEN, 7 for FX; faders 1--4 play the drift
+and the low-pass. After a preset changes a value, the knob or fader takes over smoothly as you turn it; it catches up by the end of its travel at the latest.
 Page 3 has the values between the ends.
 
 \begin{blk}{134mm}
-\sect[snd]{SOUND \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5: the voices}}
+\sect[snd]{SOUND \quad\textmd{\fontsize{8}{9}\selectfont Shift + top pad 5: the voices; faders 1--4}}
 \begin{ctl}
-DRIFT RATE, DRIFT & slow random motion of each voice's pitch (up to \(\pm\)30 cents) and timbre (up to \(\pm\)50 \%):
-  rate 0.02 -- 2 Hz, depth; the MOD wheel adds depth. \\
+\EG{ATTACK .. RELEASE} & knobs 1--4: every voice's envelope: attack 50 ms -- 8 s, decay 0.1 -- 10 s, sustain
+  0 -- 1, release 0.2 -- 15 s. \\
 TIMBRE & how bright: the phase-modulation index, 0 -- 3; brightest at the peak of a note, softer in its tail. \\
 COLOR & the modulator's ratio in 8 steps: 0.5, 1, 1.5, 2 (hollow), 3, 3.5 (bell), 4, 7 (glass). \\
 DETUNE & a second carrier, slowly beating: off at 0, level up to 0.8, 2 -- 12 cents above. \\
 WIDTH & how far the notes spread in the stereo field. \\
-\FL{CUTOFF, RES} & the low-pass over everything: 20 Hz -- 20 kHz; Q 0.5 -- 6. \\
+DRIFT RATE, DRIFT & faders 1, 2: slow random motion of each voice's pitch (up to \(\pm\)30 cents) and timbre (up to \(\pm\)50 \%):
+  rate 0.02 -- 2 Hz, depth; the MOD wheel adds depth. \\
+\FL{CUTOFF, RES} & faders 3, 4: the low-pass over everything: 20 Hz -- 20 kHz; Q 0.5 -- 6. \\
 \end{ctl}
 \end{blk}\nextblk
 \begin{blk}{134mm}
@@ -248,11 +251,11 @@ meanings, not yet tuned by ear.}
 \begin{blk}{134mm}
 \sect[black!60]{Recipes}
 \begin{ctl}
-Almost still & DENSITY at 1/4, CYCLE at 3/4, REL at the top: a note now and then, each a long while. \\
+Almost still & DENSITY at 1/4, CYCLE at 3/4, RELEASE at the top: a note now and then, each a long while. \\
 A slow arpeggio & DENSITY at the top, CYCLE at 0, SPREAD at 0, MUTATE 0: the loops nearly in step. \\
 Wandering & MUTATE at 3/4: every loop keeps moving its note. \\
-Bells & COLOR at 3/4 (3.5), TIMBRE at 2/3, SUS at the bottom, DEC at 1/2. \\
-Drone & a fifth or one key, DEEP and MID only, ATK and REL at the top, FREEZE when it is right. \\
+Bells & COLOR at 3/4 (3.5), TIMBRE at 2/3, SUSTAIN at the bottom, DECAY at 1/2. \\
+Drone & a fifth or one key, DEEP and MID only, ATTACK and RELEASE at the top, FREEZE when it is right. \\
 Play over it & KEYS at PLAY: the harmony stays, the keys sound as a soft synth. \\
 \end{ctl}
 \end{blk}

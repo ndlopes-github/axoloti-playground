@@ -702,25 +702,25 @@ static void test_mapping() {
     CHECK(c.page == RPAGE_FX, "the old page buttons do nothing");
     c.midi(0xB0, 21, 64);
     CHECK(c.page == RPAGE_SOUND, "pot mode 1 -> SOUND");
-    // the common ground: knob 1 MG rate, 2 LPF<MG, 7-8 LPF cutoff and peak
-    for (int n : {21, 22, 27, 28}) { c.midi(0xB0, (uint8_t)n, 127); c.midi(0xB0, (uint8_t)n, 0); c.midi(0xB0, (uint8_t)n, 127); }  // catch up
-    c.midi(0xB0, 27, 0);
+    // the common ground: faders 1 MG rate, 2 LPF<MG, 3-4 LPF cutoff and peak
+    for (int n : {71, 72, 73, 74}) { c.midi(0xB0, (uint8_t)n, 127); c.midi(0xB0, (uint8_t)n, 0); c.midi(0xB0, (uint8_t)n, 127); }  // catch up
+    c.midi(0xB0, 73, 0);
     c.publish();
     CHECK(std::fabs(rawbus().mg_hz - raw_mg_hz(127)) < 1e-4f && rawbus().lp_mg == raw_fmg(127) && rawbus().lp_oct == 0.0f && rawbus().lp_k == kPeakMax,
-          "SOUND knobs 1, 2, 7, 8");
-    // faders 1-4: EG2 attack, decay, sustain, release (the VCA's envelope)
-    c.midi(0xB0, 73, 127); c.midi(0xB0, 73, 0); c.midi(0xB0, 73, 127);
+          "faders 1-4");
+    // SOUND knobs 1-4: EG2 attack, decay, sustain, release (the VCA's envelope)
+    c.midi(0xB0, 23, 127); c.midi(0xB0, 23, 0); c.midi(0xB0, 23, 127);
     c.publish();
-    CHECK(rawbus().e2_s == 1.0f, "fader 3 = EG2 sustain");
+    CHECK(rawbus().e2_s == 1.0f, "SOUND knob 3 = EG2 sustain");
     {   // PATCH pad mode bottom row (ch 14): patches 9-16 since 2026-12-05, not presets
         const int p0 = c.preset;
         c.midi(0x9D, patch_pad_note(3), 100);
         CHECK(c.preset == p0, "PATCH pad mode bottom pad 4 (ch 14) changed the preset");
     }
-    // fader 6 = INPUT (as in quartet): not part of a preset; EG1 delay stays 0
-    for (int v : {0, 127, 90}) c.midi(0xB0, 76, (uint8_t)v);
+    // fader 8 = INPUT (as in quartet): not part of a preset; EG1 delay stays 0
+    for (int v : {0, 127, 90}) c.midi(0xB0, 78, (uint8_t)v);
     c.publish();
-    CHECK(rawbus().input == raw_input(90) && rawbus().input > 0, "fader 6 is not INPUT: %g", rawbus().input);
+    CHECK(rawbus().input == raw_input(90) && rawbus().input > 0, "fader 8 is not INPUT: %g", rawbus().input);
     c.apply_preset(5);
     c.publish();
     CHECK(c.fader[RF_INPUT] == 90 && rawbus().input == raw_input(90) && rawbus().e1_d == 0.0f, "a preset moved INPUT, or EG1 delay is not 0");
@@ -766,6 +766,107 @@ static void test_mapping() {
     c.midi(0x99, 36, 0);
     c.publish();
     CHECK(rawbus().lp_k == raw_peak(kRawPresets[0].knob[RPAGE_SOUND][RK_LPPEAK]), "SCREAM released");
+}
+
+// The panel (2026-12-18, the common ground): written out here from the
+// layout's description, not from kRawPanel*: each control CC moves its own
+// value and nothing else; every value has exactly one control; pickup is
+// the value's, anchored where its own control stands.
+static void test_panel() {
+    struct CV { uint8_t cc; int id; };
+    static const CV want[] = {
+        {71, RV_SOUND + RK_MGRATE}, {72, RV_SOUND + RK_LPMG}, {73, RV_SOUND + RK_LPCUT}, {74, RV_SOUND + RK_LPPEAK},
+        {75, RV_SOUND + RK_PITCH2}, {76, RV_SOUND + RK_HPCUT}, {77, RV_SOUND + RK_HPPEAK}, {78, RV_FADER + RF_INPUT},
+        {79, RV_FADER + F_MASTER},
+        {21, RV_FADER + RF_E2A}, {22, RV_FADER + RF_E2D}, {23, RV_FADER + RF_E2S}, {24, RV_FADER + RF_E2R},
+        {25, RV_FADER + RF_E2H}, {26, RV_FADER + RF_E1A}, {27, RV_FADER + RF_E1R}, {28, RV_SOUND + RK_LVL2},
+        {41, RV_MOD + RM_MGSHAPE}, {42, RV_MOD + RM_PMG}, {43, RV_MOD + RM_LVL1}, {44, RV_MOD + RM_PW},
+        {45, RV_MOD + RM_HPMG}, {46, RV_MOD + RM_HPEG}, {47, RV_MOD + RM_PEG1}, {48, RV_MOD + RM_LPEG},
+        {51, RV_FX + RX_GLIDE}, {52, RV_FX + RX_DTIME}, {53, RV_FX + RX_DFB}, {54, RV_FX + RX_DMIX},
+        {55, RV_FX + RX_RAMOUNT}, {56, RV_FX + RX_RTIME}, {57, RV_FX + RX_DRIVE}, {58, RV_FX + RX_NOISE}};
+    const int n = sizeof(want) / sizeof(want[0]);
+    CHECK(n == NUM_RV, "the layout lists %d controls for %d values", n, NUM_RV);
+    // every value exactly once on the panel tables
+    int seen[NUM_RV] = {0};
+    for (int g = 0; g < NUM_RPAGES; g++)
+        for (int k = 0; k < 8; k++) seen[kRawPanelKnob[g][k]]++;
+    for (int f = 0; f < NUM_FADERS; f++) seen[kRawPanelFader[f]]++;
+    for (int id = 0; id < NUM_RV; id++) CHECK(seen[id] == 1, "value %d has %d controls", id, seen[id]);
+    // each CC moves its value alone (caught up first: 127, 0 always catches)
+    int bad = 0;
+    for (int i = 0; i < n; i++) {
+        c.init();
+        uint8_t before[NUM_RV];
+        for (int id = 0; id < NUM_RV; id++) before[id] = c.val(id);
+        for (int v : {127, 0, 127, 0, 37}) c.midi(0xB0, want[i].cc, (uint8_t)v);
+        for (int id = 0; id < NUM_RV; id++) {
+            const int w = id == want[i].id ? 37 : before[id];
+            if (c.val(id) != w) { bad++; std::printf("  CC %d: value %d is %d, want %d\n", want[i].cc, id, c.val(id), w); }
+        }
+    }
+    CHECK(bad == 0, "the panel: %d values wrong after their controls", bad);
+    // MG RATE on fader 1 sets the MG's rate at once (a tapped rate gives way)
+    c.init();
+    for (int v : {127, 0, 99}) c.midi(0xB0, 71, (uint8_t)v);
+    c.publish();
+    CHECK(std::fabs(rawbus().mg_hz - raw_mg_hz(99)) < 1e-4f, "fader 1 did not set the MG rate: %g", rawbus().mg_hz);
+    // pickup after a preset: fader 3 left at 100, a preset with another
+    // cutoff: the fader moves its value from there, scaled, until it meets it
+    c.init();
+    for (int v : {127, 0, 100}) c.midi(0xB0, 73, (uint8_t)v);
+    int p = 1;
+    while (p + 1 < kNumRawPresets && std::abs((int)kRawPresets[p].knob[RPAGE_SOUND][RK_LPCUT] - 100) <= 10) p++;
+    CHECK(std::abs((int)kRawPresets[p].knob[RPAGE_SOUND][RK_LPCUT] - 100) > 10, "no preset with a cutoff far from 100");
+    c.apply_now(p);
+    const int s = kRawPresets[p].knob[RPAGE_SOUND][RK_LPCUT];
+    c.midi(0xB0, 73, 101);
+    CHECK(c.knob[RPAGE_SOUND][RK_LPCUT] == Launchkey::scaled(101, 100, s), "fader 3 after a preset: %d, want %d (scaled from 100)",
+          c.knob[RPAGE_SOUND][RK_LPCUT], Launchkey::scaled(101, 100, s));
+    for (int v = 101; v >= 0 && !c.picked[RV_SOUND + RK_LPCUT]; v--) c.midi(0xB0, 73, (uint8_t)v);
+    c.midi(0xB0, 73, 64);
+    CHECK(c.picked[RV_SOUND + RK_LPCUT] && c.knob[RPAGE_SOUND][RK_LPCUT] == 64, "fader 3 did not catch up");
+    // INPUT and the volume are not part of a preset: a preset leaves their
+    // pickup alone, so faders 8 and 9, not moved since power-on, still jump
+    c.init();
+    c.apply_now(3);
+    c.midi(0xB0, 78, 90);
+    c.midi(0xB0, 79, 33);
+    CHECK(c.fader[RF_INPUT] == 90 && c.fader[F_MASTER] == 33, "a preset took INPUT's or the volume's pickup: %d %d",
+          c.fader[RF_INPUT], c.fader[F_MASTER]);
+    // a fader within 2 steps of the preset's value is picked at once
+    c.init();
+    const int s2 = kRawPresets[2].knob[RPAGE_SOUND][RK_HPPEAK], sg = s2 < 64 ? 1 : -1;
+    for (int v : {127, 0, s2 + 2 * sg}) c.midi(0xB0, 77, (uint8_t)v);
+    c.apply_now(2);
+    c.midi(0xB0, 77, (uint8_t)(s2 + 20 * sg));
+    CHECK(c.knob[RPAGE_SOUND][RK_HPPEAK] == s2 + 20 * sg, "fader 7 two steps from the preset's value did not follow");
+    // a SOUND knob's value anchors where that physical knob stands, whichever
+    // page moved it: MOD knob 1 to 10, then SOUND knob 1 (EG2 attack) to 11
+    c.init();
+    c.apply_now(3);
+    const int a = c.fader[RF_E2A];
+    c.midi(0xB0, 41, 10);
+    c.midi(0xB0, 21, 11);
+    CHECK(std::abs(a - 10) <= 2 || c.fader[RF_E2A] == Launchkey::scaled(11, 10, a), "SOUND knob 1 not anchored at its knob: %d (from %d)",
+          c.fader[RF_E2A], a);
+    // the faders' values do not reanchor at a page change: fader 1 keeps
+    // following after the pot mode changes
+    c.init();
+    for (int v : {127, 0, 50}) c.midi(0xB0, 71, (uint8_t)v);
+    c.midi(0xB0, 51, 64);
+    c.midi(0xB0, 41, 64);
+    c.midi(0xB0, 71, 52);
+    CHECK(c.knob[RPAGE_SOUND][RK_MGRATE] == 52, "fader 1 lost its pickup at a page change");
+    // dice: a fader whose value it changed picks up afresh (no jump)
+    c.init();
+    for (int v : {127, 0, 0}) c.midi(0xB0, 73, (uint8_t)v);  // LPF cutoff at 0, below the dice's range
+    c.ticks += 977;
+    cc16(74);
+    const int d = c.knob[RPAGE_SOUND][RK_LPCUT];
+    c.midi(0xB0, 73, 1);
+    CHECK(d >= 35 && c.knob[RPAGE_SOUND][RK_LPCUT] == Launchkey::scaled(1, 0, d), "after dice fader 3 jumped: %d (diced %d)",
+          c.knob[RPAGE_SOUND][RK_LPCUT], d);
+    c.init();
 }
 
 // Saved presets (lib/preset_store.h): the gesture over MIDI, the round trip
@@ -904,6 +1005,7 @@ static void test_saved_presets() {
 int main() {
     test_keys();
     test_mapping();
+    test_panel();
     test_saved_presets();
     test_diode_table();
     test_raw_G();

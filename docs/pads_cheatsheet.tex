@@ -6,7 +6,7 @@
 % 32, 64, 95, 127; the test numbers from tests/test_pads.cpp).
 \documentclass{article}
 \newcommand{\sheetname}{pads}
-\newcommand{\sheetdate}{v1 \textperiodcentered{} 2026-12-05}
+\newcommand{\sheetdate}{v2 \textperiodcentered{} 2026-12-18}
 \newcommand{\sheetpages}{4}
 \input{sheet_layout}% A4 landscape, or the iPad page: make pads_sheet
 \usepackage[T1]{fontenc}
@@ -69,7 +69,7 @@
 \newcommand{\fader}[3]{%
   \draw[fill=black!12, draw=black!50] (#1-0.7,26) rectangle (#1+0.7,52);
   \draw[fill=#3!60!white, draw=#3!70!black, rounded corners=0.4mm] (#1-2.6,36) rectangle (#1+2.6,40);
-  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, text=#3!70!black, align=center] at (#1,56) {#2};}
+  \node[font=\fontsize{5.2}{5.8}\selectfont\bfseries, text=#3!70!black, align=center] at (#1,56) {#2};}
 \newcommand{\btn}[5]{%
   \draw[rounded corners=0.6mm, fill=#4!25!white, draw=#4!70!black, line width=0.4pt]
     (#1-#5/2,#2-2.6) rectangle (#1+#5/2,#2+2.6);
@@ -90,16 +90,16 @@
   \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center] at (9.5,4.2) {BEND\\[-0.6mm]\(\pm\)2 st};
   \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center, text=lfoc] at (23.5,4.2) {MOD\\[-0.6mm]more LFO};
 
-  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,76) {KNOBS: pot mode 1 SOUND (above),
-     \BL{2 BUILD}, \FX{3 FX} (below) \quad Shift + top pad 5, 6, 7};
-  \knob{42}{\LF{LFO}\\\LF{RATE}}{BAND-\\[-0.5mm]WIDTH}{GLIDE}
-  \knob{55.2}{\LF{LFO>}\\\FL{CUTOFF}}{BW\\[-0.5mm]SCALE}{DLY TIME}
-  \knob{68.4}{\LF{VIB-}\\\LF{RATO}}{STRETCH}{DLY FB}
-  \knob{81.6}{WIDTH}{BRIGHT}{DLY MIX}
-  \knob{94.8}{\FL{ENV>}\\\FL{CUTOFF}}{ODD/\\[-0.5mm]EVEN}{REVERB}
-  \knob{108}{\FL{LOW}\\\FL{CUT}}{FORMANT}{REV TIME}
-  \knob{121.2}{\FL{CUTOFF}}{FORMANT\\[-0.5mm]DEPTH}{DIFFUSION}
-  \knob{134.4}{\FL{RESO}}{HARMO-\\[-0.5mm]NICS}{REV LP}
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,76) {KNOBS: pot mode 1 SOUND (above):
+     \EV{amp}, \FL{filter} envelope; \BL{2 BUILD}, \FX{3 FX} (below) \quad Shift + top pad 5, 6, 7};
+  \knob{42}{\EV{ATTACK}}{BAND-\\[-0.5mm]WIDTH}{GLIDE}
+  \knob{55.2}{\EV{DECAY}}{BW\\[-0.5mm]SCALE}{DLY TIME}
+  \knob{68.4}{\EV{SUSTAIN}}{STRETCH}{DLY FB}
+  \knob{81.6}{\EV{RELEASE}}{BRIGHT}{DLY MIX}
+  \knob{94.8}{\FL{F.ATTACK}}{ODD/\\[-0.5mm]EVEN}{REVERB}
+  \knob{108}{\FL{F.DECAY}}{FORMANT}{REV TIME}
+  \knob{121.2}{\FL{F.SUSTAIN}}{FORMANT\\[-0.5mm]DEPTH}{DIFFUSION}
+  \knob{134.4}{\FL{F.RELEASE}}{HARMO-\\[-0.5mm]NICS}{REV LP}
   \btn{148}{65.5}{\textbf{BUILT-IN}\\[-0.4mm]\cc{Device Select}}{padc}{12}
   \btn{148}{58.5}{\textbf{SAVE}\\[-0.4mm]\cc{Device Lock}}{padc}{12}
 
@@ -118,9 +118,11 @@
   \node[font=\fontsize{5}{6}\selectfont, text=freec] at (147.6,27) {--};
 
   \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,76) {FADERS \quad
-     \EV{\textbf{amp envelope}} \quad \FL{\textbf{filter envelope}}};
-  \fader{164}{ATK}{envc} \fader{172}{DEC}{envc} \fader{180}{SUS}{envc} \fader{188}{REL}{envc}
-  \fader{198}{F.ATK}{fltc} \fader{206}{F.DEC}{fltc} \fader{214}{F.SUS}{fltc} \fader{222}{F.REL}{fltc}
+     \LF{\textbf{LFO}} \quad \FL{\textbf{FILTER}} \quad vibrato, width, \FL{filter envelope}, low cut \quad \textbf{VOL}};
+  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=lfoc] at (168,62) {LFO};
+  \node[font=\fontsize{5.2}{6}\selectfont\bfseries, text=fltc] at (184,62) {FILTER};
+  \fader{164}{RATE}{lfoc} \fader{172}{>CUT}{lfoc} \fader{180}{CUTOFF}{fltc} \fader{188}{RESO}{fltc}
+  \fader{198}{VIB}{lfoc} \fader{206}{WIDTH}{black} \fader{214}{ENV>}{fltc} \fader{222}{LOW\\CUT}{fltc}
   \fader{233}{VOL}{black}
   \btn{164}{17}{\FL{FILTER}\\\FL{MODE}}{fltc}{7.4}
   \btn{172}{17}{\BL{NEW}\\\BL{TAKE}}{bldc}{7.4}
@@ -149,7 +151,7 @@
 \begin{enumerate}
 \item Hold a chord: preset 1, \emph{warm pad}, the power-on sound, swells in over half a second. Five voices.
       Right after the patch starts the board builds the sound: the middle octaves are ready first.
-\item Move \FL{CUTOFF} (SOUND knob 7) and \FL{ENV>CUTOFF} (knob 5) while you play.
+\item Move \FL{CUTOFF} (fader 3) and \FL{ENV>CUTOFF} (fader 7) while you play.
 \item Shift + top pad 6: the \BL{BUILD} knobs. Turn \BL{BANDWIDTH} (knob 1) and let go: a quarter second
       later the board rebuilds the sound, and the held chord melts into the new one.
 \item \BL{PROFILE} (Track \(\blacktriangleleft\) \(\blacktriangleright\)) picks the kind of spectrum; \BL{DICE}
@@ -172,11 +174,11 @@ PATCH mode & Shift + bottom pad 5: top row loads patch 1--8, bottom row patch 9-
 \end{ctl}
 \end{col}\nextblk
 \begin{col}{86mm}
-\sect[black!60]{Faders, buttons, transport}
+\sect[black!60]{Faders, knobs, buttons, transport}
 \begin{ctl}
-Faders 1--4 & the \EV{amp envelope}: attack, decay, sustain, release. \\
-Faders 5--8 & the \FL{filter envelope}, the same four; \FL{ENV>CUTOFF} sets how far it moves the cutoff. \\
-Fader 9 & volume. \\
+Faders 1--4 & \LF{LFO RATE}, \LF{LFO>}\FL{CUTOFF}, \FL{CUTOFF}, \FL{RESO}. \\
+Faders 5--8 & \LF{VIBRATO}, WIDTH, \FL{ENV>CUTOFF}, \FL{LOW CUT}. Fader 9: volume. \\
+SOUND knobs & the \EV{amp envelope} (1--4: attack, decay, sustain, release), the \FL{filter envelope} (5--8). \\
 Buttons 1--3 & \FL{FILTER MODE} (LP, BP, HP); \BL{NEW TAKE}; \LF{LFO WAVE}. \\
 Buttons 5--8 & GLIDE, \FL{KEY TRACK}, VELOCITY, \FX{DELAY}: on or off. \\
 Buttons 4, 9 & free; next preset. \\
@@ -191,22 +193,29 @@ Each button press acts; the button's light only alternates.
 
 %=========================================================================== 2
 \pg
-\head{the knobs, and how the sound is made}{2}
+\head{the faders, the knobs, and how the sound is made}{2}
 \body
-Three knob pages, the pot modes (Shift + top pad 5, 6, 7). After a preset or \BL{DICE} changes a value, the knob
-or fader takes over smoothly as you move it (no jump); it catches up at the end of its travel at the latest.
+The faders are the controls you play; three knob pages, the pot modes (Shift + top pad 5, 6, 7). After a preset or
+\BL{DICE} changes a value, the knob or fader takes over smoothly as you move it (no jump); it catches up at the end
+of its travel at the latest.
 
 \begin{col}{88mm}
-\sect[black!75]{SOUND \quad\textmd{\fontsize{8}{9}\selectfont pot mode 1}}
+\sect[black!75]{Faders 1--8}
 \begin{ctl}
-\LF{LFO RATE} & 0.05 -- 20 Hz; \LF{LFO WAVE} (button 3): sine, triangle, saw, square, S\&H. \\
-\LF{LFO>}\FL{CUTOFF} & the LFO on the cutoff, up to \(\pm\)3 octaves. The mod wheel adds to it. \\
-\LF{VIBRATO} & the LFO on the pitch, up to \(\pm\)1 semitone. \\
-WIDTH & 0: mono; full: left and right unrelated (below). \\
-\FL{ENV>CUTOFF} & the filter envelope on the cutoff, \(-5\) to \(+5\) octaves; centre: none. \\
-\FL{LOW CUT} & a high-pass after the voices: off at 0, then 20 Hz -- 2.6 kHz. \\
-\FL{CUTOFF} & 20 Hz -- 20 kHz. \\
-\FL{RESO} & resonance, Q 0.5 -- 20. \\
+1 \LF{LFO RATE} & 0.05 -- 20 Hz; \LF{LFO WAVE} (button 3): sine, triangle, saw, square, S\&H. \\
+2 \LF{LFO>}\FL{CUTOFF} & the LFO on the cutoff, up to \(\pm\)3 octaves. The mod wheel adds to it. \\
+3 \FL{CUTOFF} & 20 Hz -- 20 kHz. \\
+4 \FL{RESO} & resonance, Q 0.5 -- 20. \\
+5 \LF{VIBRATO} & the LFO on the pitch, up to \(\pm\)1 semitone. \\
+6 WIDTH & 0: mono; full: left and right unrelated (below). \\
+7 \FL{ENV>CUTOFF} & the filter envelope on the cutoff, \(-5\) to \(+5\) octaves; centre: none. \\
+8 \FL{LOW CUT} & a high-pass after the voices: off at 0, then 20 Hz -- 2.6 kHz. \\
+\end{ctl}
+\sect[black!75]{SOUND \quad\textmd{\fontsize{8}{9}\selectfont pot mode 1: the envelopes}}
+\begin{ctl}
+Knobs 1--4 & the \EV{amp envelope}: attack, decay, sustain, release. \\
+Knobs 5--8 & the \FL{filter envelope}, the same four; \FL{ENV>CUTOFF} (fader 7) sets how far it moves the
+  cutoff. \\
 \end{ctl}
 \end{col}\nextblk
 \begin{col}{88mm}
@@ -262,7 +271,7 @@ a knob while it builds starts it again with the newest setting.
 \BL{NEW TAKE} keeps the spectrum and draws new phases: the same sound, another recording of it.
 
 \sect[black!60]{Voices}
-Eight. A new key takes the voice released longest ago, or the oldest note when all eight sound; a key already
+Five. A new key takes the voice released longest ago, or the oldest note when all five sound; a key already
 sounding takes its own voice back. Per voice: the sound \(\to\) WIDTH \(\to\) \FL{filter} (LP, BP or HP, two
 poles; \FL{KEY TRACK}: the cutoff follows the keys from C4) \(\to\) the \EV{amp envelope}. VELOCITY on: the level
 (0.3 -- 1) and the cutoff follow how hard you play.
