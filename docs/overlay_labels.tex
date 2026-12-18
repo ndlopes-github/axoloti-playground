@@ -48,7 +48,7 @@
   \textcolor{fltc}{HPF}, VCO<LFO, PORTA, INPUT, VOL}
 \def\Pfadercap{\textcolor{lfoc}{LFO}; \textcolor{fltc}{the low-pass}; \textcolor{fltc}{HPF}; PORTA: time; INPUT, volume: unity at 119, gain above}
 \def\Pbuttons{%
-  {WAVE\\\sm{tri, sq, pulse\,1--4,}\\\sm{PWM, saw, off}}, {SUB\\\sm{off/low/mid/high}}, {\textcolor{lfoc}{LFO}\\\sm{wave}}, {NOISE},
+  {\textcolor{lfoc}{LFO}\\\sm{wave}}, {SUB\\\sm{off/low/mid/high}}, {WAVE\\\sm{tri, sq, pulse\,1--3,}\\\sm{PWM, saw, off}}, {NOISE},
   {\FX{ENSEMBLE}}, {\textcolor{fltc}{KYBD}\\\sm{follow}}, {PORTA\\\sm{on/off}}, {\textcolor{fltc}{ENV}\\\sm{polarity}}, {NEXT\\\sm{preset}}}
 \def\Ptransport{{\free}{\free}{\GR{TAP S\&H}}{RESET}{HOLD}{VCA GATE}{\free}{\free}}
 \def\Ppotkey{SOUND \sm{(pot 1)}\\\GR{MOD \sm{(pot 2, 3)}}}
@@ -81,7 +81,7 @@
   \textcolor{fltc}{HPF CUT}, \textcolor{fltc}{HPF PEAK}, INPUT, VOL}
 \def\Pfadercap{\textcolor{lfoc}{the MG}; \textcolor{fltc}{the low-pass}; VCO2's pitch; \textcolor{fltc}{the high-pass}; INPUT: the audio input, through the filters; volume}
 \def\Pbuttons{%
-  {VCO1\\\sm{scale}}, {VCO2\\\sm{wave}}, {\textcolor{lfoc}{MG}\\\sm{S\&H}}, {VCO2\\\sm{scale}}, {LEGATO},
+  {\textcolor{lfoc}{MG}\\\sm{S\&H}}, {VCO2\\\sm{wave}}, {VCO1\\\sm{scale}}, {VCO2\\\sm{scale}}, {LEGATO},
   {\textcolor{fltc}{KEY}\\\sm{track}}, {VELO}, {\FX{DELAY}}, {NEXT\\\sm{preset}}}
 \def\Ptransport{{\textcolor{lfoc}{DICE}}{\free}{\textcolor{lfoc}{TAP MG}}{RESET}{HOLD}{\free}{\free}{\free}}
 \def\Ppotkey{SOUND \sm{(pot 1)}\\\GR{MOD \sm{(pot 2)}}\\\FX{FX \sm{(pot 3)}}}
@@ -114,7 +114,7 @@
   \textcolor{engc}{BRIGHT}, \textcolor{engc}{FEEDBACK}, \textcolor{engc}{DETUNE}, VELOCITY, VOL}
 \def\Pfadercap{\textcolor{lfoc}{LFO}; \textcolor{fltc}{output filter}; \textcolor{engc}{FM} (centre = preset); velocity scale; volume}
 \def\Pbuttons{%
-  {\textcolor{engc}{ENGINE}\\\sm{Modern/Mark I}}, {\free}, {\textcolor{lfoc}{LFO}\\\sm{wave}},
+  {\textcolor{lfoc}{LFO}\\\sm{wave}}, {\free}, {\textcolor{engc}{ENGINE}\\\sm{Modern/Mark I}},
   {\free}, {GLIDE}, {\free}, {VELO\\\sm{on/off}},
   {\FX{DELAY}}, {NEXT\\\sm{voice}}}
 \def\Ptransport{{\textcolor{engc}{DICE}}{\free}{\FX{TAP DELAY}}{RESET}{HOLD}{\free}{\free}{\free}}
@@ -223,7 +223,7 @@
   TIMBRE, COLOR, SPICE, \textcolor{modc}{ENV AMT}, VOL}
 \def\Pfadercap{\textcolor{lfoc}{LFO}; \textcolor{fltc}{the filter}; the shape's TIMBRE, COLOR; SPICE; \textcolor{modc}{mod env \(\to\) cutoff}; volume}
 \def\Pbuttons{%
-  {\textcolor{fltc}{FILTER}\\\sm{LP/BP/HP}}, {\textcolor{lfoc}{LFO}\\\sm{target}}, {\textcolor{lfoc}{LFO}\\\sm{wave}},
+  {\textcolor{lfoc}{LFO}\\\sm{wave}}, {\textcolor{lfoc}{LFO}\\\sm{target}}, {\textcolor{fltc}{FILTER}\\\sm{LP/BP/HP}},
   {\textcolor{modc}{MOD}\\\sm{\(\to\)timbre}}, {GLIDE}, {\textcolor{fltc}{KEY}\\\sm{track}}, {\textcolor{fltc}{VELO}\\\sm{\(\to\)cutoff}},
   {\FX{DELAY}}, {NEXT\\\sm{preset}}}
 \def\Ptransport{{\textcolor{lfoc}{DICE}}{\free}{\textcolor{lfoc}{TAP LFO}}{RESET}{\free}{\free}{\free}{\textcolor{modc}{CYCLE}}}
@@ -257,7 +257,7 @@
   POSITION, SIZE, SPICE, \textcolor{modc}{ENV AMT}, VOL}
 \def\Pfadercap{\textcolor{lfoc}{LFO}; \textcolor{fltc}{the filter}; the grains' POSITION, SIZE; SPICE; \textcolor{modc}{mod env \(\to\) cutoff}; volume}
 \def\Pbuttons{%
-  {\textcolor{fltc}{FILTER}\\\sm{LP/BP/HP}}, {\textcolor{lfoc}{LFO}\\\sm{target}}, {\textcolor{lfoc}{LFO}\\\sm{wave}},
+  {\textcolor{lfoc}{LFO}\\\sm{wave}}, {\textcolor{lfoc}{LFO}\\\sm{target}}, {\textcolor{fltc}{FILTER}\\\sm{LP/BP/HP}},
   {\textcolor{modc}{MOD}\\\sm{\(\to\)position}}, {GLIDE}, {\textcolor{fltc}{KEY}\\\sm{track}}, {\textcolor{fltc}{VELO}\\\sm{\(\to\)cutoff}},
   {\FX{DELAY}}, {NEXT\\\sm{preset}}}
 \def\Ptransport{{\textcolor{lfoc}{DICE}}{\GR{FREEZE}}{\textcolor{lfoc}{TAP LFO}}{RESET}{HOLD}{\GR{GRAIN MODE}}{\free}{\textcolor{modc}{CYCLE}}}
@@ -352,7 +352,7 @@
   \textcolor{lfoc}{VIBRATO}, WIDTH, \textcolor{modc}{ENV>CUT}, \textcolor{fltc}{LOW CUT}, VOL}
 \def\Pfadercap{\textcolor{lfoc}{LFO}; \textcolor{fltc}{the filter}; \textcolor{lfoc}{vibrato}, stereo width, \textcolor{modc}{filter envelope} depth, \textcolor{fltc}{low cut}; volume}
 \def\Pbuttons{%
-  {\textcolor{fltc}{FILTER}\\\sm{LP/BP/HP}}, {\GR{NEW}\\\GR{TAKE}}, {\textcolor{lfoc}{LFO}\\\sm{wave}}, {\textcolor{freec}{--}},
+  {\textcolor{lfoc}{LFO}\\\sm{wave}}, {\GR{NEW}\\\GR{TAKE}}, {\textcolor{fltc}{FILTER}\\\sm{LP/BP/HP}}, {\textcolor{freec}{--}},
   {GLIDE}, {\textcolor{fltc}{KEY}\\\sm{track}}, {VELO}, {\FX{DELAY}}, {NEXT\\\sm{preset}}}
 \def\Ptransport{{\GR{DICE}}{\free}{\FX{TAP DLY}}{RESET}{HOLD}{\free}{\free}{\free}}
 \def\Ppotkey{SOUND \sm{(pot 1)}\\\GR{BUILD \sm{(pot 2)}}\\\FX{FX \sm{(pot 3)}}}
@@ -383,7 +383,7 @@
   \textcolor{modc}{BASS}, \textcolor{modc}{CELLO}, \textcolor{modc}{VIOLA}, \textcolor{modc}{VIOLIN}, VOL}
 \def\Pfadercap{\textcolor{lfoc}{vibrato}; \textcolor{fltc}{the low-pass}; \textcolor{modc}{the sections (drawbars)}, volume}
 \def\Pbuttons{%
-  {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{lfoc}{LFO}\\\sm{wave}}, {\textcolor{freec}{--}},
+  {\textcolor{lfoc}{LFO}\\\sm{wave}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}}, {\textcolor{freec}{--}},
   {\textcolor{modc}{BASS}\\\sm{split / all}}, {\textcolor{fltc}{KEY}\\\sm{track}}, {VELO}, {\GR{ENSEMBLE}}, {NEXT\\\sm{preset}}}
 \def\Ptransport{{\free}{\free}{\FX{TAP DLY}}{RESET}{HOLD}{\free}{\free}{\free}}
 \def\Ppotkey{SOUND \sm{(pot 1)}\\\FX{FX \sm{(pot 2, 3)}}}
@@ -488,7 +488,7 @@
   \textcolor{modc}{DEEP}, \textcolor{modc}{MID}, \textcolor{modc}{HIGH}, \textcolor{modc}{AIR}, VOL}
 \def\Pfadercap{\textcolor{lfoc}{drift}; \textcolor{fltc}{the low-pass}; \textcolor{modc}{the four layers (drawbars)}, volume}
 \def\Pbuttons{%
-  {\GR{KEYS}\\\sm{set+play/play/set}}, {GLIDE}, {\textcolor{lfoc}{DRIFT}\\\sm{shape}}, {\FX{DELAY}},
+  {\textcolor{lfoc}{DRIFT}\\\sm{shape}}, {GLIDE}, {\GR{KEYS}\\\sm{set+play/play/set}}, {\FX{DELAY}},
   {\textcolor{modc}{DEEP}\\\sm{on/off}}, {\textcolor{modc}{MID}\\\sm{on/off}}, {\textcolor{modc}{HIGH}\\\sm{on/off}}, {\textcolor{modc}{AIR}\\\sm{on/off}},
   {NEXT\\\sm{preset}}}
 \def\Ptransport{{\GR{DICE}}{\GR{FREEZE}}{\FX{TAP DLY}}{RESET}{HOLD}{\GR{PAUSE}}{\free}{\free}}
@@ -522,7 +522,7 @@
   \textcolor{modc}{MALLET}, \textcolor{modc}{FEED}, \textcolor{modc}{BOW}, \textcolor{modc}{INPUT}, VOL}
 \def\Pfadercap{\textcolor{lfoc}{the breath}; \textcolor{fltc}{brightness, ring}; \textcolor{modc}{the exciters: mallet, feedback, bow (or scrape), audio input}; volume}
 \def\Pbuttons{%
-  {\GR{KEYS}\\\sm{pitch / place}}, {RELEASE\\\sm{ring / damp}}, {\textcolor{lfoc}{BREATH}\\\sm{wave}}, {\textcolor{freec}{--}},
+  {\textcolor{lfoc}{BREATH}\\\sm{wave}}, {RELEASE\\\sm{ring / damp}}, {\GR{KEYS}\\\sm{pitch / place}}, {\textcolor{freec}{--}},
   {\textcolor{modc}{MALLET}\\\sm{single/bounce/roll}}, {\textcolor{modc}{FEED}\\\sm{+ / \(-\)}}, {\textcolor{modc}{BOW}\\\sm{/ scrape}},
   {\textcolor{modc}{INPUT}\\\sm{keys / open}}, {NEXT\\\sm{preset}}}
 \def\Ptransport{{\GR{DICE}}{\GR{FREEZE}}{\FX{TAP DLY}}{RESET}{HOLD}{DAMP}{\free}{\free}}
@@ -556,7 +556,7 @@
   \textcolor{modc}{FEEDBACK}, \textcolor{modc}{BREATHE}, \textcolor{modc}{DRIVE}, \textcolor{modc}{INPUT}, VOL}
 \def\Pfadercap{\textcolor{lfoc}{the motion}; \textcolor{fltc}{cutoff, loop Q}; \textcolor{modc}{the network}; volume (knobs 1--4: an envelope on the loop gain)}
 \def\Pbuttons{%
-  {FLIP}, {\GR{NEW}\\\GR{SEED}}, {\textcolor{lfoc}{MOTION}\\\sm{wave}}, {\FX{DELAY}},
+  {\textcolor{lfoc}{MOTION}\\\sm{wave}}, {\GR{NEW}\\\GR{SEED}}, {FLIP}, {\FX{DELAY}},
   {DRONE}, {\textcolor{modc}{BREATHE}\\\sm{fast}}, {\textcolor{modc}{SATURATOR}\\\sm{soft/diode/fold/hard}}, {\textcolor{modc}{INPUT}\\\sm{thru}},
   {NEXT\\\sm{preset}}}
 \def\Ptransport{{\GR{DICE}}{\GR{FREEZE}}{\FX{TAP DLY}}{RESET}{HOLD}{\GR{SILENCE}}{\free}{\free}}

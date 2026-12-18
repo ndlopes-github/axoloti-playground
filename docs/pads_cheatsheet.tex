@@ -124,9 +124,9 @@
   \fader{164}{RATE}{lfoc} \fader{172}{>CUT}{lfoc} \fader{180}{CUTOFF}{fltc} \fader{188}{RESO}{fltc}
   \fader{198}{VIB}{lfoc} \fader{206}{WIDTH}{black} \fader{214}{ENV>}{fltc} \fader{222}{LOW\\CUT}{fltc}
   \fader{233}{VOL}{black}
-  \btn{164}{17}{\FL{FILTER}\\\FL{MODE}}{fltc}{7.4}
+  \btn{164}{17}{\LF{LFO}\\\LF{WAVE}}{lfoc}{7.4}
   \btn{172}{17}{\BL{NEW}\\\BL{TAKE}}{bldc}{7.4}
-  \btn{180}{17}{\LF{LFO}\\\LF{WAVE}}{lfoc}{7.4}
+  \btn{180}{17}{\FL{FILTER}\\\FL{MODE}}{fltc}{7.4}
   \btn{188}{17}{\FR{--}}{freec}{7.4}
   \btn{198}{17}{GLIDE}{black}{7.4}
   \btn{206}{17}{\FL{KEY}\\\FL{TRACK}}{fltc}{7.4}
@@ -179,7 +179,7 @@ PATCH mode & Shift + bottom pad 5: top row loads patch 1--8, bottom row patch 9-
 Faders 1--4 & \LF{LFO RATE}, \LF{LFO>}\FL{CUTOFF}, \FL{CUTOFF}, \FL{RESO}. \\
 Faders 5--8 & \LF{VIBRATO}, WIDTH, \FL{ENV>CUTOFF}, \FL{LOW CUT}. Fader 9: volume. \\
 SOUND knobs & the \EV{amp envelope} (1--4: attack, decay, sustain, release), the \FL{filter envelope} (5--8). \\
-Buttons 1--3 & \FL{FILTER MODE} (LP, BP, HP); \BL{NEW TAKE}; \LF{LFO WAVE}. \\
+Buttons 1--3 & \LF{LFO WAVE}; \BL{NEW TAKE}; \FL{FILTER MODE} (LP, BP, HP). \\
 Buttons 5--8 & GLIDE, \FL{KEY TRACK}, VELOCITY, \FX{DELAY}: on or off. \\
 Buttons 4, 9 & free; next preset. \\
 Track \(\blacktriangleleft\) \(\blacktriangleright\) & \BL{PROFILE}: SAW, SOFT, HOLLOW, ORGAN, CHOIR, BELL. \\
@@ -202,7 +202,7 @@ of its travel at the latest.
 \begin{col}{88mm}
 \sect[black!75]{Faders 1--8}
 \begin{ctl}
-1 \LF{LFO RATE} & 0.05 -- 20 Hz; \LF{LFO WAVE} (button 3): sine, triangle, saw, square, S\&H. \\
+1 \LF{LFO RATE} & 0.05 -- 20 Hz; \LF{LFO WAVE} (button 1): sine, triangle, saw, square, S\&H. \\
 2 \LF{LFO>}\FL{CUTOFF} & the LFO on the cutoff, up to \(\pm\)3 octaves. The mod wheel adds to it. \\
 3 \FL{CUTOFF} & 20 Hz -- 20 kHz. \\
 4 \FL{RESO} & resonance, Q 0.5 -- 20. \\

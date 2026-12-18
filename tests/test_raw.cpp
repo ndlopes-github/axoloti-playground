@@ -731,8 +731,17 @@ static void test_mapping() {
     cc16(102);
     CHECK(c.wave1 == (kRawPresets[0].wave1 + NUM_W1 - 1) % NUM_W1, "track < steps back");
     int seen = 0;
-    for (int i = 0; i < 4; i++) { c.midi(0xB0, 11, (uint8_t)(i % 2 ? 0 : 127)); seen |= 1 << (c.oct1 + 2); }  // each press acts, 127 or 0
-    CHECK(seen == 15, "VCO1 scale takes 32' 16' 8' 4'");
+    for (int i = 0; i < 4; i++) { c.midi(0xB0, 13, (uint8_t)(i % 2 ? 0 : 127)); seen |= 1 << (c.oct1 + 2); }  // button 3; each press acts, 127 or 0
+    CHECK(seen == 15, "VCO1 scale (fader button 3) takes 32' 16' 8' 4'");
+    {   // fader button 1 (under MG RATE): MG S&H, the LFO's wave (2026-12-18); it moves nothing else
+        const bool sh0 = c.sh; const int o1 = c.oct1, o2 = c.oct2, w2 = c.wave2;
+        c.midi(0xB0, 11, 127);
+        CHECK(c.sh == !sh0 && c.oct1 == o1 && c.oct2 == o2 && c.wave2 == w2, "fader button 1 toggles MG S&H only");
+        c.midi(0xB0, 11, 0);
+        CHECK(c.sh == sh0, "fader button 1: the release message toggles MG S&H back (each press acts)");
+        c.midi(0xB0, 13, 127);
+        CHECK(c.sh == sh0 && c.oct1 != o1, "fader button 3 steps VCO1 scale, not MG S&H");
+    }
     seen = 0;
     for (int i = 0; i < 4; i++) { c.midi(0xB0, 14, (uint8_t)(i % 2 ? 0 : 127)); seen |= 1 << (c.oct2 + 1); }  // button 4
     CHECK(seen == 15, "VCO2 scale takes 16' 8' 4' 2'");

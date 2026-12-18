@@ -84,9 +84,9 @@ static int tour(const char *path) {
     scenes.push_back({T, "WAVE: triangle, square, pulse, PWM, saw; SUB"});
     for (int k = 0; k < 6; k++) {
         const double t = T + 1.5 * k;
-        if (k == 1 || k == 4) S.button(t - 0.15, 1);
-        if (k == 2) for (int i = 0; i < 2; i++) S.button(t - 0.22 + 0.08 * i, 1);
-        if (k == 3) for (int i = 0; i < 2; i++) S.button(t - 0.25 + 0.08 * i, 1);
+        if (k == 1 || k == 4) S.button(t - 0.15, 3);
+        if (k == 2) for (int i = 0; i < 2; i++) S.button(t - 0.22 + 0.08 * i, 3);
+        if (k == 3) for (int i = 0; i < 2; i++) S.button(t - 0.25 + 0.08 * i, 3);
         if (k == 5) for (int i = 0; i < 2; i++) S.button(t - 0.25 + 0.08 * i, 2);
         S.chord(t, prog[k % 4], 1.2);
     }

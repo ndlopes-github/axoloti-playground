@@ -295,6 +295,18 @@ static void test_panel() {
     int bad = 0;
     for (int id = 0; id < NUM_DV; id++) bad += seen[id] != 1;
     CHECK(bad == 0, "panel: %d value(s) without exactly one control", bad);
+    // fader button 1 (CC 11, under LFO RATE) steps the LFO wave, button 3
+    // (CC 13, under CUTOFF) the engine; each leaves the other alone
+    c.init();
+    {
+        const uint8_t w0 = c.ed.lfo_wave, e0 = c.engine;
+        c.midi(0xB0, 11, 127); c.tick();
+        CHECK(c.ed.lfo_wave == (w0 + 1) % 6 && c.engine == e0, "button 1: LFO wave %d -> %d, engine %d -> %d",
+              w0, c.ed.lfo_wave, e0, c.engine);
+        c.midi(0xB0, 13, 0); c.tick();  // the factory toggle's second press sends 0: it acts too
+        CHECK(c.engine == (e0 + 1) % NUM_DX_ENGINES && c.ed.lfo_wave == (w0 + 1) % 6,
+              "button 3: engine %d -> %d, LFO wave %d", e0, c.engine, c.ed.lfo_wave);
+    }
     // where each CC must land
     struct Where { uint8_t cc; uint8_t *v; const char *name; };
     c.init();
@@ -501,7 +513,7 @@ static void test_mki_onsets() {
     std::printf("Mark I onsets: %d voices, worst onset step / max(Modern onset, later steps) %.2f; mkiLog2 error %.2g octave\n", n, worst, lerr);
 }
 
-// Engines: button 1 switches the engine for new notes; a sounding note keeps
+// Engines: button 3 switches the engine for new notes; a sounding note keeps
 // its own (no click); both engines play every favourite at the same level
 // (within 0.5 dB: the host render measured 0.1 dB at most).
 static void test_engines() {
@@ -517,10 +529,10 @@ static void test_engines() {
     int v60 = -1;
     for (int i = 0; i < kDxVoices; i++) if (c.vgate[i] && c.vnote[i] == 60) v60 = i;
     CHECK(v60 >= 0 && dv.note_engine[v60] == kDxDefaultEngine, "the first note is not on the default engine");
-    c.midi(0xB0, 11, 127);  // fader button 1
+    c.midi(0xB0, 13, 127);  // fader button 3
     c.tick();
     const uint8_t other = (uint8_t)((kDxDefaultEngine + 1) % NUM_DX_ENGINES);
-    CHECK(c.engine == other && dxbus().engine == other, "button 1 did not switch the engine");
+    CHECK(c.engine == other && dxbus().engine == other, "button 3 did not switch the engine");
     c.midi(0x90, 64, 100);
     c.tick(); dv.block(dxbus(), out);
     int v64 = -1;
@@ -532,7 +544,7 @@ static void test_engines() {
         const float b = dx_bare_peak(kDexedVoices[p], 60, 100, 1.0f, DX_ENGINE_MKI);
         CHECK(std::fabs(20.0f * std::log10(b / a)) < 0.5f, "favourite %d: Mark I %.3f vs Modern %.3f", p + 1, b, a);
     }
-    std::printf("engines: button 1 switches new notes, sounding notes keep theirs, favourites level-matched\n");
+    std::printf("engines: button 3 switches new notes, sounding notes keep theirs, favourites level-matched\n");
 }
 
 static void test_dc() {

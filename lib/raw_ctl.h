@@ -23,8 +23,10 @@
 //   FX (pot mode 3):
 //     GLIDE, DELAY TIME, DELAY FB, DELAY MIX, REVERB, REVERB TIME, DRIVE, NOISE
 // (EG1 has no delay control since INPUT took a fader: it stays at 0.)
-// Fader buttons (each press acts): 1 VCO1 scale, 2 VCO2 wave, 3 MG S&H,
-// 4 VCO2 scale, 5 LEGATO, 6 KEY TRACK, 7 VELOCITY, 8 DELAY, 9 next preset.
+// Fader buttons (each press acts): 1 MG S&H (under MG RATE), 2 VCO2 wave,
+// 3 VCO1 scale, 4 VCO2 scale, 5 LEGATO, 6 KEY TRACK, 7 VELOCITY, 8 DELAY,
+// 9 next preset (MG S&H and VCO1 scale swapped 2026-12-18: the LFO's wave
+// on button 1, under its rate).
 // Track < >: VCO1 wave. Capture MIDI: dice; Click: tap tempo (MG); Undo:
 // reset; Play: HOLD. Mod wheel: vibrato (MG on pitch, up to 1 semitone);
 // pitch bend +-2 semitones.
@@ -49,8 +51,8 @@ enum { RPAGE_SOUND, RPAGE_MOD, RPAGE_FX, NUM_RPAGES };
 // The common ground (lib/launchkey_ctl.h): faders 1-2 the MG (LFO) rate
 // and its depth on the low-pass, 3-4 the low-pass cutoff and peak, 8
 // INPUT; SOUND knobs 1-4 the ADSR that drives the VCA (EG2); FX knobs 1-6
-// glide, delay, reverb as in freak; buttons 3 LFO (MG S&H), 5 legato,
-// 6 key track, 7 velocity, 8 delay, 9 next preset.
+// glide, delay, reverb as in freak; buttons 1 LFO wave (MG S&H, under
+// MG RATE), 5 legato, 6 key track, 7 velocity, 8 delay, 9 next preset.
 // The values, in four groups: knob[RPAGE_SOUND][RK_*], knob[RPAGE_MOD][RM_*],
 // knob[RPAGE_FX][RX_*] and fader[RF_*] (fader[F_MASTER] the volume). The
 // groups and their order are the panel's before 2026-12-18, kept so that
@@ -78,7 +80,7 @@ static const uint8_t kRawPanelFader[NUM_FADERS] = {
     RV_SOUND + RK_PITCH2, RV_SOUND + RK_HPCUT, RV_SOUND + RK_HPPEAK, RV_FADER + RF_INPUT, RV_FADER + F_MASTER};
 // Not part of a preset: INPUT and the volume.
 inline bool raw_in_preset(int id) { return id != RV_FADER + RF_INPUT && id != RV_FADER + F_MASTER; }
-enum { RB_SCALE1, RB_WAVE2, RB_SH, RB_SCALE2, RB_LEGATO, RB_KEYTRK, RB_VELO, RB_DELAY, RB_PRESET };
+enum { RB_SH, RB_WAVE2, RB_SCALE1, RB_SCALE2, RB_LEGATO, RB_KEYTRK, RB_VELO, RB_DELAY, RB_PRESET };  // fader button - 1
 enum { RPERF_SCREAM, RPERF_OPEN, RPERF_DIVE, RPERF_VIBRATO, RPERF_OCTAVE, RPERF_SH, RPERF_THROW, RPERF_DRIVE, NUM_RPERF };
 // Log events beyond freak's EV_*
 enum { EV_WAVE1 = 30, EV_WAVE2, EV_SCALE1, EV_SCALE2, EV_RTOGGLE, EV_HOLD };

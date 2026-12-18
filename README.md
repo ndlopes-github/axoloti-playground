@@ -235,7 +235,7 @@ nearest one stands in (see its cheat sheet).
 | Fader 9 | volume |
 | SOUND knobs 1–4 | the amplitude envelope: attack, decay, sustain, release (a second envelope on knobs 5–8) |
 | FX knobs 1–6 | glide, delay time, feedback, mix, reverb, reverb time |
-| Fader buttons | 3 LFO wave, 5 glide, 6 key track, 7 velocity, 8 the effect on/off, 9 (Arm/Select) next preset. Every press acts; the light only alternates. |
+| Fader buttons | 1 LFO wave (under LFO rate), 5 glide, 6 key track, 7 velocity, 8 the effect on/off, 9 (Arm/Select) next preset. Every press acts; the light only alternates. |
 | Track ◀ ▶ | the instrument's main selector (shape, source, algorithm, tuning, wave, range) |
 | Capture MIDI, Click, Undo | dice (random sound), tap tempo, back to preset 1 |
 | Play, Quantise, Loop | HOLD, freeze, cycling envelope |
@@ -377,7 +377,7 @@ Tour (host render): [`docs/audio/raw_tour.mp3`](docs/audio/raw_tour.mp3) (0:55):
 > **Inspired by** the Yamaha DX7, through the engines of the Dexed plugin; the voices are DX7 patches. Not a replica.
 
 `patches/dexed/dexed_v1.axp`. Six voices of 6-operator FM on the engines of
-Dexed, with two engines to choose from (**fader button 1**, for new notes):
+Dexed, with two engines to choose from (**fader button 3**, for new notes):
 **Modern** (msfa, at power-on) and **Mark I** (Dexed's own default).
 
 - **136 voices in groups of 8.** Group 0 is eight favourites built in:

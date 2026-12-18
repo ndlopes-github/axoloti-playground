@@ -29,8 +29,8 @@
 //   The values keep their storage (DxEdits: knob[] = DXK_*, fader[] =
 //     DXF_*, as before 2026-12-18): kDxPanelKnob / kDxPanelFader say which
 //     physical control moves which value, and pickup follows the value.
-//   Fader buttons (each press acts): 1 ENGINE (Modern / Mark I, for new
-//     notes), 3 LFO WAVE (the DX7's six), 5 GLIDE,
+//   Fader buttons (each press acts): 1 LFO WAVE (the DX7's six), 3 ENGINE
+//     (Modern / Mark I, for new notes), 5 GLIDE,
 //     7 VELOCITY (off = every key at velocity 100), 8 DELAY, 9 (Arm/Select)
 //     next voice, through every voice the patch has.
 //   Track < >: algorithm (1..32). Capture MIDI: dice (algorithm, feedback,
@@ -116,7 +116,9 @@ inline uint32_t *dxlevel() { return g_dxlevel; }
 enum { DXK_LFORATE, DXK_LFODEPTH, DXK_BRIGHT, DXK_FEEDBACK, DXK_DETUNE, DXK_VELOCITY, DXK_CUTOFF, DXK_RESO };
 enum { DXF_CA, DXF_CD, DXF_CS, DXF_CR, DXF_MA, DXF_MD, DXF_MS, DXF_MR };
 enum { DXPAGE_SOUND, DXPAGE_FX, NUM_DXPAGES };
-enum { DXB_ENGINE = 0, DXB_LFOWAVE = 2, DXB_GLIDE = 4, DXB_VELOCITY = 6, DXB_DELAY = 7, DXB_PRESET = 8 };
+// Fader buttons 1..9 = DXB_* + 1: LFO WAVE under LFO RATE, ENGINE under
+// CUTOFF (swapped 2026-12-18, Nuno: "move LFO WAVE to button 1").
+enum { DXB_LFOWAVE = 0, DXB_ENGINE = 2, DXB_GLIDE = 4, DXB_VELOCITY = 6, DXB_DELAY = 7, DXB_PRESET = 8 };
 // The voices' engines (lib/dexed_voices.h): msfa's "Modern" and Dexed's Mark I.
 enum { DX_ENGINE_MODERN, DX_ENGINE_MKI, NUM_DX_ENGINES };
 static const char *const kDxEngineNames[NUM_DX_ENGINES] = {"Modern", "Mark I"};
@@ -233,7 +235,7 @@ struct DexedCtl {
     bool fphys_known[NUM_FADERS];
     int page, preset;
     bool glide, velocity, delay_on, hold, pedal;
-    uint8_t engine;              // DX_ENGINE_*, fader button 1
+    uint8_t engine;              // DX_ENGINE_*, fader button 3
     int pitch_cc;
     uint8_t wheel;
     float delay_s;               // from DELAY TIME, or tap tempo

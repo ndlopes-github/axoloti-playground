@@ -6,7 +6,7 @@
 // Keys. PITCH (power-on): every key strikes its own copy of the object,
 // tuned to the key (kPlVoices copies): a new key takes the copy already on
 // that note, else the quietest copy not held, else the one held longest.
-// PLACE (fader button 1): one object, tuned by SIZE (from C3), and the key
+// PLACE (fader button 3): one object, tuned by SIZE (from C3), and the key
 // chooses where it is struck, from the edge (C2) to the middle (C6).
 // Velocity is the force (a soft key still sounds: 0.25 + 0.75 velocity).
 // HOLD (Play) keeps the keys played; the sustain pedal (CC 64) too. A held
@@ -32,9 +32,10 @@
 // Knobs, FX page (pot mode 3): WIDTH (no glide in a struck object), DELAY
 //   TIME, FB, MIX, REVERB, REVERB TIME, DIFFUSION, LOWPASS.
 // Knobs and faders pick up (Launchkey::follow) after a preset or a page change.
-// Fader buttons (each press acts): 1 KEYS (PITCH / PLACE), 2 RELEASE (RING /
-// DAMP: a released key lets its object ring or damps it), 3 BREATH WAVE
-// (SINE, DRIFT, STEPS: the common ground's LFO wave), 4 free, 5 MALLET
+// Fader buttons (each press acts): 1 BREATH WAVE (SINE, DRIFT, STEPS: the
+// common ground's LFO wave, under BREATH RATE), 2 RELEASE (RING / DAMP: a
+// released key lets its object ring or damps it), 3 KEYS (PITCH / PLACE), 4
+// free, 5 MALLET
 // (SINGLE, BOUNCE, ROLL), 6 FEED + / -, 7 BOW / SCRAPE (what fader 7
 // drives), 8 INPUT (KEYS: only while a key is held / OPEN: always), 9 next
 // preset. Buttons 5-8 sit under the faders they modify.
@@ -67,7 +68,7 @@ enum { PK_BRATE, PK_BREATH, PK_MORPH, PK_MATERIAL, PK_POS, PK_CRACK, PK_BRIGHT, 
 enum { PO_SIZE, PO_SPREAD, PO_MODES, PO_HARD, PO_BSPEED, PO_PRESS, PO_GRIT, PO_FTONE };
 enum { PX_WIDTH, PX_DTIME, PX_DFB, PX_DMIX, PX_RAMOUNT, PX_RTIME, PX_RDIFF, PX_RLP };
 enum { PF_A, PF_D, PF_S, PF_R, PF_MALLET, PF_INPUT, PF_BOW, PF_FEED, PF_VOL, NUM_PF };
-enum { PBT_KEYS, PBT_RELEASE, PBT_BREATH, PBT_FREE4, PBT_MALLET, PBT_FEED, PBT_BOW, PBT_INPUT, PBT_PRESET };
+enum { PBT_BREATH, PBT_RELEASE, PBT_KEYS, PBT_FREE4, PBT_MALLET, PBT_FEED, PBT_BOW, PBT_INPUT, PBT_PRESET };
 enum { PPERF_DAMP, PPERF_SWELL, PPERF_SCRAPE, PPERF_BOW, PPERF_CRACK, PPERF_TWIST, PPERF_THROW, PPERF_BLOOM, NUM_PPERF };
 enum { PLEV_PAGE, PLEV_PRESET, PLEV_RESET, PLEV_GEO, PLEV_TOGGLE, PLEV_MALLET, PLEV_BREATH, PLEV_HOLD,
        PLEV_TAP, PLEV_PICKED, PLEV_UNMAPPED, PLEV_DICE, PLEV_FREEZE };

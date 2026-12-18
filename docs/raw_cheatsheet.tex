@@ -125,9 +125,9 @@
   \fader{164}{RATE}{modc} \fader{172}{LPF<}{modc} \fader{180}{CUT}{fltc} \fader{188}{PEAK}{fltc} \fader{196}{PITCH}{vcoc}
   \fader{206}{CUT}{fltc} \fader{214}{PEAK}{fltc} \fader{222}{INPUT}{vcoc}
   \fader{233}{VOL}{black}
-  \btn{164}{17}{\VC{VCO1}\\\VC{scale}}{vcoc}{7.4}
+  \btn{164}{17}{\MD{MG}\\\MD{S\&H}}{modc}{7.4}
   \btn{172}{17}{\VC{VCO2}\\\VC{wave}}{vcoc}{7.4}
-  \btn{180}{17}{\MD{MG}\\\MD{S\&H}}{modc}{7.4}
+  \btn{180}{17}{\VC{VCO1}\\\VC{scale}}{vcoc}{7.4}
   \btn{188}{17}{\VC{VCO2}\\\VC{scale}}{vcoc}{7.4}
   \btn{196}{17}{LEGATO}{black}{7.4}
   \btn{206}{17}{\FL{KEY}\\\FL{TRACK}}{fltc}{7.4}
@@ -181,8 +181,8 @@ Faders 1--4 & \MD{MG RATE}, \MD{LPF<MG}, \FL{LPF CUT}, \FL{LPF PEAK}. \\
 Faders 5--8 & \VC{VCO2 PITCH}, \FL{HPF CUT}, \FL{HPF PEAK}, \VC{INPUT} (the audio input, 0 at power-on). \\
 Fader 9 & volume. \\
 SOUND knobs & 1--5 \EG{EG2} (the note's level), 6--7 \EG{EG1}, 8 \VC{VCO2 LVL}. \\
-Buttons 1, 2, 4 & step on: \VC{VCO1 scale} 32'--4', \VC{VCO2 wave}, \VC{VCO2 scale} 16'--2'. \\
-Buttons 3, 5--8 & on/off: \MD{MG S\&H}, LEGATO, \FL{KEY TRACK}, VELOCITY, \FX{DELAY}. \\
+Buttons 2, 3, 4 & step on: \VC{VCO2 wave}, \VC{VCO1 scale} 32'--4', \VC{VCO2 scale} 16'--2'. \\
+Buttons 1, 5--8 & on/off: \MD{MG S\&H} (under MG RATE), LEGATO, \FL{KEY TRACK}, VELOCITY, \FX{DELAY}. \\
 Button 9 & next preset. \\
 Transport & \textbf{DICE} a random sound; \MD{TAP MG} tapped twice sets the MG period; \textbf{RESET} preset 0;
   \textbf{HOLD} keeps the note sounding (again: release); the sustain pedal too, while it is down. \\
@@ -312,7 +312,7 @@ starts a new note. \textbf{VELOCITY} (button 7): softer keys play quieter, down 
 \sect[vcoc]{Oscillators and the mixer}
 \begin{ctl}
 \VC{VCO1} & triangle, saw, pulse (width: PW), noise (Track \(\blacktriangleleft\blacktriangleright\)); 32', 16', 8', 4'
-  (button 1; 8' is the key's pitch). \\
+  (button 3; 8' is the key's pitch). \\
 \VC{VCO2} & saw, square, narrow pulse (15 \%), ring (button 2); 16', 8', 4', 2' (button 4); VCO2 PITCH. \\
 \VC{Ring} & VCO1's square \(\times\) VCO2's square. It sounds at VCO2's level, even with VCO1 at 0. \\
 \VC{Mixer} & VCO1 LVL (MOD 3), VCO2 LVL (SOUND 8), NOISE (FX 8), INPUT (fader 8). \\
@@ -336,7 +336,7 @@ pitch, by PITCH<EG1: the note starts off and arrives as EG1 rises, so held notes
 \begin{blk}{86mm}\raggedright
 \sect[modc]{Modulation}
 The \MD{\textbf{MG}} (modulation generator) is one wave, from ramp down through triangle to ramp up (MG SHAPE), at
-0.1 -- 51 Hz (MG RATE, or two taps on Click 0.1 -- 10 s apart). \MD{\textbf{MG S\&H}} (button 3) makes it a random
+0.1 -- 51 Hz (MG RATE, or two taps on Click 0.1 -- 10 s apart). \MD{\textbf{MG S\&H}} (button 1) makes it a random
 level, new each MG cycle. It moves the pitch, the HPF and the LPF (PITCH<MG, HPF<MG, LPF<MG); the MOD wheel adds up to
 a semitone of it on the pitch. The \FL{S\&H} pad steps the LPF on the same clock, whatever the MG does.
 
@@ -362,7 +362,7 @@ Zap & PITCH<EG1 right of centre, EG1 ATTACK at 1/3 (20 ms), LEGATO off. \\
 \begin{blk}{134mm}
 \begin{ctl}
 Filter as oscillator & VCO levels down, LPF PEAK full, KEY TRACK on; tune with LPF CUT. \\
-Sample and hold & MG S\&H on, LPF<MG up, MG RATE to taste (or TAP MG). \\
+Sample and hold & MG S\&H on (button 1), LPF<MG up, MG RATE to taste (or TAP MG). \\
 Filter the input & VCO levels down, INPUT up, hold a key (or HOLD); LPF PEAK high and sweep LPF CUT, or DRIVE up. \\
 \end{ctl}
 \end{blk}

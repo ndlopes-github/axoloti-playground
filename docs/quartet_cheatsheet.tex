@@ -123,9 +123,9 @@
   \fader{164}{RATE}{black} \fader{172}{VCF<}{fltc} \fader{180}{CUTOFF}{fltc} \fader{188}{RES}{fltc}
   \fader{198}{HPF}{fltc} \fader{206}{VCO<}{vcoc} \fader{214}{PORTA}{black} \fader{222}{INPUT}{vcoc}
   \fader{233}{VOL}{black}
-  \btn{164}{17}{\VC{WAVE}}{vcoc}{7.4}
+  \btn{164}{17}{LFO\\WAVE}{black}{7.4}
   \btn{172}{17}{\VC{SUB}\\\VC{level}}{vcoc}{7.4}
-  \btn{180}{17}{LFO\\WAVE}{black}{7.4}
+  \btn{180}{17}{\VC{WAVE}}{vcoc}{7.4}
   \btn{188}{17}{\VC{NOISE}}{vcoc}{7.4}
   \btn{198}{17}{\EN{ENSEM-}\\\EN{BLE}}{ensc}{7.4}
   \btn{206}{17}{\FL{KYBD}\\\FL{follow}}{fltc}{7.4}
@@ -153,7 +153,7 @@
 \item Tap a top pad for another preset, or press NEXT PRESET (fader button 9).
 \item Move the played controls, faders 1--4: LFO RATE, \FL{VCF<LFO}, \FL{CUTOFF}, \FL{RES}. The \EG{envelope} is on
       knobs 1--4 (SOUND page, Shift + top pad 5).
-\item Press \VC{WAVE} (fader button 1) to step through the waves; \VC{SUB} (button 2) adds a square an octave down.
+\item Press \VC{WAVE} (fader button 3) to step through the waves; \VC{SUB} (button 2) adds a square an octave down.
 \item \textbf{RESET} (Undo) brings SET1's pad 1 back.
 \end{enumerate}
 \end{blk}\nextblk
@@ -180,7 +180,7 @@ Faders 1--4 & LFO RATE, \FL{VCF<LFO} (the LFO on the cutoff), \FL{CUTOFF} (20 Hz
 Faders 5--7 & \FL{HPF} (off at the bottom, then 40 Hz -- 5 kHz), \VC{VCO<LFO} (the LFO on the pitch), PORTA time. \\
 Faders 8, 9 & \VC{INPUT}, volume: 0--119 level, \textbf{unity at 119}; 120--127 gain to +12 / +18 dB (the volume's
   a soft overload). Power-on: 119, 93. \\
-Buttons 1--4 & step on: \VC{WAVE}, \VC{SUB} level, LFO WAVE; \VC{NOISE} on/off. \\
+Buttons 1--4 & step on: LFO WAVE (under its rate), \VC{SUB} level, \VC{WAVE}; \VC{NOISE} on/off. \\
 Buttons 5--8 & \EN{ENSEMBLE} on/off, \FL{KYBD} follow 10--100 \%, PORTA on/off (under its time), \FL{ENV} polarity. \\
 Button 9 & next preset. \\
 Transport & \MD{TAP S\&H} tapped twice sets the S\&H rate; \textbf{RESET} SET1's pad 1; \textbf{HOLD} keeps the keys
@@ -321,7 +321,7 @@ others up to 35 \% slower) and a cutoff slightly off (up to \(\pm\)0.8 \%).
 \begin{blk}{86mm}\raggedright
 \sect[vcoc]{The oscillator}
 \begin{ctl}
-\VC{WAVE} & (button 1) triangle (power-on) \(\to\) square \(\to\) pulse 40, 20, 10 \% \(\to\) PWM \(\to\) saw
+\VC{WAVE} & (button 3) triangle (power-on) \(\to\) square \(\to\) pulse 40, 20, 10 \% \(\to\) PWM \(\to\) saw
   \(\to\) off \(\to\) triangle. \\
 \VC{PWM} & the LFO swings the width between 50 and 18.5 \%. \\
 \VC{SUB} & (button 2) a square an octave below: off \(\to\) low \(\to\) mid \(\to\) high. \\
@@ -348,7 +348,7 @@ One \EG{\textbf{ADSR}} per voice (SOUND knobs 1--4) moves the cutoff by ENV>VCF 
 edges); the ADSR still moves the cutoff.
 
 \sect[modc]{Modulation}
-One \textbf{LFO} for all voices: sine, square, saw or inverted saw (button 3), 0.1 -- 80 Hz (fader 1). It moves the
+One \textbf{LFO} for all voices: sine, square, saw or inverted saw (button 1), 0.1 -- 80 Hz (fader 1). It moves the
 pitch (VCO<LFO, fader 6), the cutoff (VCF<LFO, fader 2: up to \(\pm\)1.5 octaves), the level (VCA<LFO, tremolo)
 and, on PWM, the pulse width; the MOD wheel adds
 vibrato. \textbf{LFO DELAY}: after a fresh key the LFO fades in. \FL{\textbf{S\&H}} (bottom pad 8): noise sampled at

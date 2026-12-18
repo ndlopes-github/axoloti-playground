@@ -248,7 +248,7 @@ static void tour_report(const std::vector<float> &L, const std::vector<float> &R
 //          bends it towards the stretched string and back.
 //  3  0:23 BAR, RING shorter: an arpeggio while MATERIAL goes from wood to
 //          metal, POSITION from the edge to the middle, CRACK up (beating).
-//  4  0:35 DRUM, MALLET fader lower; KEYS: PLACE (button 1), one object
+//  4  0:35 DRUM, MALLET fader lower; KEYS: PLACE (button 3), one object
 //          struck from its edge (C2) to its middle (C6); MALLET (button 5)
 //          BOUNCE, then ROLL on held keys, GRIT faster, HARDNESS to steel;
 //          back to PITCH.

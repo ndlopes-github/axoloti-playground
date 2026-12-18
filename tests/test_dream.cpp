@@ -250,18 +250,19 @@ static void test_keys() {
     koff(64);
     CHECK(key_slots(64) == 0, "the key's voice released");
     // SET: silent; PLAY: sounds and leaves the harmony
-    cc1(11, 127);  // KEYS -> PLAY
-    CHECK(dc.keys_mode == DKEYS_PLAY, "KEYS steps to PLAY");
+    const int sh0 = dc.drift_shape;
+    cc1(13, 127);  // KEYS (button 3 since 2026-12-18) -> PLAY
+    CHECK(dc.keys_mode == DKEYS_PLAY && dc.drift_shape == sh0, "KEYS (button 3) steps to PLAY");
     const uint16_t m0 = dc.gen.mask;
     kon(61);
     CHECK(key_slots(61) == 1 && dc.gen.mask == m0, "PLAY: sounds, harmony unchanged");
     koff(61);
-    cc1(11, 0);  // -> SET
+    cc1(13, 0);  // -> SET
     CHECK(dc.keys_mode == DKEYS_SET, "KEYS steps to SET");
     kon(66);
     CHECK(key_slots(66) == 0 && dc.root == 6, "SET: silent, sets the harmony");
     koff(66);
-    cc1(11, 127);  // -> SET + PLAY
+    cc1(13, 127);  // -> SET + PLAY
     // HOLD keeps played keys; off releases them
     cc16(115);
     kon(70); koff(70);
@@ -302,11 +303,11 @@ static void test_controls() {
     cc1(41 + DG_CYCLE, 40);
     cc1(41 + DG_CYCLE, 41);
     CHECK(dc.knob[DPAGE_GEN][DG_CYCLE] != 41 || stored == 41, "GEN knob jumped instead of picking up");
-    // buttons: GLIDE, DRIFT shape, DELAY, the layers under their faders
+    // buttons: DRIFT shape (1, under the DRIFT RATE fader), GLIDE, DELAY, the layers under their faders
     const bool g0 = dc.glide, d0 = dc.delay_on;
-    const int s0 = dc.drift_shape;
-    cc1(12, 127); cc1(13, 127); cc1(14, 127);
-    CHECK(dc.glide != g0 && dc.drift_shape == (s0 + 1) % NUM_DRIFT && dc.delay_on != d0, "buttons 2, 3, 4");
+    const int s0 = dc.drift_shape, k0 = dc.keys_mode;
+    cc1(11, 127); cc1(12, 127); cc1(14, 127);
+    CHECK(dc.glide != g0 && dc.drift_shape == (s0 + 1) % NUM_DRIFT && dc.delay_on != d0 && dc.keys_mode == k0, "buttons 1, 2, 4");
     for (int L = 0; L < kDLayers; L++) {
         const bool on = dc.layer_on[L];
         cc1(15 + L, 127);
@@ -349,7 +350,7 @@ static void test_no_stuck() {
         else if (a < 75) dc.midi(0x80, (uint8_t)(36 + rnd(48)), 0);
         else if (a < 78) dc.midi(0xBF, 115, 127);                 // HOLD
         else if (a < 81) dc.midi(0xB0, 64, (uint8_t)(rnd(2) * 127));  // pedal
-        else if (a < 84) dc.midi(0xB0, 11, 127);                  // KEYS
+        else if (a < 84) dc.midi(0xB0, 13, 127);                  // KEYS
         else if (a < 86) dc.midi(0x99, (uint8_t)(40 + rnd(4)), 100);  // a preset
         else if (a < 90) dc.midi(0x99, (uint8_t)(36 + rnd(4)), (uint8_t)rnd(128));  // perf pads
         else if (a < 93) dc.midi(0x89, (uint8_t)(36 + rnd(4)), 0);

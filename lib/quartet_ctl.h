@@ -49,9 +49,10 @@
 // kQInGainMax (INPUT: +12 dB).
 // Knobs and faders pick up (Launchkey::follow): after a preset or a page
 // change, a control moves its value from where it is, without a jump.
-// Fader buttons (each press acts): 1 WAVE (triangle, square, pulse 40, 20,
-// 10 %, PWM, saw, off: kQWaveNames), 2 SUB (OFF, LOW, MID, HIGH: Nuno asked for
-// four levels), 3 LFO WAVE (sine, square, saw, inverted saw), 4 NOISE,
+// Fader buttons (each press acts): 1 LFO WAVE (sine, square, saw, inverted
+// saw; under LFO RATE: Nuno, 2026-12-18), 2 SUB (OFF, LOW, MID, HIGH: Nuno
+// asked for four levels), 3 WAVE (triangle, square, pulse 40, 20, 10 %, PWM,
+// saw, off: kQWaveNames), 4 NOISE,
 // 5 ENSEMBLE, 6 KYBD FOLLOW (10, 40, 70, 100 %), 7 PORTAMENTO on/off (under
 // its time fader: Nuno, 2026-12-05), 8 ENV POLARITY, 9 next preset.
 // Track < >: VCO range 32', 16', 8', 4'. Play: HOLD. Stop: VCA GATE.
@@ -270,7 +271,7 @@ enum { QEV_PAGE, QEV_WAVE, QEV_SUB, QEV_NOISE, QEV_KYBD, QEV_ENVPOL, QEV_VCAGATE
 const int kQName = 16;  // a preset's name, NUL included
 const uint8_t kQPickedFader = 2;  // QEV_PICKED a: page 0/1 for knobs, 2 for faders
 
-// WAVE (fader button 1) steps through TRIANGLE (the power-on wave: Nuno
+// WAVE (fader button 3) steps through TRIANGLE (the power-on wave: Nuno
 // asked, 2026-12-01), SQUARE, PULSE 1-3, PWM (the LFO moves the width, at
 // the depth of the old preset 3: kQPwmDepth), SAW, OFF, and round again.
 // The widths are the JP-4's, 50 (the square), 40, 20, 10 % (its spec table;
@@ -767,9 +768,9 @@ struct QuartetCtl {
     }
     void on_button(int b) {  // fader buttons, on every message (each press)
         switch (b) {
-        case 0: wave = (wave + 1) % NUM_QWS; push_event(QEV_WAVE, (uint8_t)wave); break;
+        case 0: lfo_wave = (lfo_wave + 1) % NUM_QL; push_event(QEV_LFOWAVE, (uint8_t)lfo_wave); break;  // under fader 1, LFO RATE
         case 1: sub = (sub + 1) % 4; push_event(QEV_SUB, (uint8_t)sub); break;
-        case 2: lfo_wave = (lfo_wave + 1) % NUM_QL; push_event(QEV_LFOWAVE, (uint8_t)lfo_wave); break;
+        case 2: wave = (wave + 1) % NUM_QWS; push_event(QEV_WAVE, (uint8_t)wave); break;
         case 3: noise = !noise; push_event(QEV_NOISE, noise); break;
         case 4: ensemble = !ensemble; push_event(QEV_ENSEMBLE, ensemble); break;
         case 5: kybd = (kybd + 1) % 4; push_event(QEV_KYBD, (uint8_t)kybd); break;

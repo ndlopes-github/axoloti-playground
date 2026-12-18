@@ -536,6 +536,17 @@ static void test_panel() {
         c.midi(0xB0, (uint8_t)(51 + i), 127, 9); c.midi(0xB0, (uint8_t)(51 + i), 0, 9);
         CHECK(c.knob[GPAGE_FX][i] == 0, "pot mode 3 knob %d: not FX value %d", i + 1, i);
     }
+    {   // fader buttons: 1 LFO WAVE (under LFO RATE), 2 LFO TARGET, 3 FILTER MODE (under CUTOFF)
+        static GrainsCtl c;
+        c.init();
+        const int w0 = c.lfo_wave, t0 = c.lfo_target, f0 = c.fmode;
+        c.midi(0xB0, 11, 127, 9);
+        CHECK(c.lfo_wave == (w0 + 1) % kNumLfoWaves && c.fmode == f0 && c.lfo_target == t0, "button 1: LFO wave %d, fmode %d", c.lfo_wave, c.fmode);
+        c.midi(0xB0, 12, 127, 9);
+        CHECK(c.lfo_target == (t0 + 1) % NUM_GLFO_TARGETS && c.lfo_wave == (w0 + 1) % kNumLfoWaves, "button 2: LFO target %d", c.lfo_target);
+        c.midi(0xB0, 13, 127, 9);
+        CHECK(c.fmode == (f0 + 1) % 3 && c.lfo_wave == (w0 + 1) % kNumLfoWaves, "button 3: fmode %d, LFO wave %d", c.fmode, c.lfo_wave);
+    }
     {   // LFO RATE is fader 1; SOUND knob 1 (amp attack) leaves the rate
         static GrainsCtl c;
         c.init();

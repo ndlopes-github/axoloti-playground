@@ -23,9 +23,9 @@
 // Knobs, FX page (pot mode 3): GLIDE, DELAY TIME, FEEDBACK, MIX, REVERB,
 //   REVERB TIME, DIFFUSION, REVERB LOW-PASS.
 // Knobs and faders pick up (Launchkey::follow).
-// Fader buttons (each press acts): 1 FILTER MODE (LP, BP, HP), 2 NEW TAKE
-//   (new random phases: the same spectrum, another recording of it),
-//   3 LFO WAVE, 4 free, 5 GLIDE, 6 KEY TRACK, 7 VELOCITY, 8 DELAY, 9 next
+// Fader buttons (each press acts): 1 LFO WAVE, 2 NEW TAKE (new random
+//   phases: the same spectrum, another recording of it), 3 FILTER MODE
+//   (LP, BP, HP), 4 free, 5 GLIDE, 6 KEY TRACK, 7 VELOCITY, 8 DELAY, 9 next
 //   preset.
 // Track < >: the harmonic profile (SAW, SOFT, HOLLOW, ORGAN, CHOIR, BELL).
 // Capture MIDI: dice (a random BUILD page and profile). Click: tap the
@@ -79,7 +79,9 @@ enum { PDK_LFORATE, PDK_LFOCUT, PDK_VIB, PDK_WIDTH, PDK_ENV, PDK_LOWCUT, PDK_CUT
 enum { PDB_BW, PDB_BWSCALE, PDB_STRETCH, PDB_BRIGHT, PDB_ODDEVEN, PDB_FORMANT, PDB_FDEPTH, PDB_HARM };
 enum { PDX_GLIDE, PDX_DTIME, PDX_DFB, PDX_DMIX, PDX_REV, PDX_RTIME, PDX_RDIFF, PDX_RLP };
 enum { PDF_AA, PDF_AD, PDF_AS, PDF_AR, PDF_FA, PDF_FD, PDF_FS, PDF_FR, PDF_VOL, NUM_PDF };
-enum { PDBT_FMODE, PDBT_TAKE, PDBT_LFOWAVE, PDBT_FREE4, PDBT_GLIDE, PDBT_KEYTRACK, PDBT_VELOCITY, PDBT_DELAY, PDBT_PRESET };
+// Fader buttons 1..9 in order; LFO WAVE under LFO RATE, FILTER MODE under
+// CUTOFF (swapped 2026-12-18, Nuno: "move LFO WAVE to button 1").
+enum { PDBT_LFOWAVE, PDBT_TAKE, PDBT_FMODE, PDBT_FREE4, PDBT_GLIDE, PDBT_KEYTRACK, PDBT_VELOCITY, PDBT_DELAY, PDBT_PRESET };
 enum { PDPERF_SWEEP, PDPERF_DIVE, PDPERF_VIBRATO, PDPERF_OCTAVE, PDPERF_THROW, PDPERF_SWELL, PDPERF_TREMOLO, PDPERF_DARK, NUM_PDPERF };
 enum { PDEV_PRESET, PDEV_PROFILE, PDEV_TAKE, PDEV_HOLD, PDEV_DICE, PDEV_RESET, PDEV_PICKED, PDEV_UNMAPPED,
        PDEV_TOGGLE, PDEV_BUILD };

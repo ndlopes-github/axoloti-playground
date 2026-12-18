@@ -121,9 +121,9 @@
   \fader{164}{BREATH\\[-0.5mm]RATE}{black} \fader{172}{BREATH}{black} \fader{180}{BRIGHT}{black} \fader{188}{RING}{black}
   \fader{198}{MALLET}{excc} \fader{206}{FEED}{excc} \fader{214}{BOW}{excc} \fader{222}{INPUT}{excc}
   \fader{233}{VOL}{black}
-  \btn{164}{17}{KEYS\\pitch/place}{black}{7.4}
+  \btn{164}{17}{BREATH\\WAVE}{black}{7.4}
   \btn{172}{17}{RELEASE\\ring/damp}{black}{7.4}
-  \btn{180}{17}{BREATH\\WAVE}{black}{7.4}
+  \btn{180}{17}{KEYS\\pitch/place}{black}{7.4}
   \btn{188}{17}{\FR{--}}{freec}{7.4}
   \btn{198}{17}{\EX{MALLET}\\\EX{1/bounce/roll}}{excc}{7.4}
   \btn{206}{17}{\EX{FEED}\\\EX{+ / --}}{excc}{7.4}
@@ -180,8 +180,8 @@ Faders 5--8 & \EX{MALLET}, \EX{FEED}, \EX{BOW} (or \EX{SCRAPE}), \EX{INPUT} (the
 Fader 9 & volume. \\
 Buttons 5--8 & under their faders: \EX{MALLET} single, bounce, roll; \EX{FEED} polarity + / \(-\); fader 7 \EX{BOW} /
   \EX{SCRAPE}; \EX{INPUT} keys / open. \\
-Buttons 1--3 & KEYS: PITCH or PLACE (one object; the key is where it is struck); RELEASE: ring on or damp; BREATH
-  WAVE: sine, drift, steps. Button 4 free; 9 next preset. \\
+Buttons 1--3 & BREATH WAVE: sine, drift, steps; RELEASE: ring on or damp; KEYS: PITCH or PLACE (one object; the
+  key is where it is struck). Button 4 free; 9 next preset. \\
 Transport & \GE{DICE} (Capture) a new random object; FREEZE (Quantise) stops the decays; \FX{TAP} (Click) the delay
   time; \textbf{RESET} preset 1; \textbf{HOLD} (Play) keeps the keys; DAMP (Stop) a quarter second. \\
 \end{ctl}
@@ -205,7 +205,7 @@ the ends.
 MATERIAL & wood -- metal: high partials ring for RING / (f/f\(_0\))\(^{1.8}\) down to RING / (f/f\(_0\))\(^{0.2}\). \\
 POSITION & where it is struck (edge -- middle): each partial is excited by its shape there. \\
 CRACK & pulls every second partial to within 0.006 octave of its neighbour: they beat. \\
-Faders 1--4 & BREATH: every partial drifts up to \(\pm\)0.04 octave, its own phase (button 3: sine, drift,
+Faders 1--4 & BREATH: every partial drifts up to \(\pm\)0.04 octave, its own phase (button 1: sine, drift,
   steps); BRIGHT: dark (\(\sim\)(f/f\(_0\))\(^{-1.6}\)) -- flat; RING: the lowest partial's decay to \(-60\) dB. \\
 \end{ctl}
 \end{blk}\nextblk
@@ -254,7 +254,7 @@ faders 1--8; the volume stays. Presets are set from the parameter meanings, not 
 Gamelan & BELL or PLATE, MATERIAL at the top, CRACK at 1/3, RING 3/4: struck pairs that beat. \\
 Morphing gong & FEED at 1/2, hold a key, sweep the MOD wheel: the singing partials move from one body to the next. \\
 The object as a reverb & INPUT up, button 8 OPEN, RING 3/4, MALLET down: whatever comes in rings in the object. \\
-Rain on metal & MALLET roll (button 5), GRIT at 3/4, HARDNESS at the top, PLACE (button 1) and many keys held. \\
+Rain on metal & MALLET roll (button 5), GRIT at 3/4, HARDNESS at the top, PLACE (button 3) and many keys held. \\
 Bowed glass & PLATE, BOW at 3/4, BOW SPEED 1/2, PRESSURE 3/4, MALLET down. \\
 Frozen cloud & strike a chord, FREEZE (Quantise), then BREATH up and MORPH around. \\
 \end{ctl}
@@ -262,7 +262,7 @@ Frozen cloud & strike a chord, FREEZE (Quantise), then BREATH up and MORPH aroun
 \begin{blk}{134mm}
 \sect[black!60]{Keys: PITCH and PLACE}
 PITCH (power-on): each key strikes a copy of the object tuned to it; a fifth key takes the quietest copy not held.
-PLACE (button 1): one object at C3 (SIZE moves it), and the keyboard is its surface: C2 strikes at the edge, C6 in
+PLACE (button 3): one object at C3 (SIZE moves it), and the keyboard is its surface: C2 strikes at the edge, C6 in
 the middle, the keys between in between. Hold several keys with a roll and walk across it.
 
 \sect[black!60]{Exciters}

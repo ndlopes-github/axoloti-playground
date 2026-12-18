@@ -123,9 +123,9 @@
   \fader{164}{DRIFT\\RATE}{black} \fader{172}{DRIFT}{black} \fader{180}{CUT-\\OFF}{fltc} \fader{188}{RES}{fltc}
   \fader{198}{DEEP}{layc} \fader{206}{MID}{layc} \fader{214}{HIGH}{layc} \fader{222}{AIR}{layc}
   \fader{233}{VOL}{black}
-  \btn{164}{17}{KEYS\\set/play}{black}{7.4}
+  \btn{164}{17}{DRIFT\\shape}{black}{7.4}
   \btn{172}{17}{GLIDE}{fxc}{7.4}
-  \btn{180}{17}{DRIFT\\shape}{black}{7.4}
+  \btn{180}{17}{KEYS\\set/play}{black}{7.4}
   \btn{188}{17}{DELAY}{fxc}{7.4}
   \btn{198}{17}{\LY{DEEP}\\\LY{on/off}}{layc}{7.4}
   \btn{206}{17}{\LY{MID}\\\LY{on/off}}{layc}{7.4}
@@ -163,7 +163,7 @@
 \begin{ctl}
 Keys & set the harmony: every key from the first one down until all are up is one gesture; one pitch class = the
   scale on it, two or more = those notes. \\
-KEYS (button 1) & SET + PLAY (power-on: they also sound, over the music), PLAY (they only sound; the harmony
+KEYS (button 3) & SET + PLAY (power-on: they also sound, over the music), PLAY (they only sound; the harmony
   stays), SET (silent: harmony only). \\
 Top pads & presets 1--8. \\
 Bottom pads & while held; the strike sets how much, pressing harder adds: \\
@@ -180,7 +180,7 @@ Bottom pads & while held; the strike sets how much, pressing harder adds: \\
 Faders 1--4 & DRIFT RATE, DRIFT, \FL{CUTOFF}, \FL{RES} (page 2). \\
 Faders 5--8 & the \LY{layers}' levels: \LY{DEEP} an octave below REGISTER, \LY{MID} at it, \LY{HIGH} and \LY{AIR}
   one and two octaves above. Down = that layer plays no note. \\
-Buttons 1--4 & KEYS; GLIDE (each new note slides from its loop's last); DRIFT shape: SMOOTH, SINE, STEPS; DELAY. \\
+Buttons 1--4 & DRIFT shape: SMOOTH, SINE, STEPS; GLIDE (each new note slides from its loop's last); KEYS; DELAY. \\
 Buttons 5--8 & the layers on/off (the fader keeps its level). Button 9: next preset. \\
 Transport & \GN{DICE} (Capture): new loops; FREEZE (Quantise): everything holds; \FX{TAP} (Click) twice: the delay
   time; \textbf{RESET} (Undo): preset 1; \textbf{HOLD} (Play): played keys keep sounding; \GN{PAUSE} (Stop). \\
@@ -329,7 +329,7 @@ Code: \texttt{lib/dream\_gen.h}, \texttt{lib/dream\_voice.h}; patch: \texttt{pat
 Silence & PAUSE is on (Stop); DENSITY at 0; every layer down or off; HUSH held; CUTOFF at the bottom; or VOL down. \\
 Notes will not stop & FREEZE (Quantise) is on, or the FREEZE pad is held; HOLD or the pedal for played keys. \\
 Wrong notes & the harmony is the last gesture: one key gives a scale, two or more give exactly those notes. \\
-Keys make no sound & KEYS is at SET (button 1). \\
+Keys make no sound & KEYS is at SET (button 3). \\
 A knob does nothing & check the pot mode: SOUND 1, GEN 2, FX 3. Or it has not caught up yet: keep turning. \\
 A button's light is off & the light only alternates; each press acts. \\
 Lost & RESET (Undo). \\

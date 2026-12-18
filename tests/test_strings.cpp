@@ -405,13 +405,16 @@ static void test_controls() {
     // up the preset's attack from where it is: at the top, 5 s
     cc1(21, 127);
     CHECK(sc.page == SPAGE_SOUND && std::fabs(P.a - 5.0f) < 1e-3, "SOUND knob 1 at the top: attack %g", P.a);
-    // buttons: 5 bass all, 6 key track, 7 velocity, 8 ensemble, 9 next preset; 1, 2, 4 do nothing
+    // buttons: 1 LFO wave (under the LFO RATE fader since 2026-12-18), 5 bass all, 6 key track, 7 velocity,
+    // 8 ensemble, 9 next preset; 2, 3, 4 do nothing
     const bool b0 = P.bass_all, e0 = P.ensemble;
     cc1(15, 127); cc1(16, 0); cc1(17, 127); cc1(18, 0);
     CHECK(P.bass_all != b0 && P.track == 1.0f && P.velocity && P.ensemble != e0, "buttons 5-8");
-    const int p0 = sc.preset;
-    cc1(11, 127); cc1(12, 0); cc1(14, 127);
-    CHECK(sc.preset == p0, "a free button changed something");
+    const int p0 = sc.preset, w0 = sc.lfo_wave;
+    cc1(12, 0); cc1(13, 127); cc1(14, 127);
+    CHECK(sc.preset == p0 && sc.lfo_wave == w0, "a free button changed something");
+    cc1(11, 127);
+    CHECK(sc.lfo_wave == (w0 + 1) % 5 && sbus().P.lfo_wave == sc.lfo_wave, "button 1 did not step the LFO wave: %d", sc.lfo_wave);
     cc1(19, 127);
     CHECK(sc.preset == 1, "button 9 did not step to preset 2");
     // track < >: the ensemble mode, bounded

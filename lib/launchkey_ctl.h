@@ -37,7 +37,7 @@
 //     ENV AMT, volume. SOUND (pot mode 1): amp A D S R, mod A D S R.
 //   FX (pot modes 2 and 3): GLIDE, DELAY TIME, DELAY FB, DELAY MIX, REVERB,
 //     REVERB TIME, DIFFUSION, LOWPASS.
-//   Fader buttons: 1 FILTER MODE, 2 LFO TARGET, 3 LFO WAVE, 4 MOD > TIMBRE,
+//   Fader buttons: 1 LFO WAVE, 2 LFO TARGET, 3 FILTER MODE, 4 MOD > TIMBRE,
 //     5 GLIDE, 6 KEY TRACK, 7 VELOCITY > CUTOFF, 8 DELAY, 9 next preset.
 //   Track < >: shape. Capture MIDI: dice. Click: tap tempo. Undo: preset 1.
 //   Loop: cycling mod envelope. Pads: top presets, bottom performance.
@@ -141,7 +141,11 @@ static const uint8_t kFPanelFader[NUM_FADERS] = {
     FV_SOUND + K_LFORATE, FV_SOUND + K_LFOAMT, FV_SOUND + K_CUTOFF, FV_SOUND + K_RESO,
     FV_SOUND + K_TIMBRE, FV_SOUND + K_COLOR, FV_SOUND + K_SPICE, FV_SOUND + K_ENVAMT, FV_FADER + F_MASTER,
 };
-// Fader buttons 1..9 (button 9 steps through the presets)
+// Fader buttons 1..9 in freak and grains (button 9 steps through the
+// presets): LFO WAVE on 1, under LFO RATE, and FILTER MODE on 3, under
+// CUTOFF (2026-12-18, Nuno: "move LFO WAVE to button 1").
+enum { FB_LFOWAVE, FB_LFOTGT, FB_FMODE, FB_MODTIMBRE, FB_GLIDE, FB_KEYTRACK, FB_VELCUT, FB_DELAY, FB_PRESET };
+// The order freak had before, which soliton keeps (lib/soliton_ctl.h)
 enum { B_FMODE, B_LFOTGT, B_LFOWAVE, B_MODTIMBRE, B_GLIDE, B_KEYTRACK, B_VELCUT, B_DELAY, B_PRESET };
 
 enum { LFO_TIMBRE, LFO_COLOR, LFO_CUTOFF, LFO_PITCH, NUM_LFO_TARGETS };
@@ -516,15 +520,15 @@ struct Launchkey {
 
     void on_button(int b) {  // fader buttons, on every message (each press)
         switch (b) {
-        case B_FMODE: fmode = (fmode + 1) % 3; break;
-        case B_LFOTGT: lfo_target = (lfo_target + 1) % NUM_LFO_TARGETS; break;
-        case B_LFOWAVE: lfo_wave = (lfo_wave + 1) % kNumLfoWaves; break;
-        case B_MODTIMBRE: modtimbre = !modtimbre; break;
-        case B_GLIDE: glide = !glide; break;
-        case B_KEYTRACK: keytrack = !keytrack; break;
-        case B_VELCUT: velcut = !velcut; break;
-        case B_DELAY: delay_on = !delay_on; break;
-        case B_PRESET: next_preset(); break;
+        case FB_LFOWAVE: lfo_wave = (lfo_wave + 1) % kNumLfoWaves; break;
+        case FB_LFOTGT: lfo_target = (lfo_target + 1) % NUM_LFO_TARGETS; break;
+        case FB_FMODE: fmode = (fmode + 1) % 3; break;
+        case FB_MODTIMBRE: modtimbre = !modtimbre; break;
+        case FB_GLIDE: glide = !glide; break;
+        case FB_KEYTRACK: keytrack = !keytrack; break;
+        case FB_VELCUT: velcut = !velcut; break;
+        case FB_DELAY: delay_on = !delay_on; break;
+        case FB_PRESET: next_preset(); break;
         }
     }
 

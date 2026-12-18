@@ -42,9 +42,10 @@
 //   TIME, FB, MIX; 5-8 free. No reverb: the Elements reverb (about 21 %
 //   DSP) put the patch over its budget, and the network makes its own
 //   space (LINK on ALL with SKEW is a feedback delay network).
-// Fader buttons (each press acts): 1 FLIP (every loop inverts: the howl
-// drops an octave, odd harmonics), 2 NEW SEED (a new RANDOM topology), 3
-// MOTION WAVE (sine, triangle, saw, square, random), 4 DELAY on/off, 5
+// Fader buttons (each press acts): 1 MOTION WAVE (sine, triangle, saw,
+// square, random; under MOTION RATE), 2 NEW SEED (a new RANDOM topology), 3
+// FLIP (every loop inverts: the howl drops an octave, odd harmonics), 4
+// DELAY on/off, 5
 // DRONE (under FEEDBACK), 6 BREATHE SLOW / FAST (under BREATHE), 7 SATURATOR
 // SOFT / DIODE / FOLD / HARD (under DRIVE), 8 INPUT THRU (under INPUT: the
 // input also straight to the output), 9 next preset.
@@ -80,7 +81,7 @@ enum { HK_RATE, HK_MOTION, HK_MATRIX, HK_SPREAD, HK_SPIRAL, HK_WIDTH, HK_CUT, HK
 enum { HN_SKEW, HN_DAMP, HN_KICK, HN_BURST, HN_NOISE, HN_WARP, HN_TILT, HN_LINK };
 enum { HX_GLIDE, HX_DTIME, HX_DFB, HX_DMIX, HX_FREE5, HX_FREE6, HX_FREE7, HX_FREE8 };
 enum { HF_A, HF_D, HF_S, HF_R, HF_FEEDBACK, HF_BREATHE, HF_INPUT, HF_DRIVE, HF_VOL, NUM_HF };
-enum { HB_FLIP, HB_SEED, HB_LFOWAVE, HB_DELAY, HB_DRONE, HB_BREATHE, HB_SAT, HB_THRU, HB_PRESET };
+enum { HB_LFOWAVE, HB_SEED, HB_FLIP, HB_DELAY, HB_DRONE, HB_BREATHE, HB_SAT, HB_THRU, HB_PRESET };
 // A value's id: HV_SOUND + HK_*, HV_NET + HN_*, HV_FX + HX_*, HV_FADER + HF_*.
 enum { HV_SOUND = 0, HV_NET = 8, HV_FX = 16, HV_FADER = 24, NUM_HV = 24 + NUM_HF };
 // The panel (2026-12-18): the value each physical control moves. Every id

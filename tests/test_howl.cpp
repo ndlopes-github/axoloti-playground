@@ -497,7 +497,7 @@ static void test_flip_tuning() {
 }
 
 // Every preset with a key held (C3; FEEDBACK at least 100, so struck room
-// howls too): FLIP (button 1) on at 3 s, off at 7 s. Flipped (5-7 s: the
+// howls too): FLIP (button 3) on at 3 s, off at 7 s. Flipped (5-7 s: the
 // coupled presets take a second or two to settle), the output keeps its
 // level (rms between half and twice the unflipped one), every channel that
 // sings (at least a quarter of the loudest channel's band-pass level) sits
@@ -520,8 +520,8 @@ static void test_flip_presets() {
         std::vector<float> L, R, ch[kHCh];
         float hz[kHCh];
         for (long b = 0; b < (long)(7.5f * kControlRate); b++) {
-            if (b == (long)(3 * kControlRate)) c.midi(0xB0, 11, 127);
-            if (b == (long)(7 * kControlRate)) c.midi(0xB0, 11, 0);
+            if (b == (long)(3 * kControlRate)) c.midi(0xB0, 13, 127);
+            if (b == (long)(7 * kControlRate)) c.midi(0xB0, 13, 0);
             c.tick();
             float l[kBlock], r[kBlock];
             n.render(hbus().P, nullptr, l, r);
@@ -634,11 +634,11 @@ static void test_ctl() {
     cc(c, 0, 21, 30); CHECK(c.page == HPAGE_SOUND, "CC 21 -> SOUND");
     // buttons
     const bool fl0 = c.flip;
-    cc(c, 0, 11, 127); CHECK(c.flip != fl0, "button 1 FLIP");
-    cc(c, 0, 11, 0);
+    cc(c, 0, 13, 127); CHECK(c.flip != fl0, "button 3 FLIP");
+    cc(c, 0, 13, 0);
     const uint32_t seed0 = c.seed;
     cc(c, 0, 12, 127); CHECK(c.seed != seed0, "button 2 NEW SEED");
-    const int w0 = c.lfo_wave; cc(c, 0, 13, 127); CHECK(c.lfo_wave == (w0 + 1) % 5, "button 3 MOTION WAVE");
+    const int w0 = c.lfo_wave; cc(c, 0, 11, 127); CHECK(c.lfo_wave == (w0 + 1) % 5 && c.flip == fl0, "button 1 MOTION WAVE");
     const bool d0 = c.delay_on; cc(c, 0, 14, 127); CHECK(c.delay_on != d0 && bus().delay_on == c.delay_on, "button 4 DELAY");
     const bool dr0 = c.drone; cc(c, 0, 15, 127); CHECK(c.drone != dr0, "button 5 DRONE");
     const bool b0 = c.bfast; cc(c, 0, 16, 127); CHECK(c.bfast != b0 && P.breathe_fast == c.bfast, "button 6 BREATHE FAST");

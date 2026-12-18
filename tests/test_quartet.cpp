@@ -1087,8 +1087,16 @@ static void test_keys() {
     cc16(115);  // hold off: 48, 52 stop; 55 is still down
     CHECK(sounding(48) == 0 && sounding(52) == 0 && sounding(55) == 1, "hold off: wrong voices");
     koff(55);
-    // range and wave buttons
-    qc.midi(0xB0, 11, 127); qc.tick();
+    // range and wave buttons: LFO WAVE is fader button 1 (CC 11, under LFO
+    // RATE), the VCO's WAVE button 3 (CC 13) (Nuno, 2026-12-18)
+    {
+        const int w0 = qbus().P.wave, l0 = qbus().P.lfo_wave;
+        qc.midi(0xB0, 11, 0); qc.tick();
+        CHECK(qbus().P.lfo_wave == (l0 + 1) % NUM_QL && qbus().P.wave == w0, "button 1: LFO WAVE only");
+        for (int i = 1; i < NUM_QL; i++) { qc.midi(0xB0, 11, (uint8_t)(i % 2 ? 127 : 0)); qc.tick(); }
+        CHECK(qbus().P.lfo_wave == l0, "button 1: LFO WAVE round");
+    }
+    qc.midi(0xB0, 13, 127); qc.tick();
     CHECK(qbus().P.wave == QW_SQUARE, "wave button");
     cc16(103);
     CHECK(qbus().P.range == 1, "track > to 4'");
@@ -1282,7 +1290,7 @@ static void test_controls() {
         qc.midi(0xB0, 12, (uint8_t)(i % 2 ? 0 : 127)); qc.tick();
         CHECK(P.sub == kQSubLevels[(3 + i) % 4], "sub press %d: level %.2f", i + 1, P.sub);
     }
-    // fader button 1 (WAVE): triangle, square, pulse 40 20 10 %, PWM, saw,
+    // fader button 3 (WAVE): triangle, square, pulse 40 20 10 %, PWM, saw,
     // off, triangle (Nuno, 2026-12-01: the PW knob is gone)
     qc.apply_preset(0);
     qc.publish();
@@ -1291,7 +1299,7 @@ static void test_controls() {
     static const int want_w[NUM_QWS] = {QW_SQUARE, QW_PULSE, QW_PULSE, QW_PULSE, QW_PWM, QW_SAW, QW_OFF, QW_TRI};
     static const float want_pw[NUM_QWS] = {0.5f, 0.4f, 0.2f, 0.1f, 0.5f, 0.5f, 0.5f, 0.5f};
     for (int i = 0; i < NUM_QWS; i++) {
-        qc.midi(0xB0, 11, (uint8_t)(i % 2 ? 0 : 127)); qc.tick();
+        qc.midi(0xB0, 13, (uint8_t)(i % 2 ? 0 : 127)); qc.tick();
         CHECK(P.wave == want_w[i] && P.pw == want_pw[i], "WAVE press %d: wave %d width %.2f", i + 1, P.wave, P.pw);
     }
     CHECK(P.pwm == kQPwmDepth, "PWM depth");

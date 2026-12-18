@@ -10,7 +10,7 @@
 //  - two or more: exactly those pitch classes (a chord, spread over the
 //    layers' octaves).
 // The harmony stays when the keys come up (latched) until the next gesture.
-// KEYS (fader button 1) steps through SET (keys only set the harmony),
+// KEYS (fader button 3) steps through SET (keys only set the harmony),
 // SET + PLAY (they also sound, as a normal synth over the generator; the
 // power-on mode) and PLAY (they only sound; the harmony stays). HOLD (Play)
 // keeps the played keys sounding, the sustain pedal while it is down.
@@ -37,9 +37,9 @@
 // their meaning; kDPanelKnob / kDPanelFader say which control moves which
 // value. Knobs and faders pick up (Launchkey::follow) after a preset or a
 // page change, per value (as quartet_ctl.h).
-// Fader buttons (each press acts): 1 KEYS (SET, SET + PLAY, PLAY), 2 GLIDE,
-//   3 DRIFT shape (SMOOTH, SINE, STEPS: the common ground's LFO wave),
-//   4 DELAY, 5-8 the layers DEEP, MID, HIGH, AIR on/off (under their
+// Fader buttons (each press acts): 1 DRIFT shape (SMOOTH, SINE, STEPS: the
+//   common ground's LFO wave, under the DRIFT RATE fader), 2 GLIDE, 3 KEYS
+//   (SET, SET + PLAY, PLAY; buttons 1 and 3 swapped on 2026-12-18), 4 DELAY, 5-8 the layers DEEP, MID, HIGH, AIR on/off (under their
 //   faders, as groove's mutes), 9 next preset.
 // Track < >: the scale (major pentatonic, minor pentatonic, lydian, dorian,
 //   aeolian, suspended, fifths, whole tone). Capture MIDI: dice (new loops:
@@ -79,7 +79,7 @@ enum { DK_DRIFTHZ, DK_DRIFT, DK_TIMBRE, DK_COLOR, DK_DETUNE, DK_WIDTH, DK_CUT, D
 enum { DG_DENSITY, DG_CYCLE, DG_SPREAD, DG_RANGE, DG_REG, DG_MUTATE, DG_DYN, DG_SHIMMER };
 enum { DX_GLIDE, DX_DTIME, DX_DFB, DX_DMIX, DX_RAMOUNT, DX_RTIME, DX_RDIFF, DX_RLP };
 enum { DF_A, DF_D, DF_S, DF_R, DF_DEEP, DF_MID, DF_HIGH, DF_AIR, DF_VOL, NUM_DF };
-enum { DB_KEYS, DB_GLIDE, DB_DRIFT, DB_DELAY, DB_DEEP, DB_MID, DB_HIGH, DB_AIR, DB_PRESET };
+enum { DB_DRIFT, DB_GLIDE, DB_KEYS, DB_DELAY, DB_DEEP, DB_MID, DB_HIGH, DB_AIR, DB_PRESET };
 enum { DPERF_FREEZE, DPERF_SWELL, DPERF_SHIMMER, DPERF_SCATTER, DPERF_HUSH, DPERF_WARBLE, DPERF_THROW,
        DPERF_BLOOM, NUM_DPERF };
 enum { DKEYS_SET, DKEYS_BOTH, DKEYS_PLAY, NUM_DKEYS };

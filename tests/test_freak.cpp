@@ -209,11 +209,19 @@ static void test_launchkey() {
     cc(k, 16, 103, 127); cc(k, 16, 103, 127); CHECK(k.shape == 0, "track > wraps -> %d", k.shape);
     cc(k, 16, 102, 127); CHECK(k.shape == 33, "track < wraps -> %d", k.shape);
 
-    // fader button 1 cycles LP -> BP -> HP -> LP; each message is a press
-    // (the factory button toggles: 127, then 0 on the next press)
-    cc(k, 1, 11, 127); CHECK(k.fmode == 1, "fmode %d", k.fmode);
-    cc(k, 1, 11, 0); CHECK(k.fmode == 2, "the second press (0) acts too: fmode %d", k.fmode);
-    cc(k, 1, 11, 127); CHECK(k.fmode == 0, "fmode wraps %d", k.fmode);
+    // fader button 3 (under CUTOFF) cycles LP -> BP -> HP -> LP; each message
+    // is a press (the factory button toggles: 127, then 0 on the next press)
+    const int wave0 = k.lfo_wave, tgt0 = k.lfo_target;
+    cc(k, 1, 13, 127); CHECK(k.fmode == 1, "fmode %d", k.fmode);
+    cc(k, 1, 13, 0); CHECK(k.fmode == 2, "the second press (0) acts too: fmode %d", k.fmode);
+    cc(k, 1, 13, 127); CHECK(k.fmode == 0, "fmode wraps %d", k.fmode);
+    CHECK(k.lfo_wave == wave0 && k.lfo_target == tgt0, "button 3 moved the LFO wave or target");
+    // fader button 1 (under LFO RATE) steps the LFO wave, button 2 the target
+    cc(k, 1, 11, 127); CHECK(k.lfo_wave == (wave0 + 1) % kNumLfoWaves && k.fmode == 0, "button 1: LFO wave %d, fmode %d", k.lfo_wave, k.fmode);
+    cc(k, 1, 12, 127); CHECK(k.lfo_target == (tgt0 + 1) % NUM_LFO_TARGETS && k.lfo_wave == (wave0 + 1) % kNumLfoWaves, "button 2: LFO target %d", k.lfo_target);
+    cc(k, 1, 11, 0); cc(k, 1, 12, 0);
+    for (int i = 2; i < kNumLfoWaves; i++) cc(k, 1, 11, (i & 1) ? 0 : 127);
+    CHECK(k.lfo_wave == wave0 && k.fmode == 0, "button 1 wraps the LFO wave (%d)", k.lfo_wave);
 
     // pot modes and soft takeover: knob 5 physically at 100 on SOUND (mod attack)
     cc(k, 1, 25, 100);

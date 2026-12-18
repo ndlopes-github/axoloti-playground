@@ -315,8 +315,8 @@ static void test_ctl() {
     CHECK(on64, "key 64 got no voice");
     pc.midi(0xB0, 123, 0); run(2);
     // PLACE: every key on voice 0, the key choosing the strike point
-    pc.midi(0xB0, 11, 127); run(2);  // button 1
-    CHECK(pc.place, "button 1 did not switch to PLACE");
+    pc.midi(0xB0, 13, 127); run(2);  // button 3
+    CHECK(pc.place, "button 3 did not switch to PLACE");
     kon(36); run(2);
     const float p36 = plbus().pos[0];
     kon(84); run(2);
@@ -327,8 +327,8 @@ static void test_ctl() {
     CHECK(plbus().gate[0], "PLACE: one key up released the object while another is held");
     koff(84); run(2);
     CHECK(!plbus().gate[0], "PLACE: all keys up, still gated");
-    pc.midi(0xB0, 11, 0); run(2);
-    CHECK(!pc.place, "button 1 did not switch back to PITCH");
+    pc.midi(0xB0, 13, 0); run(2);
+    CHECK(!pc.place, "button 3 did not switch back to PITCH");
     // pot modes are the pages; pickup from an anchor mid-travel
     pc.midi(0xB0, 41, 64); run(1);
     CHECK(pc.page == PLPAGE_OBJECT, "pot mode 2 is not the OBJECT page");
@@ -339,10 +339,10 @@ static void test_ctl() {
     // buttons 2-8
     const bool d0 = pc.damp_rel, i0 = pc.in_open, s0 = pc.scrape, f0 = pc.feed_neg;
     const int b0 = pc.breath_wave, m0 = pc.mallet_mode;
-    for (int b : {12, 13, 15, 16, 17, 18}) { pc.midi(0xB0, (uint8_t)b, 127); }
+    for (int b : {11, 12, 15, 16, 17, 18}) { pc.midi(0xB0, (uint8_t)b, 127); }  // not 13 (KEYS: all keys off)
     run(1);
     CHECK(pc.damp_rel != d0 && pc.breath_wave == (b0 + 1) % NUM_PB && pc.mallet_mode == (m0 + 1) % NUM_PM &&
-          pc.in_open != i0 && pc.scrape != s0 && pc.feed_neg != f0, "a fader button does not act");
+          pc.in_open != i0 && pc.scrape != s0 && pc.feed_neg != f0 && !pc.place, "a fader button does not act");
     pc.midi(0xB0, 19, 127); run(1);
     CHECK(pc.preset == 1, "button 9 did not step to preset 2");
     // ch 14 (the PATCH pad mode's bottom row) loads patches now: no preset change here

@@ -204,8 +204,9 @@ papers) as they are.
     the amp envelope, 5-8 a second envelope or what is set and left; FX
     knobs 1-6 = glide, delay time/fb/mix, reverb, reverb time; fader 9
     volume (its law per patch; only quartet's has unity at 119 and gain
-    above); buttons 3 LFO wave, 5 glide, 6 key track, 7 velocity, 8 the
-    effect, 9 next preset; Play = HOLD; a switch sits under the slider it
+    above); buttons 1 LFO wave (under LFO rate; it was 3 until later on
+    2026-12-18, Nuno: "move LFO WAVE to button 1"), 5 glide, 6 key track,
+    7 velocity, 8 the effect, 9 next preset; Play = HOLD; a switch sits under the slider it
     modifies (Nuno, 2026-12-05). Exceptions, whose faders already carry
     what is played: the grooveboxes (groove, colony, grit: the mix),
     aeolian (its strings), westcoast (its timbre). soliton and prism (out
@@ -669,7 +670,7 @@ papers) as they are.
     dx7note.cc would remove the cost (not done: he asked to replace them).
   - Two engines (Nuno, 2026-12-02, accepted GPL-3.0 for dexed): Dexed's
     Mark I (`third_party/dexed_mki`, GPL-3.0, Dexed's default) and msfa's
-    Modern (power-on here since 2026-12-05, Nuno's choice; Mark I until then); fader button 1 switches the engine for new
+    Modern (power-on here since 2026-12-05, Nuno's choice; Mark I until then); fader button 1 (3 since 2026-12-18) switches the engine for new
     notes (each Dx7Note keeps the engine it started with: the engines keep
     gain_out on different scales). Levels match within 0.1 dB; the sound
     differs 38-53 dB below the signal. Board (patches/bench_dexed): Mark
@@ -1305,9 +1306,16 @@ papers) as they are.
   right after its compile): SRAM1 freak 40,616, grains 28,956, dexed
   41,925 (93.05 %), pads 31,020, raw 24,264, strings 24,500, duo 30,020,
   dream 24,300, howl 31,248, plate 32,608 B. DSP not measured (controller
-  only; no hot code changed). Open: fader button 3 (LFO WAVE) now sits
-  under CUTOFF, not under the LFO faders 1-2 (buttons kept, Nuno to
-  decide). README's grit row and an en dash in its table had double-
+  only; no hot code changed). Then (Nuno: "move LFO WAVE to button 1")
+  fader buttons 1 and 3 swapped wherever button 3 was the LFO's wave, so
+  the wave sits under LFO RATE: quartet (VCO WAVE to 3), freak, grains
+  and pads (FILTER MODE to 3), dexed (ENGINE to 3), raw (MG S&H to 1,
+  VCO1 SCALE to 3), strings (3 free), dream (DRIFT shape to 1, KEYS to 3),
+  howl (MOTION wave to 1, FLIP to 3), plate (BREATH wave to 1, KEYS to
+  3); duo has no LFO-wave button. freak's and grains' list is FB_* in
+  launchkey_ctl.h (soliton keeps B_*, the old order). Each swap a test
+  (CC 11 the wave and nothing else, CC 13 the other job) that fails
+  with the buttons swapped back; every demo byte-identical. README's grit row and an en dash in its table had double-
   encoded characters since 462ef5c: repaired.
   To do: Nuno uploads the ten patches (from a freshly started patcher: the
   axo cache).

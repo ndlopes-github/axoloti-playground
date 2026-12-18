@@ -111,9 +111,9 @@
   \fader{164}{LFO\\RATE}{lfoc} \fader{172}{LFO\\AMT}{lfoc} \fader{180}{CUTOFF}{fltc} \fader{188}{RESO}{fltc}
   \fader{198}{TIMBRE}{snd} \fader{206}{COLOR}{snd} \fader{214}{SPICE}{snd} \fader{222}{ENV\\AMT}{modc}
   \fader{233}{VOL}{black}
-  \btn{164}{17}{\FLT{FILTER}\\{\fontsize{4.2}{5}\selectfont LP/BP/HP}}{fltc}{7.4}
+  \btn{164}{17}{\LFO{LFO}\\WAVE}{lfoc}{7.4}
   \btn{172}{17}{\LFO{LFO}\\TARGET}{lfoc}{7.4}
-  \btn{180}{17}{\LFO{LFO}\\WAVE}{lfoc}{7.4}
+  \btn{180}{17}{\FLT{FILTER}\\{\fontsize{4.2}{5}\selectfont LP/BP/HP}}{fltc}{7.4}
   \btn{188}{17}{\MOD{MOD}\\{\fontsize{4.2}{5}\selectfont\(\to\)TIMBRE}}{modc}{7.4}
   \btn{198}{17}{\FX{GLIDE}\\on/off}{fxc}{7.4}
   \btn{206}{17}{\FLT{KEY}\\TRACK}{fltc}{7.4}
@@ -160,7 +160,7 @@ Faders 1--4 & \LFO{LFO RATE}, \LFO{LFO AMT}, \FLT{CUTOFF}, \FLT{RESO}. \\
 Faders 5--8 & TIMBRE, COLOR, SPICE, \MOD{ENV AMT} (page 2). \\
 Fader 9 & volume. \\
 Knobs 1--8 & SOUND page: the \AMP{amp} and \MOD{mod envelopes}, A~D~S~R. \\
-Buttons 1--3 & step: filter LP \(\to\) BP \(\to\) HP; LFO target; LFO wave. \\
+Buttons 1--3 & step: LFO wave; LFO target; filter LP \(\to\) BP \(\to\) HP. \\
 Buttons 4--8 & on/off: mod \(\to\) timbre, glide, key track, velocity \(\to\) cutoff, delay. \\
 Button 9 & the next preset. \\
 Transport & \textbf{DICE}, \LFO{TAP LFO}, \textbf{RESET}, \MOD{CYCLE}: page 2. \\
@@ -222,11 +222,11 @@ RESET \textmd{(Undo)} & preset 0, the power-on sound; page and volume stay. \\
 \AMP{Envelopes} & SOUND knobs 1--4 amp, 5--8 mod. A, D, R: 1 ms -- 10 s, a decade per quarter of travel. S: level 0 -- 1.
   Exponential segments; the attack aims at 1.2, so it rises fast at first. \\
 \MOD{Mod envelope} & \(\to\) cutoff by ENV AMT; \(\to\) timbre, up to +0.5, with MOD \(\to\) TIMBRE (button 4). \\
-\FLT{Filter} & state-variable, 12 dB/oct: LP, BP, HP (button 1). The band-pass has unit gain at its peak. \\
+\FLT{Filter} & state-variable, 12 dB/oct: LP, BP, HP (button 3). The band-pass has unit gain at its peak. \\
 \FLT{KEY TRACK} & button 6, on at power-on: the cutoff follows the keys, an octave per octave, around middle C. \\
 \FLT{VELO \(\to\) CUT} & button 7: up to +2 octaves for a hard hit. \\
 \LFO{LFO} & one, shared by the voices. TARGET (button 2): timbre (\(\pm\)0.5) \(\to\) color (\(\pm\)0.5) \(\to\)
-  cutoff (\(\pm\)3 oct) \(\to\) pitch (\(\pm\)2 st). WAVE (button 3): sine \(\to\) triangle \(\to\) saw \(\to\)
+  cutoff (\(\pm\)3 oct) \(\to\) pitch (\(\pm\)2 st). WAVE (button 1): sine \(\to\) triangle \(\to\) saw \(\to\)
   square \(\to\) S\&H. \\
 \end{ctl}
 \end{blk}\nextblk

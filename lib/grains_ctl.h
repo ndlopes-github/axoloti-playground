@@ -62,8 +62,8 @@ enum { GK_POSITION = K_TIMBRE, GK_SIZE = K_COLOR, GK_SPICE = K_SPICE };
 // GRAIN
 enum { GK_DENSITY, GK_SCAN, GK_SPRAY, GK_SCATTER, GK_STEREO, GK_SHAPE, GK_REVERSE, GK_OCTAVE };
 // FX: freak's K_GLIDE .. K_RLP. fader[]: freak's F_* (the envelopes, on the
-// SOUND knobs, and the volume). Fader buttons: freak's B_*, with
-// B_MODTIMBRE meaning MOD -> POSITION.
+// SOUND knobs, and the volume). Fader buttons: freak's FB_* (1 LFO WAVE,
+// 3 FILTER MODE), with FB_MODTIMBRE meaning MOD -> POSITION.
 // Value ids, by storage, and the panel (as freak's kFPanelKnob,
 // kFPanelFader): which value each physical control moves. Every value is on
 // exactly one control (tests/test_grains_ctl.cpp, test_panel).
@@ -428,15 +428,15 @@ struct GrainsCtl {
 
     void on_button(int b) {
         switch (b) {
-        case B_FMODE: fmode = (fmode + 1) % 3; break;
-        case B_LFOTGT: lfo_target = (lfo_target + 1) % NUM_GLFO_TARGETS; break;
-        case B_LFOWAVE: lfo_wave = (lfo_wave + 1) % kNumLfoWaves; break;
-        case B_MODTIMBRE: modpos = !modpos; break;
-        case B_GLIDE: glide = !glide; break;
-        case B_KEYTRACK: keytrack = !keytrack; break;
-        case B_VELCUT: velcut = !velcut; break;
-        case B_DELAY: delay_on = !delay_on; break;
-        case B_PRESET: next_preset(); break;
+        case FB_LFOWAVE: lfo_wave = (lfo_wave + 1) % kNumLfoWaves; break;
+        case FB_LFOTGT: lfo_target = (lfo_target + 1) % NUM_GLFO_TARGETS; break;
+        case FB_FMODE: fmode = (fmode + 1) % 3; break;
+        case FB_MODTIMBRE: modpos = !modpos; break;
+        case FB_GLIDE: glide = !glide; break;
+        case FB_KEYTRACK: keytrack = !keytrack; break;
+        case FB_VELCUT: velcut = !velcut; break;
+        case FB_DELAY: delay_on = !delay_on; break;
+        case FB_PRESET: next_preset(); break;
         }
     }
 

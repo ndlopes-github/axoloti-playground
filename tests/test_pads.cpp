@@ -681,9 +681,13 @@ static void test_ctl() {
     cc1(c, 15, 127); cc1(c, 16, 0); cc1(c, 17, 127); cc1(c, 18, 0);
     CHECK(c.glide != gl && c.keytrack != kt && c.velocity != ve && c.delay_on != de, "buttons 5-8");
     CHECK(bus().delay_on == c.delay_on && b.P.glide == c.glide, "published toggles");
-    const int fm = c.fmode;
-    cc1(c, 11, 127);
-    CHECK(c.fmode == (fm + 1) % 3 && b.P.fmode == c.fmode, "button 1 filter mode");
+    const int fm = c.fmode, lw = c.lfo_wave;
+    cc1(c, 11, 127);  // button 1, under LFO RATE
+    CHECK(c.lfo_wave == (lw + 1) % kNumLfoWaves && c.fmode == fm, "button 1 LFO wave: %d -> %d, filter mode %d -> %d",
+          lw, c.lfo_wave, fm, c.fmode);
+    cc1(c, 13, 127);  // button 3, under CUTOFF
+    CHECK(c.fmode == (fm + 1) % 3 && b.P.fmode == c.fmode && c.lfo_wave == (lw + 1) % kNumLfoWaves,
+          "button 3 filter mode: %d -> %d, LFO wave %d", fm, c.fmode, c.lfo_wave);
     cc1(c, 19, 127);
     CHECK(c.preset == 1, "button 9 next preset");
     // PATCH pad mode bottom row (ch 14: patches 9-16, not presets), Drum-mode top pads, Undo

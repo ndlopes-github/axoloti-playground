@@ -25,10 +25,10 @@
 //   DELAY TIME, FB, MIX, REVERB, REVERB TIME, DIFFUSION, LOWPASS.
 // Knobs and faders pick up (Launchkey::follow): after a preset or a page
 // change, a control moves its value from where it is, without a jump.
-// Fader buttons (each press acts): 3 LFO WAVE (sine, triangle, saw, square,
-// random), 5 BASS: SPLIT / ALL (under the BASS fader: the bass plays the
+// Fader buttons (each press acts): 1 LFO WAVE (sine, triangle, saw, square,
+// random; under the LFO RATE fader since 2026-12-18, was button 3), 5 BASS: SPLIT / ALL (under the BASS fader: the bass plays the
 // keys below SPLIT, or every key), 6 KEY TRACK (the low-pass follows the
-// last key), 7 VELOCITY, 8 ENSEMBLE, 9 next preset; 1, 2 and 4 free.
+// last key), 7 VELOCITY, 8 ENSEMBLE, 9 next preset; 2, 3 and 4 free.
 // Track < >: the ensemble's mode SLOW, FULL, FAST. Play: HOLD. Click: tap
 // tempo for the delay. Undo: preset 1. Mod wheel: more vibrato (up to half
 // a semitone). Pitch bend: +-2 semitones.
@@ -54,7 +54,7 @@ enum { SPAGE_SOUND, SPAGE_FX, NUM_SPAGES };
 enum { SK_LFORATE, SK_VIB, SK_ENSDEPTH, SK_ENSSPEED, SK_SPLIT, SK_ENV, SK_CUT, SK_RES };
 enum { SX_WIDTH, SX_DTIME, SX_DFB, SX_DMIX, SX_RAMOUNT, SX_RTIME, SX_RDIFF, SX_RLP };
 enum { SF_A, SF_D, SF_S, SF_R, SF_BASS, SF_CELLO, SF_VIOLA, SF_VIOLIN, SF_VOL, NUM_SF };
-enum { SB_FREE1, SB_FREE2, SB_LFOWAVE, SB_FREE4, SB_BASS, SB_TRACK, SB_VELO, SB_ENS, SB_PRESET };
+enum { SB_LFOWAVE, SB_FREE2, SB_FREE3, SB_FREE4, SB_BASS, SB_TRACK, SB_VELO, SB_ENS, SB_PRESET };
 enum { SPERF_SWELL, SPERF_DARK, SPERF_VIBRATO, SPERF_WIDE, SPERF_DIVE, SPERF_OCTAVE, SPERF_THROW, SPERF_BLOOM, NUM_SPERF };
 static const char *const kSLfoNames[5] = {"SINE", "TRIANGLE", "SAW", "SQUARE", "RANDOM"};
 enum { SEV_PAGE, SEV_PRESET, SEV_RESET, SEV_ENS, SEV_ENSMODE, SEV_TOGGLE, SEV_LFOWAVE, SEV_HOLD,
@@ -383,7 +383,7 @@ struct StringsCtl {
         case SB_VELO: toggle(velo, ST_VELO); break;
         case SB_ENS: ensemble = !ensemble; push_event(SEV_ENS, ensemble); break;
         case SB_PRESET: apply_preset((preset + 1) % kNumSPresets); break;
-        default: break;  // 1, 2, 4 free
+        default: break;  // 2, 3, 4 free
         }
     }
     void step_ens(int d) {

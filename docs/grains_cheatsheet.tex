@@ -115,9 +115,9 @@
   \fader{164}{LFO\\RATE}{lfoc} \fader{172}{LFO\\AMT}{lfoc} \fader{180}{CUTOFF}{fltc} \fader{188}{RESO}{fltc}
   \fader{198}{{\fontsize{5}{6}\selectfont POSITION}}{snd} \fader{206}{SIZE}{snd} \fader{214}{SPICE}{snd} \fader{222}{ENV\\AMT}{modc}
   \fader{233}{VOL}{black}
-  \btn{164}{17}{\FLT{FILTER}\\{\fontsize{4.2}{5}\selectfont LP/BP/HP}}{fltc}{7.4}
+  \btn{164}{17}{\LFO{LFO}\\WAVE}{lfoc}{7.4}
   \btn{172}{17}{\LFO{LFO}\\TARGET}{lfoc}{7.4}
-  \btn{180}{17}{\LFO{LFO}\\WAVE}{lfoc}{7.4}
+  \btn{180}{17}{\FLT{FILTER}\\{\fontsize{4.2}{5}\selectfont LP/BP/HP}}{fltc}{7.4}
   \btn{188}{17}{\MOD{MOD}\\{\fontsize{3.9}{4.6}\selectfont\(\to\)POSITION}}{modc}{7.8}
   \btn{198}{17}{\FX{GLIDE}\\on/off}{fxc}{7.4}
   \btn{206}{17}{\FLT{KEY}\\TRACK}{fltc}{7.4}
@@ -166,7 +166,7 @@ Faders 1--4 & \LFO{LFO RATE}, \LFO{LFO AMT}, \FLT{CUTOFF}, \FLT{RESO}. \\
 Faders 5--8 & POSITION, SIZE, SPICE, \MOD{ENV AMT} (page 2). \\
 Fader 9 & volume. \\
 Knobs 1--8 & SOUND page: the \AMP{amp} and \MOD{mod envelopes}, A~D~S~R. \\
-Buttons 1--3 & step: filter LP \(\to\) BP \(\to\) HP; LFO target; LFO wave. \\
+Buttons 1--3 & step: LFO wave; LFO target; filter LP \(\to\) BP \(\to\) HP. \\
 Buttons 4--8 & on/off: mod \(\to\) position, glide, key track, velocity \(\to\) cutoff, delay. \\
 Button 9 & the next preset. \\
 Transport & \textbf{HOLD}, \GR{MODE}, \GR{FREEZE}, \textbf{DICE}, \LFO{TAP LFO}, \textbf{RESET}, \MOD{CYCLE}: page 2. \\
@@ -245,10 +245,10 @@ RESET \textmd{(Undo)} & preset 0, the power-on sound; page and volume stay. \\
 \end{blk}\nextblk
 \begin{blk}{134mm}
 \begin{ctl}
-\FLT{Filter} & stereo state-variable, 12 dB/oct: LP, BP, HP (button 1); key track (button 6); velocity \(\to\)
+\FLT{Filter} & stereo state-variable, 12 dB/oct: LP, BP, HP (button 3); key track (button 6); velocity \(\to\)
   cutoff, up to +2 octaves (button 7). \\
 \LFO{LFO} & TARGET (button 2): position (\(\pm\)0.5) \(\to\) size (\(\times\frac14\) -- 4) \(\to\) cutoff (\(\pm\)3 oct)
-  \(\to\) pitch (\(\pm\)2 st). WAVE (button 3): sine \(\to\) triangle \(\to\) saw \(\to\) square \(\to\) S\&H. \\
+  \(\to\) pitch (\(\pm\)2 st). WAVE (button 1): sine \(\to\) triangle \(\to\) saw \(\to\) square \(\to\) S\&H. \\
 \end{ctl}
 \end{blk}
 

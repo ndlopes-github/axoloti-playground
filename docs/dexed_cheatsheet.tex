@@ -157,9 +157,9 @@
   \fader{164}{RATE}{lfoc} \fader{172}{DEPTH}{lfoc} \fader{180}{CUTOFF}{fltc} \fader{188}{RESO}{fltc}
   \fader{198}{BRIGHT}{engc} \fader{206}{FDBK}{engc} \fader{214}{DETUNE}{engc} \fader{222}{VELO}{black}
   \fader{233}{VOL}{black}
-  \btn{164}{17}{\EN{ENGINE}\\MkI/Mod}{engc}{7.4}
+  \btn{164}{17}{\LF{LFO}\\WAVE}{lfoc}{7.4}
   \btn{172}{17}{\FR{--}}{freec}{7.4}
-  \btn{180}{17}{\LF{LFO}\\WAVE}{lfoc}{7.4}
+  \btn{180}{17}{\EN{ENGINE}\\MkI/Mod}{engc}{7.4}
   \btn{188}{17}{\FR{--}}{freec}{7.4}
   \btn{198}{17}{\FX{GLIDE}\\on/off}{fxc}{7.4}
   \btn{206}{17}{\FR{--}}{freec}{7.4}
@@ -211,8 +211,8 @@ PATCH mode & Shift + bottom pad 5: the top row loads patch 1--8, the bottom row 
 Faders 1--4 & \LF{LFO RATE}, \LF{LFO DEPTH}, \FL{CUTOFF}, \FL{RESONANCE}. \\
 Faders 5--8 & \EN{BRIGHT}, \EN{FEEDBACK}, \EN{DETUNE}, VELOCITY; centre = the voice. Fader 9: volume. \\
 SOUND knobs & the \CA{carriers'} (1--4) and \MO{modulators'} (5--8) envelope, A D S R. \\
-Button 1 & \EN{ENGINE}: Modern (power-on) or Mark I, for new notes. \\
-Button 3 & \LF{LFO WAVE}: the next of six. \\
+Button 1 & \LF{LFO WAVE}: the next of six. \\
+Button 3 & \EN{ENGINE}: Modern (power-on) or Mark I, for new notes. \\
 Buttons 5, 7, 8 & \FX{GLIDE}, VELOCITY (off: every key at 100), \FX{DELAY}: on / off. \\
 Button 9 & \VC{NEXT VOICE} (Arm/Select), through all 136. \\
 Track \(\blacktriangleleft\) \(\blacktriangleright\) & the algorithm, 1--32, from the next note (held notes keep theirs). \\
@@ -295,7 +295,7 @@ envelope knobs (rate / level steps) & \(-\)40 & \(-\)20 & 0 & +19 & +40 \\
 \begin{ctl}
 Track \(\blacktriangleleft\) \(\blacktriangleright\) & the voice's algorithm, 1--32: the same operators, wired
   differently. \\
-\LF{LFO WAVE} & fader button 3: triangle, saw down, saw up, square, sine, sample \& hold. \\
+\LF{LFO WAVE} & fader button 1: triangle, saw down, saw up, square, sine, sample \& hold. \\
 \EN{DICE} & (Capture) rolls the algorithm, FEEDBACK, BRIGHT and DETUNE. \\
 \end{ctl}
 \note{A new voice, or RESET, undoes them all.}
@@ -345,7 +345,7 @@ PATCH mode & its bottom row loads patches 9--16. \\
 the fader-button switches stay.}
 \end{blk}\nextblk
 \begin{blk}{86mm}
-\sect[engc]{Two engines \quad\textmd{\fontsize{8}{9}\selectfont fader button 1}}
+\sect[engc]{Two engines \quad\textmd{\fontsize{8}{9}\selectfont fader button 3}}
 \begin{ctl}
 \EN{Modern} & power-on. msfa, Apache-2.0. \\
 \EN{Mark I} & Dexed's own default, so the voices sound as in Dexed. It works in log-sine and exp tables.
