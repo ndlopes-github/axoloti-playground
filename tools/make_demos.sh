@@ -126,4 +126,5 @@ encode "$S/plate_tour.wav" plate_tour
 encode "$S/howl_tour.wav" howl_tour
 encode "$S/colony_tour.wav" colony_tour
 encode "$S/grit_tour.wav" grit_tour
+make -s demo_chop  # the loop sculptor on its starter kit (mk/chop.mk); runs make_peaks.sh too
 tools/make_peaks.sh  # the listening page's waveforms and durations (docs/index.html)

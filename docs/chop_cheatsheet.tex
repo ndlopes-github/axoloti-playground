@@ -1,0 +1,272 @@
+% chop manual: two landscape A4 pages on the sheet template (as grit's).
+% Slot 16, in the binder:  make chop_sheet or make cheatsheet
+% Every number here comes from lib/chop_ctl.h, lib/chop_engine.h and
+% lib/chop_patterns.h; measurements from the board.
+\documentclass{article}
+\newcommand{\sheetname}{chop}
+\newcommand{\sheetdate}{v1 \textperiodcentered{} 2026-12-28}
+\newcommand{\sheetpages}{2}
+\input{sheet_layout}% A4 landscape, or the iPad page: make chop_sheet
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[default]{sourcesanspro}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.2mm}
+
+\definecolor{ink}{RGB}{30,30,30}
+\definecolor{fxkc}{RGB}{200,60,40}     % the effect keys
+\definecolor{slc}{RGB}{40,110,190}     % the slices
+\definecolor{lpc}{RGB}{200,110,20}     % the loops
+\definecolor{sndc}{RGB}{0,130,120}     % the sound faders
+\definecolor{patc}{RGB}{130,60,160}    % patterns
+\definecolor{padc}{RGB}{120,170,230}
+\definecolor{freec}{RGB}{170,170,170}  % unassigned
+
+\newcommand{\KX}[1]{\textcolor{fxkc}{#1}}
+\newcommand{\SL}[1]{\textcolor{slc}{#1}}
+\newcommand{\LP}[1]{\textcolor{lpc}{#1}}
+\newcommand{\SN}[1]{\textcolor{sndc}{#1}}
+\newcommand{\PT}[1]{\textcolor{patc}{#1}}
+\newcommand{\cc}[1]{\textcolor{black!45}{\fontsize{4.6}{5}\selectfont #1}}
+\newcommand{\st}[1]{\\[-0.5mm]{\fontsize{4.4}{5}\selectfont\color{patc}#1}}
+
+% a section: a coloured bar and a title
+\newcommand{\sect}[2][black!75]{%
+  \par\vspace{1.2mm}{\color{#1}\rule[-0.4mm]{1.2mm}{3.6mm}}\hspace{1.5mm}{\fontsize{10.5}{12}\selectfont\bfseries #2}\par\vspace{0.4mm}}
+% the body text and table style
+\newcommand{\body}{\fontsize{9.2}{11.6}\selectfont}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newenvironment{ctl}{\renewcommand{\arraystretch}{1.12}\tabularx{\linewidth}{@{}>{\raggedright\arraybackslash\bfseries}p{27mm} L@{}}}{\endtabularx}
+\setlist{nosep, leftmargin=4.5mm, itemsep=0.5mm}
+
+\newcommand{\pad}[3]{%
+  \draw[rounded corners=0.8mm, fill=padc!35!white, draw=padc!80!black, line width=0.4pt]
+    (36+#1*13.2, 5+#2*13.2) rectangle ++(12,12);
+  \node[font=\fontsize{5.2}{5.8}\selectfont, text=ink, align=center, text width=11.5mm]
+    at (36+#1*13.2+6, 5+#2*13.2+6) {#3};}
+\newcommand{\fader}[3]{%
+  \draw[fill=black!12, draw=black!50] (#1-0.7,6) rectangle (#1+0.7,29);
+  \draw[fill=#3!60!white, draw=#3!70!black, rounded corners=0.4mm] (#1-2.6,15) rectangle (#1+2.6,19);
+  \node[font=\fontsize{5.2}{5.8}\selectfont\bfseries, text=#3!70!black, align=center] at (#1,32.4) {#2};}
+\newcommand{\btn}[5]{%
+  \draw[rounded corners=0.6mm, fill=#4!25!white, draw=#4!70!black, line width=0.4pt]
+    (#1-#5/2,#2-2.6) rectangle (#1+#5/2,#2+2.6);
+  \node[font=\fontsize{4.9}{5.4}\selectfont, text=ink, align=center] at (#1,#2) {#3};}
+% the keys: \wk{white key 0..28}{colour}{label}, \bk{the white key to its left}{colour}{label}
+\newcommand{\wk}[3]{%
+  \draw[fill=#2!16!white, draw=black!55, line width=0.4pt] (#1*9.58,0) rectangle ++(9.58,32);
+  \node[font=\fontsize{5.6}{6.2}\selectfont\bfseries, text=#2!80!black, align=center, anchor=south] at (#1*9.58+4.79,1) {#3};}
+\newcommand{\bk}[3]{%
+  \draw[fill=#2!75!black, draw=black!80, line width=0.4pt] (#1*9.58+6.7,12.5) rectangle ++(5.8,19.5);
+  \node[font=\fontsize{4.9}{5.4}\selectfont\bfseries, text=white, align=center] at (#1*9.58+9.6,20) {#3};}
+
+\begin{document}
+%=========================================================================== 1
+\head{a loop sculpted on the keys: the controls}{1}
+\panel{\begin{tikzpicture}[x=1mm,y=1mm]
+  \draw[rounded corners=3mm, fill=black!3, draw=black!40, line width=0.6pt] (0,0) rectangle (278,43);
+  \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (6,12) rectangle (13,38);
+  \draw[rounded corners=1.5mm, fill=black!10, draw=black!55] (20,12) rectangle (27,38);
+  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center] at (9.5,7) {BEND\\brake/octave};
+  \node[font=\fontsize{5.4}{6}\selectfont\bfseries, align=center] at (23.5,7) {MOD\\BACK length};
+  \pad{0}{0}{\textbf{KICK}\st{1 snare rush}} \pad{1}{0}{\textbf{SNARE}\st{2 amen chop}}
+  \pad{2}{0}{\textbf{SNARE}\st{3 backspin}} \pad{3}{0}{\textbf{HAT}\st{4 ragga stop}}
+  \pad{4}{0}{\textbf{KICK}\st{5 ghost drop}} \pad{5}{0}{\textbf{SNARE}\st{6 two step}}
+  \pad{6}{0}{\textbf{HAT}\st{7 half time}} \pad{7}{0}{\textbf{SNARE}\st{8 drill}}
+  \pad{0}{1}{\textbf{KICK}\st{9 funky plain}} \pad{1}{1}{\textbf{KICK}\st{10 funky flip}}
+  \pad{2}{1}{\textbf{SNARE}\st{11 stutter funk}} \pad{3}{1}{\textbf{CYMBAL}\st{12 dusty}}
+  \pad{4}{1}{\textbf{FX}\st{13 tape loop}} \pad{5}{1}{\textbf{FX}\st{14 big beat}}
+  \pad{6}{1}{\textbf{FX}\st{15 broken}} \pad{7}{1}{\textbf{FX}\st{16 rewind}}
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,2.6) {PADS: 16 hits (harder: a roll)
+     \quad \PT{purple: the patterns, with PATTERN held}};
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (36,37.6) {KNOBS and fader buttons: not used};
+  \btn{147.6}{37.6}{\textbf{SAVE}: Device Lock}{padc}{21}
+  \btn{124}{37.6}{\textbf{BUILT-IN}: Device Select}{padc}{23}
+  \draw[fill=patc!20!white, draw=patc!70!black, rounded corners=0.8mm] (141.6,18.2) rectangle ++(12,12);
+  \draw[fill=black!8, draw=black!50, rounded corners=0.8mm] (141.6,5) rectangle ++(12,12);
+  \node[font=\fontsize{4.8}{5.4}\selectfont\bfseries, align=center, text=patc!80!black] at (147.6,24.2) {PATTERN\\hold};
+  \node[font=\fontsize{4.8}{5.4}\selectfont\bfseries, align=center, text=black!70] at (147.6,11) {ERASE\\hold};
+  \node[font=\fontsize{5.4}{6}\selectfont, text=black!60, anchor=west] at (160,38.6) {FADERS \quad \SN{the loop's sound}};
+  \fader{164}{TEMPO}{lpc} \fader{173}{PITCH}{lpc} \fader{182}{LOOP}{black} \fader{191}{HITS}{black}
+  \fader{200}{CUTOFF}{sndc} \fader{209}{RESO}{sndc} \fader{218}{CRUSH}{sndc} \fader{227}{DELAY}{sndc}
+  \fader{236}{VOL}{black}
+  \btn{249}{27}{\textbf{UNDO}\\\cc{Undo}}{patc}{9}
+  \btn{249}{17}{\textbf{PLAY}\\\cc{Play}}{black}{9}
+  \btn{259}{17}{\textbf{STOP}\\\cc{Stop}}{black}{9}
+  \btn{269}{17}{\textbf{REC}\\\cc{Record}}{patc}{9}
+  \btn{264}{27}{\textbf{BPM LOCK}\\\cc{Loop}}{black}{15}
+\end{tikzpicture}}
+
+\vspace{0.5mm}
+\panel{\begin{tikzpicture}[x=1mm,y=1mm]
+  \wk{0}{fxkc}{1/8} \wk{1}{fxkc}{1/16} \wk{2}{fxkc}{1/32} \wk{3}{fxkc}{1/64} \wk{4}{fxkc}{RE-\\VERSE} \wk{5}{fxkc}{HALF} \wk{6}{fxkc}{STOP}
+  \foreach \k in {7,...,22} {\pgfmathtruncatemacro\n{\k-6}\wk{\k}{slc}{\fontsize{9}{10}\selectfont\n}}
+  \foreach \k in {23,...,28} {\pgfmathtruncatemacro\n{\k-22}\wk{\k}{lpc}{LOOP\\\fontsize{9}{10}\selectfont\n}}
+  \bk{0}{fxkc}{1/8\\T} \bk{1}{fxkc}{1/16\\T} \bk{3}{fxkc}{BACK} \bk{4}{fxkc}{FALL} \bk{5}{fxkc}{RISE}
+  \foreach \k/\n in {7/1,8/2,10/4,11/5,12/6,14/8,15/9,17/11,18/12,19/13,21/15} {\bk{\k}{slc}{\(\blacktriangleleft\)\\\n}}
+  \bk{22}{slc}{\(\blacktriangleleft\)\\16}
+  \foreach \k in {24,25,26} {\bk{\k}{freec}{}}
+  \foreach \k/\n in {0/C2,7/C3,14/C4,21/C5,28/C6} {\node[font=\fontsize{5.4}{6}\selectfont, text=black!55, anchor=north] at (\k*9.58+4.79,-0.4) {\n};}
+  \node[font=\fontsize{6.2}{7}\selectfont\bfseries, text=fxkc!80!black, anchor=south west] at (0,32.4) {left hand: effects, while held};
+  \node[font=\fontsize{6.2}{7}\selectfont\bfseries, text=slc!80!black, anchor=south west] at (67.1,32.4) {right hand: the loop's 16 slices (black: the slice to the left, backwards); two held go round between them};
+  \node[font=\fontsize{6.2}{7}\selectfont\bfseries, text=lpc!80!black, anchor=south west] at (220.4,32.4) {the kit's six loops};
+\end{tikzpicture}}
+
+\vspace{0.5mm}\body
+\begin{blk}{86mm}
+\sect[slc]{Quick start}
+\begin{enumerate}
+\item \textbf{PLAY}: loop 1 runs. It never stops underneath: whatever you hold bends it, and when you let go it is where
+      it would have been, in time.
+\item Hold a \SL{slice} key: the loop jumps there and plays on. Hold two: the span between them goes round.
+\item Add the left hand: \KX{1/32} on a slice is a roll of it, \KX{REVERSE} turns it round.
+\item Hold \PT{PATTERN} and tap a pad: that pattern takes over at the next bar line. Play over it.
+\item \textbf{REC}, then play: each step keeps what your hands did.
+\end{enumerate}
+\end{blk}\nextblk
+\begin{blk}{92mm}
+\sect[fxkc]{The effect keys \quad\textmd{\fontsize{8}{9}\selectfont while held; they add up}}
+\begin{ctl}
+\KX{1/8 \dots{} 1/64} & repeats the sound at that rate, on the grid; T: triplets. The fastest one held counts. \\
+\KX{BACK} & plays on, jumping back half way every 1, 2, 3 or 4 steps (the MOD wheel). \\
+\KX{REVERSE} & backwards, from here or from the slice held. \\
+\KX{FALL, RISE} & glides down or up, half an octave a step, 3 octaves at most. \\
+\KX{HALF, STOP} & half the speed; silence (the delay rings on). \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{88mm}
+\sect[sndc]{Faders, wheels, pads}
+\begin{ctl}
+\LP{TEMPO, PITCH} & 60--200 BPM; \(\pm\)12 semitones, the timing kept (the middle: the loop's own pitch at this tempo). \\
+\SN{CUTOFF, RESO} & a low-pass on the loop. \\
+\SN{CRUSH, DELAY} & fewer bits and a lower rate; an echo three steps later. The hits stay dry. \\
+Bend & down brakes the tape to a stop, up an octave. \\
+Pads & velocity; pressed hard they roll in 1/16. Not on the grid when played by hand. \\
+\end{ctl}
+\end{blk}
+
+%=========================================================================== 2
+\pg
+\head{kits, patterns, saves, reference}{2}
+\body
+\begin{blk}{90mm}\raggedright
+\sect[patc]{Kits and patterns}
+\begin{ctl}
+A kit & both buttons right of the pads held + pad \(n\): kit \(n\), its six loops and 16 hits. It loads from the card
+  while the old one plays (about a second) and changes over at a bar line. \\
+A pattern & \PT{PATTERN} (the upper button) held + pad \(n\): two bars of gestures and hits, with its tempo, loop and
+  delay, at the next bar line. Chosen while a kit loads, it waits: both change together. \\
+BPM LOCK & a new pattern keeps the tempo. \\
+REC & overdub, in two bars: each step's gesture replaces the one there, hits add up. From stopped it starts. \\
+ERASE held & + \textbf{REC}: the pattern cleared; + a pad: that pad's hits. \\
+UNDO & the last recording, clearing or change of pattern; again: redo. \\
+\end{ctl}
+Hands win over the pattern, step by step. Every key acts on the 16th grid: in the first half of a step at once, in the
+second half at the next step.
+
+\sect[padc!80!black]{Your own patterns}
+\textbf{Device Lock} held + pad \(n\) saves the pattern as number \(n\) on the card (\texttt{/presets/chop.bin}), with
+its loop, kit, tempo, pitch and the four \SN{sound} faders, not the levels. \textbf{Device Select} held + the pad: the
+built-in one back. A saved pattern 1 is there at power-on; without one, the loop alone.
+
+\sect[lpc]{Your own kits}
+Folders on the card: kit 1 is \texttt{/chop}, kits 2--16 are \texttt{/chop/02} \dots{} \texttt{/chop/16}. In each, WAV files
+named by their place: \texttt{L1\dots} to \texttt{L6\dots}, loops of exactly one bar, and \texttt{P01\dots} to
+\texttt{P16\dots}, the hits. Any may be missing; 3 MB a kit. The patterns expect kicks on 1, 5, 9, 10, snares on 2, 3, 6,
+8, 11, hats on 4 and 7, a cymbal on 12. No samples come with the patch, but \texttt{make chop\_starter} builds a kit from
+grit's drums (CC0).
+\end{blk}\nextblk
+\begin{blk}{84mm}\raggedright
+\sect[patc]{The 16 patterns \quad\textmd{\fontsize{8}{9}\selectfont PATTERN + pad}}
+{\fontsize{7.8}{9.4}\selectfont\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}[t]{@{}r l r r@{}}
+pad & pattern & BPM & loop \\ \midrule
+1 & snare rush & 165 & 1 \\
+2 & amen chop & 168 & 1 \\
+3 & backspin & 165 & 1 \\
+4 & ragga stop & 162 & 1 \\
+5 & ghost drop & 170 & 1 \\
+6 & two step & 174 & 1 \\
+7 & half time & 170 & 1 \\
+8 & drill & 172 & 1 \\
+\end{tabular}\hfill
+\begin{tabular}[t]{@{}r l r r@{}}
+pad & pattern & BPM & loop \\ \midrule
+9 & funky plain & 103 & 2 \\
+10 & funky flip & 108 & 2 \\
+11 & stutter funk & 112 & 2 \\
+12 & dusty & 92 & 2 \\
+13 & tape loop & 86 & 2 \\
+14 & big beat & 126 & 2 \\
+15 & broken & 128 & 2 \\
+16 & rewind & 140 & 1 \\
+\end{tabular}}
+
+1--8 jungle and drum and bass, 9--16 breakbeat, funk and hip-hop. Written for this patch from the genres' conventions,
+for loops with a kick on the first step and snares on the fifth and the 13th; not yet tuned by ear.
+
+\sect[black!60]{Where the values fall \quad\textmd{\fontsize{8}{9}\selectfont fader at \dots}}
+{\fontsize{7.8}{9.6}\selectfont\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l r r r r r@{}}
+\toprule
+ & 0 & 1/4 & 1/2 & 3/4 & full \\ \midrule
+\LP{\textbf{TEMPO}} (BPM) & 60 & 95 & 130 & 165 & 200 \\
+\LP{\textbf{PITCH}} (semitones) & $-$12 & $-$5.6 & 0 & +5.5 & +12 \\
+\SN{\textbf{CUTOFF}} (Hz) & 40 & 190 & 910 & 4300 & 20500 \\
+\SN{\textbf{RESO}} (Q) & 0.7 & 1.4 & 2.8 & 5.7 & 11 \\
+\SN{\textbf{CRUSH}} (bits) & off & 10 & 8 & 6 & 4 \\
+\SN{\textbf{CRUSH}} (kHz) & off & 28 & 13 & 6.7 & 4 \\ \bottomrule
+\end{tabular}}
+
+A fader takes over once it passes the stored value.
+
+\sect[black!60]{Something seems wrong?}
+\begin{ctl}
+Silence & no card, or no \texttt{/chop} on it; LOOP, HITS or VOL down; CUTOFF at 0; stopped. \\
+A kit does not come & no such folder: the old one stays. \\
+A pattern does not come & it waits for the bar line, or for its kit. \\
+\end{ctl}
+\end{blk}\nextblk
+\begin{blk}{94mm}\raggedright
+\sect[black!60]{MIDI reference \quad\textmd{\fontsize{8}{9}\selectfont Axoloti Core + Launchkey 49 MK3, standalone}}
+{\fontsize{7.8}{9.2}\selectfont\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{31mm} L@{}}
+\toprule
+effect keys & ch 1 notes 36--47 \\
+slices / backwards & ch 1 notes 48--74, white / black keys \\
+loops 1--6 & ch 1 notes 76, 77, 79, 81, 83, 84 \\
+bend, mod & ch 1 pitch bend, CC 1 \\
+faders & ch 1 CC 71--79 \\
+pads (Drum mode) & ch 10: bottom 36--39, 44--47 (pads 1--8); top 40--43, 48--51 (9--16); pressure 96 or more: rolls \\
+PATTERN / ERASE & ch 16 CC 104 / 105, held \\
+transport & ch 16 CC 77 UNDO, 115 PLAY, 116 STOP, 117 REC, 118 BPM LOCK \\
+Device Select / Lock & ch 16 CC 51 / 52 + a pad: BUILT-IN / SAVE \\
+PATCH pads: top / bottom & ch 15 / ch 14 notes 60--72, white keys (the patch switcher) \\
+patch switch (both buttons left of the pads) & ch 16 CC 106 / 107 (107 held arms it) \\ \bottomrule
+\end{tabularx}}
+
+\sect[black!60]{Inside}
+{\fontsize{7.8}{9.6}\selectfont
+A 64-bit phase counts the bars and is never bent; a gesture only changes where the loop is read, so releasing it cannot
+lose time. A sound that jumps fades in over 0.5 ms while the old one fades out over 2 ms. Two banks of samples: a kit
+loads into the one not playing. Six hits sound at once. Code: \texttt{lib/chop\_engine.h}, \texttt{lib/chop\_ctl.h},
+\texttt{lib/chop\_patterns.h}; patch: \texttt{patches/chop/chop\_v1.axp}.
+
+\textbf{Load} (board, 2026-12-28): the loop playing 13--15\,\%; the costliest (1/64 repeats, six pads rolling, every
+effect) 29--31\,\%, the same while a kit loads; patch RAM 37.2 of 45 KB.}
+
+\sect[black!60]{Another patch}
+PATCH pad mode (Shift + bottom pad 5) and a pad, or hold both buttons left of the pads and tap a pad: top
+1 quartet, 2 raw, 3 duo, 4 strings, 5 dexed, 6 freak, 7 pads, 8 grains; bottom 9 westcoast,
+10 howl, 11 dream, 12 aeolian, 13 groove, 14 colony, 15 grit, 16 chop. chop is slot 16.
+\end{blk}
+\end{document}

@@ -62,7 +62,7 @@
 \pp{13}{groove}{looper: drums, chords, progressions}{looper: drums and a 4-voice chord synth}%
 \pp{14}{colony}{a groovebox whose patterns live}{a groovebox whose patterns live}%
 \pp{15}{grit}{dirty drums and a bass}{a dirty drum-and-bass box: 16 pads and a bass}%
-\pp{16}{plate}{resonant objects, struck or bowed}{resonant objects, struck or bowed}%
+\pp{16}{chop}{a loop sculpted on the keys}{a loop sculpted on the keys: slices, repeats, reverses}%
 }
 
 % ---------------------------------------------------------------- the cards
@@ -101,7 +101,7 @@ the background.
 Saving a preset (tried on the board over USB, not with the Launchkey's own Device Lock and Select). groove's
 PROGRESSION page: the key split at C2, WANDER, the voicings.
 All 16 patches and \texttt{/slots.txt} are on the card (2026-12-05): try the PATCH pads' bottom row and the
-hold gesture with a bottom pad. pads, strings, duo, dream, plate, howl and colony: measured on the board, not yet played. By ear, the fixes of 2026-12-05: howl's FLIP (an octave down), aeolian's string buttons (a string rings out), duo's VOL and TYPE I (loud, not clipped), dexed's RESONANCE on a held chord, groove's retriggered drums. groove's BEAT page and PERFORM pads, quartet's POLY 2, UNISON 2 and voice cards, raw's new filters.
+hold gesture with a bottom pad. pads, strings, duo, dream, howl and colony: measured on the board, not yet played. By ear, the fixes of 2026-12-05: howl's FLIP (an octave down), aeolian's string buttons (a string rings out), duo's VOL and TYPE I (loud, not clipped), dexed's RESONANCE on a held chord, groove's retriggered drums. groove's BEAT page and PERFORM pads, quartet's POLY 2, UNISON 2 and voice cards, raw's new filters.
 \end{card}}
 \newcommand{\cardsetup}{%
 \begin{card}{The Launchkey set-up (Novation Components, once)}
@@ -153,7 +153,7 @@ Play, Quantise, Loop & HOLD, freeze, cycling envelope \\
 Where an instrument has no such control, the nearest one stands in: raw's MG, aeolian's gusts, brightness and
 ring, westcoast's drift and LPG bias. Sliders play better than knobs (2026-12-18): what moves during a piece is
 on the faders, a switch under the fader it modifies. The exceptions: the grooveboxes (groove, colony, grit) keep the
-mix on the faders; aeolian's faders and buttons are its strings; westcoast plays its timbre on the faders. quartet's
+mix on the faders; chop's keys bend its loop, and its faders are tempo, pitch, levels and the loop's sound; aeolian's faders and buttons are its strings; westcoast plays its timbre on the faders. quartet's
 INPUT and volume are level to 119 (unity), gain above. dexed's knobs and faders edit the FM voice (centre = the preset):
 its brightness and feedback stand in for timbre, its operator envelopes for the ADSR.
 \end{card}}
@@ -174,7 +174,7 @@ its brightness and feedback stand in for timbre, its operator envelopes for the 
 \patchrow{groove}{LFO rate, LFO depth, detune, env amt, attack, release, cutoff, resonance}{PROGRESSION / GROOVE}{drum and chord levels, sends, crush}{mutes, sub, velocity > cutoff, chorus, next synth preset}
 \patchrow{colony}{a tone per track: kick, snare, clap, hat, open hat, perc, metal, bass}{LIFE / GROOVE (4: ANCHOR)}{the eight tracks' levels}{mute each track, next}
 \patchrow{grit}{LFO rate, LFO depth, env mod, decay, accent, drive, cutoff, resonance}{DRUMS / FX (4: GRIT)}{drum and bass levels, sends, dirt}{mutes, motion, half time, dirt, next}
-\patchrow{plate}{A, D, S, R, morph, material, position, crack}{OBJECT / FX}{breath rate, breath, bright, ring, mallet, feed, bow, INPUT, volume}{breath wave, release, keys pitch/place, --, mallet, feed +/--, bow/scrape, input, next}
+\patchrow{chop}{--}{--}{tempo, pitch, loop, hits, cutoff, resonance, crush, delay, volume}{--}
 }
 \newcommand{\eachtitle}{Each patch on the common ground (SOUND = pot mode 1, MOD = pot mode 2, FX = pot mode 3)}
 
@@ -323,5 +323,5 @@ dreamy and drony, 13--16 grooveboxes. \(\blacktriangleleft\) patches, bottom lef
 \bindsheet{groove_cheatsheet}{13 groove}{sh:groove}
 \bindsheet{colony_cheatsheet}{14 colony}{sh:colony}
 \bindsheet{grit_cheatsheet}{15 grit}{sh:grit}
-\bindsheet{plate_cheatsheet}{16 plate}{sh:plate}
+\bindsheet{chop_cheatsheet}{16 chop}{sh:chop}
 \end{document}

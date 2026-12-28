@@ -950,6 +950,28 @@ papers) as they are.
     ring: both checked on the waveform, both the sound.
   To do: Nuno plays it; presets, patterns and the voice limits by ear.
   Patterns edited on the board are not saved (v1).
+- chop (slot 16 since 2026-12-28, in plate's place; Nuno: "envision a way
+  of using the keyboard in order to sculpt the loop in realtime", then
+  "kits and preset patterns following the spirit of the other patches"):
+  `lib/chop_engine.h` (a 64-bit bar phase that is never bent; a gesture, a
+  ChopRow per 16th, bends only the read position; two sample banks, the
+  loader fills the spare one, swapped at a bar line), `lib/chop_ctl.h` (its
+  head comment is the key map), `lib/chop_patterns.h` (16 patterns, SRAM3),
+  `lib/chop_kit_loader.h`, `mk/chop.mk`, `tests/render_chop.cpp`. Its
+  faders are not the common ground's; its keys are not notes. Samples:
+  Nuno's own on the card (/chop, /chop/02-16), licences unknown, **never in
+  the repo**, nor renders of them; the public demos use the starter kit
+  (`make chop_starter`, from kit_grit, CC0). Board: 13-15 % playing, 31 %
+  the costliest, SRAM1 37,176 B (82.5 %), CCM 5,904 B, SRAM3 8,505 B,
+  atexit 0; all 16 kits load whole (0.65-1.07 s each).
+  - Saves: 16 slots of 512 B; preset_store.h's PS_SLOTS / PS_SLOT_BYTES,
+    set before its include (the other patches keep 8 of 256).
+  - Uploading many WAVs over USB: files of 56 bytes mod 64 failed now and
+    then ("Core did not acknowledge chunk", 4 of 330, all but one of that
+    size; probably chunk + 8-byte header filling the last USB packet).
+    Two samples more and they went through. Check every size after a copy.
+  To do: Nuno judges kits and patterns by ear; reverb, tap tempo (SRAM1 is
+  getting full).
 
 - Launchkey and the board, learned 2026-11-13:
   - **Shift sends no MIDI** in standalone mode, and while it is held the keys
@@ -970,11 +992,11 @@ papers) as they are.
   others grouped): 1-4 analog emulations quartet, raw, duo, strings;
   5-8 digital dexed, freak, pads, grains; 9-12 experimental, dreamy,
   drony westcoast, howl, dream, aeolian; 13-16 grooveboxes groove,
-  colony, grit (since 2026-12-17, in soliton's place), then plate as a
-  placeholder** until the second new groovebox replaces it (Nuno chose
+  colony, grit (since 2026-12-17, in soliton's place), chop (since
+  2026-12-28, in plate's place)** (Nuno chose
   soliton and plate to leave; they stay in the repo as prism did:
-  soliton's sheet and demos built apart, off the binder and the
-  listening page). Before: 2026-12-03 1 quartet, 2 raw,
+  soliton's and plate's sheets and demos built apart, off the binder and
+  the listening page). Before: 2026-12-03 1 quartet, 2 raw,
   3 dexed, 4 groove, 5 freak, 6 grains, 7 aeolian, 8 westcoast;
   2026-12-05 9 pads, 10 strings, 11 duo, 12 soliton, 13 dream, 14 plate,
   15 howl, 16 colony. (`kSwitchSlots`; `tests/test_switch.cpp` checks

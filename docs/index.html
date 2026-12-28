@@ -286,12 +286,12 @@ const DATA = [
       ch: P(5.517, ["sub", "reese", "acid", "wobble", "pluck", "dirty saw", "deep", "growl"], [[44.1, "Stop: the tail"]]) },
       { file: "grit_tour", title: "Tour", note: "One take from power-on: the controls named move as a hand moves them, with the MIDI the Launchkey sends; the patch's own effects where the take turns them up.",
         ch: [[0, "two step, preset sub"], [5.5, "REESE, CUTOFF, RESONANCE, ENV MOD"], [11, "LFO 1/8, the MOD wheel: a wobble"], [16.6, "pads on top, a pressed SNARE rolls, ROLL 1/32"], [22.1, "PATTERN + pad 2: amen chop; KICK TUNE, SNARE DECAY"], [33.7, "GRIT page: CRUSH, RATE, LOW BOOST; DIRT"], [45.3, "DELAY, FLANGER; FILL"], [57, "the keys: a bass line, accents, slides; TRANSPOSE"], [68.6, "HALF TIME; KICK and BASS muted"], [80.3, "PATTERN + pad 9: broken at 124 BPM; NEXT PRESET"], [88, "REC: claps into the pattern; UNDO"]] }] },
-  { slot: 16, id: "plate", voices: "3 voices", insp: "modal synthesis (an object as a sum of ringing modes) and sound sculpture",
-    line: "Resonant objects by modal synthesis (plates, bells, bars, drums, wire), struck, bowed, scraped or fed back.",
-    demos: [{ file: "plate", title: "Presets", note: "The eight presets, dry.",
-      ch: P(5.6, ["glass plate", "temple bell", "wood bars", "bowed bowl", "frame drum", "feedback gong", "scraped wire", "chaos sculpture"]) },
-      { file: "plate_tour", title: "Tour", note: "One take from power-on: the controls named move as a hand moves them, with the MIDI the Launchkey sends. Dry.",
-        ch: [[0, "the eight GEOMETRIES"], [13, "a bell chord while MORPH bends it"], [23, "bars: MATERIAL wood to metal, POSITION, CRACK"], [35, "a drum: PLACE, MALLET bounce and roll, GRIT, HARDNESS"], [45, "a plate bowed (BOW, BOW SPEED, PRESSURE), then SCRAPE"], [56, "a bell fifth that sings by itself (FEED), MORPH on the wheel"]] }] },
+  { slot: 16, id: "chop", voices: "a loop + 6 hits", insp: "PSI Drum 2, the drum machine for Jeskola Buzz with an effect on every step, and the breakbeat chopped on a sampler",
+line: "A one-bar loop sculpted on the keys: slices, repeats, reverses, tape stops. The loop never stops underneath, so it is always back in time when you let go.",
+demos: [{ file: "chop", title: "16 patterns", note: "The sixteen patterns in pad order, two bars each at their own tempo, on the starter kit (loops and hits made from grit's CC0 drums). On the board: your own loops and kits from the card, up to sixteen kits.",
+  ch: [[0, "snare rush"], [2.91, "amen chop"], [5.77, "backspin"], [8.68, "ragga stop"], [11.64, "ghost drop"], [14.46, "two step"], [17.22, "half time"], [20.04, "drill"], [22.83, "funky plain"], [27.49, "funky flip"], [31.91, "stutter funk"], [36.2, "dusty"], [41.42, "tape loop"], [46.98, "big beat"], [50.78, "broken"], [54.52, "rewind"]] },
+  { file: "chop_tour", title: "Tour", note: "One take from Play, with the MIDI the Launchkey sends: the hands on the keys, no pattern until one is recorded. On the starter kit.",
+    ch: [[0, "the loop alone"], [2.9, "slice keys"], [5.8, "repeats, 1/16 to 1/64"], [8.7, "backwards: a black key, REVERSE"], [11.7, "two keys: a span goes round"], [14.6, "BACK, HALF, the tape brake"], [17.5, "other loops, hits on the pads"], [20.4, "Record: gestures and hits, two bars"], [23.3, "the pattern plays them, hands on top"], [29.1, "a snare faster and faster, falling"]] }] },
 ];
 
 const PEAKS = window.PEAKS || {}, DURS = window.DURATIONS || {};

@@ -16,8 +16,8 @@ out="$R/docs/audio/peaks.js"
 names=()
 for f in "$R"/docs/audio/*.mp3; do
     n=$(basename "$f" .mp3)
-    case "$n" in  # prism (make demo_prism) and soliton (2026-12-17) left the switcher
-        prism | soliton | soliton_tour) ;;
+    case "$n" in  # prism (make demo_prism), soliton (2026-12-17) and plate (2026-12-28) left the switcher
+        prism | soliton | soliton_tour | plate | plate_tour) ;;
         *) names+=("$n") ;;
     esac
 done

@@ -495,6 +495,33 @@
 \def\Ppotkey{SOUND \sm{(pot 1)}\\\GR{GEN \sm{(pot 2)}}\\\FX{FX \sm{(pot 3)}}}
 }
 
+%======================================================================== chop
+\newcommand{\Labchop}{%
+\def\Pname{chop}
+\def\Ppots{KNOBS: not used. \quad KEYS: C2--B2 effects while held; C3--D5 white the 16 slices, black backwards; E5--C6 loops 1--6}
+\def\Pknobs{\free, \free, \free, \free, \free, \free, \free, \free}
+\def\Ptop{%
+  {KICK\\\sm{9 funky plain}}, {KICK\\\sm{10 funky flip}}, {SNARE\\\sm{11 stutter funk}}, {CYMBAL\\\sm{12 dusty}},
+  {FX\\\sm{13 tape loop}}, {FX\\\sm{14 big beat}}, {FX\\\sm{15 broken}}, {FX\\\sm{16 rewind}}}
+\def\Pbottom{%
+  {KICK\\\sm{1 snare rush}}, {SNARE\\\sm{2 amen chop}}, {SNARE\\\sm{3 backspin}}, {HAT\\\sm{4 ragga stop}},
+  {KICK\\\sm{5 ghost drop}}, {SNARE\\\sm{6 two step}}, {HAT\\\sm{7 half time}}, {SNARE\\\sm{8 drill}}}
+\def\Ptopcap{hits 9--16}
+\def\Pbotcap{hits 1--8; small type: patterns, PATTERN held}
+\def\Ppatchrow{patches 9--16}
+\def\Pupper{\GR{PATTERN}\\\sm{hold}}
+\def\Plower{\textcolor{modc}{ERASE} \sm{hold}}
+\def\Ptrack{\free}
+\def\Pbend{brake / octave}
+\def\Pmodw{BACK length}
+\def\Pfaders{%
+  \CKo{TEMPO}, \CKo{PITCH}, LOOP, HITS, \textcolor{fltc}{CUTOFF}, \textcolor{fltc}{RESO}, \textcolor{engc}{CRUSH}, \FX{DELAY}, VOL}
+\def\Pfadercap{\CKo{tempo, pitch}; levels; the loop's \textcolor{fltc}{low-pass}, \textcolor{engc}{crush}, \FX{delay}; volume}
+\def\Pbuttons{\free, \free, \free, \free, \free, \free, \free, \free, \free}
+\def\Ptransport{{\free}{\free}{\free}{\GR{UNDO}/redo}{\GR{PLAY}}{\GR{STOP}}{\GR{RECORD}}{\GR{BPM LOCK}}}
+\def\Ppotkey{\free}
+}
+
 %======================================================================== plate
 \newcommand{\Labplate}{%
 \def\Pname{plate}

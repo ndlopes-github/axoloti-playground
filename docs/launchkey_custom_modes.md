@@ -106,7 +106,7 @@ Per patch (pot mode 1 = SOUND knobs 1-8; "same" = the common ground):
 | strings | attack, decay, sustain, release, ensemble depth, ensemble speed, split, env > cutoff | FX: width, delay time, fb, mix, reverb, time, diffusion, lowpass | FX | LFO rate, vibrato, cutoff, resonance, bass, cello, viola, violin, volume | LFO wave (under LFO rate), -, -, -, bass split / all (under BASS), key track, velocity, ensemble, next preset |
 | duo | ADSR attack, decay, sustain, release, VCF AR<>ADSR, VCF mix<>kybd, VCA AR<>ADSR, VCA gain (<> = two-sided) | VCO 1: coarse, fine, sin<>sq, S/H<>ADSR, PW, PWM LFO<>ADSR | VCO 2: the same, S/H mix; pot mode 4 MOD: saw1<>sq1, noise<>sq2, lag, AR attack, AR release, HPF, INPUT | LFO freq, VCF S/H<>LFO, VCF freq, resonance, ring/noise, VCO 1, VCO 2, porta, volume | VCO 1 kybd/LF, S/H trig, sync, VCF type, ring/white/pink, saw/sq 1, saw/sq 2, porta, next preset |
 | soliton | LFO rate, LFO amount, timbre, color, spice, env amt, cutoff, resonance | FIELD: rate, amount, vel > amount, seed, mod > rate, damp, -, - | FX (as freak) | amp ADSR, mod ADSR | as freak |
-| plate | attack, decay, sustain, release (the bow, scrape, feed and input envelope), morph, material, position, crack | OBJECT: size, spread, modes, hardness, bow speed, pressure, grit, feed tone | FX: width, delay time, fb, mix, reverb, time, diffusion, lowpass | breath rate, breath, bright, ring, mallet, feed, bow (or scrape), INPUT, volume | breath wave (under BREATH RATE), release ring/damp, keys pitch/place, -, mallet, feed +/- (under FEED), bow/scrape, input keys/open (under INPUT), next preset |
+| chop | not used | not used | not used | tempo, pitch, loop, hits, cutoff, resonance, crush, delay | not used |
 | howl | gain attack, decay, sustain, release (on the loop gain), matrix, spread, spiral, width | NET: skew, damp, kick, burst, noise, warp, tilt, link | FX: glide, delay time, fb, mix, -, -, -, - (no reverb) | motion rate, motion, cutoff, resonance, feedback, breathe, drive, INPUT, volume | motion wave (under MOTION RATE), new seed, flip, delay, drone, breathe fast, saturator (under DRIVE), input thru (under INPUT), next preset |
 | colony | TONE: a tone per track (kick, snare, clap, hat, open hat, perc, metal, bass) | LIFE: per track | GROOVE: tempo, delay time, fb, mix, reverb, time, swing, generation (pot mode 4: ANCHOR, hits per track) | the eight tracks' levels | mute each track, next preset |
 | dream | attack, decay, sustain, release, timbre, color, detune, width | GEN: density, cycle, spread, range, register, mutate, dynamics, shimmer | FX (as freak) | drift rate, drift, cutoff, resonance, deep, mid, high, air, volume | drift shape (under drift rate), glide, keys mode, delay, deep, mid, high, air (on/off, under their faders), next preset |
@@ -124,8 +124,8 @@ mix, aeolian its eight strings (faders and buttons), westcoast its timbre,
 as a west-coast panel does. quartet's INPUT and volume are level to 119
 (unity) and gain from 120 to 127; the other patches' volume is as it was. The
 LFO-like controls stand in where there is no LFO: aeolian's gusts, raw's MG,
-westcoast's drift, howl's motion, dream's drift, plate's breath; aeolian's
-brightness and ring, westcoast's LPG bias and plate's bright and ring stand
+westcoast's drift, howl's motion, dream's drift; aeolian's
+brightness and ring, westcoast's LPG bias stand
 in for cutoff and resonance.
 
 ## Checked on the Launchkey (2026-12-02)
