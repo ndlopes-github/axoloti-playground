@@ -1,0 +1,81 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="chop_kit" uuid="6b06de31-51c3-4b1b-b3f6-bc614c5910e1">
+      <sDescription>Samples of the chop patch, from the SD card: /chop/L1*.wav to L6*.wav, loops of exactly one bar, and /chop/P01*.wav to P16*.wav, the pads' hits (16, 24 or 32-bit or float, any rate, stereo mixed to mono), loaded into SDRAM by a background thread while the patch already plays. No samples come with the patch: put your own on the card. Use one per patch.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets/>
+      <displays/>
+      <params/>
+      <attribs>
+         <combo name="bench">
+            <MenuEntries>
+               <string>off</string>
+               <string>synthetic samples in SDRAM (benches)</string>
+            </MenuEntries>
+            <CEntries>
+               <string>0</string>
+               <string>1</string>
+            </CEntries>
+         </combo>
+      </attribs>
+      <includes>
+         <include>../lib/chop_kit_loader.h</include>
+      </includes>
+      <code.declaration><![CDATA[THD_WORKING_AREA(waLoader, 2048);  // FatFs with long names keeps a 512-byte buffer on the stack
+thread_t *thd;
+uint32_t ticks;
+bool reported;
+// Waits for the first DSP tick (after every object's init), then loads.
+static void loader(void *arg) {
+   freak::ChopLoad &k = freak::chop_load();
+   while (!k.go) {
+      if (chThdShouldTerminateX()) return;
+      chThdSleepMilliseconds(5);
+   }
+   freak::chop_load_all(k, (uint8_t *)arg);
+}]]></code.declaration>
+      <code.init><![CDATA[freak::ChopLoad &k = freak::chop_load();
+freak::ChopBank &b = freak::chop_bank();
+for (int i = 0; i < freak::kCLoops; i++) b.loop_ok[i] = 0;
+for (int i = 0; i < freak::kCPads; i++) b.pad_ok[i] = 0;
+k.go = false;
+k.state = freak::BANK_IDLE;
+k.status = freak::BANK_OK;
+k.loops = k.pads = k.failed = 0;
+k.bytes = k.ms = 0;
+thd = 0;
+if (attr_bench) {
+   // every loop and pad its own copy of noise, 1.4 s and 1 s
+   const int32_t nl = 67200, np = 48000, all = (nl * freak::kCLoops + np * freak::kCPads) * 2;
+   if (sdram_get_free() > all + 65536) {
+      int16_t *m = (int16_t *)sdram_malloc(all);
+      uint32_t s = 22222u;
+      for (int32_t i = 0; i < all / 2; i++) { s ^= s << 13; s ^= s >> 17; s ^= s << 5; m[i] = (int16_t)(s >> 18); }
+      for (int i = 0; i < freak::kCLoops; i++) { freak::GrainSource g = {m + i * nl, nl, 1.0f}; freak::chop_publish(b.loop[i], b.loop_ok[i], g); }
+      for (int i = 0; i < freak::kCPads; i++) { freak::GrainSource g = {m + freak::kCLoops * nl + i * np, np, 0.91875f}; freak::chop_publish(b.pad[i], b.pad_ok[i], g); }
+      k.loops = freak::kCLoops; k.pads = freak::kCPads;
+   }
+   k.state = freak::BANK_DONE;
+} else {
+   thd = chThdCreateStatic(waLoader, sizeof(waLoader), NORMALPRIO, loader, freak::chop_stage());
+}
+ticks = 0;
+reported = false;]]></code.init>
+      <code.dispose><![CDATA[if (thd) {
+   chThdTerminate(thd);
+   chThdWait(thd);
+   thd = 0;
+}]]></code.dispose>
+      <code.krate><![CDATA[freak::ChopLoad &k = freak::chop_load();
+k.go = true;
+ticks++;
+if (!reported && k.state == freak::BANK_DONE && (ticks & 63) == 32) {
+   reported = true;
+   if (k.status == freak::BANK_NO_CARD) LogTextMessage("chop: no SD card, no sound");
+   else if (k.status == freak::BANK_NO_DIR) LogTextMessage("chop: no /chop folder on the card, no sound");
+   else LogTextMessage("chop: %d loops, %d hits (%u KB) in %u ms, %d skipped, SDRAM free %d KB",
+                       k.loops, k.pads, k.bytes >> 10, k.ms, k.failed, sdram_get_free() >> 10);
+}]]></code.krate>
+   </obj.normal>
+</objdefs>

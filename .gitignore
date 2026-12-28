@@ -58,3 +58,5 @@ tests/render_plate
 tests/run_howl
 tests/render_howl
 tests/run_presets
+tests/run_chop
+tests/render_chop

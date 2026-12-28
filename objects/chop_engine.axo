@@ -1,0 +1,61 @@
+<objdefs appVersion="1.1.0">
+   <obj.normal id="chop_engine" uuid="e54ba8b8-dcf7-4778-a842-b71d7e967303">
+      <sDescription>The chop patch: a one-bar loop sculpted on the keys of a Launchkey 49 MK3, on the 16th grid. The loop never stops: held keys bend it, and it is back in time when they are released. Lowest octave: effects while held (six repeat rates, jump back, reverse, fall, half speed, rise, stop); white keys C3-D5: the 16 slices, two held go round between them; the black keys: the slice to their left backwards; E5-C6: loop 1-6. Pads: 16 hits, pressed hard they roll. Pitch bend down brakes the tape. Record writes each step's gesture into a two-bar pattern, ERASE + Record clears it. Faders: TEMPO, PITCH, LOOP, HITS, CUTOFF, RESONANCE, CRUSH, DELAY, volume. Mono out, below 1 always. The samples come from chop_kit. The code is lib/chop_engine.h and lib/chop_ctl.h (the mapping), shared with the host tests. Use one per patch.</sDescription>
+      <author>Axoloti project</author>
+      <license>MIT</license>
+      <inlets/>
+      <outlets>
+         <frac32buffer name="out"/>
+      </outlets>
+      <displays/>
+      <params/>
+      <attribs>
+         <combo name="test">
+            <MenuEntries>
+               <string>off</string>
+               <string>the loop playing from power-on</string>
+               <string>the costliest: 1/64 repeats, six pads rolling, every effect</string>
+            </MenuEntries>
+            <CEntries>
+               <string>0</string>
+               <string>1</string>
+               <string>2</string>
+            </CEntries>
+         </combo>
+      </attribs>
+      <includes>
+         <include>../lib/chop_ctl.h</include>
+      </includes>
+      <code.declaration><![CDATA[freak::ChopCtl cc;
+float bl[BUFSIZE];
+uint32_t ticks;
+uint8_t said;  // what the log last said: playing, recording, loop]]></code.declaration>
+      <code.init><![CDATA[float *mem = 0;
+const int32_t dbytes = freak::ChopEngine::kDelayLen * sizeof(float);
+if (sdram_get_free() > dbytes + 65536) mem = (float *)sdram_malloc(dbytes);
+freak::chop().init(mem);
+cc.init(&freak::chop());
+ticks = 0;
+said = 0;
+if (attr_test) freak::chop().play();
+if (attr_test == 2) {
+   cc.set(freak::ChopCtl::TEMPO, 127); cc.set(freak::ChopCtl::PITCH, 100);
+   cc.set(freak::ChopCtl::CUTOFF, 90); cc.set(freak::ChopCtl::RESO, 100);
+   cc.set(freak::ChopCtl::CRUSH, 80); cc.set(freak::ChopCtl::DELAY, 100);
+   cc.midi(0x90, 41, 100);
+   for (int n = 36; n < 42; n++) { cc.midi(0x99, (uint8_t)n, 127); cc.midi(0xA9, (uint8_t)n, 127); }
+}]]></code.init>
+      <code.krate><![CDATA[cc.tick();
+freak::ChopEngine &e = freak::chop();
+e.render(bl);
+for (int i = 0; i < BUFSIZE; i++) outlet_out[i] = (int32_t)(bl[i] * (1 << 27));
+if ((++ticks & 63) == 0) {
+   const uint8_t now = (uint8_t)(e.playing | e.recording << 1 | e.loop << 2);
+   if (now != said) {
+      said = now;
+      LogTextMessage("chop: %s, loop %d", e.recording ? "recording" : (e.playing ? "playing" : "stopped"), e.loop + 1);
+   }
+}]]></code.krate>
+      <code.midihandler><![CDATA[cc.midi(status, data1, data2);]]></code.midihandler>
+   </obj.normal>
+</objdefs>

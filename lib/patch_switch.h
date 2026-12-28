@@ -93,7 +93,7 @@ static const char *const kSwitchSlots[] = {
     // 9-12 experimental, dreamy, drony; 13-16 grooveboxes (grit took 15 from
     // soliton, 2026-12-17; plate holds 16 until the second new groovebox)
     "/westcoast_v1/patch.bin", "/howl_v1/patch.bin", "/dream_v1/patch.bin", "/aeolian_v1/patch.bin",
-    "/groove_v1/patch.bin", "/colony_v1/patch.bin", "/grit_v1/patch.bin", "/plate_v1/patch.bin",
+    "/groove_v1/patch.bin", "/colony_v1/patch.bin", "/grit_v1/patch.bin", "/chop_v1/patch.bin",
 };
 const int kNumSwitchSlots = sizeof(kSwitchSlots) / sizeof(kSwitchSlots[0]);
 const int kNumSlotsMax = 16;  // slots in /slots.txt (top and bottom pads)

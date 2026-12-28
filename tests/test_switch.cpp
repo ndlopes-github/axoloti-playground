@@ -121,13 +121,12 @@ int main() {
     test_slot_file();
     // The slots (Nuno, 2026-12-16): top pads 1-4 analog emulations, 5-8
     // digital; bottom pads 9-12 experimental, dreamy, drony, 13-16
-    // grooveboxes (15 grit since 2026-12-17; 16 plate until the second new
-    // groovebox);
+    // grooveboxes (15 grit since 2026-12-17; 16 chop since 2026-12-28);
     // the docs list them so.
     {
         static const char *const want[] = {"quartet", "raw", "duo", "strings",
                                            "dexed", "freak", "pads", "grains",
-                                           "westcoast", "howl", "dream", "aeolian", "groove", "colony", "grit", "plate"};
+                                           "westcoast", "howl", "dream", "aeolian", "groove", "colony", "grit", "chop"};
         CHECK(kNumSwitchSlots == 16, "%d slots", kNumSwitchSlots);
         for (int i = 0; i < 16 && i < kNumSwitchSlots; i++) {
             if (!want[i]) {
