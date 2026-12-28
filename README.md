@@ -626,25 +626,7 @@ presets, dry.
 
 Tour (host render): [`docs/audio/duo_tour.mp3`](docs/audio/duo_tour.mp3) (0:52): 0:00 a held low key on VCO 1 under a line on VCO 2, then PORTAMENTO on and the low part glides; 0:11 SYNC: VCO 2 COARSE swept, its ADSR sweep deeper, VCO 1's saw faded in; 0:21 ring-modulator bells with VCO 2 FINE swept, then a held low key: the ring of two notes; 0:31 S/H on the VCF: LFO FREQ slower then fast, LAG, DECAY; 0:41 VCF TYPE II with RESONANCE up to a whistle, then TYPE I with RESONANCE and VCF FREQ.
 
-### 12 soliton
-
-> **Inspired by** soliton physics: the Korteweg–de Vries, Burgers, Kuramoto–Sivashinsky and nonlinear Schrödinger equations.
-
-`patches/soliton/soliton_v1.axp` (slot 4 until 2026-12-02, back as slot 12 on
-2026-12-05, slot 15 from 2026-12-16; out of the switcher since 2026-12-17, see
-the end of this chapter). Three voices whose oscillator is a wave field on a ring
-evolving under a nonlinear PDE (Burgers, KdV, Kuramoto–Sivashinsky or
-focusing NLS); the field's time moves the timbre, and pads freeze, rewind,
-speed up or strike it. Track ◀ ▶ picks the equation; the FIELD page sets
-its time, size, seed and damping. Play is free here (no HOLD: the keys go
-straight to the voices). Presets not tuned by ear.
-
-Listen (host render): [`docs/audio/soliton.mp3`](docs/audio/soliton.mp3) (0:40): the eight
-presets, each C3 and then G3 and C4 over it, dry.
-
-Tour (host render): [`docs/audio/soliton_tour.mp3`](docs/audio/soliton_tour.mp3) (1:07): the four equations under one held chord, then the time pads and a line: 0:00 SOLITON, TIMBRE up, the chord again from a bump (COLOR), RATE up, 0:12 SHOCK under the held chord (COLOR is now DRIVE: a steady saw), TIMBRE down and up, 0:22 CHAOS, COLOR down (the pulses break into chaos), TIMBRE down (fewer cells), 0:33 ROGUE (the notes start again), TIMBRE up, COLOR to carrier 3, 0:44 one note: FREEZE, REWIND, FAST, KICK, 0:55 preset shock pluck, SPICE: a line in C minor.
-
-### 13 dream
+### 12 dream
 
 > **Inspired by** music from loops of unrelated lengths that never line up again, the idea behind Brian Eno's *Music for Airports*.
 
@@ -668,27 +650,7 @@ playing by themselves, rendered **through the patch's delay and reverb**
 
 Tour (host render): [`docs/audio/dream_tour.mp3`](docs/audio/dream_tour.mp3) (1:26): through its delay and reverb: 0:00 slow tide; one key (C) sets C lydian, 0:07 Track ▶ C dorian; 0:14 a chord (A♭ C E♭ G) becomes the harmony, DENSITY up, CYCLE shorter; 0:28 a new chord (F A♭ C E♭ G), MUTATE up, RANGE wider; 0:42 MID and HIGH off (DEEP and AIR alone), TIMBRE up, COLOR to 3.5 (bell), 0:49 MID back; 0:56 the pads SHIMMER, SCATTER, WARBLE and BLOOM held in turn; 1:10 FREEZE with SWELL held, 1:18 PAUSE: it rings out.
 
-### 14 plate
-
-> **Inspired by** modal synthesis (an object as a sum of ringing modes) and sound sculpture.
-
-`patches/plate/plate_v1.axp`. A resonant-object sculpture by modal
-synthesis: each key strikes its own copy of an object tuned to it (three
-at once, twelve partials each; PLACE turns the keyboard into one object's surface, edge to middle).
-Track ◀ ▶ picks the geometry (string, bar, drum, plate, bell, stretched,
-squeezed, chaos); MORPH (or the MOD wheel) bends it towards the next one
-while it rings; MATERIAL, POSITION, CRACK and a slow BREATH reshape it.
-Struck by a mallet (single, bounce, roll), bowed, scraped, fed with the
-audio input, or fed back into itself until it sings. Presets not tuned by
-ear. Board (2026-12-05): idle 41.5 %, three struck 64 %, bowed 76 %, every
-exciter on all three 81.5 % (four copies of 20 partials overloaded it).
-
-Listen (host render): [`docs/audio/plate.mp3`](docs/audio/plate.mp3) (0:45): the eight
-presets, dry.
-
-Tour (host render): [`docs/audio/plate_tour.mp3`](docs/audio/plate_tour.mp3) (1:11): 0:00 the eight GEOMETRIES (string to chaos), the same three notes on each, 0:13 a bell chord rings while MORPH bends it and back, 0:23 bars: an arpeggio while MATERIAL goes from wood to metal, POSITION from the edge to the middle, CRACK up, 0:35 a drum: PLACE (the keys strike one object from edge to middle), MALLET bounce, then roll, GRIT and HARDNESS up, 0:45 a plate bowed (BOW fader, BOW SPEED, PRESSURE), then SCRAPE, 0:56 a bell fifth that sings by itself (FEED), FEED TONE down and up, MORPH on the mod wheel.
-
-### 15 howl
+### 13 howl
 
 > **Inspired by** feedback delay networks and feedback instruments: sound that sustains itself through a loop.
 
@@ -710,7 +672,7 @@ presets, dry, each fading in and out.
 
 Tour (host render): [`docs/audio/howl_tour.mp3`](docs/audio/howl_tour.mp3) (1:23): 0:00 gestures: one key (its octave and twelfth), two keys, three, one, each blooming while held and dying on release, 0:17 struck room: a chord struck, then held while FEEDBACK comes up until it howls, 0:30 DRONE: it sings alone; LINK up, MATRIX from PAIRS through RING and ALL to RANDOM, MOTION, 0:44 SPREAD to a fifth, SPIRAL (a rising stair), WARP, 0:57 DRIVE, the four SATURATORS, BREATHE (it pumps), 1:09 a new gesture, the FLIP pad (an octave down, hollow), SHORT and SMEAR, OCTAVE down, SCREAM, 1:21 SILENCE.
 
-### 16 colony
+### 14 colony
 
 > **Inspired by** Conway's Game of Life and its relatives (HighLife, Seeds, Day & Night) as a sequencer, Euclidean rhythms (Toussaint) as anchors, and the groovebox.
 
@@ -735,7 +697,7 @@ presets from their top pads, 9 s each, dry.
 
 Tour (host render): [`docs/audio/colony_tour.mp3`](docs/audio/colony_tour.mp3) (1:18): one groove living for 38 bars: 0:00 first colony from its top pad, GENERATION every bar; 0:12 DICE (a new colony) and LIFE up on six tracks; 0:25 RULE ▶ HIGHLIFE, SEEDS, DAY & NIGHT; 0:37 gliders into SNARE and CLAP (bottom pads), FREEZE, KICK and BASS muted for two bars; 0:50 back in, more ANCHOR hits, new bass notes from the keys (A1 C2 E2 G2), the BASS tone opening; 1:02 FREEZE off, TEMPO up to 140, SWING, RULE to SPARSE, then PULSE with the MOD wheel up.
 
-### 17 grit
+### 15 grit
 
 > **Inspired by** the Boss DR-202 (drums and a bass in patterns, with a lo-fi edge); drum and bass, jungle and broken beat.
 
@@ -768,7 +730,7 @@ patch's own delay, reverb and flanger as the presets set them.
 
 Tour (host render): [`docs/audio/grit_tour.mp3`](docs/audio/grit_tour.mp3) (1:42): one take from power-on: 0:00 two step with preset sub; 0:05 Track ▶ REESE, CUTOFF opening, RESONANCE and ENV MOD up; 0:11 LFO RATE 1/8 and the MOD wheel: a wobble; 0:16 CLAP and BONGO played on top, a pressed SNARE rolls in 1/16, then ROLL 1/32; 0:22 PATTERN + pad 2: amen chop on the bar line, KICK TUNE down, SNARE DECAY short; 0:33 GRIT page: CRUSH and RATE on the drums, LOW BOOST, the DIRT fader up and down; 0:45 DELAY LEVEL and FEEDBACK, the FLANGER on the drums, FILL; 0:57 a bass line from the keys (accents, slides), TRANSPOSE +3 and back; 1:08 HALF TIME, KICK and BASS muted for a break; 1:20 PATTERN + pad 9: broken at 124 BPM, NEXT PRESET reese; 1:28 claps recorded into the pattern, then UNDO.
 
-### 18 chop
+### 16 chop
 
 > **Inspired by** PSI Drum 2, the drum machine for Jeskola Buzz with an effect on every step (from its help file, not its code), and the breakbeat chopped on a sampler.
 
@@ -806,6 +768,8 @@ sixteen patterns in pad order, two bars each, on the starter kit.
 
 Tour (host render): [`docs/audio/chop_tour.mp3`](docs/audio/chop_tour.mp3) (0:32): one take on the starter kit: 0:00 the loop alone; 0:03 slice keys; 0:06 repeats, 1/16 to 1/64; 0:09 backwards; 0:12 two keys, a span goes round; 0:15 BACK, HALF, the tape brake; 0:18 other loops, hits on the pads; 0:20 Record, two bars; 0:23 the pattern plays them, hands on top; 0:29 a snare faster and faster, falling.
 
+### Out of the switcher
+
 prism (slot 16 until 2026-12-05, a spectral sculpture: an STFT that pulls
 noise and the input onto the keys' harmonics) left the switcher: to Nuno it
 was "almost all noise". Its sources, tests, sheet and demo stay
@@ -819,6 +783,44 @@ soliton and plate to make room for two new grooveboxes). Its sources, tests, she
 upload it and give it a line in `/slots.txt`. plate (slot 16 until
 2026-12-28) left for chop in the same way (`make plate_sheet`,
 `docs/audio/plate*.mp3`).
+
+#### soliton
+
+> **Inspired by** soliton physics: the Korteweg–de Vries, Burgers, Kuramoto–Sivashinsky and nonlinear Schrödinger equations.
+
+`patches/soliton/soliton_v1.axp` (slot 4 until 2026-12-02, back as slot 12 on
+2026-12-05, slot 15 from 2026-12-16; out of the switcher since 2026-12-17, see
+above). Three voices whose oscillator is a wave field on a ring
+evolving under a nonlinear PDE (Burgers, KdV, Kuramoto–Sivashinsky or
+focusing NLS); the field's time moves the timbre, and pads freeze, rewind,
+speed up or strike it. Track ◀ ▶ picks the equation; the FIELD page sets
+its time, size, seed and damping. Play is free here (no HOLD: the keys go
+straight to the voices). Presets not tuned by ear.
+
+Listen (host render): [`docs/audio/soliton.mp3`](docs/audio/soliton.mp3) (0:40): the eight
+presets, each C3 and then G3 and C4 over it, dry.
+
+Tour (host render): [`docs/audio/soliton_tour.mp3`](docs/audio/soliton_tour.mp3) (1:07): the four equations under one held chord, then the time pads and a line: 0:00 SOLITON, TIMBRE up, the chord again from a bump (COLOR), RATE up, 0:12 SHOCK under the held chord (COLOR is now DRIVE: a steady saw), TIMBRE down and up, 0:22 CHAOS, COLOR down (the pulses break into chaos), TIMBRE down (fewer cells), 0:33 ROGUE (the notes start again), TIMBRE up, COLOR to carrier 3, 0:44 one note: FREEZE, REWIND, FAST, KICK, 0:55 preset shock pluck, SPICE: a line in C minor.
+
+#### plate
+
+> **Inspired by** modal synthesis (an object as a sum of ringing modes) and sound sculpture.
+
+`patches/plate/plate_v1.axp`. A resonant-object sculpture by modal
+synthesis: each key strikes its own copy of an object tuned to it (three
+at once, twelve partials each; PLACE turns the keyboard into one object's surface, edge to middle).
+Track ◀ ▶ picks the geometry (string, bar, drum, plate, bell, stretched,
+squeezed, chaos); MORPH (or the MOD wheel) bends it towards the next one
+while it rings; MATERIAL, POSITION, CRACK and a slow BREATH reshape it.
+Struck by a mallet (single, bounce, roll), bowed, scraped, fed with the
+audio input, or fed back into itself until it sings. Presets not tuned by
+ear. Board (2026-12-05): idle 41.5 %, three struck 64 %, bowed 76 %, every
+exciter on all three 81.5 % (four copies of 20 partials overloaded it).
+
+Listen (host render): [`docs/audio/plate.mp3`](docs/audio/plate.mp3) (0:45): the eight
+presets, dry.
+
+Tour (host render): [`docs/audio/plate_tour.mp3`](docs/audio/plate_tour.mp3) (1:11): 0:00 the eight GEOMETRIES (string to chaos), the same three notes on each, 0:13 a bell chord rings while MORPH bends it and back, 0:23 bars: an arpeggio while MATERIAL goes from wood to metal, POSITION from the edge to the middle, CRACK up, 0:35 a drum: PLACE (the keys strike one object from edge to middle), MALLET bounce, then roll, GRIT and HARDNESS up, 0:45 a plate bowed (BOW fader, BOW SPEED, PRESSURE), then SCRAPE, 0:56 a bell fifth that sings by itself (FEED), FEED TONE down and up, MORPH on the mod wheel.
 
 ---
 
