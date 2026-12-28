@@ -3,6 +3,7 @@
       <params/>
       <attribs>
          <combo attributeName="test" selection="off"/>
+         <combo attributeName="presets" selection="saved on the SD card (/presets/chop.bin)"/>
       </attribs>
    </obj>
    <obj type="patch_switch" name="switch" x="196" y="14">

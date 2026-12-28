@@ -1,0 +1,35 @@
+<patch-1.0 appVersion="1.1.0">
+   <obj type="chop_engine" name="engine" x="14" y="14">
+      <params/>
+      <attribs>
+         <combo attributeName="test" selection="the costliest, while kits load from the card"/>
+         <combo attributeName="presets" selection="built-in only"/>
+      </attribs>
+   </obj>
+   <obj type="patch_switch" name="switch" x="196" y="14">
+      <params/>
+      <attribs/>
+   </obj>
+   <obj type="chop_kit" name="kit" x="378" y="14">
+      <params/>
+      <attribs>
+         <combo attributeName="bench" selection="off"/>
+      </attribs>
+   </obj>
+   <obj type="audio/out stereo" name="dac" x="196" y="196">
+      <params/>
+      <attribs/>
+   </obj>
+   <nets>
+      <net>
+         <source obj="engine" outlet="out"/>
+         <dest obj="dac" inlet="left"/>
+         <dest obj="dac" inlet="right"/>
+      </net>
+   </nets>
+   <settings>
+      <subpatchmode>no</subpatchmode>
+      <MidiChannel>1</MidiChannel>
+   </settings>
+   <notes><![CDATA[bench: the costliest while kits load from the card]]></notes>
+</patch-1.0>

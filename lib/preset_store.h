@@ -86,9 +86,17 @@ namespace freak {
 // saves (u32, +1 per write), checksum (u32, FNV-1a over everything else);
 // then kPsSlots slots of kPsSlotBytes: used bytes (u16, 0 = the built-in),
 // then records [tag u8, length u8, bytes].
-const int kPsSlots = 8;
+// A patch may set other sizes before the include (chop_ctl.h does); its files
+// then have them, and a file of another number of slots is refused.
+#ifndef PS_SLOTS
+#define PS_SLOTS 8
+#endif
+#ifndef PS_SLOT_BYTES
+#define PS_SLOT_BYTES 256
+#endif
+const int kPsSlots = PS_SLOTS;  // at most 16 (preset_board.h's list)
 const uint32_t kPsHeader = 16;
-const uint32_t kPsSlotBytes = 256;  // each controller's test checks that its records fit
+const uint32_t kPsSlotBytes = PS_SLOT_BYTES;  // each controller's test checks that its records fit
 const uint32_t kPsImageBytes = kPsHeader + kPsSlots * kPsSlotBytes;  // 2064
 const uint8_t kPsVersion = 1;
 

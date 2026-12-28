@@ -1,6 +1,6 @@
 // chop_ctl.h: maps a Launchkey 49 MK3 (standalone mode) onto the loop
-// sculptor (lib/chop_engine.h). First version (2026-12-28): the keys, pads,
-// wheels, transport and faders; no knobs, reverb, tap tempo or saves yet. Every gesture lands on the 16th grid (chop_engine.h).
+// sculptor (lib/chop_engine.h). No knobs, reverb or
+// tap tempo yet. Every gesture lands on the 16th grid (chop_engine.h).
 //
 //   keys C2-B2 (36-47)   effects while held: C 1/8, C# 1/8 triplet, D 1/16,
 //                        D# 1/16 triplet, E 1/32, F 1/64 repeat; F# BACK
@@ -12,11 +12,25 @@
 //   black C#3-D#5        the slice of the white key to the left, backwards
 //   white E5-C6 (76-84)  loop 1-6, from the next step
 //   pads                 the 16 hits, velocity; pressed hard they roll in 1/16
+//                        both buttons right of the pads held + pad n: kit n
+//                        (its six loops and 16 hits, read from the card while
+//                        the old one plays); the upper one (PATTERN, CC 104)
+//                        + pad n: pattern n; both land on a bar line, the
+//                        pattern with the kit if one is on its way; the lower
+//                        one (ERASE, CC 105) + a pad: its hits out of the
+//                        pattern
+//   Device Lock (ch 16 CC 52) + pad n: the pattern, loop, kit, tempo, pitch
+//                        and sound faders saved as pattern n, on the card
+//                        (preset_store.h; not the levels); Device Select (51)
+//                        + pad n: the built-in one back. A saved pattern 1 is
+//                        there at power-on; else an empty one, the loop alone
 //   pitch bend           down brakes the tape to a stop, up an octave
 //   mod wheel            BACK's length: 1, 2, 3 or 4 steps
 //   Play, Stop, Record   Record (overdub; from stopped it starts) writes
 //                        each step's gesture and hits into the two-bar
-//                        pattern; ERASE (CC 105) held + Record clears it
+//                        pattern; ERASE (CC 105) held + Record clears it. Undo: the last
+//                        clearing, recording or change of pattern, and redo.
+//                        Loop: BPM LOCK, a new pattern keeps the tempo
 //   faders               1 TEMPO 60-200, 2 PITCH +-12 (the middle: the
 //                        loop's own at this tempo), 3 LOOP, 4 HITS, on the loop 5
 //                        CUTOFF, 6 RESONANCE, 7 CRUSH, 8 DELAY; 9 volume
@@ -26,7 +40,15 @@
 #ifndef CHOP_CTL_H
 #define CHOP_CTL_H
 
+// 16 saved patterns of up to 510 bytes (preset_store.h's defaults: 8 of 254)
+#ifdef PRESET_STORE_H
+#error "chop_ctl.h must come before preset_store.h: it sets the image's size"
+#endif
+#define PS_SLOTS 16
+#define PS_SLOT_BYTES 512
 #include "chop_engine.h"
+#include "chop_patterns.h"
+#include "preset_store.h"
 
 namespace freak {
 
@@ -63,14 +85,124 @@ struct ChopCtl {
     uint8_t val[NVAL];
     int16_t last[NVAL];     // the fader's last position, -1: not seen
     bool picked[NVAL];
-    bool erase;
+    bool erase, pat, lock;
+    uint16_t quiet;         // pads struck for a choice: their pressure rolls nothing
+    PsGesture psg;
+    uint32_t ticks, loads;
+    uint8_t nval[NVAL], oval[NVAL];  // the chosen pattern's; the ones before it
+    int8_t npat, cur;       // chosen; playing (-1: none)
 
     void init(ChopEngine *engine) {
         memset((void *)this, 0, sizeof *this);
         e = engine;
         static const uint8_t v[NVAL] = {95, 64, 100, 90, 127, 0, 0, 0, 100};  // 164.7 BPM
         for (int i = 0; i < NVAL; i++) { last[i] = -1; set(i, v[i]); }
+    psg.init();
+    npat = cur = -1;
+    if (ps_saved(0)) choose(0);
+    if (chop_kit().state == CKIT_IDLE) e->ask_kit(0);
+    follow();
+}
+
+// ---- patterns
+static bool in_pattern(int i) { return i != LOOP && i != HITS && i != VOLUME; }
+// The records of a saved pattern. Tags are never reused.
+enum { TG_VALS = 1, TG_LOOP, TG_KIT, TG_KEY, TG_OTHER, TG_BACK, TG_VEL, TG_FXLO, TG_FXHI, TG_FRESH, TG_HVEL, TG_HITLO, TG_HITHI };
+// one byte of a row, for each tag from TG_KEY on
+static uint8_t get(const ChopRow &r, int t) {
+    switch (t) {
+    case TG_KEY: return r.key == kCNone ? 16 : r.key;
+    case TG_OTHER: return r.other == kCNone ? 16 : r.other;
+    case TG_BACK: return r.back ? 1 : 0;
+    case TG_VEL: return r.vel;
+    case TG_FXLO: return (uint8_t)r.fx;
+    case TG_FXHI: return (uint8_t)(r.fx >> 8);
+    case TG_FRESH: return r.fresh ? 1 : 0;
+    case TG_HVEL: return r.hvel;
+    case TG_HITLO: return (uint8_t)r.hits;
+    default: return (uint8_t)(r.hits >> 8);
     }
+}
+static void put(ChopRow &r, int t, uint8_t x) {
+    switch (t) {
+    case TG_KEY: r.key = x == 16 ? kCNone : x; break;
+    case TG_OTHER: r.other = x == 16 ? kCNone : x; break;
+    case TG_BACK: r.back = x; break;
+    case TG_VEL: r.vel = x; break;
+    case TG_FXLO: r.fx = (uint16_t)((r.fx & 0xFF00) | x); break;
+    case TG_FXHI: r.fx = (uint16_t)((r.fx & 0xFF) | x << 8); break;
+    case TG_FRESH: r.fresh = x; break;
+    case TG_HVEL: r.hvel = x; break;
+    case TG_HITLO: r.hits = (uint16_t)((r.hits & 0xFF00) | x); break;
+    default: r.hits = (uint16_t)((r.hits & 0xFF) | x << 8); break;
+    }
+}
+static int limit(int t) {
+    static const int16_t k[] = {17, 17, 2, 128, 256, 16, 2, 128, 256, 256};
+    return k[t - TG_KEY];
+}
+PS_COLD(chop_save) void save_fields(PsWriter &w) const {
+    uint8_t b[kCRows];
+    w.raw(TG_VALS, val, NVAL);
+    w.u8(TG_LOOP, e->loopnext);
+    w.u8(TG_KIT, chop_kit().want < 0 ? 0 : chop_kit().want);
+    for (int t = TG_KEY; t <= TG_HITHI; t++) {
+        for (int i = 0; i < kCRows; i++) b[i] = get(e->row[i], t);
+        w.raw((uint8_t)t, b, kCRows);
+    }
+}
+PS_COLD(chop_slot) bool save_slot(int n) { return ps_save(*this, n); }
+// Pattern n, the saved one or the built-in, for the next bar line.
+PS_COLD(chop_choose) void choose(int n) {
+    const ChopPat &p = kChopPats[n];
+    chop_pattern(n, e->next);
+    memcpy(nval, val, sizeof nval);
+    nval[TEMPO] = (uint8_t)(((p.bpm - 60) * 127 + 70) / 140);
+    nval[PITCH] = 64; nval[CUTOFF] = 127; nval[RESO] = nval[CRUSH] = 0; nval[DELAY] = p.delay;
+    int l = p.loop, kit = -1;
+    if (ps_saved(n)) {
+        const PsReader r = ps_reader(n);
+        uint8_t b[kCRows], x[NVAL];
+        if (r.bytes(TG_VALS, x, NVAL, 128)) for (int i = 0; i < NVAL; i++) if (in_pattern(i)) nval[i] = x[i];
+        r.u8(TG_LOOP, l, kCLoops);
+        r.u8(TG_KIT, kit, kCKits);
+        for (int t = TG_KEY; t <= TG_HITHI; t++)
+            if (r.bytes((uint8_t)t, b, kCRows, limit(t))) for (int i = 0; i < kCRows; i++) put(e->next[i], t, b[i]);
+    }
+    npat = (int8_t)n;
+    if (kit >= 0) e->ask_kit(kit);
+    e->queue(l);
+}
+void take_vals(const uint8_t *v) {
+    for (int i = 0; i < NVAL; i++)
+        if (in_pattern(i) && !(i == TEMPO && lock) && v[i] != val[i]) { set(i, v[i]); picked[i] = false; }
+}
+void follow() {  // a pattern was taken, at a bar line or at once: its panel
+    if (loads == e->loads) return;
+    loads = e->loads;
+    memcpy(oval, val, sizeof oval);
+    take_vals(nval);
+    cur = npat;
+}
+void undo() {
+    if (!e->undo() || !e->old_load) return;
+    uint8_t v[NVAL];
+    memcpy(v, oval, sizeof v);
+    memcpy(oval, val, sizeof oval);
+    take_vals(v);
+}
+void pad(int p, uint8_t v) {
+    const uint16_t m = (uint16_t)(1 << p);
+    const int g = pat || erase ? (int)PSG_NONE : psg.take(ticks);
+    if (!pat && !erase && g == PSG_NONE) { quiet &= (uint16_t)~m; e->pad_on(p, v); return; }
+    quiet |= m;
+    e->pressure[p] = 0.0f;
+    if (g == PSG_SAVE) { if (save_slot(p)) cur = (int8_t)p; }
+    else if (g == PSG_RESTORE) ps_clear(p);
+    else if (pat && erase) e->ask_kit(p);
+    else if (pat) choose(p);
+    else e->clear_pad(p);
+}
     void midi(uint8_t s, uint8_t d1, uint8_t d2) {
         const uint8_t next = (uint8_t)((tail + 1) % kRing);
         if (next == head) return;  // full: drop
@@ -79,10 +211,13 @@ struct ChopCtl {
         tail = next;
     }
     void tick() {
+        ticks++;
+        follow();
         while (head != tail) {
             const uint8_t s = ring[head].s, a = ring[head].d1, b = ring[head].d2;
             head = (uint8_t)((head + 1) % kRing);
             handle(s, a, b);
+            follow();
         }
     }
     void set(int i, uint8_t v) {
@@ -122,10 +257,10 @@ struct ChopCtl {
             }
         } else if ((type == 0x90 || type == 0x80) && ch == 9) {
             const int p = chop_pad(a);
-            if (p >= 0) { if (on) e->pad_on(p, b); else e->pressure[p] = 0.0f; }
+            if (p >= 0) { if (on) pad(p, b); else { e->pressure[p] = 0.0f; quiet &= (uint16_t)~(1 << p); } }
         } else if (type == 0xA0 && ch == 9) {
             const int p = chop_pad(a);
-            if (p >= 0) e->pressure[p] = (float)b;
+            if (p >= 0 && !(quiet >> p & 1)) e->pressure[p] = (float)b;
         } else if (type == 0xE0 && ch == 0) {
             const int v = ((int)b << 7 | a) - 8192;
             e->bend = v < 0 ? (float)v * (1.0f / 8192.0f) : (float)v * (1.0f / 8191.0f);
@@ -133,14 +268,21 @@ struct ChopCtl {
             if (a == 1) e->back_steps = 1 + b / 32;
             else if (a >= 71 && a <= 79) fader(a - 71, b);
         } else if (type == 0xB0 && ch == 15) {
-            if (a == 105) erase = b > 0;
+            if (a == 104) pat = b > 0;
+            else if (a == 105) erase = b > 0;
+            else if (psg.cc(a, b, ticks)) return;
             else if (b == 0) return;
+            else if (a == 118) lock = !lock;
+            else if (a == 77) undo();
             else if (a == 115) { if (e->playing) e->stop(); else e->play(); }
             else if (a == 116) e->stop();
             else if (a == 117) {
                 if (erase) e->clear_pattern();
-                else if (!e->playing) { e->play(); e->recording = true; }
-                else e->recording = !e->recording;
+                else {
+                    if (!e->recording) e->snapshot(false);
+                    if (!e->playing) { e->play(); e->recording = true; }
+                    else e->recording = !e->recording;
+                }
             }
         }
     }

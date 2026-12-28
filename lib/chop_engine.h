@@ -73,8 +73,27 @@ struct ChopBank {  // written by a loader thread: publish sets ok last
     GrainSource loop[kCLoops], pad[kCPads];
     volatile uint8_t loop_ok[kCLoops], pad_ok[kCPads];
 };
-static ChopBank g_chop_bank;
-inline ChopBank &chop_bank() { return g_chop_bank; }
+// Two banks: the kit playing and a spare, which the loader fills while the
+// other plays (chop_kit_loader.h); the engine swaps them.
+static ChopBank g_chop_banks[2];
+static volatile uint8_t g_chop_cur;
+inline ChopBank &chop_bank() { return g_chop_banks[g_chop_cur]; }
+inline ChopBank &chop_spare() { return g_chop_banks[g_chop_cur ^ 1]; }
+// The request, between the DSP thread and the loader (one core, the loader
+// below). DSP: IDLE -> CLEAR (the spare's last voices fade) -> ASK, and
+// READY / FAILED -> IDLE or ASK; the loader: ASK -> LOADING -> READY / FAILED.
+// `want` may change at any time: the loader starts again when it sees it,
+// and a kit that is not (or no longer) the wanted one is never swapped in.
+enum { CKIT_IDLE, CKIT_CLEAR, CKIT_ASK, CKIT_LOADING, CKIT_READY, CKIT_FAILED };
+const int kCKits = 16;
+struct ChopKit {
+    volatile uint8_t state;
+    volatile int8_t want, loaded, cur;  // kits 0..15, -1 none; loaded: in the spare
+    uint8_t wait;
+    bool bench;                         // no loader: a request fails at once
+};
+static ChopKit g_chop_kit;
+inline ChopKit &chop_kit() { return g_chop_kit; }
 inline void chop_publish(GrainSource &dst, volatile uint8_t &ok, const GrainSource &s) {
     dst = s;
     __asm__ volatile("" ::: "memory");
@@ -147,7 +166,10 @@ struct ChopEngine {
     uint32_t rk;
     float oct;
     // ---- the pattern
-    ChopRow row[kCRows];
+    ChopRow row[kCRows], next[kCRows], old[kCRows];  // playing; chosen, for the next bar line; for undo
+    bool pend, old_ok, old_load;            // old_load: undo goes back over a pattern change
+    int nloop, oldloop;
+    uint32_t roff, loads;                   // the row at phase 0; patterns taken so far
     // ---- sound
     CVoice v, fade[kFades], hv[kHits], hfade[kHits];
     int nfade, nhit;
@@ -168,14 +190,85 @@ struct ChopEngine {
         bpm = 165.0f; loop_gain = hit_gain = 0.7f; master = 0.8f; back_steps = 2;
         gl = loop_gain; gh = hit_gain; gm = master;
         dir = 1; cnt = 16; vloop = kCNone;
-        clear_pattern(); act.clear(); tap.clear(); tapnext.clear();
+        for (int i = 0; i < kCRows; i++) row[i].clear();
+        act.clear(); tap.clear(); tapnext.clear();
+        ChopKit &k = chop_kit();
+        k.state = CKIT_IDLE; k.want = k.loaded = k.cur = -1;
     }
-    void clear_pattern() { for (int i = 0; i < kCRows; i++) row[i].clear(); }
+
+    // ---- patterns
+    void snapshot(bool load) { memcpy((void *)old, row, sizeof row); oldloop = loopnext; old_ok = true; old_load = load; }
+    void clear_pattern() { snapshot(false); for (int i = 0; i < kCRows; i++) row[i].clear(); }
+    void clear_pad(int p) { snapshot(false); for (int i = 0; i < kCRows; i++) row[i].hits &= (uint16_t)~(1 << p); }
+    // A pattern (written into `next` by the caller) for the next bar line, or
+    // now if stopped. It waits for a kit on its way: both change together.
+    void queue(int l) { nloop = l; pend = true; if (!playing) take(0); }
+    void take(uint64_t b) {
+        snapshot(true);
+        memcpy((void *)row, next, sizeof row);
+        loopnext = nloop;
+        if (!playing) loop = nloop;
+        pend = false;
+        roff = (uint32_t)(0 - (b >> 28)) & (kCRows - 1);
+        loads++;
+    }
+    bool undo() {  // and redo
+        if (!old_ok) return false;
+        for (int i = 0; i < kCRows; i++) { const ChopRow r = row[i]; row[i] = old[i]; old[i] = r; }
+        if (old_load) { const int l = loopnext; loopnext = oldloop; oldloop = l; if (!playing) loop = loopnext; }
+        return true;
+    }
+
+    // ---- kits
+    bool settled() const { return chop_kit().state == CKIT_IDLE; }
+    void ask_kit(int n) {
+        ChopKit &k = chop_kit();
+        if (n < 0 || n >= kCKits || (k.state == CKIT_IDLE && n == k.cur)) return;
+        k.want = (int8_t)n;
+        if (k.state != CKIT_IDLE) return;
+        // what still rings from the spare must end before it is written
+        for (int i = 0; i < kFades; i++) let_go(fade[i]);
+        for (int i = 0; i < kHits; i++) { let_go(hv[i]); let_go(hfade[i]); }
+        let_go(v);
+        k.wait = 8;  // blocks: 128 samples, the fade is 96
+        k.state = CKIT_CLEAR;
+    }
+    static void let_go(CVoice &x) {
+        if (!x.on) return;
+        const ChopBank &b = chop_bank();
+        for (int i = 0; i < kCLoops; i++) if (b.loop_ok[i] && b.loop[i].data == x.d) return;
+        for (int i = 0; i < kCPads; i++) if (b.pad_ok[i] && b.pad[i].data == x.d) return;
+        x.release();
+    }
+    void swap_kit() {
+        ChopKit &k = chop_kit();
+        g_chop_cur = g_chop_cur ^ 1;
+        k.cur = k.loaded;
+        vloop = kCNone;  // the loop starts again from the new bank, crossfaded
+        k.state = CKIT_IDLE;
+    }
+    void kit_tick() {
+        ChopKit &k = chop_kit();
+        switch (k.state) {
+        case CKIT_CLEAR: if (--k.wait == 0) k.state = CKIT_ASK; break;
+        case CKIT_ASK: if (k.bench) { k.want = k.cur; k.state = CKIT_IDLE; } break;
+        case CKIT_READY:
+            if (k.loaded != k.want) k.state = CKIT_ASK;
+            else if (!playing || k.cur < 0) swap_kit();  // else at the bar line (step)
+            break;
+        case CKIT_FAILED:
+            if (k.loaded != k.want) k.state = CKIT_ASK;
+            else if (k.cur < 0 && k.loaded != 0) { k.want = 0; k.state = CKIT_ASK; }  // a saved pattern's kit is gone: kit 1
+            else { k.want = k.cur; k.state = CKIT_IDLE; }
+            break;
+        default: break;
+        }
+    }
 
     // ---- transport
     void play() {
         if (playing) return;
-        playing = true; ph = 0; next_step = 0;
+        playing = true; ph = 0; next_step = 0; roff = 0;
         act.clear(); hits = 0; oct = 0.0f; dir = 1; S = base = 0; lo = 0; cnt = 16;
         drop();
     }
@@ -226,6 +319,7 @@ struct ChopEngine {
 
     // ---- sound: one block, mono, added to nothing (overwrites out)
     void render(float *out) {
+        kit_tick();
         float L[kBlock], H[kBlock];
         for (int i = 0; i < kBlock; i++) L[i] = H[i] = 0.0f;
         const uint32_t inc = (uint32_t)(bpm * (4294967296.0f / (240.0f * kSampleRate)));  // phase a sample
@@ -281,7 +375,7 @@ struct ChopEngine {
         const float z = (a - 0.8f) * 5.0f, y = 0.8f + 0.19f * z / (1.0f + z) ;
         return x < 0.0f ? -y : y;
     }
-    static int row_at(uint64_t b) { return (int)((b >> 28) & (kCRows - 1)); }
+    int row_at(uint64_t b) const { return (int)(((uint32_t)(b >> 28) + roff) & (kCRows - 1)); }
     bool in_first_half() const { return ph < next_step ? next_step - ph > kCStep / 2 : false; }
     ChopRow live_keys() const {
         ChopRow r; r.clear();
@@ -412,6 +506,10 @@ struct ChopEngine {
     void step() {
         const uint64_t b = next_step;
         next_step += kCStep;
+        if ((uint32_t)b == 0) {  // a bar line
+            if (chop_kit().state == CKIT_READY && chop_kit().loaded == chop_kit().want) swap_kit();
+            if (pend && settled()) take(b);
+        }
         loop = loopnext;
         // what was tapped early becomes this step's
         tap = tapnext; tapnext.clear();

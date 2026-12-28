@@ -1,6 +1,6 @@
 <objdefs appVersion="1.1.0">
    <obj.normal id="chop_engine" uuid="e54ba8b8-dcf7-4778-a842-b71d7e967303">
-      <sDescription>The chop patch: a one-bar loop sculpted on the keys of a Launchkey 49 MK3, on the 16th grid. The loop never stops: held keys bend it, and it is back in time when they are released. Lowest octave: effects while held (six repeat rates, jump back, reverse, fall, half speed, rise, stop); white keys C3-D5: the 16 slices, two held go round between them; the black keys: the slice to their left backwards; E5-C6: loop 1-6. Pads: 16 hits, pressed hard they roll. Pitch bend down brakes the tape. Record writes each step's gesture into a two-bar pattern, ERASE + Record clears it. Faders: TEMPO, PITCH, LOOP, HITS, CUTOFF, RESONANCE, CRUSH, DELAY, volume. Mono out, below 1 always. The samples come from chop_kit. The code is lib/chop_engine.h and lib/chop_ctl.h (the mapping), shared with the host tests. Use one per patch.</sDescription>
+      <sDescription>The chop patch: a one-bar loop sculpted on the keys of a Launchkey 49 MK3, on the 16th grid. The loop never stops: held keys bend it, and it is back in time when they are released. Lowest octave: effects while held (six repeat rates, jump back, reverse, fall, half speed, rise, stop); white keys C3-D5: the 16 slices, two held go round between them; the black keys: the slice to their left backwards; E5-C6: loop 1-6. Pads: 16 hits, pressed hard they roll. Pitch bend down brakes the tape. Record writes each step's gesture into a two-bar pattern, ERASE + Record clears it, Undo brings it back. PATTERN + a pad: pattern 1-16; PATTERN + ERASE + a pad: kit 1-16; Device Lock + a pad saves the pattern there (/presets/chop.bin), Device Select + a pad gives the built-in back; Loop: BPM lock. Faders: TEMPO, PITCH, LOOP, HITS, CUTOFF, RESONANCE, CRUSH, DELAY, volume. Mono out, below 1 always. The samples come from chop_kit. The code is lib/chop_engine.h and lib/chop_ctl.h (the mapping), shared with the host tests. Use one per patch.</sDescription>
       <author>Axoloti project</author>
       <license>MIT</license>
       <inlets/>
@@ -15,45 +15,70 @@
                <string>off</string>
                <string>the loop playing from power-on</string>
                <string>the costliest: 1/64 repeats, six pads rolling, every effect</string>
+               <string>the costliest, while kits load from the card</string>
+               <string>pattern 8, saved as pattern 16 of the test file (a second run finds it)</string>
             </MenuEntries>
             <CEntries>
                <string>0</string>
                <string>1</string>
                <string>2</string>
+               <string>3</string>
+               <string>4</string>
             </CEntries>
          </combo>
-      </attribs>
+   <combo name="presets">
+      <MenuEntries>
+         <string>saved on the SD card (/presets/chop.bin)</string>
+         <string>built-in only</string>
+         <string>test file (/presets/_tchop.bin)</string>
+      </MenuEntries>
+      <CEntries>
+         <string>"chop"</string>
+         <string>0</string>
+         <string>"_tchop"</string>
+      </CEntries>
+   </combo>
+</attribs>
       <includes>
          <include>../lib/chop_ctl.h</include>
+         <include>../lib/preset_board.h</include>
       </includes>
       <code.declaration><![CDATA[freak::ChopCtl cc;
 float bl[BUFSIZE];
 uint32_t ticks;
-uint8_t said;  // what the log last said: playing, recording, loop]]></code.declaration>
+freak::PsBoard psb;  // saved patterns (lib/preset_board.h)
+uint32_t said;  // what the log last said: playing, recording, lock, loop, pattern]]></code.declaration>
       <code.init><![CDATA[float *mem = 0;
 const int32_t dbytes = freak::ChopEngine::kDelayLen * sizeof(float);
 if (sdram_get_free() > dbytes + 65536) mem = (float *)sdram_malloc(dbytes);
 freak::chop().init(mem);
+psb.start(attr_presets);  // before cc.init(): it recalls a saved pattern 1
 cc.init(&freak::chop());
 ticks = 0;
 said = 0;
 if (attr_test) freak::chop().play();
-if (attr_test == 2) {
+if (attr_test == 4) cc.choose(7);
+if (attr_test == 2 || attr_test == 3) {
    cc.set(freak::ChopCtl::TEMPO, 127); cc.set(freak::ChopCtl::PITCH, 100);
    cc.set(freak::ChopCtl::CUTOFF, 90); cc.set(freak::ChopCtl::RESO, 100);
    cc.set(freak::ChopCtl::CRUSH, 80); cc.set(freak::ChopCtl::DELAY, 100);
    cc.midi(0x90, 41, 100);
    for (int n = 36; n < 42; n++) { cc.midi(0x99, (uint8_t)n, 127); cc.midi(0xA9, (uint8_t)n, 127); }
 }]]></code.init>
+      <code.dispose><![CDATA[psb.stop();  // writes a pending save first]]></code.dispose>
       <code.krate><![CDATA[cc.tick();
+psb.report(ticks);
+// kits read from the card without a pause: one that is ready is dropped for the next
+if (attr_test == 3 && freak::chop_kit().cur >= 0 && (freak::chop().settled() || freak::chop_kit().state == freak::CKIT_READY)) freak::chop().ask_kit((freak::chop_kit().want + 1) & 15);
+if (attr_test == 4 && ticks == 1500) cc.save_slot(15);
 freak::ChopEngine &e = freak::chop();
 e.render(bl);
 for (int i = 0; i < BUFSIZE; i++) outlet_out[i] = (int32_t)(bl[i] * (1 << 27));
 if ((++ticks & 63) == 0) {
-   const uint8_t now = (uint8_t)(e.playing | e.recording << 1 | e.loop << 2);
+   const uint32_t now = (uint32_t)(e.playing | e.recording << 1 | cc.lock << 2 | e.loop << 4 | (cc.cur + 1) << 8);
    if (now != said) {
       said = now;
-      LogTextMessage("chop: %s, loop %d", e.recording ? "recording" : (e.playing ? "playing" : "stopped"), e.loop + 1);
+      LogTextMessage("chop: %s, loop %d, pattern %d, BPM lock %d", e.recording ? "recording" : (e.playing ? "playing" : "stopped"), e.loop + 1, cc.cur + 1, cc.lock);
    }
 }]]></code.krate>
       <code.midihandler><![CDATA[cc.midi(status, data1, data2);]]></code.midihandler>

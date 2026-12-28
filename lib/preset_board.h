@@ -166,10 +166,14 @@ struct PsBoard {
                            s.name);
             return;
         }
-        char list[24];
+        char list[48];  // 1..9 take 2 characters, 10..16 three
         int n = 0;
         for (int k = 0; k < kPsSlots; k++)
-            if (ps_saved(k)) { list[n++] = (char)('1' + k); list[n++] = ' '; }
+            if (ps_saved(k)) {
+                if (k >= 9) list[n++] = '1';
+                list[n++] = (char)('0' + (k + 1) % 10);
+                list[n++] = ' ';
+            }
         list[n > 0 ? n - 1 : 0] = 0;
         if (n == 0)
             LogTextMessage(kPsLogNone, s.name);
