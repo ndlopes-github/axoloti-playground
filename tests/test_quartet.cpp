@@ -7,6 +7,7 @@
 // frequency and level, the Newton solve's error, the distance of the
 // lag-one stage gains from the exact implicit trapezoidal solve, aliasing,
 // envelope timing, LFO/S&H behaviour, and bounds over random settings.
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -845,13 +846,13 @@ static void test_pitch() {
     QuartetParams P = base_params();
     std::vector<float> y = render(P, 69, 48000, 1 << 30);
     const double f = freq_zc(y, 9600, 48000);
-    std::printf("A4 saw: %.2f Hz (drift up to %.0f cents)\n", f, kQDriftCents);
-    CHECK(std::fabs(f / 440 - 1) < 0.0025, "A4 at %.2f Hz", f);
+    std::printf("A4 saw: %.4f Hz (DRIFT 0: on the note)\n", f);
+    CHECK(std::fabs(f / 440 - 1) < 2e-4, "A4 at %.4f Hz", f);
     P.wave = QW_OFF;
     P.sub = kQLvlSub;
     y = render(P, 69, 48000, 1 << 30);
     const double fs = freq_zc(y, 9600, 48000);
-    CHECK(std::fabs(fs / 220 - 1) < 0.0025, "sub of A4 at %.2f Hz", fs);
+    CHECK(std::fabs(fs / 220 - 1) < 2e-4, "sub of A4 at %.4f Hz", fs);
     double mean = 0;
     for (int i = 9600; i < 48000; i++) mean += y[i];
     CHECK(std::fabs(mean / 38400) < 2e-3, "sub mean %.2e", mean / 38400);
@@ -859,7 +860,7 @@ static void test_pitch() {
     P.sub = 0;
     P.range = -2;  // 32'
     y = render(P, 69, 48000, 1 << 30);
-    CHECK(std::fabs(freq_zc(y, 9600, 48000) / 110 - 1) < 0.0025, "32' A4 not at 110 Hz");
+    CHECK(std::fabs(freq_zc(y, 9600, 48000) / 110 - 1) < 2e-4, "32' A4 not at 110 Hz");
 }
 
 // ADSR timing per the conventions: attack reaches 1 in a; decay and
@@ -1846,33 +1847,41 @@ static void test_feedback() {
         std::printf("feedback at the top, a full-scale input at INPUT's top: peak %.2f (the level 0.35)\n", pk_in);
         CHECK(pk_in < 0.35 * 3, "the mixer did not overload: peak %.2f, linear would pass 1.4", pk_in);
     }
-    // toggled mid-note (on at 1 s, off at 2 s), a triangle through the open
-    // filter with the loop at either end: no click (the loop gain ramps over
-    // a block; without the ramp, switching off steps the filter input)
+    // toggled mid-note (on near 1 s, off near 2 s), a triangle through the
+    // open filter with the loop at either end: no click (the loop gain moves
+    // over 5 ms, kQFbSlew; without a ramp, switching off steps the filter
+    // input: 17.6). Swept over 64 switch moments, a block apart (more than
+    // the A2 triangle's period, 27.3 blocks): with the one-block ramp of
+    // 2026-12-11 one moment scored 4.4 (+1) and, once the drift had gone,
+    // the moment at exactly 1 s scored 7.7 (-1), the switch on the corner.
     for (float s : {1.0f, -1.0f}) {
-        P.res = 0.0f;
-        P.wave = QW_TRI;
-        P.lp_oct = 10.0f;
-        P.fb = 0.0f;
-        QuartetMod m;
-        m.init();
-        m.restart();
-        QuartetVoice v;
-        v.init(1);
-        v.note = 45;
-        v.gate = true;
-        v.trig++;
-        std::vector<float> y(n, 0.0f);
-        for (int k = 0; k * kBlock < n; k++) {
-            const int b0 = k * kBlock;
-            if (b0 == n / 4 || b0 == n / 2) P.fb = P.fb != 0.0f ? 0.0f : s * kQFbMax;
-            m.block(P);
-            v.render(P, m, &y[b0]);
+        double w_on = 0, w_off = 0;
+        for (int d = 0; d < 64; d++) {
+            P.res = 0.0f;
+            P.wave = QW_TRI;
+            P.lp_oct = 10.0f;
+            P.fb = 0.0f;
+            QuartetMod m;
+            m.init();
+            m.restart();
+            QuartetVoice v;
+            v.init(1);
+            v.note = 45;
+            v.gate = true;
+            v.trig++;
+            std::vector<float> y(n, 0.0f);
+            const int t_on = n / 4 + d * kBlock, t_off = n / 2 + d * kBlock;
+            for (int k = 0; k * kBlock < n; k++) {
+                const int b0 = k * kBlock;
+                if (b0 == t_on || b0 == t_off) P.fb = P.fb != 0.0f ? 0.0f : s * kQFbMax;
+                m.block(P);
+                v.render(P, m, &y[b0]);
+            }
+            w_on = std::max(w_on, click_ratio(y.data(), y.size(), t_on - 480, t_on + 480));
+            w_off = std::max(w_off, click_ratio(y.data(), y.size(), t_off - 480, t_off + 480));
         }
-        const double c_on = click_ratio(y.data(), y.size(), n / 4 - 480, n / 4 + 480);
-        const double c_off = click_ratio(y.data(), y.size(), n / 2 - 480, n / 2 + 480);
-        std::printf("feedback %+g toggled on a triangle, open filter: click ratio on %.1f, off %.1f\n", s, c_on, c_off);
-        CHECK(c_on < 4.0 && c_off < 4.0, "feedback %+g toggled: a click (on %.1f, off %.1f)", s, c_on, c_off);
+        std::printf("feedback %+g toggled on a triangle, open filter, 64 moments: worst click ratio on %.1f, off %.1f\n", s, w_on, w_off);
+        CHECK(w_on < 4.0 && w_off < 4.0, "feedback %+g toggled: a click (on %.1f, off %.1f)", s, w_on, w_off);
     }
 }
 
@@ -2562,6 +2571,212 @@ static void test_ensemble_wrap() {
     CHECK(rp == (float)kQEnsLen && y == 0.25f, "quartet ensemble: read point just behind the write point: rp + kQEnsLen = %.6f, read %g (want buf[0] = 0.25)", rp, y);
 }
 
+// DRIFT (2026-12-28; Nuno: "sometimes it feels out of tune ... it comes in
+// cycles", in UNISON at DETUNE 0, PORTA off, VCO<LFO 0, Ensemble off; then
+// "add the drift knob, set all presets without drift"). Until then every
+// voice wandered +-3 cents, a new target every 1.5 s, voices struck
+// together in step: four voices on one key a few cents apart drift in and
+// out of phase. Now MOD knob 4, 0 in every preset.
+static void test_drift() {
+    // every preset, built-in and SET1, without drift; power-on too
+    {
+        int bad = 0;
+        for (int p = 0; p < kNumQPresets; p++) bad += kQPresets[p].knob[QPAGE_MOD][QM_DRIFT] != 0;
+        for (int k = 0; k < kNumQSet1; k++) bad += kQSet1[k].p.knob[QPAGE_MOD][QM_DRIFT] != 0;
+        CHECK(bad == 0, "drift: %d presets with DRIFT", bad);
+        pstest::absent();
+        pb_init(pbanks());
+        qc.init();
+        CHECK(qbus().P.drift == 0.0f, "drift: on at power-on (%g)", qbus().P.drift);
+        CHECK(q_drift(0) == 0.0f && std::fabs(q_drift(127) - kQDriftCents * 0.01f) < 1e-9f, "drift: the law's ends");
+    }
+    // MOD knob 4 (CC 44) moves DRIFT and nothing else
+    {
+        qc.init();
+        uint8_t before[NUM_QV];
+        for (int id = 0; id < NUM_QV; id++) before[id] = qc.val(id);
+        cc1(44, 64);  // the MOD page: the first move anchors
+        cc1(44, 0);
+        cc1(44, 127);  // caught up at the end of travel
+        int bad = 0;
+        for (int id = 0; id < NUM_QV; id++)
+            if (id != QV_MOD + QM_DRIFT) bad += qc.val(id) != before[id];
+        CHECK(qc.knob[QPAGE_MOD][QM_DRIFT] == 127 && bad == 0 && qbus().P.drift == q_drift(127),
+              "drift: MOD knob 4 at %d, %d other values moved, P.drift %g", qc.knob[QPAGE_MOD][QM_DRIFT], bad, qbus().P.drift);
+    }
+    // saves: before laws 3 MOD knob 4 was free, so any value there is no
+    // drift; a laws-3 save keeps it
+    for (int laws : {0, 2, 3}) {
+        uint8_t buf[64];
+        PsWriter w = {buf, sizeof buf, true};
+        const uint8_t mod[8] = {60, 64, 64, 99, 21, 0, 0, 60};
+        w.raw(1 + QPAGE_MOD, mod, 8);
+        w.u8(17, 0);
+        if (laws) w.u8(18, (uint8_t)laws);
+        const PsReader r = {buf, (uint32_t)(sizeof buf - w.room)};
+        qc.apply_preset(0);
+        qc.recall_fields(r);
+        const int want = laws >= 3 ? 99 : 0;
+        CHECK(qc.knob[QPAGE_MOD][QM_DRIFT] == want, "drift: a save under laws %d recalls DRIFT %d, not %d", laws ? laws : 1,
+              qc.knob[QPAGE_MOD][QM_DRIFT], want);
+    }
+    {   // and a save written now keeps it
+        qc.apply_preset(0);
+        qc.knob[QPAGE_MOD][QM_DRIFT] = 77;
+        uint8_t buf[kPsSlotBytes];
+        const PsReader r = pstest::records(qc, buf, sizeof buf);
+        qc.apply_preset(1);
+        qc.recall_fields(r);
+        CHECK(qc.knob[QPAGE_MOD][QM_DRIFT] == 77, "drift: a new save recalls DRIFT %d, not 77", qc.knob[QPAGE_MOD][QM_DRIFT]);
+    }
+    // DRIFT 0: every voice exactly on its note, block after block, whatever
+    // its wander (which runs regardless): dt is note_dt of the note alone
+    {
+        QuartetParams P = base_params();
+        P.drift = 0.0f;
+        int bad = 0;
+        for (int range : {-2, 0, 1})
+            for (int note : {33, 48, 60, 69, 84}) {
+                P.range = range;
+                QuartetMod m;
+                m.init();
+                m.restart();
+                QuartetVoice v[kQVoices];
+                float out[kBlock];
+                for (int i = 0; i < kQVoices; i++) { v[i].init((uint32_t)i + 1); v[i].note = (uint8_t)note; v[i].gate = true; v[i].trig++; }
+                const float want = QuartetVoice::note_dt((float)note + 12.0f * (float)range);
+                for (int b = 0; b < 30 * 3000; b++) {
+                    m.block(P);
+                    for (int i = 0; i < kQVoices; i++) {
+                        v[i].render(P, m, out);
+                        bad += v[i].dt != want;
+                    }
+                }
+            }
+        CHECK(bad == 0, "drift 0: %d blocks off the note", bad);
+    }
+    // DRIFT at the top: within +-kQDriftCents, at most 2 cents a second,
+    // new targets 10-20 s apart and never in the same block for two voices
+    // struck together; back to 0, on the note at the next block within the
+    // oscillator's own grain: its increment moves to a new value in four
+    // quarter-steps a sub-block and can stop short by less than 2 ulps
+    // (2.4e-7 relative, 4e-4 cents), the same for voices that move alike
+    // (UNISON, below: identical to the bit)
+    {
+        QuartetParams P = base_params();
+        P.drift = q_drift(127);
+        QuartetMod m;
+        m.init();
+        m.restart();
+        QuartetVoice v[kQVoices];
+        float out[kBlock];
+        for (int i = 0; i < kQVoices; i++) { v[i].init((uint32_t)i + 1); v[i].note = 60; v[i].gate = true; v[i].trig++; }
+        const double base = QuartetVoice::note_dt(60.0f);
+        // rate: from the wander itself, per block (the model), and from the
+        // pitch over 0.1 s (per block, dt moves 7e-4 cents, near the float
+        // grain of a pitch near 60, 4e-4 cents: block-to-block differences
+        // measure rounding)
+        double worst = 0, rate = 0, rate_dt = 0, spread = 0, prevx[kQVoices];
+        std::vector<double> hist[kQVoices];
+        for (int i = 0; i < kQVoices; i++) prevx[i] = v[i].drift;
+        float tgt[kQVoices];
+        long last[kQVoices], same = 0, short_hold = 0, long_hold = 0, changes = 0;
+        for (int i = 0; i < kQVoices; i++) { tgt[i] = v[i].drift_target; last[i] = -1; }
+        const long nb = 120L * 3000;
+        for (long b = 0; b < nb; b++) {
+            m.block(P);
+            double c[kQVoices];
+            int changed = 0;
+            for (int i = 0; i < kQVoices; i++) {
+                v[i].render(P, m, out);
+                c[i] = 1200.0 * std::log2((double)v[i].dt / base);
+                worst = std::max(worst, std::fabs(c[i]));
+                rate = std::max(rate, std::fabs((double)v[i].drift - prevx[i]) * kQDriftCents * 3000.0);
+                prevx[i] = v[i].drift;
+                hist[i].push_back(c[i]);
+                if (b >= 300) rate_dt = std::max(rate_dt, std::fabs(c[i] - hist[i][b - 300]) * 10.0);
+                if (v[i].drift_target != tgt[i]) {
+                    tgt[i] = v[i].drift_target;
+                    changed++;
+                    changes++;
+                    if (last[i] >= 0) {
+                        short_hold += b - last[i] < (long)(kQDriftHoldMin * 3000) - 1;
+                        long_hold += b - last[i] > (long)(kQDriftHoldMax * 3000) + 1;
+                    }
+                    last[i] = b;
+                }
+            }
+            same += changed > 1;
+            spread = std::max(spread, *std::max_element(c, c + kQVoices) - *std::min_element(c, c + kQVoices));
+        }
+        std::printf("drift at the top, 4 voices on C4, 120 s: |offset| <= %.2f cents, spread up to %.2f, at most %.3f cents/s "
+                    "(%.3f over 0.1 s), %ld new targets\n", worst, spread, rate, rate_dt, changes);
+        CHECK(worst <= kQDriftCents + 0.05, "drift: %.2f cents off at the top", worst);
+        CHECK(rate <= 2.0 * kQDriftCents / kQDriftTau * 1.001 && rate_dt <= 2.0 * kQDriftCents / kQDriftTau * 1.02,
+              "drift: %.3f cents a second (%.3f over 0.1 s)", rate, rate_dt);
+        CHECK(spread > 2.0, "drift at the top: the voices stay within %.2f cents", spread);
+        CHECK(short_hold == 0 && long_hold == 0 && changes >= 4 * 5, "drift: holds out of 10-20 s (%ld short, %ld long, %ld changes)",
+              short_hold, long_hold, changes);
+        CHECK(same == 0, "drift: voices struck together take new targets in the same block (%ld times)", same);
+        P.drift = 0.0f;
+        m.block(P);
+        int bad = 0;
+        for (int i = 0; i < kQVoices; i++) {
+            v[i].render(P, m, out);
+            bad += std::fabs((double)v[i].dt / QuartetVoice::note_dt(60.0f) - 1.0) > 2.4e-7;
+        }
+        CHECK(bad == 0, "drift: back at 0, %d voices still off the note", bad);
+    }
+    // Nuno's case, through the controller: SET1 pad 1 (UNISON), DETUNE 0,
+    // PORTA off, Ensemble off, VCO<LFO 0. The four voices identical in pitch
+    // at every block, and the level steady (the old drift: 0.5-5.6 cents
+    // apart, the level swinging 2.9 dB at C3 and 6.6 dB at C4)
+    {
+        pstest::absent();
+        pb_init(pbanks());
+        qc.init();
+        qset1_panel(qc, 0);
+        qc.fader[QF_DETUNE] = 0;
+        qc.tick();
+        CHECK(qc.mode == QMODE_UNISON && !qc.porta && !qc.ensemble && qc.knob[QPAGE_SOUND][QK_VCOLFO] == 0,
+              "drift: SET1 pad 1 is not UNISON without PORTA, Ensemble or VCO<LFO");
+        QuartetMod m;
+        m.init();
+        QuartetVoice v[kQVoices];
+        for (int i = 0; i < kQVoices; i++) v[i].init((uint32_t)i + 1);
+        uint32_t restart_seen = qbus().restart;
+        for (int note : {48, 60}) {
+            qc.midi(0x90, (uint8_t)note, 100);
+            std::vector<float> y;
+            long apart = 0;
+            for (int b = 0; b < 6 * 3000; b++) {
+                qc.tick();
+                QuartetBus &B = qbus();
+                if (B.restart != restart_seen) { restart_seen = B.restart; m.restart(); }
+                m.block(B.P);
+                float buf[kBlock] = {0};
+                for (int i = 0; i < kQVoices; i++) {
+                    v[i].note = B.note[i]; v[i].gate = B.gate[i]; v[i].trig = B.trig[i]; v[i].detune = B.detune[i];
+                    v[i].render(B.P, m, buf);
+                }
+                for (int i = 1; i < kQVoices; i++) apart += v[i].dt != v[0].dt;
+                y.insert(y.end(), buf, buf + kBlock);
+            }
+            qc.midi(0x80, (uint8_t)note, 0);
+            double lo = 1e9, hi = -1e9;
+            for (size_t w = 24000; w + 2400 <= y.size(); w += 2400) {
+                double s2 = 0;
+                for (size_t i = w; i < w + 2400; i++) s2 += (double)y[i] * y[i];
+                const double db = 10.0 * std::log10(s2 / 2400 + 1e-30);
+                lo = std::min(lo, db);
+                hi = std::max(hi, db);
+            }
+            std::printf("drift: UNISON at DETUNE 0, note %d: voices apart in %ld blocks, the level swings %.2f dB\n", note, apart, hi - lo);
+            CHECK(apart == 0 && hi - lo < 1.0, "drift: UNISON at DETUNE 0, note %d: %ld blocks apart, %.2f dB of swing", note, apart, hi - lo);
+        }
+    }
+}
+
 int main() {
     test_ensemble_wrap();
     test_q_g();
@@ -2594,6 +2809,7 @@ int main() {
     test_presets_audible();
     test_ranges();
     test_porta();
+    test_drift();
     if (failures) {
         std::printf("%d failure(s)\n", failures);
         return 1;

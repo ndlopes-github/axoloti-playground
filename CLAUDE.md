@@ -1354,6 +1354,47 @@ papers) as they are.
   duo (its faders moved in the first commit), quartet also as /start.bin;
   every patch.bin and patch.bin_sram3 on the card has the build's size.
   To do: Nuno plays them.
+- quartet's DRIFT (2026-12-28/29; Nuno: "sometimes it feels out of tune",
+  then "noticable with: portamento off, vco<lfo at 0, unison mode,
+  ensemble off, detune 0. It comes in cicles", then "add the drift knob,
+  set all presets without drift"). Every voice had drifted +-3 cents,
+  always (my addition of 2026-11-13, no source behind it): a new random
+  target every 1.5 s, reached in about 0.5 s, voices struck together
+  re-targeting in the same block. Host, Nuno's setting through the
+  controller: four unison voices 0.5-5.6 cents apart, the level swinging
+  2.9 dB (C3) / 6.6 dB (C4) in 50 ms windows; without drift 0.6 / 0.3 dB.
+  A slower, smaller drift (+-1 cent, 15 s) swung 5-7 dB: near-equal voices
+  beat slower but as deep, so only no drift removes the cycles. Now DRIFT
+  on MOD knob 4 (QM_DRIFT, free before; q_drift linear, 0 to +-3 cents):
+  each voice's wander x in [-1, 1] runs whatever the knob and the pitch
+  moves by P.drift x (DRIFT 0: on the note, bit for bit); new targets
+  10-20 s apart, drawn per voice, the first hold random from power-on; a
+  3 s one-pole (at most 2 cents a second at the top). 0 in every built-in
+  and in SET1; laws 3 (record 18): an older save's MOD knob 4 recalls as 0;
+  set1.bin regenerated (the laws byte of each slot and the checksum, no
+  other byte). Found on the way: FEEDBACK's loop gain moved within one
+  block (0.33 ms); swept over 64 switch moments, +1 reached click ratio
+  4.4 (limit 4) with the drift or without, and without it -1 at exactly
+  1 s scored 7.7 (A2 exactly 110 Hz: the switch on the triangle's corner).
+  Now kQFbSlew (5 ms), and the test sweeps 64 moments: 0.0 at every one.
+  Lesson: a click scene at one moment passes or fails by phase, and exact
+  tuning moves every phase. The oscillator's increment ramps to a new
+  value in quarter steps and can stop short by < 2 ulps (4e-4 cents);
+  voices that move alike stay identical to the bit. Tests: test_drift,
+  test_pitch to 2e-4 (was 2.5e-3, for the drift), the sweep; ten
+  mutations, each modelling a bug, fail (twelve runs: two modelled none). Demos: quartet.mp3 and
+  quartet_tour.mp3 changed (no drift), durations kept, the others
+  byte-identical. Board (-runTest 2026-12-29): SRAM1 25,052 B (+304),
+  SRAM3 7,605 B, atexit 0, idle 13.5-14 % (HEAD the same); chord_all
+  (every source, full RES, Ensemble) 81.5-83 % against HEAD's 80 %.
+  Not data layout (HEAD + 4 B in QuartetParams: 79.5-80 %), not the
+  sound (HEAD with kQDriftCents 0: 80 %), not FEEDBACK's ramp (without
+  it 82-82.5 %), not the draws inlined in render (moved to a noinline
+  method: 82-82.5 %, reverted): unexplained, probably the voice loop's
+  code generation (render has 41 more instructions, 3 more stack
+  accesses). Uploaded 2026-12-29 00:14 (again 00:16) with tools/sd_upload.sh, also as
+  /start.bin, /quartet/set1.bin with it; sizes checked on the card. To do:
+  Nuno plays it (the cycles gone in UNISON at DETUNE 0; DRIFT by ear).
 - groove's BPM LOCK (2026-12-16; Nuno: "have something like a bpm lock,
   so one can switch pattern preserving the bpm"; styles stay on their
   pads, his choice): Loop (ch 16 CC 118, unused until then) toggles it,

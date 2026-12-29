@@ -92,7 +92,7 @@
   \knob{42}{\EG{ATTACK}}{TRIG RATE}
   \knob{55.2}{\EG{DECAY}}{S\&H DEPTH}
   \knob{68.4}{\EG{SUSTAIN}}{FEEDBACK}
-  \knob{81.6}{\EG{RELEASE}}{\FR{--}}
+  \knob{81.6}{\EG{RELEASE}}{DRIFT}
   \knob{94.8}{\VC{DETUNE}}{BEND>VCO}
   \knob{108}{VCA<LFO}{BEND>VCF}
   \knob{121.2}{LFO DELAY}{BEND>VCA}
@@ -217,7 +217,7 @@ LFO DELAY & 0 -- 10 s: after a fresh key (all keys were up) the LFO fades in ove
 \MD{TRIG RATE} & how often the S\&H steps: 1 -- 25 Hz (or TAP S\&H). \\
 \MD{S\&H DEPTH} & how far the cutoff jumps: up to \(\pm\)3 octaves; only with S\&H on (bottom pad 8). \\
 \MD{FEEDBACK} & two-way, the centre off: right adds each voice back into its filter (fatter; it tames RES), left subtracts (thinner; it feeds RES); a loop gain of 1 at either end; only with FEEDBACK on (bottom pad 2). \\
-\FR{knob 4} & free. \\
+\MD{DRIFT} & each voice wanders slowly in pitch, on its own: 0 (every preset) exactly in tune, up to \(\pm\)3 cents at the top. \\
 \MD{BEND>VCO} & the bend's range on the pitch: 0 -- 12 semitones (2 in every preset). \\
 \MD{BEND>VCF} & the bend on the cutoff: 0 -- 2 octaves. \\
 \MD{BEND>VCA} & the bend on the level: 0 -- 12 dB. \\
@@ -314,9 +314,9 @@ UNISON 2 & (pad 5) the same solo in fifths: voices A and B on the key, C and D a
 \end{ctl}
 In POLY 1 and 2, a key already sounding restarts its own voice. PORTAMENTO (button 7, under its time on fader 7) glides each
 voice from its own last note at a steady rate, as the original: up to 1 s an octave, so wide leaps take longer. \textbf{HOLD} (Play) keeps the keys played; the sustain pedal keeps them while it is down
-(HOLD and the pedal each keep their own). Each voice drifts slowly in pitch (up to
-\(\pm\)3 cents) and, as the voice cards of an old polysynth do, has its own envelope speed (voice A the fastest, the
-others up to 35 \% slower) and a cutoff slightly off (up to \(\pm\)0.8 \%).
+(HOLD and the pedal each keep their own). The voices are exactly in tune unless DRIFT (MOD knob 4) is up: then each
+wanders slowly in pitch on its own, up to \(\pm\)3 cents. As the voice cards of an old polysynth do, each voice has its
+own envelope speed (voice A the fastest, the others up to 35 \% slower) and a cutoff slightly off (up to \(\pm\)0.8 \%).
 \end{blk}\nextblk
 \begin{blk}{86mm}\raggedright
 \sect[vcoc]{The oscillator}
@@ -398,6 +398,7 @@ preset. 0--119 is level, unity at 119 (power-on); 120--127 gain, up to +12 dB.
 \MD{\textbf{TRIG RATE}} (Hz) & 1 & 2.3 & 5.1 & 11 & 25 \\
 \MD{\textbf{S\&H DEPTH}} (oct) & 0 & 0.76 & 1.5 & 2.2 & 3 \\
 \MD{\textbf{FEEDBACK}} (loop gain) & $-1$ & $-0.5$ & 0 & 0.5 & 1 \\
+\MD{\textbf{DRIFT}} (cents, peak) & 0 & 0.75 & 1.5 & 2.25 & 3 \\
 \MD{\textbf{BEND>VCO}} (st) & 0 & 3 & 6 & 9 & 12 \\
 \MD{\textbf{BEND>VCF}} (oct) & 0 & 0.5 & 1 & 1.5 & 2 \\
 \MD{\textbf{BEND>VCA}} (dB) & 0 & 3 & 6 & 9 & 12 \\
@@ -430,7 +431,7 @@ Distorted or loud & VOL above 119 drives the output; INPUT above 119 too; FEEDBA
   (BYPASS) and the voices together past full scale: one of them down. \\
 The input sounds filtered & BYPASS is off (bottom pad 1): the input goes through the voices. \\
 A knob does nothing & check the pot mode: SOUND is 1, MOD 2 and 3 (Shift + top pad 5, 6, 7; set-up in
-  \texttt{docs/\allowbreak launchkey\_custom\_modes.md}). DETUNE acts only in UNISON 1 and 2; MOD knob 4 is free;
+  \texttt{docs/\allowbreak launchkey\_custom\_modes.md}). DETUNE acts only in UNISON 1 and 2;
   FEEDBACK acts only with FEEDBACK on (bottom pad 2), S\&H DEPTH only with S\&H on. Or the knob has not caught up
   yet: keep turning. \\
 A fader does nothing & PORTA acts only with PORTA on (button 7, below it); INPUT with BYPASS off only on a sounding

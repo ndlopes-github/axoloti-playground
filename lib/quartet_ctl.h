@@ -30,8 +30,9 @@
 // Knobs, SOUND page (pot mode 1): ATTACK, DECAY, SUSTAIN, RELEASE, DETUNE
 //   (UNISON), VCA<LFO, LFO DELAY, ENV->VCF.
 // Knobs, MOD page (pot modes 2 and 3): TRIG RATE, S&H DEPTH, FEEDBACK (the
-//   loop gain, with bottom pad 2 on; two-way, q_fb), -, BEND->VCO, BEND->VCF, BEND->VCA,
-//   VIBRATO (the mod wheel's depth).
+//   loop gain, with bottom pad 2 on; two-way, q_fb), DRIFT (each voice wanders
+//   in pitch, up to +-3 cents; 0 in every preset: 2026-12-28), BEND->VCO,
+//   BEND->VCF, BEND->VCA, VIBRATO (the mod wheel's depth).
 // Faders 1-9: LFO RATE, VCF<LFO (the LFO's depth on the cutoff), LPF
 // CUTOFF, RESONANCE, HPF, VCO<LFO, PORTAMENTO time, INPUT (the audio input;
 // not part of a preset), VOLUME.
@@ -184,6 +185,7 @@ inline float q_gainlaw(uint8_t v, float top_log2) {
 }
 inline float q_level(uint8_t v) { return 0.35f * q_gainlaw(v, 3.0f); }  // unity: four voices sum to about 1; top: +18 dB (kQDriveMax)
 inline float q_detune(uint8_t v) { return 0.2f * q_unit(v); }         // outer voices +-20 cents
+inline float q_drift(uint8_t v) { return kQDriftCents * 0.01f * q_unit(v); }  // DRIFT: the wander's peak in semitones, +-3 cents at the top
 inline float q_lfohz(uint8_t v) { return 0.1f * fast_exp2(9.6438562f * q_unit(v)); }  // 0.1 .. 80 Hz
 inline float q_trighz(uint8_t v) { return fast_exp2(4.6438562f * q_unit(v)); }        // 1 .. 25 Hz
 inline float q_shdepth(uint8_t v) { return 3.0f * q_unit(v); }        // octaves at S&H +-1
@@ -201,7 +203,7 @@ enum { QPAGE_SOUND, QPAGE_MOD, NUM_QPAGES };
 // card (records 1-3, raw by group) keep their meaning; the panel moved
 // (kQPanelKnob, kQPanelFader).
 enum { QK_LFORATE, QK_VCFLFO, QK_VCOLFO, QK_VCALFO, QK_LFODELAY, QK_ENV, QK_LPF, QK_RES };
-enum { QM_TRIG, QM_SH, QM_FB, QM_FREE4, QM_BENDVCO, QM_BENDVCF, QM_BENDVCA, QM_VIB };
+enum { QM_TRIG, QM_SH, QM_FB, QM_DRIFT, QM_BENDVCO, QM_BENDVCF, QM_BENDVCA, QM_VIB };
 enum { QF_A, QF_D, QF_S, QF_R, QF_HPF, QF_INPUT, QF_DETUNE, QF_GLIDE, QF_VOL, NUM_QF };
 // A value's id: QV_SOUND + QK_*, QV_MOD + QM_*, QV_FADER + QF_*.
 enum { QV_SOUND = 0, QV_MOD = 8, QV_FADER = 16, NUM_QV = 16 + NUM_QF };
@@ -211,7 +213,7 @@ enum { QV_SOUND = 0, QV_MOD = 8, QV_FADER = 16, NUM_QV = 16 + NUM_QF };
 static const uint8_t kQPanelKnob[NUM_QPAGES][8] = {
     {QV_FADER + QF_A, QV_FADER + QF_D, QV_FADER + QF_S, QV_FADER + QF_R,  // SOUND knobs 1-4: the ADSR
      QV_FADER + QF_DETUNE, QV_SOUND + QK_VCALFO, QV_SOUND + QK_LFODELAY, QV_SOUND + QK_ENV},
-    {QV_MOD + QM_TRIG, QV_MOD + QM_SH, QV_MOD + QM_FB, QV_MOD + QM_FREE4,
+    {QV_MOD + QM_TRIG, QV_MOD + QM_SH, QV_MOD + QM_FB, QV_MOD + QM_DRIFT,
      QV_MOD + QM_BENDVCO, QV_MOD + QM_BENDVCF, QV_MOD + QM_BENDVCA, QV_MOD + QM_VIB}};
 static const uint8_t kQPanelFader[NUM_QF] = {
     QV_SOUND + QK_LFORATE, QV_SOUND + QK_VCFLFO, QV_SOUND + QK_LPF, QV_SOUND + QK_RES,  // faders 1-4: played
@@ -254,8 +256,10 @@ static const uint8_t kQOldVcfLfo[128] = {
     127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127,
     127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127};
 // Saved records carry the laws they were written under (record 18); none:
-// the laws before 2026-12-18 (1).
-const uint8_t kQLaws = 2;
+// the laws before 2026-12-18 (1). 3 (2026-12-28): MOD knob 4 is DRIFT; it
+// was free before, so an older save may hold any value there, and recalls
+// it as 0 (Nuno: "set all presets without drift").
+const uint8_t kQLaws = 3;
 // Assign modes. POLY (the JP-4 manual's POLY-1, p. 12-13: a new key takes
 // the voice released longest ago, so a repeated key moves on), POLY2 (its
 // POLY-2: voices fill from the first; a repeated key keeps its voice, for
@@ -311,7 +315,7 @@ struct QuartetPreset {
 // The values by group (not by control: kQPanelKnob, kQPanelFader say which moves which).
 // wave: a wave step (QWS_*)
 // knob[SOUND]: lfo rate, vcf<lfo, vco<lfo, vca<lfo, lfo delay, env->vcf, lpf cutoff, resonance
-// knob[MOD]:   trig rate, s&h depth, feedback (64: off), -, bend->vco, bend->vcf, bend->vca, vibrato
+// knob[MOD]:   trig rate, s&h depth, feedback (64: off), drift (0: none), bend->vco, bend->vcf, bend->vca, vibrato
 // fader:       attack, decay, sustain, release, hpf, (input: not part of a preset), detune, portamento time
 static const QuartetPreset kQPresets[] = {
     {"power-on chord", QWS_TRI, 1, QL_SINE, 2, QMODE_POLY, QP_PORTA,
@@ -457,7 +461,8 @@ struct QuartetCtl {
     // 17 FEEDBACK, 18 the laws (kQLaws, 2026-12-18): without it record 1's
     // LPF, RESONANCE and VCF<LFO are the old laws' and are converted
     // (kQOld*), so a save keeps its sound, and record 4 is a step of the
-    // old wave list (kQOldWave).
+    // old wave list (kQOldWave); below laws 3 (2026-12-28) record 2's MOD
+    // knob 4, then free, is read as DRIFT 0.
     PS_COLD(save_fields) void save_fields(PsWriter &w) const {
         for (int g = 0; g < NUM_QPAGES; g++) w.raw((uint8_t)(1 + g), knob[g], 8);
         w.raw(3, fader, 8);
@@ -491,6 +496,9 @@ struct QuartetCtl {
         // FEEDBACK (off), and its MOD knob 3, then free (0), is centred: 0
         // would be the two-way knob's full subtracting loop at the pad
         if (!r.flag(17, fb_on)) knob[QPAGE_MOD][QM_FB] = 64;
+        // laws before 3 (2026-12-28): MOD knob 4 was free, so whatever it
+        // held means no drift (every built-in and SET1 have DRIFT 0)
+        if (laws < 3) knob[QPAGE_MOD][QM_DRIFT] = 0;
         int m = mode;
         if (r.u8(8, m, NUM_QMODES)) set_mode(m);
         char nm[kQName];  // printable ASCII, NUL-padded, else ignored
@@ -892,6 +900,7 @@ struct QuartetCtl {
         P.bend_oct = bend * 2.0f * q_unit(m[QM_BENDVCF]);
         P.bend_db = bend * 12.0f * q_unit(m[QM_BENDVCA]);
         P.vib = modwheel * q_unit(m[QM_VIB]);
+        P.drift = q_drift(m[QM_DRIFT]);
         P.lfo_hz = q_lfohz(s[QK_LFORATE]);
         P.lfo_wave = lfo_wave;
         P.lfo_delay = 10.0f * q_sq(s[QK_LFODELAY]);

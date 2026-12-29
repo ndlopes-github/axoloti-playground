@@ -54,8 +54,8 @@ static int dump(const char *path) {
         std::printf("  SOUND knobs  attack %d, decay %d, sustain %d, release %d, detune %d, vca<lfo %d, lfo delay %d, env->vcf %d\n",
                     c.fader[QF_A], c.fader[QF_D], c.fader[QF_S], c.fader[QF_R], c.fader[QF_DETUNE], sk[QK_VCALFO],
                     sk[QK_LFODELAY], sk[QK_ENV]);
-        std::printf("  MOD knobs    trig %d, s&h %d, feedback %d, bend->vco %d, bend->vcf %d, bend->vca %d, vibrato %d\n",
-                    m[QM_TRIG], m[QM_SH], m[QM_FB], m[QM_BENDVCO], m[QM_BENDVCF], m[QM_BENDVCA], m[QM_VIB]);
+        std::printf("  MOD knobs    trig %d, s&h %d, feedback %d, drift %d, bend->vco %d, bend->vcf %d, bend->vca %d, vibrato %d\n",
+                    m[QM_TRIG], m[QM_SH], m[QM_FB], m[QM_DRIFT], m[QM_BENDVCO], m[QM_BENDVCF], m[QM_BENDVCA], m[QM_VIB]);
         std::printf("  faders       lfo rate %d, vcf<lfo %d, lpf %d, res %d, hpf %d, vco<lfo %d, portamento %d\n", sk[QK_LFORATE],
                     sk[QK_VCFLFO], sk[QK_LPF], sk[QK_RES], c.fader[QF_HPF], sk[QK_VCOLFO], c.fader[QF_GLIDE]);
     }

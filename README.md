@@ -341,7 +341,8 @@ One ADSR per voice drives the cutoff (either polarity) and the VCA, or the
 VCA follows the gate. One LFO with a delay, a sample-and-hold on the cutoff,
 the Ensemble (a stereo chorus), POLY or UNISON (a solo, all four voices on the
 last key; UNISON 2 in fifths), portamento at a steady rate as the
-original's (up to 1 s an octave). No arpeggiator
+original's (up to 1 s an octave). The voices are exactly in tune; DRIFT
+(MOD knob 4, 0 in every preset) lets each wander slowly, up to ±3 cents. No arpeggiator
 (the Launchkey has one) and no delay or reverb (an external pedal). Presets
 2–8 not tuned by ear.
 

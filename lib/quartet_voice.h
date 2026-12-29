@@ -125,8 +125,12 @@
 // a little (sinc^4: -6.6 dB at 16 kHz, against sinc^2's -3.3 dB).
 //
 // Additions, for the character of an analog voice (Nuno can veto them):
-// every voice drifts slowly in pitch, up to kQDriftCents, as analog
-// oscillators do; the allocator can offset each voice (DETUNE, for unison).
+// DRIFT (MOD knob 4, 0 in every preset) lets each voice wander in pitch, up
+// to kQDriftCents, as analog oscillators do; the allocator can offset each
+// voice (DETUNE, for unison). The drift was always on until 2026-12-28 (+-3
+// cents, a new target every 1.5 s in step for voices struck together);
+// Nuno heard it as going out of tune in cycles in UNISON at DETUNE 0: voices
+// a few cents apart drift in and out of phase.
 //
 // Rates. The envelope and the gate ramp run per sample. Pitch and the
 // low-pass cutoff are computed every kQSub = 4 samples (12 kHz) and
@@ -192,7 +196,23 @@ const bool kQOtaFilter = false;
 const float kQOta = 1.0f;
 const float kQLim = 3.0f;
 const int kQNewton = 2;                  // the corrector's Newton steps after the bracketed start
-const float kQDriftCents = 3.0f;         // analog pitch drift, peak
+// DRIFT (2026-12-28, Nuno: "add the drift knob, set all presets without
+// drift"). Each voice keeps a wander x in [-1, 1] and a target in [-1, 1);
+// its pitch moves by P.drift x, so DRIFT 0 puts every voice exactly on its
+// note at once (0 x = 0), and turning the knob scales the wander smoothly
+// (3/127 cents a step at most). x follows the target by a one-pole with time
+// constant kQDriftTau (per block, coefficient 1/(tau x control rate): the
+// exact 1 - e^(-1/(tau fc)) to 6e-5 relative); a new target every
+// kQDriftHoldMin to kQDriftHoldMax seconds, each hold drawn per voice, so
+// voices struck together do not move in step. x is a convex combination of
+// values in [-1, 1], so |pitch offset| <= P.drift, and it moves at most
+// 2 / kQDriftTau per second: 2 cents a second at the top. My choices (the
+// sources give no drift): +-3 cents at the top, 10-20 s, 3 s.
+const float kQDriftCents = 3.0f;         // DRIFT at the top: the wander's peak
+const float kQDriftHoldMin = 10.0f;      // s between targets, at least
+const float kQDriftHoldMax = 20.0f;      // s, at most
+const float kQDriftTau = 3.0f;           // s
+const float kQDriftCoef = 1.0f / (kQDriftTau * kControlRate);
 // Voice cards (2026-12-03, from the JP-4 Service Notes, 2nd ed., 1981): the
 // four voices are not identical. Envelope times: "the other voices may be
 // 0 to +40 % slower" than the fastest, which is calibrated; the filters
@@ -253,6 +273,13 @@ const float kQOutKnee = 0.7f, kQOutCeil = 1.0f;
 const float kQMixKnee = 1.0f, kQMixCeil = 2.0f;
 const float kQFbMax = 1.0f;
 const float kQFbDc = 6.5428e-4f;
+// The loop gain moves at most kQFbSlew a block, linearly within it: off to
+// either end in 15 blocks (5 ms). It moved within one block (0.33 ms) until
+// 2026-12-28, when the voices lost their drift and the click test's switch
+// (FEEDBACK -1 on at exactly 1 s) landed on an A2 triangle's corner: ratio
+// 7.7 against the limit 4; swept over 64 switch moments, +1 reached 4.4 even
+// with the drift (the test had passed by its timing).
+const float kQFbSlew = kQFbMax / 15.0f;
 // A noise floor at -80 dB re 1 at the filter input, always on: as circuit
 // noise does, it lets the low-pass start self-oscillating with every
 // source switched off.
@@ -293,6 +320,7 @@ struct QuartetParams {
     float level;         // output gain
     float input;         // external audio input into each voice's high-pass, 0 = off
     float fb;            // FEEDBACK: the loop gain, -kQFbMax .. kQFbMax (0 = off: the voice as without it; < 0 subtracts)
+    float drift;         // DRIFT: each voice's pitch wander, semitones at its peak (0 = none: every voice exactly on its note)
 };
 
 // A silent block, for voices rendered without the external input.
@@ -786,8 +814,8 @@ struct QuartetVoice {
     float pitch;            // glided note, semitones
     bool primed;
     float dt, idt, g, G;    // values at the end of the last sub-block (g, G: the low-pass)
-    float drift, drift_target;
-    uint32_t drift_n;
+    float drift, drift_target;  // DRIFT's wander x and its target, both in [-1, 1] (kQDriftCents)
+    uint32_t drift_n;           // blocks until the next target
     float amp_prev;
     float fb_h, fb_l, fb_prev;  // FEEDBACK: the DC-blocked tap of the last sample, the blocker's low-pass, the last block's loop gain
     // set by the allocator
@@ -816,8 +844,10 @@ struct QuartetVoice {
         dt = 0.0f;
         idt = 1.0f;
         g = G = 0.0f;
-        drift = drift_target = 0.0f;
-        drift_n = 0;
+        // the wander starts somewhere, and the first hold anywhere in
+        // [0, kQDriftHoldMax): each voice on its own schedule from power-on
+        drift = drift_target = drift_rng.uni();
+        drift_n = (uint32_t)(kControlRate * kQDriftHoldMax * 0.5f * (drift_rng.uni() + 1.0f));
         amp_prev = 0.0f;
         fb_h = fb_l = fb_prev = 0.0f;
         note = 60;
@@ -879,27 +909,33 @@ struct QuartetVoice {
             const float step = 12.0f / (P.glide_spo * kControlRate), d = target - pitch;
             pitch = d > step ? pitch + step : d < -step ? pitch - step : target;
         }
+        // DRIFT's wander (kQDriftCents): it runs whatever the knob, so
+        // turning DRIFT up finds the voices already apart
         if (drift_n == 0) {
-            drift_target = drift_rng.uni() * (kQDriftCents * 0.01f);
-            drift_n = (uint32_t)(kControlRate * 1.5f);
+            drift_target = drift_rng.uni();
+            drift_n = (uint32_t)(kControlRate * (kQDriftHoldMin + (kQDriftHoldMax - kQDriftHoldMin) * 0.5f * (drift_rng.uni() + 1.0f)));
         }
         drift_n--;
-        drift += 0.002f * (drift_target - drift);  // ~0.17 s time constant at 3 kHz
+        drift += kQDriftCoef * (drift_target - drift);
 
         const int wave = P.wave;
         const float lw = wave == QW_OFF ? 0.0f : kQLvlWave;
         const float ls = clampf(P.sub, 0.0f, 1.0f), ln = (P.noise ? kQLvlNoise : 0.0f) + kQFloor;
         const float lin = clampf(P.input, 0.0f, kQLvlInputMax * kQInGainMax);
-        // FEEDBACK: the loop gain moves linearly across the block (no step
-        // when the pad or the knob moves); off at both ends, the loop is
-        // skipped and the voice computes exactly what it did without it
+        // FEEDBACK: the loop gain moves toward its target at most kQFbSlew
+        // a block, linearly within it, and lands on it exactly (no step when
+        // the pad or the knob moves; it stays between its old value and the
+        // target, so within +-kQFbMax); off at both ends, the loop is skipped
+        // and the voice computes exactly what it did without it
         float fbk = fb_prev;
-        const float dfb = (fbk1 - fbk) * (1.0f / kBlock);
-        const bool fbon = fbk1 != 0.0f || fbk != 0.0f;
+        const float dfe = fbk1 - fbk;
+        const float fbe = dfe > kQFbSlew ? fbk + kQFbSlew : dfe < -kQFbSlew ? fbk - kQFbSlew : fbk1;  // at the block's end
+        const float dfb = (fbe - fbk) * (1.0f / kBlock);
+        const bool fbon = fbe != 0.0f || fbk != 0.0f;
         float fh = fb_h, fl = fb_l;
         lpf.set_k(kQResMax * clampf(P.res, 0.0f, 1.0f));
         lpf4.set_k(kQResMax * clampf(P.res, 0.0f, 1.0f));
-        const float poff = 12.0f * (float)P.range + P.bend_st + drift + detune;
+        const float poff = 12.0f * (float)P.range + P.bend_st + P.drift * drift + detune;
         const float coff = P.lp_oct + P.bend_oct + kQCutCard[card];
         const float evcf = P.env_inv ? -P.env_vcf : P.env_vcf;
         const float level = clampf(P.level, 0.0f, 4.0f) * fast_exp2(clampf(P.bend_db, -24.0f, 24.0f) * (1.0f / 6.0206f));
@@ -984,9 +1020,9 @@ struct QuartetVoice {
             }
         }
         // the loop off at both ends: its state cleared, for a clean start
-        fb_h = fbk1 != 0.0f ? fh : 0.0f;
-        fb_l = fbk1 != 0.0f ? fl : 0.0f;
-        fb_prev = fbk1;
+        fb_h = fbe != 0.0f ? fh : 0.0f;
+        fb_l = fbe != 0.0f ? fl : 0.0f;
+        fb_prev = fbe;
         p = ph; sub_sign = sgn; hs = h; env = e; gate_x = gx; amp_prev = amp; vgm = vm;
         dt = cdt; idt = cidt; g = cgv; G = cG;
         stage = st;
